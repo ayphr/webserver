@@ -226,7 +226,7 @@ export const AssistantInput = ({
   const safetyLockedRef = useRef(safetyLocked);
   const tokenBufferRef = useRef(new OrderedTokenBuffer());
   const announcementSequenceRef = useRef(0);
-  const compactRequestIdRef = useRef<string | null>(null);
+  const compactRequestRef = useRef<{ id: string; estimateOnly: boolean } | null>(null);
   const contextUsageRef = useRef<AssistantContextUsage | undefined>(undefined);
   const questionRequestIdRef = useRef<string | null>(null);
   const processQueueRef = useRef<() => void>(() => {});
@@ -330,11 +330,12 @@ export const AssistantInput = ({
   }, [state.activeMode, subtitles.length, subtitleSequence.mode]);
 
   useEffect(() => {
+    const chatId = state.activeChatId;
     if (isGenerating) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setShowJumpToLatest(false);
-    const chat = state.chats.find((item) => item.id === state.activeChatId);
-    currentChatIdRef.current = state.activeChatId;
+    const chat = state.chats.find((item) => item.id === chatId);
+    currentChatIdRef.current = chatId;
     safetyLockedRef.current = (chat?.messages ?? []).some((message) => Boolean(message.safetyNotice));
     setContextUsage(undefined);
     contextUsageRef.current = undefined;
@@ -345,9 +346,21 @@ export const AssistantInput = ({
       (chat?.messages ?? []).reduce((max, message) => Math.max(max, message.id), 0) + 1,
     );
     commitMessages(() => chat?.messages ?? []);
+
+    const pendingCompact = compactRequestRef.current;
+    if (pendingCompact?.estimateOnly) {
+      compactRequestRef.current = null;
+    }
+    if (!chatId) {
+      setIsCompacting(false);
+    } else {
+      const requestId = createId();
+      compactRequestRef.current = { id: requestId, estimateOnly: true };
+      getStreamClient().compact(requestId, chatId, variant, true);
+    }
     // Sync only when opening or leaving a chat; message content is persisted by the server.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state.activeChatId]);
+  }, [state.activeChatId, variant]);
 
   useEffect(() => {
     if (isChat || prefersReducedMotion) return;
@@ -500,18 +513,21 @@ export const AssistantInput = ({
     if (usage.chatId && usage.chatId !== currentChatIdRef.current) return;
     setContextUsage(usage);
     contextUsageRef.current = usage;
-    if (requestId === compactRequestIdRef.current) {
-      compactRequestIdRef.current = null;
+    const pendingCompact = compactRequestRef.current;
+    if (pendingCompact && requestId === pendingCompact.id) {
+      compactRequestRef.current = null;
       setIsCompacting(false);
-      void refreshAndReconcile(currentChatIdRef.current);
+      if (!pendingCompact.estimateOnly) {
+        void refreshAndReconcile(currentChatIdRef.current);
+      }
     }
   };
 
   const handleCompactContext = () => {
     const chatId = currentChatIdRef.current;
-    if (!chatId || compactRequestIdRef.current) return;
+    if (!chatId || compactRequestRef.current) return;
     const requestId = createId();
-    compactRequestIdRef.current = requestId;
+    compactRequestRef.current = { id: requestId, estimateOnly: false };
     setIsCompacting(true);
     getStreamClient().compact(requestId, chatId, variant);
   };
@@ -782,7 +798,7 @@ export const AssistantInput = ({
     finishStream(requestId, error);
   };
 
-  const getStreamClient = () => {
+  function getStreamClient() {
     if (!streamClientRef.current) {
       streamClientRef.current = new AssistantStreamClient({
         onToken: handleStreamToken,
@@ -798,7 +814,7 @@ export const AssistantInput = ({
       });
     }
     return streamClientRef.current;
-  };
+  }
 
   const stopGeneration = (options: { continueQueue?: boolean } = {}) => {
     const messageId = streamMessageIdRef.current;

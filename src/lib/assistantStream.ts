@@ -365,8 +365,8 @@ export class AssistantStreamClient {
     this.send({ type: 'tool_permission', requestId, toolId, decision });
   }
 
-  compact(requestId: string, chatId: string, variant: AssistantVariant) {
-    this.send({ type: 'compact', requestId, chatId, variant });
+  compact(requestId: string, chatId: string, variant: AssistantVariant, estimateOnly = false) {
+    this.send({ type: 'compact', requestId, chatId, variant, ...(estimateOnly ? { estimateOnly: true } : {}) });
   }
 
   respondToTool(

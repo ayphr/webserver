@@ -493,59 +493,71 @@ export const AssistantComposer = ({
             )}
             {(() => {
               const hasText = value.trim().length > 0;
-              const showMic = !isGenerating && !hasText;
-              const actionLabel = isGenerating
-                ? 'Stop generating'
-                : listening
-                  ? 'Stop listening'
-                  : showMic
-                    ? 'Start dictation'
-                    : 'Send message';
-              const actionDisabled = isGenerating
-                ? false
-                : listening
-                  ? false
-                  : showMic
-                    ? !supported || hasUploading
-                    : !canSend;
-              const actionTitle =
-                !isGenerating && !listening && !showMic && !canSend
-                  ? 'Type a message to send'
-                  : !isGenerating && !listening && showMic && !supported
-                    ? 'Speech input is not supported in this browser'
-                    : undefined;
+              const canDictate = supported && !hasUploading;
+
+              if (isGenerating) {
+                return (
+                  <button
+                    type="button"
+                    className="assistant-input__send assistant-input__send--stop"
+                    aria-label="Stop generating"
+                    onClick={handleSendClick}
+                  >
+                    <IconPlayerStop aria-hidden="true" size={16} strokeWidth={2} />
+                  </button>
+                );
+              }
+
+              if (listening) {
+                return (
+                  <button
+                    type="button"
+                    className="assistant-input__send assistant-input__send--stop assistant-input__send--listening"
+                    aria-label="Stop listening"
+                    onClick={stopListening}
+                  >
+                    <IconPlayerStop aria-hidden="true" size={16} strokeWidth={2} />
+                  </button>
+                );
+              }
 
               return (
-                <button
-                  type="button"
-                  className={`assistant-input__send${isGenerating || listening ? ' assistant-input__send--stop' : ''}${listening ? ' assistant-input__send--listening' : ''}`}
-                  aria-label={actionLabel}
-                  title={actionTitle}
-                  disabled={actionDisabled}
-                  onClick={() => {
-                    if (isGenerating) {
-                      handleSendClick();
-                      return;
-                    }
-                    if (listening) {
-                      stopListening();
-                      return;
-                    }
-                    if (showMic) {
-                      startListening();
-                      return;
-                    }
-                    handleSendClick();
-                  }}
-                >
-                  {isGenerating || listening ? (
-                    <IconPlayerStop aria-hidden="true" size={16} strokeWidth={2} />
-                  ) : showMic ? (
-                    <IconMicrophone aria-hidden="true" size={16} strokeWidth={2} />
-                  ) : (
-                    <IconArrowUp aria-hidden="true" size={18} strokeWidth={2} />
+                <>
+                  {hasText && (
+                    <button
+                      type="button"
+                      className="assistant-input__mic"
+                      aria-label="Start dictation"
+                      title={!supported ? 'Speech input is not supported in this browser' : 'Start dictation'}
+                      disabled={!canDictate}
+                      onClick={startListening}
+                    >
+                      <IconMicrophone aria-hidden="true" size={16} strokeWidth={2} />
+                    </button>
                   )}
-                </button>
+                  <button
+                    type="button"
+                    className="assistant-input__send"
+                    aria-label={hasText ? 'Send message' : 'Start dictation'}
+                    title={
+                      hasText
+                        ? !canSend
+                          ? 'Type a message to send'
+                          : undefined
+                        : !supported
+                          ? 'Speech input is not supported in this browser'
+                          : 'Start dictation'
+                    }
+                    disabled={hasText ? !canSend : !canDictate}
+                    onClick={hasText ? handleSendClick : startListening}
+                  >
+                    {hasText ? (
+                      <IconArrowUp aria-hidden="true" size={18} strokeWidth={2} />
+                    ) : (
+                      <IconMicrophone aria-hidden="true" size={16} strokeWidth={2} />
+                    )}
+                  </button>
+                </>
               );
             })()}
           </div>

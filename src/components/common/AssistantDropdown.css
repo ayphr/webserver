@@ -63,16 +63,11 @@
   min-width: 0;
 }
 
-.assistant-dropdown__icon {
-  flex: 0 0 auto;
-  color: var(--text-muted);
-}
-
 .assistant-dropdown__name {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-weight: var(--font-weight-md);
+  font-weight: var(--font-weight-rg, 400);
   line-height: 1.2;
 }
 
@@ -98,10 +93,7 @@
   cursor: pointer;
 }
 
-.assistant-dropdown__item:hover:not(:disabled) .assistant-dropdown__icon,
-.assistant-dropdown__item.is-active .assistant-dropdown__icon {
-  color: var(--text-primary);
-}
+
 
 .assistant-dropdown__item:disabled {
   cursor: not-allowed;

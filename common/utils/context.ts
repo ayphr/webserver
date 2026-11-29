@@ -70,6 +70,7 @@ export type AssistantContextPlanInput = {
   variant: AssistantVariant;
   prompt?: string;
   promptAttachments?: AssistantContextMessage['attachments'];
+  memories?: string[];
   thresholdRatio?: number;
   recentMessageCount?: number;
 };
@@ -94,6 +95,7 @@ export function planAssistantContext({
   variant,
   prompt,
   promptAttachments,
+  memories = [],
   thresholdRatio = ASSISTANT_CONTEXT_THRESHOLD_RATIO,
   recentMessageCount = ASSISTANT_CONTEXT_RECENT_MESSAGES,
 }: AssistantContextPlanInput): AssistantContextPlan {
@@ -105,9 +107,18 @@ export function planAssistantContext({
   const activeMessages = messages.filter((message) => message.id > compactedThrough);
   const summary = chat?.contextSummary?.trim() || undefined;
 
-  const summaryMessages: AssistantContextMessage[] = summary
-    ? [{ role: 'system', content: summary }]
-    : [];
+  const systemMessages: AssistantContextMessage[] = [];
+  if (summary) systemMessages.push({ role: 'system', content: summary });
+  const memoryLines = memories.map((memory) => memory.trim()).filter(Boolean);
+  if (memoryLines.length > 0) {
+    systemMessages.push({
+      role: 'system',
+      content: [
+        'Persistent memories about this user (use when relevant; memories may change over time):',
+        ...memoryLines.map((memory) => `- ${memory}`),
+      ].join('\n'),
+    });
+  }
   const promptMessages: AssistantContextMessage[] =
     prompt || (promptAttachments?.length ?? 0) > 0
       ? [
@@ -119,7 +130,7 @@ export function planAssistantContext({
         ]
       : [];
   const contextMessages = [
-    ...summaryMessages,
+    ...systemMessages,
     ...toContextMessages(activeMessages),
     ...promptMessages,
   ];
@@ -128,10 +139,7 @@ export function planAssistantContext({
     (total, message) => total + estimateContextMessageTokens(message),
     0,
   );
-  const summaryTokens = summaryMessages.reduce(
-    (total, message) => total + estimateContextMessageTokens(message),
-    0,
-  );
+  const summaryTokens = summary ? estimateTokens(summary) + MESSAGE_OVERHEAD_TOKENS : 0;
 
   const usage: AssistantContextUsage = {
     chatId: chat?.id,

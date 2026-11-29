@@ -51,6 +51,7 @@ import {
   type AssistantModelDraft,
   type AssistantModelToolResult,
 } from '../lib/assistantModel';
+import { listAssistantMemories } from '../lib/db/assistantMemories';
 import { buildAssistantSystemPrompt } from '../lib/geminiAdapter';
 import { executeAssistantTool } from '../lib/assistantTools';
 import { redactPII } from '@common';
@@ -462,7 +463,8 @@ const prepareContext = async (
     });
   };
 
-  let plan = planAssistantContext({ chat, variant, prompt, promptAttachments });
+  const memories = (await listAssistantMemories(userUuid, 100)).map((memory) => memory.content);
+  let plan = planAssistantContext({ chat, variant, prompt, promptAttachments, memories });
   let summary = chat?.contextSummary;
 
   if (chatId && chat && (plan.needsCompaction || trigger === 'manual') && plan.olderMessages.length > 0) {
@@ -488,6 +490,7 @@ const prepareContext = async (
             variant,
             prompt,
             promptAttachments,
+            memories,
           });
           assistantContextCompactionsTotal.labels(variant, trigger).inc();
         }
@@ -1741,7 +1744,11 @@ const isClientMessage = (value: unknown): value is AssistantStreamClientMessage 
 
   if (message.type === 'cancel') return true;
   if (message.type === 'compact') {
-    return typeof message.chatId === 'string' && isVariant(message.variant);
+    return (
+      typeof message.chatId === 'string' &&
+      isVariant(message.variant) &&
+      (message.estimateOnly === undefined || typeof message.estimateOnly === 'boolean')
+    );
   }
   if (message.type === 'tool_permission') {
     return (
@@ -1847,13 +1854,13 @@ const handleMessage = async (ws: AssistantWebSocket, raw: string | Buffer<ArrayB
       parsed.chatId,
       parsed.variant,
       undefined,
-      'manual',
+      parsed.estimateOnly ? 'stream' : 'manual',
     );
     send(ws, {
       type: 'context',
       requestId: parsed.requestId,
       usage: context.usage,
-      ...(context.summary ? { summary: context.summary } : {}),
+      ...(!parsed.estimateOnly && context.summary ? { summary: context.summary } : {}),
     });
     return;
   }

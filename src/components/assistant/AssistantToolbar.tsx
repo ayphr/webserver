@@ -7,7 +7,6 @@ import {
   IconBellMinusFilled,
   IconBellOff,
   IconClipboardList,
-  IconClipboardListFilled,
   IconFolder,
   IconFolderFilled,
   IconFolders,
@@ -15,7 +14,6 @@ import {
   IconLayoutSidebar,
   IconLayoutSidebarFilled,
   IconMessageCircle,
-  IconMessageCircleFilled,
   IconPlayerPause,
   IconPlayerPlay,
   IconPlus,
@@ -53,7 +51,7 @@ export interface AssistantToolbarProps {
   onJumpToLatest?: () => void;
 }
 
-type MenuName = 'folder' | 'mode' | 'permissions' | 'notifications';
+type MenuName = 'folder' | 'permissions' | 'notifications';
 
 type ToolbarOption<T extends string> = {
   value: T;
@@ -123,20 +121,7 @@ const ToolbarSelect = <T extends string>({
   );
 };
 
-const MODE_OPTIONS: readonly ToolbarOption<AssistantMode>[] = [
-  {
-    value: 'chat',
-    label: 'Chat',
-    icon: <IconMessageCircle size={16} strokeWidth={1.75} aria-hidden="true" />,
-    selectedIcon: <IconMessageCircleFilled size={16} strokeWidth={1.75} aria-hidden="true" />,
-  },
-  {
-    value: 'task',
-    label: 'Task',
-    icon: <IconClipboardList size={16} strokeWidth={1.75} aria-hidden="true" />,
-    selectedIcon: <IconClipboardListFilled size={16} strokeWidth={1.75} aria-hidden="true" />,
-  },
-];
+
 
 const PERMISSION_OPTIONS: readonly ToolbarOption<AssistantPermissionLevel>[] = [
   {
@@ -339,18 +324,21 @@ export const AssistantToolbar = ({
           </div>
         )}
       </div>
-      <ToolbarSelect
-        ariaLabel="Assistant mode"
-        options={MODE_OPTIONS}
-        value={activeMode}
-        isOpen={openMenu === 'mode'}
-        hidden={!showControls}
-        onToggle={() => toggleMenu('mode')}
-        onSelect={(mode) => {
-          onSelectMode(mode);
-          closeMenu();
-        }}
-      />
+      <div className="assistant-toolbar__group" hidden={!showControls}>
+        <button
+          type="button"
+          className="assistant-toolbar__item"
+          onClick={() => onSelectMode(activeMode === 'chat' ? 'task' : 'chat')}
+          aria-label={`Mode: ${activeMode === 'chat' ? 'Chat' : 'Task'}. Click to switch to ${activeMode === 'chat' ? 'Task' : 'Chat'}`}
+        >
+          {activeMode === 'chat' ? (
+            <IconMessageCircle size={16} strokeWidth={1.75} aria-hidden="true" />
+          ) : (
+            <IconClipboardList size={16} strokeWidth={1.75} aria-hidden="true" />
+          )}
+          <span className="assistant-toolbar__label">{activeMode === 'chat' ? 'Chat' : 'Task'}</span>
+        </button>
+      </div>
       <ToolbarSelect
         ariaLabel="Tool permissions"
         options={PERMISSION_OPTIONS}

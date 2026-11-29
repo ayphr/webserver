@@ -1,12 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import {
-  IconChevronDown,
-  IconRocket,
-  IconCircle,
-  IconSparkle,
-  IconSparkle2,
-  IconSparkleHighlight,
-} from '@tabler/icons-react';
+import { IconChevronDown } from '@tabler/icons-react';
 import { ASSISTANT_DATA, ASSISTANT_VARIANTS, type AssistantVariant } from '@common';
 import { useDismiss } from '../../hooks/useDismiss';
 import { Tooltip } from './Tooltip';
@@ -23,13 +16,7 @@ export interface AssistantDropdownProps {
   availableVariants?: AssistantVariant[];
 }
 
-const VARIANT_ICONS: Record<AssistantVariant, typeof IconCircle> = {
-  nano: IconCircle,
-  lite: IconSparkle,
-  standard: IconSparkle2,
-  plus: IconSparkleHighlight,
-  turbo: IconRocket,
-};
+
 
 export const AssistantDropdown = ({
   value,
@@ -65,7 +52,6 @@ export const AssistantDropdown = ({
   }, [open, hideTooltip]);
 
   const current = internal;
-  const CurrentIcon = VARIANT_ICONS[current];
 
   const handleSelect = (variant: AssistantVariant) => {
     if (disabled) return;
@@ -91,11 +77,6 @@ export const AssistantDropdown = ({
         }}
       >
         <span className="assistant-dropdown__value">
-          <CurrentIcon
-            size={16}
-            className="assistant-dropdown__icon"
-            aria-hidden="true"
-          />
           <span className="assistant-dropdown__name">{ASSISTANT_DATA[current].variantLabel}</span>
         </span>
         <IconChevronDown
@@ -108,7 +89,6 @@ export const AssistantDropdown = ({
       {open && (
         <div className="assistant-dropdown__menu" role="listbox">
           {ASSISTANT_VARIANTS.filter((variant) => availableVariants.includes(variant)).map((variant) => {
-            const Icon = VARIANT_ICONS[variant];
             const active = variant === current;
             return (
               <Tooltip key={variant} content={ASSISTANT_DATA[variant].modelLabel}>
@@ -120,7 +100,6 @@ export const AssistantDropdown = ({
                   onClick={() => handleSelect(variant)}
                   disabled={disabled}
                 >
-                  <Icon size={16} className="assistant-dropdown__icon" aria-hidden="true" />
                   <span className="assistant-dropdown__item-name">{ASSISTANT_DATA[variant].variantLabel}</span>
                 </button>
               </Tooltip>

@@ -249,6 +249,7 @@
   color: var(--text-primary);
 }
 .assistant-input__attach,
+.assistant-input__mic,
 .assistant-input__stop {
   display: inline-flex;
   align-items: center;
@@ -261,13 +262,19 @@
   color: var(--text-primary);
   cursor: pointer;
 }
-.assistant-input__attach {
+.assistant-input__attach,
+.assistant-input__mic {
   color: var(--text-muted);
 }
 .assistant-input__attach:hover,
+.assistant-input__mic:hover:not(:disabled),
 .assistant-input__stop:hover {
   background: var(--surface-hover-subtle);
   color: var(--text-primary);
+}
+.assistant-input__mic:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 .assistant-input__attach:focus-visible {
   outline: 2px solid var(--accent);

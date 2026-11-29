@@ -114,6 +114,7 @@ export type AssistantStreamClientMessage =
       requestId: string;
       chatId: string;
       variant: AssistantVariant;
+      estimateOnly?: boolean;
     }
   | {
       type: 'stream';
