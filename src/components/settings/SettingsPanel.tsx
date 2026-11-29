@@ -190,25 +190,29 @@ export const SettingsPanel = ({ sections, defaultTab, onTabChange }: SettingsPan
             <p className="settings__section-description">{activeSection.description}</p>
           )}
 
-          <div className="settings__options">
-            {activeSection.options.map((option) => (
-              <div
-                className={`settings__option ${option.danger ? 'settings__option--danger' : ''} ${option.disabled ? 'settings__option--disabled' : ''}`}
-                key={option.id}
-              >
-                {option.icon && <span className="settings__option-icon">{option.icon}</span>}
-                <div className="settings__option-text">
-                  <span className="settings__option-title">{option.title}</span>
-                  {option.description && (
-                    <span className="settings__option-description">{option.description}</span>
-                  )}
-                </div>
-                <div className="settings__option-control">{renderControl(option)}</div>
-              </div>
-            ))}
-          </div>
+          {activeSection.content}
 
-          {activeSection.options.length === 0 && (
+          {activeSection.options.length > 0 && (
+            <div className="settings__options">
+              {activeSection.options.map((option) => (
+                <div
+                  className={`settings__option ${option.danger ? 'settings__option--danger' : ''} ${option.disabled ? 'settings__option--disabled' : ''}`}
+                  key={option.id}
+                >
+                  {option.icon && <span className="settings__option-icon">{option.icon}</span>}
+                  <div className="settings__option-text">
+                    <span className="settings__option-title">{option.title}</span>
+                    {option.description && (
+                      <span className="settings__option-description">{option.description}</span>
+                    )}
+                  </div>
+                  <div className="settings__option-control">{renderControl(option)}</div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {activeSection.options.length === 0 && !activeSection.content && (
             <p className="settings__empty">No options in this section.</p>
           )}
         </div>

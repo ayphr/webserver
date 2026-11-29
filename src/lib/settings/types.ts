@@ -65,4 +65,5 @@ export type SettingsSection = {
   title?: string;
   description?: string;
   options: SettingsOption[];
+  content?: ReactNode;
 };

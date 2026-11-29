@@ -124,7 +124,7 @@ export const Sidebar: React.FC<Props> = ({
 
   const accountTooltip = `Account menu for ${username}`;
   const notificationsLabel = unreadNotifications > 0
-    ? `Notifications (${unreadNotifications} unread)`
+    ? `Notifications (${unreadNotifications})`
     : 'Notifications';
 
   // Icon-only controls keep tooltips while the sidebar is collapsed.

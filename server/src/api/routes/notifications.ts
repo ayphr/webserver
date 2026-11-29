@@ -24,7 +24,7 @@ import {
 
 const guardOptions = { allowSuspended: true, allowPolicyPending: true, allowEmailMissing: true };
 
-const DEFAULT_NOTIFICATION_PAGE_SIZE = 20;
+const DEFAULT_NOTIFICATION_PAGE_SIZE = 5;
 const MAX_NOTIFICATION_PAGE_SIZE = 100;
 const MAX_SUBSCRIPTION_BODY_BYTES = 2048;
 

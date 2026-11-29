@@ -48,53 +48,71 @@ export const UserQuestionCard = ({ question, onSubmit, disabled = false }: UserQ
       <p className="sr-only" role="status" aria-live="polite">
         Iris needs your answer.
       </p>
-      <p className="user-question-card__prompt">{question.prompt}</p>
-      {question.steps.length > 1 && (
-        <p className="user-question-card__progress">
-          Step {stepIndex + 1} of {question.steps.length}
-        </p>
-      )}
-      <p className="user-question-card__step">{step.prompt}</p>
-      <div className="user-question-card__answers" role="group" aria-label={`Iris needs your answer: ${step.prompt}`}>
-        {step.suggestedAnswers.map((answer) => {
-          const selected = !custom && answers[step.id] === answer;
-          return (
-            <button
-              key={answer}
-              type="button"
-              className={`user-question-card__answer ${selected ? 'user-question-card__answer--selected' : ''}`}
-              aria-pressed={selected}
-              disabled={disabled}
-              onClick={() => {
-                setAnswers((previous) => ({ ...previous, [step.id]: answer }));
-                setCustoms((previous) => ({ ...previous, [step.id]: '' }));
-              }}
-            >
-              {answer}
-              {step.recommendedAnswer === answer && (
-                <span className="user-question-card__recommended">Recommended</span>
-              )}
-            </button>
-          );
-        })}
+      <div className="user-question-card__header">
+        <div className="user-question-card__eyebrow">Iris question</div>
+        <p className="user-question-card__prompt">{question.prompt}</p>
       </div>
-      {question.customAnswerAllowed && (
-        <label className="user-question-card__custom">
-          <span>Or type your own answer</span>
-          <input
-            type="text"
-            value={custom}
-            maxLength={300}
-            disabled={disabled}
-            placeholder="Your answer"
-            onChange={(event) =>
-              setCustoms((previous) => ({ ...previous, [step.id]: event.target.value }))
-            }
-          />
-        </label>
+
+      {question.steps.length > 1 && (
+        <div className="user-question-card__progress" aria-label={`Step ${stepIndex + 1} of ${question.steps.length}`}>
+          <span className="user-question-card__progress-text">
+            Step {stepIndex + 1} of {question.steps.length}
+          </span>
+          <div className="user-question-card__progress-dots" aria-hidden="true">
+            {question.steps.map((s, i) => (
+              <span
+                key={s.id}
+                className={`user-question-card__progress-dot ${i === stepIndex ? 'user-question-card__progress-dot--active' : ''} ${i < stepIndex ? 'user-question-card__progress-dot--done' : ''}`}
+              />
+            ))}
+          </div>
+        </div>
       )}
+
+      <div className="user-question-card__body">
+        <p className="user-question-card__step">{step.prompt}</p>
+        <div className="user-question-card__answers" role="group" aria-label={`Iris needs your answer: ${step.prompt}`}>
+          {step.suggestedAnswers.map((answer) => {
+            const selected = !custom && answers[step.id] === answer;
+            const recommended = step.recommendedAnswer === answer;
+            return (
+              <button
+                key={answer}
+                type="button"
+                className={`user-question-card__answer ${selected ? 'user-question-card__answer--selected' : ''}`}
+                aria-pressed={selected}
+                disabled={disabled}
+                onClick={() => {
+                  setAnswers((previous) => ({ ...previous, [step.id]: answer }));
+                  setCustoms((previous) => ({ ...previous, [step.id]: '' }));
+                }}
+              >
+                <span className="user-question-card__answer-text">{answer}</span>
+                {recommended && <span className="user-question-card__recommended">Recommended</span>}
+              </button>
+            );
+          })}
+        </div>
+
+        {question.customAnswerAllowed && (
+          <label className="user-question-card__custom">
+            <span className="user-question-card__custom-label">Custom answer</span>
+            <input
+              type="text"
+              value={custom}
+              maxLength={300}
+              disabled={disabled}
+              placeholder="Type your own answer"
+              onChange={(event) =>
+                setCustoms((previous) => ({ ...previous, [step.id]: event.target.value }))
+              }
+            />
+          </label>
+        )}
+      </div>
+
       <div className="user-question-card__actions">
-        {stepIndex > 0 && (
+        {stepIndex > 0 ? (
           <button
             type="button"
             className="user-question-card__back"
@@ -103,7 +121,7 @@ export const UserQuestionCard = ({ question, onSubmit, disabled = false }: UserQ
           >
             Back
           </button>
-        )}
+        ) : <span />}
         <button
           type="button"
           className="user-question-card__next"
