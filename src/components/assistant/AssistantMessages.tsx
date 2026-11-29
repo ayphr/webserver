@@ -38,7 +38,6 @@ import {
   IconX,
   IconFile,
   IconFileSpreadsheet,
-  IconFileText,
   IconFileTypeCsv,
   IconFileTypePdf,
   IconPhoto,
