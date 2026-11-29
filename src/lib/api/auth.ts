@@ -56,7 +56,7 @@ function clearLocalSession(client: RequestClient): void {
   client.clearAuthToken();
 }
 
-export function createAuthApi(client: RequestClient) {
+export function createAuthApi(client: RequestClient, onPoliciesAccepted?: () => void) {
   return {
     async register(input: { username: string; password: string; email: string; code: string; country?: string; acceptPolicies: boolean }) {
       const response = await client.requestJson<AuthResponsePayload>(apiPath(API_PATHS.postAuthRegister), {
@@ -138,6 +138,7 @@ export function createAuthApi(client: RequestClient) {
       const response = await client.requestJson<AcceptPoliciesPayload>(apiPath(API_PATHS.postAuthPoliciesAccept), {
         method: 'POST',
       });
+      onPoliciesAccepted?.();
       return {
         user: response.user,
         policyStatus: response.policyStatus ?? null,

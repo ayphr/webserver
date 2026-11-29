@@ -65,13 +65,15 @@ export function createApiClient(config: ApiClientConfig = {}): AyphrApiClient {
     ...config,
   });
 
+  const users = createUsersApi(client);
+
   return {
     ...client,
     async getStatus() {
       return client.requestText(apiPath(API_PATHS.getStatus), { auth: false });
     },
-    auth: createAuthApi(client),
-    users: createUsersApi(client),
+    auth: createAuthApi(client, () => users.invalidateMe()),
+    users,
     profile: createProfileApi(client),
     punishments: createPunishmentsApi(client),
     devices: createDevicesApi(client),
