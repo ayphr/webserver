@@ -275,32 +275,24 @@ body:has(.landing-page),
     flex-direction: column;
     align-items: center;
     gap: 24px;
-    min-height: auto;
     padding-top: 40px;
     padding-bottom: 24px;
   }
   .landing-hero__scene {
-    --glyph-focus-x: 0.5;
-    --glyph-zoom: 1;
-    --glyph-fit: contain;
-    --glyph-has-bench: 0;
+    --glyph-focus-x: 0.75;
+    --glyph-zoom: 1.45;
     --glyph-fade-start: 0;
-    --glyph-fade-end: 0.01;
+    --glyph-fade-end: 0.12;
     position: relative;
     z-index: auto;
     top: auto;
     bottom: auto;
     left: auto;
     flex: none;
-    align-self: stretch;
-    width: 100vw;
+    width: 100%;
     height: 260px;
-    margin-left: calc(50% - 50vw);
     opacity: 1;
-    mask-image: none;
-  }
-  .landing-hero__scene::after {
-    display: none;
+    mask-image: linear-gradient(180deg, #000 0%, #000 60%, transparent 100%);
   }
   .landing-hero__copy {
     align-items: center;

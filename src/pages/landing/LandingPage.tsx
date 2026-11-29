@@ -1,10 +1,8 @@
-import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { IconArrowRight } from '@tabler/icons-react';
 import { Button } from '../../components/common';
 import { EXTERNAL_URLS } from '../../lib/externalUrls';
 import logoSvg from '../../assets/logo.svg';
-import heroDeviceSvg from '../../assets/hero-sensor-device.svg';
 import heroSceneSvg from '../../assets/hero-sensor-scene.svg';
 import { GlyphScene } from './GlyphScene';
 import {
@@ -21,24 +19,7 @@ import './LandingPage.css';
 
 const ICON = { size: 18, stroke: 1.5 } as const;
 
-const useResponsiveHeroScene = () => {
-  const [isResponsive, setIsResponsive] = useState(
-    () => typeof window !== 'undefined' && window.matchMedia('(max-width: 1200px)').matches,
-  );
-
-  useEffect(() => {
-    const query = window.matchMedia('(max-width: 1200px)');
-    const update = (event: MediaQueryListEvent) => setIsResponsive(event.matches);
-    query.addEventListener('change', update);
-    return () => query.removeEventListener('change', update);
-  }, []);
-
-  return isResponsive;
-};
-
 export const LandingPage = () => {
-  const isResponsive = useResponsiveHeroScene();
-  const sceneSrc = isResponsive ? heroDeviceSvg : heroSceneSvg;
 
   return (
     <div className="landing-page">
@@ -83,15 +64,11 @@ export const LandingPage = () => {
         <section className="landing-hero" aria-labelledby="hero-title">
           <div className="landing-hero__scene">
             <img
-              src={sceneSrc}
-              alt={
-                isResponsive
-                  ? 'A matte graphite Ayphr Geo sensor'
-                  : 'A matte graphite sensor node on a dark workbench'
-              }
+              src={heroSceneSvg}
+              alt="A matte graphite sensor node on a dark workbench"
               className="landing-hero__scene-image"
             />
-            <GlyphScene src={sceneSrc} cell={10} />
+            <GlyphScene src={heroSceneSvg} cell={10} />
           </div>
 
           <div className="landing-hero__copy">
