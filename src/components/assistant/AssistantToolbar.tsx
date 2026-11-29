@@ -374,16 +374,7 @@ export const AssistantToolbar = ({
           closeMenu();
         }}
       />
-      {!showControls && (
-        <div className="assistant-toolbar__context">
-          <IconFolder size={13} strokeWidth={1.75} />
-          <span>{activeFolder?.name ?? 'Uncategorised'}</span>
-          {isTask
-            ? <IconClipboardList size={13} strokeWidth={1.75} />
-            : <IconMessageCircle size={13} strokeWidth={1.75} />}
-          <span>{isTask ? 'Task' : 'Chat'}</span>
-        </div>
-      )}
+
       {showJumpToLatest && onJumpToLatest && (
         <button
           type="button"

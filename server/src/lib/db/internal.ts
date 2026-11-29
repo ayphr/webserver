@@ -1,4 +1,4 @@
-import { Binary, Collection, Db, type Document } from 'mongodb';
+import { Collection, Db, type Document } from 'mongodb';
 import { createLogger } from '../logger';
 export * from '../../env';
 import { recordMongoOperation } from '../metrics';
@@ -25,6 +25,7 @@ import {
   NOTIFICATION_PREFERENCES_COLLECTION,
   PUSH_SUBSCRIPTIONS_COLLECTION,
   ASSISTANT_STATES_COLLECTION,
+  ASSISTANT_ATTACHMENTS_COLLECTION,
   TEAMS_COLLECTION,
   TEAM_INVITES_COLLECTION,
   TEAM_AUDIT_LOGS_COLLECTION,
@@ -123,6 +124,7 @@ export interface Collections {
   notificationPreferences: Collection<NotificationPreferencesDocument>;
   pushSubscriptions: Collection<PushSubscriptionDocument>;
   assistantStates: Collection<AssistantStateDocument>;
+  assistantAttachments: Collection<AssistantAttachmentDocument>;
   rateLimits: Collection<RateLimitBucket>;
 }
 
@@ -175,12 +177,24 @@ export type AssistantStateDocument = AssistantState & {
   streamResults?: Record<string, StreamResultRecord>;
 };
 
+export type AssistantAttachmentDocument = {
+  id: string;
+  userUuid: string;
+  name: string;
+  mimeType: string;
+  size: number;
+  createdAt: Date;
+  updatedAt: Date;
+  objectName: string;
+  extractedText?: string;
+};
+
 export interface StoredAvatar {
   userUuid: string;
   contentType: string;
   size: number;
   updatedAt: Date;
-  data: Binary;
+  objectName: string;
 }
 
 export function trackMongoOperation(operation: string, collection: string) {
@@ -318,6 +332,7 @@ export async function setupCollections(db: Db): Promise<Collections> {
     notificationPreferences: db.collection<NotificationPreferencesDocument>(NOTIFICATION_PREFERENCES_COLLECTION),
     pushSubscriptions: db.collection<PushSubscriptionDocument>(PUSH_SUBSCRIPTIONS_COLLECTION),
     assistantStates: db.collection<AssistantStateDocument>(ASSISTANT_STATES_COLLECTION),
+    assistantAttachments: db.collection<AssistantAttachmentDocument>(ASSISTANT_ATTACHMENTS_COLLECTION),
     rateLimits: db.collection<RateLimitBucket>(RATE_LIMITS_COLLECTION),
   };
 
@@ -363,6 +378,8 @@ export async function setupCollections(db: Db): Promise<Collections> {
     [PUSH_SUBSCRIPTIONS_COLLECTION, () => cols.pushSubscriptions.createIndex({ userUuid: 1, endpoint: 1 }, { unique: true })],
     [PUSH_SUBSCRIPTIONS_COLLECTION, () => cols.pushSubscriptions.createIndex({ userUuid: 1 })],
     [ASSISTANT_STATES_COLLECTION, () => cols.assistantStates.createIndex({ userUuid: 1 }, { unique: true })],
+    [ASSISTANT_ATTACHMENTS_COLLECTION, () => cols.assistantAttachments.createIndex({ id: 1 }, { unique: true })],
+    [ASSISTANT_ATTACHMENTS_COLLECTION, () => cols.assistantAttachments.createIndex({ userUuid: 1, createdAt: -1 })],
     [ALERTS_COLLECTION, () => cols.alerts.createIndex({ id: 1 }, { unique: true })],
     [ALERTS_COLLECTION, () => cols.alerts.createIndex({ serial: 1, teamId: 1, createdAt: -1 })],
     [ALERTS_COLLECTION, () => cols.alerts.createIndex({ teamId: 1, createdAt: -1 })],

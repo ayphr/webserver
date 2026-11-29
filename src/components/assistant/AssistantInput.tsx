@@ -1,9 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  ASSISTANT_ATTACHMENT_MAX_FILES,
+  ASSISTANT_ATTACHMENT_MAX_FILE_BYTES,
+  ASSISTANT_ATTACHMENT_MAX_TOTAL_BYTES,
   ASSISTANT_VARIANTS,
   estimateStreamingCredits,
   type AssistantChat,
   type AssistantContextUsage,
+  type AssistantMessageAttachment,
   type AssistantState,
   type AssistantThinkingStep,
   type AssistantToolCall,
@@ -14,13 +18,14 @@ import {
 } from '@common';
 import irisAnimation from '../../assets/animations/iris.webm';
 import { AssistantStreamClient, OrderedTokenBuffer } from '../../lib/assistantStream';
+import { api } from '../../lib/api';
 import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion';
 import { ConfirmDialog } from '../common';
 import { AssistantComposer } from './AssistantComposer';
 import { Link } from 'react-router-dom';
 import { AssistantMessages, type AssistantMessagesHandle } from './AssistantMessages';
 import { AssistantToolbar } from './AssistantToolbar';
-import type { AssistantChatAction, LiveAssistantMessage } from './types';
+import type { AssistantChatAction, LiveAssistantMessage, QueuedAssistantMessage } from './types';
 import type { AssistantController } from './useAssistantState';
 import { createChatTitle, createId, mergeById, toPersistableMessage } from './utils';
 import './AssistantInput.css';
@@ -158,6 +163,7 @@ export const AssistantInput = ({
   const initialVariant =
     defaultVariant && availableVariants.includes(defaultVariant) ? defaultVariant : fallbackVariant;
   const [variant, setVariant] = useState<AssistantVariant>(initialVariant);
+  const [draftAttachments, setDraftAttachments] = useState<AssistantMessageAttachment[]>([]);
   const [messages, setMessages] = useState<LiveAssistantMessage[]>(() => {
     const chat = state.chats.find((item) => item.id === state.activeChatId);
     return chat?.messages ?? [];
@@ -180,7 +186,7 @@ export const AssistantInput = ({
   }));
   const [openMenuId, setOpenMenuId] = useState<number | null>(null);
   const [copiedId, setCopiedId] = useState<number | null>(null);
-  const [queuedMessages, setQueuedMessages] = useState<string[]>([]);
+  const [queuedMessages, setQueuedMessages] = useState<QueuedAssistantMessage[]>([]);
   const [followSignal, setFollowSignal] = useState(0);
   const [showJumpToLatest, setShowJumpToLatest] = useState(false);
   const [contextUsage, setContextUsage] = useState<AssistantContextUsage | undefined>();
@@ -190,6 +196,7 @@ export const AssistantInput = ({
     toolId: string;
     question: AssistantUserQuestion;
   } | null>(null);
+  const [attachmentError, setAttachmentError] = useState<string | null>(null);
   const [announcement, setAnnouncement] = useState('');
   const [confirmUndoSafety, setConfirmUndoSafety] = useState(false);
 
@@ -199,9 +206,11 @@ export const AssistantInput = ({
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const assistantMessagesRef = useRef<AssistantMessagesHandle>(null);
+  const introRef = useRef<HTMLDivElement>(null);
+  const composerBoxRef = useRef<HTMLDivElement>(null);
   const messagesRef = useRef(messages);
   const currentChatIdRef = useRef(state.activeChatId);
-  const queuedMessagesRef = useRef<string[]>([]);
+  const queuedMessagesRef = useRef<QueuedAssistantMessage[]>([]);
   const copyTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const serverRefreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const streamClientRef = useRef<AssistantStreamClient | null>(null);
@@ -347,13 +356,13 @@ export const AssistantInput = ({
     });
   }, [isChat, prefersReducedMotion, state.activeMode]);
 
-  const setQueue = (next: string[]) => {
+  const setQueue = (next: QueuedAssistantMessage[]) => {
     queuedMessagesRef.current = next;
     setQueuedMessages(next);
   };
 
-  const enqueueMessage = (text: string) => {
-    setQueue([...queuedMessagesRef.current, text]);
+  const enqueueMessage = (message: QueuedAssistantMessage) => {
+    setQueue([...queuedMessagesRef.current, message]);
   };
 
   const dequeueMessage = () => {
@@ -369,7 +378,7 @@ export const AssistantInput = ({
   const editQueuedMessage = (index: number, text: string) => {
     const next = [...queuedMessagesRef.current];
     if (index < 0 || index >= next.length) return;
-    next[index] = text;
+    next[index] = { ...next[index]!, text };
     setQueue(next);
   };
 
@@ -834,6 +843,8 @@ export const AssistantInput = ({
     currentChatIdRef.current = null;
     safetyLockedRef.current = false;
     setValue('');
+    setDraftAttachments([]);
+    setAttachmentError(null);
     setConfirmUndoSafety(false);
     setOpenMenuId(null);
     assistant.update((current) => ({ ...current, activeChatId: null }));
@@ -849,6 +860,8 @@ export const AssistantInput = ({
     currentChatIdRef.current = chat.id;
     safetyLockedRef.current = chat.messages.some((message) => Boolean(message.safetyNotice));
     nextIdRef.current = chat.messages.reduce((max, message) => Math.max(max, message.id), 0) + 1;
+    setDraftAttachments([]);
+    setAttachmentError(null);
     assistant.update((current) => ({
       ...current,
       activeChatId: chat.id,
@@ -907,6 +920,8 @@ export const AssistantInput = ({
     }
     setValue(userMessage?.content ?? '');
     setQueue([]);
+    setDraftAttachments([]);
+    setAttachmentError(null);
     safetyLockedRef.current = false;
 
     const trimmed = snapshot.slice(0, index);
@@ -952,7 +967,11 @@ export const AssistantInput = ({
       .filter((message) => message.role === 'user' && message.id < messageId)
       .pop();
     safetyLockedRef.current = false;
-    startStreaming(messageId, previousUserMessage?.content);
+    startStreaming(
+      messageId,
+      previousUserMessage?.content,
+      previousUserMessage?.attachments?.map((attachment) => attachment.id),
+    );
   };
 
   const copyMessage = async (messageId: number, content: string) => {
@@ -966,7 +985,7 @@ export const AssistantInput = ({
     }
   };
 
-  const startStreaming = (messageId: number, prompt?: string) => {
+  const startStreaming = (messageId: number, prompt?: string, attachmentIds?: string[]) => {
     clearServerRefresh();
     streamGenerationRef.current += 1;
     tokenBufferRef.current.reset();
@@ -1005,13 +1024,18 @@ export const AssistantInput = ({
       chatId: currentChatIdRef.current ?? undefined,
       messageId,
       prompt,
+      attachmentIds,
       notificationLevel: assistant.preferences.notificationLevel,
     });
   };
 
-  const appendAndStream = (text: string) => {
+  const hasUploadingAttachments = draftAttachments.some((attachment) => attachment.status === 'uploading');
+  const uploadedAttachments = draftAttachments.filter((attachment) => attachment.status === 'uploaded');
+
+  const appendAndStream = (text: string, attachments: AssistantMessageAttachment[] = []) => {
     const trimmed = text.trim();
-    if (!trimmed) return false;
+    const sendableAttachments = attachments.filter((attachment) => attachment.status === 'uploaded');
+    if (!trimmed && sendableAttachments.length === 0) return false;
 
     let chatId = state.activeChatId;
     if (!chatId) {
@@ -1019,7 +1043,10 @@ export const AssistantInput = ({
       chatId = chat.id;
       assistant.renameChat(
         chat.id,
-        createChatTitle(trimmed, state.activeMode === 'task' ? 'New task' : 'New chat'),
+        createChatTitle(
+          trimmed || sendableAttachments[0]?.name || 'Attachment',
+          state.activeMode === 'task' ? 'New task' : 'New chat',
+        ),
       );
     }
     currentChatIdRef.current = chatId;
@@ -1030,6 +1057,7 @@ export const AssistantInput = ({
       role: 'user',
       content: trimmed,
       createdAt: now,
+      ...(sendableAttachments.length > 0 ? { attachments: sendableAttachments } : {}),
     };
     const assistantId = nextIdRef.current++;
     commitMessages((previous) => [
@@ -1048,10 +1076,84 @@ export const AssistantInput = ({
       },
     ]);
     setValue('');
+    setDraftAttachments([]);
+    setAttachmentError(null);
     setFollowSignal((signal) => signal + 1);
 
-    startStreaming(assistantId, trimmed);
+    startStreaming(assistantId, trimmed, sendableAttachments.map((attachment) => attachment.id));
     return true;
+  };
+
+  const handleAddFiles = async (files: File[]) => {
+    if (files.length === 0) return;
+    setAttachmentError(null);
+
+    const current = draftAttachments;
+    const remainingSlots = ASSISTANT_ATTACHMENT_MAX_FILES - current.length;
+    if (remainingSlots <= 0) {
+      setAttachmentError(`Up to ${ASSISTANT_ATTACHMENT_MAX_FILES} files per message.`);
+      return;
+    }
+
+    const selected = files.slice(0, remainingSlots);
+    if (files.length > remainingSlots) {
+      setAttachmentError(`Only ${remainingSlots} more file${remainingSlots === 1 ? '' : 's'} can be added.`);
+    }
+
+    const currentTotal = current.reduce((sum, attachment) => sum + attachment.size, 0);
+    let nextTotal = currentTotal;
+    const accepted: File[] = [];
+    for (const file of selected) {
+      if (file.size > ASSISTANT_ATTACHMENT_MAX_FILE_BYTES) {
+        setAttachmentError(`"${file.name}" is larger than 10 MB.`);
+        continue;
+      }
+      if (nextTotal + file.size > ASSISTANT_ATTACHMENT_MAX_TOTAL_BYTES) {
+        setAttachmentError('Attachments must be at most 20 MB total per message.');
+        continue;
+      }
+      nextTotal += file.size;
+      accepted.push(file);
+    }
+
+    if (accepted.length === 0) return;
+
+    const pending: AssistantMessageAttachment[] = accepted.map((file) => ({
+      id: `pending-${createId()}`,
+      name: file.name,
+      mimeType: file.type || 'application/octet-stream',
+      size: file.size,
+      createdAt: Date.now(),
+      status: 'uploading',
+    }));
+    setDraftAttachments((previous) => [...previous, ...pending]);
+
+    try {
+      const uploaded = await api.assistant.uploadAttachments(accepted);
+      setDraftAttachments((previous) => {
+        let uploadIndex = 0;
+        return previous.map((attachment) => {
+          if (!attachment.id.startsWith('pending-') || attachment.status !== 'uploading') return attachment;
+          const next = uploaded[uploadIndex++];
+          if (!next) return { ...attachment, status: 'error', error: 'Upload failed' };
+          return { ...next, status: 'uploaded' };
+        });
+      });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Failed to upload attachments';
+      setAttachmentError(message);
+      setDraftAttachments((previous) =>
+        previous.map((attachment) =>
+          attachment.status === 'uploading'
+            ? { ...attachment, status: 'error', error: message }
+            : attachment,
+        ),
+      );
+    }
+  };
+
+  const handleRemoveAttachment = (id: string) => {
+    setDraftAttachments((previous) => previous.filter((attachment) => attachment.id !== id));
   };
 
   // processQueue is intentionally refreshed every render so queued sends always
@@ -1059,13 +1161,13 @@ export const AssistantInput = ({
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const processQueue = () => {
     if (safetyLockedRef.current) {
-      // A safety notice terminates the conversation: never replay queued input.
       setQueue([]);
       setIsGenerating(false);
       return;
     }
+    if (hasUploadingAttachments) return;
     const next = dequeueMessage();
-    if (next) appendAndStream(next);
+    if (next) appendAndStream(next.text, next.attachments);
     else setIsGenerating(false);
   };
 
@@ -1074,32 +1176,59 @@ export const AssistantInput = ({
   }, [processQueue]);
 
   const sendMessageText = (text: string) => {
-    if (appendAndStream(text)) {
+    if (appendAndStream(text, uploadedAttachments)) {
       textareaRef.current?.focus();
     }
   };
 
   const handleSend = () => {
-    // Keep the stop control usable while a safety notice is still streaming.
     if (isGenerating) {
       stopGeneration({ continueQueue: true });
       return;
     }
     if (safetyLockedRef.current) return;
+    if (hasUploadingAttachments) {
+      setAttachmentError('Wait for attachments to finish uploading.');
+      return;
+    }
     const currentValue = value.trim() ? value : (textareaRef.current?.value ?? '');
     sendMessageText(currentValue);
   };
 
   const queueCurrentMessage = () => {
     if (safetyLockedRef.current) return;
+    if (hasUploadingAttachments) {
+      setAttachmentError('Wait for attachments to finish uploading.');
+      return;
+    }
     const currentValue = value.trim() ? value : (textareaRef.current?.value ?? '');
     const trimmed = currentValue.trim();
-    if (!trimmed) return;
-    enqueueMessage(trimmed);
+    if (!trimmed && uploadedAttachments.length === 0) return;
+    enqueueMessage({ text: trimmed, attachments: uploadedAttachments });
     setValue('');
+    setDraftAttachments([]);
+    setAttachmentError(null);
     if (!isGenerating) processQueue();
     textareaRef.current?.focus();
   };
+
+  useEffect(() => {
+    if (isChat) return;
+    const intro = introRef.current;
+    const composer = composerBoxRef.current;
+    if (!intro || !composer) return;
+
+    const update = () => {
+      const height = composer.getBoundingClientRect().height;
+      intro.style.setProperty('--assistant-composer-height', `${height}px`);
+    };
+    update();
+
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(update);
+    observer.observe(composer);
+    return () => observer.disconnect();
+  }, [isChat, draftAttachments.length, attachmentError, value]);
 
   useEffect(
     () => () => {
@@ -1117,7 +1246,7 @@ export const AssistantInput = ({
       </div>
       <div className="assistant-input__stack">
         {!isChat && (
-          <div className="assistant-input__intro">
+          <div className="assistant-input__intro" ref={introRef}>
             <video
               ref={videoRef}
               className="assistant-input__animation"
@@ -1200,26 +1329,36 @@ export const AssistantInput = ({
             </div>
           )}
           {!safetyLocked && (
-            <AssistantComposer
-              placeholder={placeholder}
-              value={value}
-              onValueChange={setValue}
-              variant={variant}
-              onVariantChange={setVariant}
-              availableVariants={availableVariants}
-              isChat={isChat}
-              isGenerating={isGenerating}
-              sendShortcut={sendShortcut}
-              isMac={isMac}
-              textareaRef={textareaRef}
-              dataShared={dataShared}
-              onSend={handleSend}
-              onQueue={queueCurrentMessage}
-              contextUsage={contextUsage}
-              onCompact={handleCompactContext}
-              showContextGauge={toolbarMode === 'chat'}
-              isCompacting={isCompacting}
-            />
+            <div ref={composerBoxRef}>
+              <AssistantComposer
+                placeholder={placeholder}
+                value={value}
+                onValueChange={setValue}
+                variant={variant}
+                onVariantChange={setVariant}
+                availableVariants={availableVariants}
+                isChat={isChat}
+                isGenerating={isGenerating}
+                sendShortcut={sendShortcut}
+                isMac={isMac}
+                textareaRef={textareaRef}
+                dataShared={dataShared}
+                onSend={handleSend}
+                onQueue={queueCurrentMessage}
+                contextUsage={contextUsage}
+                onCompact={handleCompactContext}
+                showContextGauge={false}
+                isCompacting={isCompacting}
+                attachments={draftAttachments}
+                onAddFiles={handleAddFiles}
+                onRemoveAttachment={handleRemoveAttachment}
+              />
+              {attachmentError && (
+                <p className="assistant-input__attachment-error" role="status" aria-live="polite">
+                  {attachmentError}
+                </p>
+              )}
+            </div>
           )}
         </div>
         {safetyLocked && (

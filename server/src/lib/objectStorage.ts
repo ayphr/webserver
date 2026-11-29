@@ -1,0 +1,95 @@
+import { Storage, type Bucket } from '@google-cloud/storage';
+import { GCS_BUCKET, GCS_CLIENT_EMAIL, GCS_PRIVATE_KEY, GCS_PROJECT_ID } from '../env';
+import { createLogger } from './logger';
+
+const log = createLogger('object-storage');
+
+let storage: Storage | null = null;
+let bucket: Bucket | null = null;
+
+function isConfigured(): boolean {
+  return Boolean(GCS_BUCKET && GCS_PROJECT_ID && GCS_CLIENT_EMAIL && GCS_PRIVATE_KEY);
+}
+
+function getBucket(): Bucket {
+  if (!isConfigured()) {
+    throw new Error('GCS object storage is not configured');
+  }
+  if (!bucket) {
+    storage = new Storage({
+      projectId: GCS_PROJECT_ID,
+      credentials: {
+        client_email: GCS_CLIENT_EMAIL,
+        private_key: GCS_PRIVATE_KEY,
+      },
+    });
+    bucket = storage.bucket(GCS_BUCKET);
+  }
+  return bucket;
+}
+
+export type StoredObject = {
+  data: Uint8Array;
+  contentType?: string;
+  size?: number;
+};
+
+export async function putObject(
+  name: string,
+  data: Uint8Array,
+  contentType: string,
+): Promise<void> {
+  const file = getBucket().file(name);
+  await file.save(Buffer.from(data), {
+    resumable: false,
+    contentType,
+    metadata: {
+      contentType,
+      cacheControl: 'private, max-age=0, no-transform',
+    },
+  });
+}
+
+export async function getObject(name: string): Promise<StoredObject | null> {
+  const file = getBucket().file(name);
+  try {
+    const [data] = await file.download();
+    const [metadata] = await file.getMetadata();
+    const contentType = typeof metadata.contentType === 'string' ? metadata.contentType : undefined;
+    const size = metadata.size !== undefined ? Number(metadata.size) : undefined;
+    return {
+      data: new Uint8Array(data),
+      ...(contentType ? { contentType } : {}),
+      ...(Number.isFinite(size) ? { size } : {}),
+    };
+  } catch (error) {
+    const code = (error as { code?: number | string } | null)?.code;
+    if (code === 404 || code === '404') return null;
+    throw error;
+  }
+}
+
+export async function deleteObject(name: string): Promise<void> {
+  const file = getBucket().file(name);
+  try {
+    await file.delete({ ignoreNotFound: true });
+  } catch (error) {
+    const code = (error as { code?: number | string } | null)?.code;
+    if (code === 404 || code === '404') return;
+    throw error;
+  }
+}
+
+export async function deleteObjectsByPrefix(prefix: string): Promise<void> {
+  const bucket = getBucket();
+  try {
+    await bucket.deleteFiles({ prefix, force: true });
+  } catch (error) {
+    log.warn({ error, prefix }, 'failed to delete objects by prefix');
+    throw error;
+  }
+}
+
+export function objectStorageConfigured(): boolean {
+  return isConfigured();
+}

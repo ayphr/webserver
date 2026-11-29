@@ -1,17 +1,36 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type RefObject } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type DragEvent,
+  type KeyboardEvent,
+  type RefObject,
+} from 'react';
 import { Link } from 'react-router-dom';
 import {
   IconArrowUp,
   IconCommand,
-  IconMicrophone,
   IconCornerDownLeft,
+  IconFile,
+  IconFileSpreadsheet,
+  IconFileText,
+  IconFileTypeCsv,
+  IconFileTypePdf,
   IconKey,
+  IconMicrophone,
+  IconPhoto,
   IconPlayerStop,
+  IconPlus,
+  IconPresentation,
+  IconX,
 } from '@tabler/icons-react';
-import type {
-  AssistantContextUsage,
-  AssistantSendShortcut,
-  AssistantVariant,
+import {
+  ASSISTANT_ATTACHMENT_ALLOWED_MIME_TYPES,
+  type AssistantContextUsage,
+  type AssistantMessageAttachment,
+  type AssistantSendShortcut,
+  type AssistantVariant,
 } from '@common';
 import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion';
 import { AssistantDropdown } from '../common';
@@ -76,7 +95,33 @@ export interface AssistantComposerProps {
   onCompact?: () => void;
   showContextGauge?: boolean;
   isCompacting?: boolean;
+  attachments?: AssistantMessageAttachment[];
+  onAddFiles?: (files: File[]) => void;
+  onRemoveAttachment?: (id: string) => void;
 }
+
+const ATTACHMENT_ACCEPT = ASSISTANT_ATTACHMENT_ALLOWED_MIME_TYPES.join(',');
+
+const attachmentIcon = (mimeType: string) => {
+  if (mimeType.startsWith('image/')) return IconPhoto;
+  if (mimeType === 'application/pdf') return IconFileTypePdf;
+  if (mimeType === 'text/csv') return IconFileTypeCsv;
+  if (mimeType.includes('spreadsheet') || mimeType.includes('excel')) return IconFileSpreadsheet;
+  if (mimeType.includes('presentation') || mimeType.includes('powerpoint')) return IconPresentation;
+  if (mimeType.startsWith('text/') || mimeType === 'application/json' || mimeType.includes('word')) {
+    return IconFileText;
+  }
+  return IconFile;
+};
+
+const attachmentTypeLabel = (mimeType: string, name: string) => {
+  const ext = name.includes('.') ? name.split('.').pop()?.toUpperCase() : undefined;
+  if (ext) return ext;
+  if (mimeType === 'application/pdf') return 'PDF';
+  if (mimeType.startsWith('image/')) return mimeType.split('/')[1]?.toUpperCase() ?? 'IMAGE';
+  if (mimeType.startsWith('text/')) return mimeType.split('/')[1]?.toUpperCase() ?? 'TEXT';
+  return 'FILE';
+};
 
 export const AssistantComposer = ({
   placeholder = 'Ask Iris',
@@ -97,6 +142,9 @@ export const AssistantComposer = ({
   onCompact,
   showContextGauge = false,
   isCompacting = false,
+  attachments = [],
+  onAddFiles,
+  onRemoveAttachment,
 }: AssistantComposerProps) => {
   useEffect(() => {
     const el = textareaRef.current;
@@ -104,17 +152,24 @@ export const AssistantComposer = ({
     const previousHeight = el.offsetHeight;
     el.style.transition = 'none';
     el.style.height = 'auto';
-    const nextHeight = el.scrollHeight;
+    const styles = window.getComputedStyle(el);
+    const lineHeight = Number.parseFloat(styles.lineHeight) || 24;
+    const paddingTop = Number.parseFloat(styles.paddingTop) || 0;
+    const paddingBottom = Number.parseFloat(styles.paddingBottom) || 0;
+    const maxHeight = lineHeight * 5 + paddingTop + paddingBottom;
+    const nextHeight = Math.min(el.scrollHeight, maxHeight);
     el.style.height = `${previousHeight}px`;
     void el.offsetHeight;
     el.style.transition = 'height 0.2s ease';
     el.style.height = `${nextHeight}px`;
+    el.style.overflowY = el.scrollHeight > maxHeight ? 'auto' : 'hidden';
   }, [value, textareaRef]);
 
   const prefersReducedMotion = usePrefersReducedMotion();
   const [listening, setListening] = useState(false);
   const [speechError, setSpeechError] = useState<string | null>(null);
   const [levels, setLevels] = useState<number[]>([0.2, 0.2, 0.2, 0.2]);
+  const [dragActive, setDragActive] = useState(false);
   const listeningRef = useRef(false);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const baseValueRef = useRef(value);
@@ -124,6 +179,8 @@ export const AssistantComposer = ({
   const analyserRef = useRef<AnalyserNode | null>(null);
   const micStreamRef = useRef<MediaStream | null>(null);
   const rafRef = useRef<number | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const dragDepthRef = useRef(0);
 
   const speechWindow = typeof window === 'undefined' ? null : (window as SpeechWindow);
   const supported = Boolean(
@@ -299,9 +356,108 @@ export const AssistantComposer = ({
     handleSendClick();
   };
 
+  const handlePickFiles = () => fileInputRef.current?.click();
+
+  const handleFilesSelected = (event: ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(event.target.files ?? []);
+    if (files.length > 0) onAddFiles?.(files);
+    event.target.value = '';
+  };
+
+  const handleDragEnter = (event: DragEvent<HTMLDivElement>) => {
+    if (!event.dataTransfer.types.includes('Files')) return;
+    event.preventDefault();
+    dragDepthRef.current += 1;
+    setDragActive(true);
+  };
+
+  const handleDragLeave = (event: DragEvent<HTMLDivElement>) => {
+    if (!event.dataTransfer.types.includes('Files')) return;
+    event.preventDefault();
+    dragDepthRef.current = Math.max(0, dragDepthRef.current - 1);
+    if (dragDepthRef.current === 0) setDragActive(false);
+  };
+
+  const handleDragOver = (event: DragEvent<HTMLDivElement>) => {
+    if (!event.dataTransfer.types.includes('Files')) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = 'copy';
+  };
+
+  const handleDrop = (event: DragEvent<HTMLDivElement>) => {
+    if (!event.dataTransfer.types.includes('Files')) return;
+    event.preventDefault();
+    dragDepthRef.current = 0;
+    setDragActive(false);
+    const files = Array.from(event.dataTransfer.files ?? []);
+    if (files.length > 0) onAddFiles?.(files);
+  };
+
+  const hasAttachments = attachments.length > 0;
+  const hasUploading = attachments.some((attachment) => attachment.status === 'uploading');
+  const hasUploaded = attachments.some((attachment) => attachment.status === 'uploaded');
+  const canSend =
+    isGenerating || ((value.trim().length > 0 || hasUploaded) && !hasUploading);
+
   return (
     <>
-      <div className="assistant-input__box assistant-input__box--multiline">
+      <div
+        className={`assistant-input__box assistant-input__box--multiline${dragActive ? ' assistant-input__box--drag-active' : ''}`}
+        onDragEnter={handleDragEnter}
+        onDragLeave={handleDragLeave}
+        onDragOver={handleDragOver}
+        onDrop={handleDrop}
+      >
+        <input
+          ref={fileInputRef}
+          type="file"
+          className="assistant-input__file-input"
+          accept={ATTACHMENT_ACCEPT}
+          multiple
+          tabIndex={-1}
+          aria-hidden="true"
+          onChange={handleFilesSelected}
+        />
+        {dragActive && (
+          <div className="assistant-input__drop-overlay" aria-hidden="true">
+            <span>Drop files here</span>
+          </div>
+        )}
+        {hasAttachments && (
+          <div className="assistant-input__attachments" aria-label="Attachments">
+            {attachments.map((attachment) => {
+              const Icon = attachmentIcon(attachment.mimeType);
+              const uploading = attachment.status === 'uploading';
+              return (
+                <div
+                  key={attachment.id}
+                  className={`assistant-input__attachment${uploading ? ' assistant-input__attachment--uploading' : ''}${attachment.status === 'error' ? ' assistant-input__attachment--error' : ''}`}
+                  title={attachment.error ?? attachment.name}
+                >
+                  <span className="assistant-input__attachment-icon" aria-hidden="true">
+                    {uploading ? <span className="assistant-input__attachment-spinner" /> : <Icon size={16} strokeWidth={1.75} />}
+                  </span>
+                  <span className="assistant-input__attachment-meta">
+                    <span className="assistant-input__attachment-name">{attachment.name}</span>
+                    <span className="assistant-input__attachment-type">
+                      {attachmentTypeLabel(attachment.mimeType, attachment.name)}
+                    </span>
+                  </span>
+                  {attachment.status !== 'uploading' && (
+                    <button
+                      type="button"
+                      className="assistant-input__attachment-remove"
+                      aria-label={`Remove ${attachment.name}`}
+                      onClick={() => onRemoveAttachment?.(attachment.id)}
+                    >
+                      <IconX size={12} strokeWidth={2} />
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
         <textarea
           ref={textareaRef}
           className="assistant-input__textarea"
@@ -313,11 +469,22 @@ export const AssistantComposer = ({
           rows={1}
         />
         <div className="assistant-input__footer">
-          <AssistantDropdown
-            value={variant}
-            onChange={onVariantChange}
-            availableVariants={availableVariants}
-          />
+          <div className="assistant-input__footer-left">
+            <button
+              type="button"
+              className="assistant-input__attach"
+              aria-label="Add attachments"
+              title="Add attachments"
+              onClick={handlePickFiles}
+            >
+              <IconPlus aria-hidden="true" size={16} strokeWidth={2} />
+            </button>
+            <AssistantDropdown
+              value={variant}
+              onChange={onVariantChange}
+              availableVariants={availableVariants}
+            />
+          </div>
           {isChat && isGenerating && value.trim() && (
             <span
               className="assistant-input__queue-hint"
@@ -381,8 +548,8 @@ export const AssistantComposer = ({
             type="button"
             className={`assistant-input__send ${isGenerating ? 'assistant-input__send--stop' : ''}`}
             aria-label={isGenerating ? 'Stop generating' : 'Send message'}
-            title={!isGenerating && !value.trim() ? 'Type a message to send' : undefined}
-            disabled={!isGenerating && !value.trim()}
+            title={!isGenerating && !canSend ? 'Type a message or attach files to send' : undefined}
+            disabled={!isGenerating && !canSend}
             onClick={handleSendClick}
           >
             {isGenerating ? (

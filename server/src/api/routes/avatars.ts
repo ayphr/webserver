@@ -121,7 +121,7 @@ const handleAvatarGet = async (_request: Request, params: RouteParams) => {
     'Cache-Control': 'public, max-age=31536000, immutable',
   };
 
-  return new Response(avatar.data.value(), { status: 200, headers });
+  return new Response(Buffer.from(avatar.data), { status: 200, headers });
 };
 
 export { handleAvatarUpload, handleAvatarDelete, handleAvatarGet };

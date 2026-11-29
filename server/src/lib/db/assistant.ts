@@ -19,6 +19,7 @@ import {
   type AssistantStateDocument,
   type StreamResultRecord,
 } from './internal';
+import { deleteAssistantAttachmentsForUser } from './assistantAttachments';
 
 const normalizePreferences = (
   value: AssistantPreferences | undefined,
@@ -241,6 +242,14 @@ export async function deleteAssistantChat(userUuid: string, chatId: string): Pro
   const state = document
     ? stripStoredFields(document as AssistantStateDocument)
     : createDefaultAssistantState();
+  const removedChat = state.chats.find((chat) => chat.id === chatId);
+  const attachmentIds = Array.from(
+    new Set(
+      (removedChat?.messages ?? []).flatMap((message) =>
+        (message.attachments ?? []).map((attachment) => attachment.id),
+      ),
+    ),
+  );
   const next: AssistantState = {
     ...state,
     chats: state.chats.filter((chat) => chat.id !== chatId),
@@ -264,6 +273,13 @@ export async function deleteAssistantChat(userUuid: string, chatId: string): Pro
     },
     { upsert: true },
   );
+  if (attachmentIds.length > 0) {
+    try {
+      await deleteAssistantAttachmentsForUser(userUuid, attachmentIds);
+    } catch {
+      // best-effort cleanup
+    }
+  }
   return mergeStreamResults(next, remainingStreamResults);
 }
 

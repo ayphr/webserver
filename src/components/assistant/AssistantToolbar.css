@@ -120,22 +120,7 @@
   display: inline-flex;
 }
 
-.assistant-toolbar__context {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  min-width: 0;
-  color: var(--text-muted);
-  font-size: 0.74rem;
-  font-weight: var(--font-weight-md);
-}
 
-.assistant-toolbar__context span {
-  max-width: 8rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 
 .assistant-menu {
   position: absolute;

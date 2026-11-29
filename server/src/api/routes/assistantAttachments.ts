@@ -1,0 +1,74 @@
+import { json } from '../../lib/http';
+import { requireAuth } from '../auth';
+import { createLogger } from '../../lib/logger';
+import {
+  ASSISTANT_ATTACHMENT_ALLOWED_MIME_TYPES,
+  ASSISTANT_ATTACHMENT_MAX_FILE_BYTES,
+  ASSISTANT_ATTACHMENT_MAX_FILES_PER_MESSAGE,
+  ASSISTANT_ATTACHMENT_MAX_TOTAL_BYTES,
+  createAssistantAttachment,
+  isAllowedAssistantAttachmentMimeType,
+} from '../../lib/db/assistantAttachments';
+
+const log = createLogger('assistant-attachments');
+
+const MAX_FILE_MB = Math.round(ASSISTANT_ATTACHMENT_MAX_FILE_BYTES / (1024 * 1024));
+const MAX_TOTAL_MB = Math.round(ASSISTANT_ATTACHMENT_MAX_TOTAL_BYTES / (1024 * 1024));
+
+const handleAssistantAttachmentUpload = requireAuth(async (request, user) => {
+  const form = await request.formData().catch(() => null);
+  const files = form?.getAll('files').filter((value): value is Blob => value instanceof Blob) ?? [];
+
+  if (files.length === 0) {
+    return json({ error: 'files are required' }, 400);
+  }
+  if (files.length > ASSISTANT_ATTACHMENT_MAX_FILES_PER_MESSAGE) {
+    return json({ error: `up to ${ASSISTANT_ATTACHMENT_MAX_FILES_PER_MESSAGE} files allowed` }, 400);
+  }
+
+  let totalBytes = 0;
+  for (const file of files) {
+    const name = file instanceof File ? file.name : 'attachment';
+    if (!name || name.length > 255) {
+      return json({ error: 'invalid attachment name' }, 400);
+    }
+    const mimeType = file.type || 'application/octet-stream';
+    if (!isAllowedAssistantAttachmentMimeType(mimeType)) {
+      return json({
+        error: 'unsupported attachment type',
+        allowedMimeTypes: ASSISTANT_ATTACHMENT_ALLOWED_MIME_TYPES,
+      }, 400);
+    }
+    if (file.size <= 0) {
+      return json({ error: 'attachment file is empty' }, 400);
+    }
+    if (file.size > ASSISTANT_ATTACHMENT_MAX_FILE_BYTES) {
+      return json({ error: `attachment must be at most ${MAX_FILE_MB} MB` }, 400);
+    }
+    totalBytes += file.size;
+    if (totalBytes > ASSISTANT_ATTACHMENT_MAX_TOTAL_BYTES) {
+      return json({ error: `attachments must be at most ${MAX_TOTAL_MB} MB total` }, 400);
+    }
+  }
+
+  try {
+    const attachments = [];
+    for (const file of files) {
+      const name = file instanceof File ? file.name : 'attachment';
+      const mimeType = file.type || 'application/octet-stream';
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      attachments.push(await createAssistantAttachment({
+        userUuid: user.uuid,
+        name,
+        mimeType,
+        bytes,
+      }));
+    }
+    return json({ attachments }, 201);
+  } catch (error) {
+    log.warn({ error, userUuid: user.uuid }, 'failed to upload assistant attachments');
+    return json({ error: 'Failed to upload attachments' }, 500);
+  }
+});
+
+export { handleAssistantAttachmentUpload };

@@ -1,4 +1,5 @@
 import type { ServerWebSocket, WebSocketHandler } from 'bun';
+import { Buffer } from 'node:buffer';
 import {
   ASSISTANT_CONTEXT_SUMMARY_TOKEN_BUDGET,
   ASSISTANT_MODES,
@@ -279,6 +280,7 @@ type StreamResultInput = {
   chatId: string;
   messageId: number;
   prompt?: string;
+  attachments?: AssistantMessage['attachments'];
   mode: AssistantMode;
   variant: AssistantVariant;
   /** Omitted for the initial prompt write; set once the response is complete. */
@@ -321,6 +323,7 @@ const persistStreamResult = async (input: StreamResultInput): Promise<void> => {
         role: 'user',
         content: input.prompt,
         createdAt: now - 1,
+        ...(input.attachments && input.attachments.length > 0 ? { attachments: input.attachments } : {}),
       }
     : undefined;
 
@@ -418,10 +421,48 @@ const prepareContext = async (
   prompt: string | undefined,
   trigger: 'stream' | 'manual',
   state?: AssistantState | null,
+  promptAttachments?: AssistantContextMessage['attachments'],
 ): Promise<PreparedContext> => {
   const assistantState = state ?? (chatId ? await getAssistantState(userUuid) : null);
   const chat = assistantState?.chats.find((item) => item.id === chatId);
-  let plan = planAssistantContext({ chat, variant, prompt });
+  const hydrateContextAttachments = async (
+    contextMessages: AssistantContextMessage[],
+  ): Promise<AssistantContextMessage[]> => {
+    const ids = Array.from(
+      new Set(
+        contextMessages.flatMap((message) =>
+          (message.attachments ?? [])
+            .filter((attachment) => !attachment.text && !attachment.dataBase64)
+            .map((attachment) => attachment.id),
+        ),
+      ),
+    );
+    if (ids.length === 0) return contextMessages;
+
+    const { getAssistantAttachmentsForUser } = await import('../lib/db/assistantAttachments');
+    const records = await getAssistantAttachmentsForUser(userUuid, ids);
+    const byId = new Map(records.map((record) => [record.id, record]));
+
+    return contextMessages.map((message) => {
+      if (!message.attachments?.length) return message;
+      return {
+        ...message,
+        attachments: message.attachments.map((attachment) => {
+          const record = byId.get(attachment.id);
+          if (!record) return attachment;
+          return {
+            ...attachment,
+            ...(record.extractedText ? { text: record.extractedText } : {}),
+            ...(record.mimeType.startsWith('image/')
+              ? { dataBase64: Buffer.from(record.data).toString('base64') }
+              : {}),
+          };
+        }),
+      };
+    });
+  };
+
+  let plan = planAssistantContext({ chat, variant, prompt, promptAttachments });
   let summary = chat?.contextSummary;
 
   if (chatId && chat && (plan.needsCompaction || trigger === 'manual') && plan.olderMessages.length > 0) {
@@ -429,8 +470,9 @@ const prepareContext = async (
       const summaryMessages: AssistantContextMessage[] = summary
         ? [{ role: 'system', content: summary }]
         : [];
+      const olderMessages = await hydrateContextAttachments(toContextMessages(plan.olderMessages));
       const generated = summarizeAssistantContext(
-        [...summaryMessages, ...toContextMessages(plan.olderMessages)],
+        [...summaryMessages, ...olderMessages],
         ASSISTANT_CONTEXT_SUMMARY_TOKEN_BUDGET,
       );
       if (generated.trim()) {
@@ -445,6 +487,7 @@ const prepareContext = async (
             chat: { ...chat, contextSummary: summary, compactedThroughMessageId },
             variant,
             prompt,
+            promptAttachments,
           });
           assistantContextCompactionsTotal.labels(variant, trigger).inc();
         }
@@ -454,11 +497,12 @@ const prepareContext = async (
     }
   }
 
+  const contextMessages = await hydrateContextAttachments(plan.contextMessages);
   assistantContextTokens.labels(variant).set(plan.usage.usedTokens);
   if (chatId && chat) assistantResumeTotal.labels(summary ? 'summary' : 'fresh').inc();
   return {
     usage: { ...plan.usage, compacted: Boolean(summary) },
-    contextMessages: plan.contextMessages,
+    contextMessages,
     summary,
   };
 };
@@ -471,6 +515,7 @@ const startStream = async (
   chatId: string | undefined,
   messageId: number | undefined,
   prompt: string | undefined,
+  attachmentIds: string[] | undefined,
   userUuid: string,
 ) => {
   const streams = activeStreams.get(ws);
@@ -554,6 +599,7 @@ const startStream = async (
   let context!: PreparedContext;
   let currentDraft!: AssistantModelDraft;
   let tokens: string[] = [];
+  let persistedAttachments: NonNullable<AssistantMessage['attachments']> = [];
 
   /** Completion notifications stay task-only; question prompts use the raw preference. */
   const taskNotificationLevel = () => notificationLevelFor(mode, effectiveNotificationLevel);
@@ -684,6 +730,25 @@ const startStream = async (
     }
     for (const category of promptCategories) seenSafetyCategories.add(category);
 
+    let promptAttachmentRecords: Awaited<ReturnType<typeof import('../lib/db/assistantAttachments').getAssistantAttachmentsForUser>> = [];
+    if (attachmentIds && attachmentIds.length > 0) {
+      const { getAssistantAttachmentsForUser } = await import('../lib/db/assistantAttachments');
+      promptAttachmentRecords = await getAssistantAttachmentsForUser(userUuid, attachmentIds);
+      if (promptAttachmentRecords.length !== attachmentIds.length) {
+        streamError('One or more attachments are unavailable', 'invalid_attachments');
+        notifyFailure();
+        return;
+      }
+      persistedAttachments = promptAttachmentRecords.map((record) => ({
+        id: record.id,
+        name: record.name,
+        mimeType: record.mimeType,
+        size: record.size,
+        createdAt: record.createdAt,
+        status: 'uploaded' as const,
+      }));
+    }
+
     const promptNotice = shouldShortCircuitPrompt(promptCategories)
       ? noticeForSafetyCategories(promptCategories)
       : undefined;
@@ -700,7 +765,8 @@ const startStream = async (
           userUuid,
           chatId,
           messageId,
-          prompt: redactedPrompt,
+          prompt: redactedPrompt ?? (persistedAttachments.length > 0 ? '[Attachments]' : undefined),
+          attachments: persistedAttachments,
           mode,
           variant,
           content,
@@ -722,7 +788,17 @@ const startStream = async (
       return;
     }
 
-    context = await prepareContext(userUuid, chatId, variant, prompt, 'stream', state);
+    const promptAttachmentContext = promptAttachmentRecords.map((record) => ({
+      id: record.id,
+      name: record.name,
+      mimeType: record.mimeType,
+      size: record.size,
+      ...(record.extractedText ? { text: record.extractedText } : {}),
+      ...(record.mimeType.startsWith('image/')
+        ? { dataBase64: Buffer.from(record.data).toString('base64') }
+        : {}),
+    }));
+    context = await prepareContext(userUuid, chatId, variant, prompt, 'stream', state, promptAttachmentContext);
     if (stream.cancelled) return;
     send(ws, {
       type: 'context',
@@ -1426,7 +1502,8 @@ const startStream = async (
           userUuid,
           chatId,
           messageId,
-          prompt: redactedPrompt,
+          prompt: redactedPrompt ?? (persistedAttachments.length > 0 ? '[Attachments]' : undefined),
+          attachments: persistedAttachments,
           mode,
           variant,
           content: emittedText,
@@ -1596,7 +1673,8 @@ const startStream = async (
         userUuid,
         chatId,
         messageId: messageId ?? 2,
-        prompt: redactedPrompt,
+        prompt: redactedPrompt ?? (persistedAttachments.length > 0 ? '[Attachments]' : undefined),
+        attachments: persistedAttachments,
         safetyNotice,
         mode,
         variant,
@@ -1713,6 +1791,16 @@ const isClientMessage = (value: unknown): value is AssistantStreamClientMessage 
   ) {
     return false;
   }
+  if (
+    message.attachmentIds !== undefined &&
+    (!Array.isArray(message.attachmentIds) ||
+      message.attachmentIds.length > 5 ||
+      !message.attachmentIds.every(
+        (id) => typeof id === 'string' && Boolean(id) && id.length <= 200,
+      ))
+  ) {
+    return false;
+  }
   return true;
 };
 
@@ -1779,6 +1867,7 @@ const handleMessage = async (ws: AssistantWebSocket, raw: string | Buffer<ArrayB
       parsed.chatId,
       parsed.messageId,
       parsed.prompt,
+      parsed.attachmentIds,
       ws.data.userUuid,
     );
     return;

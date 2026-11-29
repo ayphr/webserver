@@ -46,6 +46,8 @@ const MAX_STEP_LABEL_LENGTH = 200;
 const MAX_STEP_DETAIL_LENGTH = 1_000;
 const MAX_TOOL_PAYLOAD_LENGTH = 20_000;
 const MAX_QUESTION_STEPS = 5;
+const MAX_ATTACHMENTS_PER_MESSAGE = 5;
+const MAX_ATTACHMENT_NAME_LENGTH = 255;
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -260,6 +262,27 @@ function parseToolCall(value: unknown, label: string): AssistantToolCall {
   return tool;
 }
 
+function parseAttachment(value: unknown, label: string) {
+  if (!isRecord(value)) throw new Error(`invalid ${label}`);
+  const attachment = {
+    id: requireId(value.id, `${label}.id`),
+    name: requireString(value.name, `${label}.name`, MAX_ATTACHMENT_NAME_LENGTH),
+    mimeType: requireString(value.mimeType, `${label}.mimeType`, 200),
+    size: Math.max(0, requireNumber(value.size, `${label}.size`)),
+    createdAt: requireNumber(value.createdAt, `${label}.createdAt`),
+  };
+  if (value.status !== undefined) {
+    if (value.status !== 'uploading' && value.status !== 'uploaded' && value.status !== 'error') {
+      throw new Error(`invalid ${label}.status`);
+    }
+    (attachment as { status?: 'uploading' | 'uploaded' | 'error' }).status = value.status;
+  }
+  if (value.error !== undefined) {
+    (attachment as { error?: string }).error = requireString(value.error, `${label}.error`, 500);
+  }
+  return attachment;
+}
+
 function parseMessage(value: unknown, label: string): AssistantMessage {
   if (!isRecord(value)) throw new Error(`invalid ${label}`);
 
@@ -327,6 +350,15 @@ function parseMessage(value: unknown, label: string): AssistantMessage {
     }
     message.tools = value.tools.map((tool, index) =>
       parseToolCall(tool, `${label}.tools[${index}]`),
+    );
+  }
+
+  if (value.attachments !== undefined) {
+    if (!Array.isArray(value.attachments) || value.attachments.length > MAX_ATTACHMENTS_PER_MESSAGE) {
+      throw new Error(`invalid ${label}.attachments`);
+    }
+    message.attachments = value.attachments.map((attachment, index) =>
+      parseAttachment(attachment, `${label}.attachments[${index}]`),
     );
   }
 

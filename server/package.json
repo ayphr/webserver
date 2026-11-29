@@ -12,6 +12,7 @@
     "api:check": "bun run scripts/generate-api-client.ts --check"
   },
   "dependencies": {
+    "@google-cloud/storage": "^7.22.0",
     "ioredis": "^6.0.0",
     "mongodb": "^7.2.0",
     "pino": "^10.3.1",

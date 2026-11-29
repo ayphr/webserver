@@ -1,9 +1,9 @@
-import { Binary } from 'mongodb';
-
+import { randomUUID } from 'node:crypto';
+import { deleteObject, getObject, putObject } from '../objectStorage';
 import {
   getCollection,
   trackMongoOperation,
-  AVATARS_COLLECTION
+  AVATARS_COLLECTION,
 } from './internal';
 
 export type AvatarMetadata = {
@@ -12,38 +12,72 @@ export type AvatarMetadata = {
   updatedAt: Date;
 };
 
+export type StoredAvatarObject = AvatarMetadata & {
+  userUuid: string;
+  objectName: string;
+  data: Uint8Array;
+};
+
+function avatarObjectName(userUuid: string): string {
+  return `avatars/${userUuid}/${randomUUID()}`;
+}
 
 export async function putAvatar(userUuid: string, data: Uint8Array, contentType: string): Promise<AvatarMetadata> {
   const avatars = await getCollection('avatars');
-  const bytes = Buffer.from(data.buffer, data.byteOffset, data.byteLength);
+  const objectName = avatarObjectName(userUuid);
   const metadata: AvatarMetadata = {
     contentType,
-    size: bytes.byteLength,
+    size: data.byteLength,
     updatedAt: new Date(),
   };
+
+  await putObject(objectName, data, contentType);
+
+  trackMongoOperation('findOne', AVATARS_COLLECTION);
+  const previous = await avatars.findOne({ userUuid }, { projection: { objectName: 1 } });
 
   trackMongoOperation('updateOne', AVATARS_COLLECTION);
   await avatars.updateOne(
     { userUuid },
-    { $set: { ...metadata, userUuid, data: new Binary(bytes) } },
-    { upsert: true }
+    { $set: { ...metadata, userUuid, objectName } },
+    { upsert: true },
   );
+
+  if (previous?.objectName && previous.objectName !== objectName) {
+    await deleteObject(previous.objectName).catch(() => undefined);
+  }
 
   return metadata;
 }
 
-
-export async function getAvatar(userUuid: string) {
+export async function getAvatar(userUuid: string): Promise<StoredAvatarObject | null> {
   const avatars = await getCollection('avatars');
   trackMongoOperation('findOne', AVATARS_COLLECTION);
-  return avatars.findOne({ userUuid });
+  const avatar = await avatars.findOne({ userUuid });
+  if (!avatar) return null;
+
+  const object = await getObject(avatar.objectName);
+  if (!object) return null;
+
+  return {
+    userUuid: avatar.userUuid,
+    contentType: avatar.contentType,
+    size: avatar.size,
+    updatedAt: avatar.updatedAt,
+    objectName: avatar.objectName,
+    data: object.data,
+  };
 }
 
-
-export async function deleteAvatar(userUuid: string) {
+export async function deleteAvatar(userUuid: string): Promise<void> {
   const avatars = await getCollection('avatars');
+  trackMongoOperation('findOne', AVATARS_COLLECTION);
+  const avatar = await avatars.findOne({ userUuid }, { projection: { objectName: 1 } });
+
   trackMongoOperation('deleteOne', AVATARS_COLLECTION);
   await avatars.deleteOne({ userUuid });
+
+  if (avatar?.objectName) {
+    await deleteObject(avatar.objectName).catch(() => undefined);
+  }
 }
-
-

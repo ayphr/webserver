@@ -30,6 +30,21 @@ export async function deleteUser(uuid: string) {
   const users = await getCollection('users');
   trackMongoOperation('deleteOne', USERS_COLLECTION);
   await users.deleteOne({ uuid });
+
+  try {
+    const assistantStates = await getCollection('assistantStates');
+    trackMongoOperation('deleteOne', 'assistant_states');
+    await assistantStates.deleteOne({ userUuid: uuid });
+  } catch {
+    // best-effort cleanup
+  }
+  try {
+    const { deleteAllAssistantAttachmentsForUser } = await import('./assistantAttachments');
+    await deleteAllAssistantAttachmentsForUser(uuid);
+  } catch {
+    // best-effort cleanup
+  }
+
   await invalidateUserCache(uuid);
   await invalidateAuthEntries();
 }

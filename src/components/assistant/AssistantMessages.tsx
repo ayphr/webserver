@@ -36,6 +36,13 @@ import {
   IconUsers,
   IconWand,
   IconX,
+  IconFile,
+  IconFileSpreadsheet,
+  IconFileText,
+  IconFileTypeCsv,
+  IconFileTypePdf,
+  IconPhoto,
+  IconPresentation,
 } from '@tabler/icons-react';
 import {
   ASSISTANT_DATA,
@@ -47,7 +54,7 @@ import {
   type AssistantUserQuestion,
   type AssistantVariant,
 } from '@common';
-import type { LiveAssistantMessage } from './types';
+import type { LiveAssistantMessage, QueuedAssistantMessage } from './types';
 import { UserQuestionCard } from './UserQuestionCard';
 import { formatDuration, formatMessageTime } from './utils';
 import { useDismiss } from '../../hooks/useDismiss';
@@ -57,7 +64,7 @@ import './AssistantMessages.css';
 
 export interface AssistantMessagesProps {
   messages: LiveAssistantMessage[];
-  queuedMessages: string[];
+  queuedMessages: QueuedAssistantMessage[];
   streamingMessageId: number | null;
   followSignal: number;
   openMenuId: number | null;
@@ -105,7 +112,6 @@ const ThinkingPanel = ({
 
   useEffect(() => {
     // Collapse the trace when the answer finishes, like other chat clients.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     setOpen(streaming);
     if (!streaming) {
       setShowHistory(false);
@@ -390,6 +396,27 @@ const ToolGroup = ({
       )}
     </div>
   );
+};
+
+const messageAttachmentIcon = (mimeType: string) => {
+  if (mimeType.startsWith('image/')) return IconPhoto;
+  if (mimeType === 'application/pdf') return IconFileTypePdf;
+  if (mimeType === 'text/csv') return IconFileTypeCsv;
+  if (mimeType.includes('spreadsheet') || mimeType.includes('excel')) return IconFileSpreadsheet;
+  if (mimeType.includes('presentation') || mimeType.includes('powerpoint')) return IconPresentation;
+  if (mimeType.startsWith('text/') || mimeType === 'application/json' || mimeType.includes('word')) {
+    return IconFileText;
+  }
+  return IconFile;
+};
+
+const messageAttachmentTypeLabel = (mimeType: string, name: string) => {
+  const ext = name.includes('.') ? name.split('.').pop()?.toUpperCase() : undefined;
+  if (ext) return ext;
+  if (mimeType === 'application/pdf') return 'PDF';
+  if (mimeType.startsWith('image/')) return mimeType.split('/')[1]?.toUpperCase() ?? 'IMAGE';
+  if (mimeType.startsWith('text/')) return mimeType.split('/')[1]?.toUpperCase() ?? 'TEXT';
+  return 'FILE';
 };
 
 const CRISIS_RESOURCES: Record<string, { label: string; value: string }[]> = {
@@ -775,18 +802,40 @@ export const AssistantMessages = forwardRef<AssistantMessagesHandle, AssistantMe
             >
               {message.role === 'user' ? (
                 <div className="assistant-chat__user-wrap">
-                  <div className="assistant-chat__bubble">{message.content}</div>
-                  <button
-                    type="button"
-                    data-menu-id={message.id}
-                    className={`assistant-chat__chevron ${openMenuId === message.id ? 'assistant-chat__chevron--open' : ''}`}
-                    onClick={() => onOpenMenuChange(openMenuId === message.id ? null : message.id)}
-                    aria-label="Message options"
-                    aria-haspopup="menu"
-                    aria-expanded={openMenuId === message.id}
-                  >
-                    <IconChevronDown aria-hidden="true" size={14} strokeWidth={2} />
-                  </button>
+                  {message.attachments && message.attachments.length > 0 && (
+                    <div className="assistant-chat__message-attachments" aria-label="Attachments">
+                      {message.attachments.map((attachment) => {
+                        const Icon = messageAttachmentIcon(attachment.mimeType);
+                        return (
+                          <div key={attachment.id} className="assistant-chat__message-attachment">
+                            <span className="assistant-chat__message-attachment-icon" aria-hidden="true">
+                              <Icon size={14} strokeWidth={1.75} />
+                            </span>
+                            <span className="assistant-chat__message-attachment-meta">
+                              <span className="assistant-chat__message-attachment-name">{attachment.name}</span>
+                              <span className="assistant-chat__message-attachment-type">
+                                {messageAttachmentTypeLabel(attachment.mimeType, attachment.name)}
+                              </span>
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                  <div className="assistant-chat__user-row">
+                    {message.content && <div className="assistant-chat__bubble">{message.content}</div>}
+                    <button
+                      type="button"
+                      data-menu-id={message.id}
+                      className={`assistant-chat__chevron ${openMenuId === message.id ? 'assistant-chat__chevron--open' : ''}`}
+                      onClick={() => onOpenMenuChange(openMenuId === message.id ? null : message.id)}
+                      aria-label="Message options"
+                      aria-haspopup="menu"
+                      aria-expanded={openMenuId === message.id}
+                    >
+                      <IconChevronDown aria-hidden="true" size={14} strokeWidth={2} />
+                    </button>
+                  </div>
                 </div>
               ) : (
                 <div className="assistant-chat__assistant-wrap">
@@ -896,44 +945,64 @@ export const AssistantMessages = forwardRef<AssistantMessagesHandle, AssistantMe
             </div>
           );
         })}
-          {queuedMessages.map((text, index) => (
+          {queuedMessages.map((queued, index) => (
             <div
               key={`queued-${index}`}
               className="assistant-chat__message assistant-chat__message--user assistant-chat__message--queued"
             >
               <div className="assistant-chat__user-wrap">
-            {editingQueuedIndex === index ? (
-              <div className="assistant-chat__queued-edit">
-                <textarea
-                  className="assistant-chat__queued-input"
-                  value={editingQueuedText}
-                  onChange={(event) => setEditingQueuedText(event.target.value)}
-                  rows={2}
-                />
-                <div className="assistant-chat__queued-edit-actions">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const trimmed = editingQueuedText.trim();
-                      if (trimmed) onEditQueued(index, trimmed);
-                      setEditingQueuedIndex(null);
-                    }}
-                    aria-label="Save queued message"
-                  >
-                    <IconCheck aria-hidden="true" size={12} strokeWidth={2} />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setEditingQueuedIndex(null)}
-                    aria-label="Cancel editing queued message"
-                  >
-                    <IconX aria-hidden="true" size={12} strokeWidth={2} />
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <div className="assistant-chat__bubble">{text}</div>
-            )}
+                {queued.attachments.length > 0 && (
+                  <div className="assistant-chat__message-attachments" aria-label="Queued attachments">
+                    {queued.attachments.map((attachment) => {
+                      const Icon = messageAttachmentIcon(attachment.mimeType);
+                      return (
+                        <div key={attachment.id} className="assistant-chat__message-attachment">
+                          <span className="assistant-chat__message-attachment-icon" aria-hidden="true">
+                            <Icon size={14} strokeWidth={1.75} />
+                          </span>
+                          <span className="assistant-chat__message-attachment-meta">
+                            <span className="assistant-chat__message-attachment-name">{attachment.name}</span>
+                            <span className="assistant-chat__message-attachment-type">
+                              {messageAttachmentTypeLabel(attachment.mimeType, attachment.name)}
+                            </span>
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+                {editingQueuedIndex === index ? (
+                  <div className="assistant-chat__queued-edit">
+                    <textarea
+                      className="assistant-chat__queued-input"
+                      value={editingQueuedText}
+                      onChange={(event) => setEditingQueuedText(event.target.value)}
+                      rows={2}
+                    />
+                    <div className="assistant-chat__queued-edit-actions">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const trimmed = editingQueuedText.trim();
+                          if (trimmed || queued.attachments.length > 0) onEditQueued(index, trimmed);
+                          setEditingQueuedIndex(null);
+                        }}
+                        aria-label="Save queued message"
+                      >
+                        <IconCheck aria-hidden="true" size={12} strokeWidth={2} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setEditingQueuedIndex(null)}
+                        aria-label="Cancel editing queued message"
+                      >
+                        <IconX aria-hidden="true" size={12} strokeWidth={2} />
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  queued.text && <div className="assistant-chat__bubble">{queued.text}</div>
+                )}
                 <div className="assistant-chat__queued-row">
                   <span className="assistant-chat__queued-label">Queued</span>
                   <div className="assistant-chat__queued-actions">
@@ -941,7 +1010,7 @@ export const AssistantMessages = forwardRef<AssistantMessagesHandle, AssistantMe
                       type="button"
                       onClick={() => {
                         setEditingQueuedIndex(index);
-                        setEditingQueuedText(text);
+                        setEditingQueuedText(queued.text);
                       }}
                       aria-label="Edit queued message"
                     >

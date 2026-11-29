@@ -10,7 +10,11 @@
   border-radius: 1.25rem;
   padding: 0.5rem 0.75rem;
   box-sizing: border-box;
-  transition: border-radius 0.3s ease;
+  transition: border-radius 0.3s ease, border-color 0.2s ease;
+}
+
+.assistant-input__box--drag-active {
+  border-color: var(--border-focus);
 }
 
 .assistant-input__box--multiline {
@@ -20,7 +24,7 @@
 }
 
 .assistant-input__box--multiline .assistant-input__footer {
-  justify-content: flex-end;
+  justify-content: space-between;
 }
 
 .assistant-input__textarea {
@@ -35,9 +39,9 @@
   font-size: 1rem;
   line-height: 1.5;
   padding: 0.25rem 0.25rem;
-  max-height: 40vh;
-  overflow-y: auto;
-  scrollbar-width: none;
+  max-height: calc(1.5em * 5 + 0.5rem);
+  overflow-y: hidden;
+  scrollbar-width: thin;
   transition: height 0.2s ease;
 }
 
@@ -56,12 +60,21 @@
 .assistant-input__footer {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: space-between;
   gap: 0.5rem;
+  width: 100%;
+}
+
+.assistant-input__footer-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+  margin-left: 0.15rem;
 }
 
 .assistant-input__footer .assistant-dropdown {
-  margin-right: auto;
+  margin-right: 0;
 }
 
 .assistant-input__queue-hint {
@@ -129,7 +142,7 @@
   animation: turbo-send-gradient 1.2s linear infinite;
 }
 
-.assistant-input--new-chat .assistant-input__send:hover::before {
+.assistant-input--new-chat .assistant-input__send:hover:not(:disabled)::before {
   opacity: 1;
 }
 
@@ -165,7 +178,7 @@
 
 .assistant-input__disclaimer {
   position: absolute;
-  top: calc(100% + 0.6rem);
+  top: calc(100% + 0.35rem);
   left: 0;
   right: 0;
   margin: 0;
@@ -184,6 +197,7 @@
 .assistant-input__disclaimer a:hover {
   color: var(--text-primary);
 }
+.assistant-input__attach,
 .assistant-input__mic,
 .assistant-input__stop {
   display: inline-flex;
@@ -197,9 +211,18 @@
   color: var(--text-primary);
   cursor: pointer;
 }
+.assistant-input__attach {
+  color: var(--text-muted);
+}
+.assistant-input__attach:hover,
 .assistant-input__mic:hover,
 .assistant-input__stop:hover {
   background: var(--surface-hover-subtle);
+  color: var(--text-primary);
+}
+.assistant-input__attach:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 .assistant-input__listening {
   display: inline-flex;
@@ -218,4 +241,133 @@
   background: var(--text-primary);
   transition: height 0.08s linear;
   min-height: 4px;
+}
+
+.assistant-input__file-input {
+  display: none;
+}
+
+.assistant-input__drop-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px dashed var(--border-focus);
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--bg-surface) 88%, var(--accent) 12%);
+  color: var(--text-primary);
+  font-size: 0.9rem;
+  font-weight: var(--font-weight-md);
+  pointer-events: none;
+  z-index: 3;
+}
+
+.assistant-input__attachments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  width: 100%;
+}
+
+.assistant-input__attachment {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 12rem;
+  max-width: 100%;
+  min-height: 3rem;
+  padding: 0.5rem 0.625rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: 0.75rem;
+  background: var(--bg-elevated, var(--bg-surface));
+  color: var(--text-primary);
+  box-sizing: border-box;
+}
+
+.assistant-input__attachment--uploading {
+  opacity: 0.72;
+}
+
+.assistant-input__attachment--error {
+  border-color: var(--status-error, #ef4444);
+}
+
+.assistant-input__attachment-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  flex: 0 0 auto;
+  color: var(--text-muted);
+}
+
+.assistant-input__attachment-spinner {
+  width: 1rem;
+  height: 1rem;
+  border: 2px solid var(--border-subtle);
+  border-top-color: var(--text-muted);
+  border-radius: 50%;
+  animation: assistant-attachment-spin 0.8s linear infinite;
+}
+
+@keyframes assistant-attachment-spin {
+  to { transform: rotate(360deg); }
+}
+
+.assistant-input__attachment-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.assistant-input__attachment-name {
+  font-size: 0.8rem;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.assistant-input__attachment-type {
+  font-size: 0.7rem;
+  line-height: 1.2;
+  color: var(--text-muted);
+}
+
+.assistant-input__attachment-remove {
+  position: absolute;
+  top: -0.35rem;
+  right: -0.35rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: 999px;
+  background: var(--bg-surface);
+  color: var(--text-muted);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.assistant-input__attachment:hover .assistant-input__attachment-remove,
+.assistant-input__attachment:focus-within .assistant-input__attachment-remove {
+  opacity: 1;
+}
+
+.assistant-input__attachment-remove:hover {
+  color: var(--text-primary);
+  border-color: var(--border-focus);
+}
+
+@media (hover: none) {
+  .assistant-input__attachment-remove {
+    opacity: 1;
+  }
 }

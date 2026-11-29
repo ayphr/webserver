@@ -73,9 +73,19 @@ export type AssistantToolCall = {
 
 export const ASSISTANT_STREAM_PATH = '/ws/assistant';
 
+export type AssistantContextAttachment = {
+  id: string;
+  name: string;
+  mimeType: string;
+  size: number;
+  text?: string;
+  dataBase64?: string;
+};
+
 export type AssistantContextMessage = {
   role: 'system' | 'user' | 'assistant';
   content: string;
+  attachments?: AssistantContextAttachment[];
 };
 
 /** Server-authoritative view of how much of a model's context is in use. */
@@ -115,6 +125,7 @@ export type AssistantStreamClientMessage =
       chatId?: string;
       messageId?: number;
       prompt?: string;
+      attachmentIds?: string[];
       notificationLevel?: AssistantNotificationLevel;
     }
   | {
@@ -147,11 +158,48 @@ export type AssistantStreamServerMessage =
 
 export type AssistantMessageFeedback = 'like' | 'dislike' | null;
 
+export const ASSISTANT_ATTACHMENT_MAX_FILES = 5;
+export const ASSISTANT_ATTACHMENT_MAX_FILE_BYTES = 10 * 1024 * 1024;
+export const ASSISTANT_ATTACHMENT_MAX_TOTAL_BYTES = 20 * 1024 * 1024;
+export const ASSISTANT_ATTACHMENT_ALLOWED_MIME_TYPES = [
+  'image/png',
+  'image/jpeg',
+  'image/webp',
+  'image/gif',
+  'application/pdf',
+  'text/plain',
+  'text/markdown',
+  'text/csv',
+  'application/json',
+  'application/msword',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'application/vnd.ms-powerpoint',
+  'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  'application/vnd.ms-excel',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+] as const;
+
+export type AssistantAttachmentStatus = 'uploading' | 'uploaded' | 'error';
+
+export type AssistantAttachment = {
+  id: string;
+  name: string;
+  mimeType: string;
+  size: number;
+  createdAt: number;
+};
+
+export type AssistantMessageAttachment = AssistantAttachment & {
+  status?: AssistantAttachmentStatus;
+  error?: string;
+};
+
 export type AssistantMessage = {
   id: number;
   role: 'user' | 'assistant';
   content: string;
   createdAt: number;
+  attachments?: AssistantMessageAttachment[];
   interrupted?: boolean;
   error?: string;
   /** Safety intervention applied to this message, if any. */

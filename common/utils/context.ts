@@ -29,14 +29,20 @@ export function estimateTokens(text: string): number {
 }
 
 export function estimateContextMessageTokens(message: AssistantContextMessage): number {
-  return estimateTokens(message.content) + MESSAGE_OVERHEAD_TOKENS;
+  let text = message.content;
+  for (const attachment of message.attachments ?? []) {
+    text += `${attachment.name}${attachment.mimeType}${attachment.text ?? ''}`;
+    if (attachment.dataBase64) text += attachment.dataBase64.slice(0, 1024);
+  }
+  return estimateTokens(text) + MESSAGE_OVERHEAD_TOKENS;
 }
 
 export function estimateMessageTokens(
-  message: Pick<AssistantMessage, 'content' | 'thinking' | 'tools' | 'safetyNotice'>,
+  message: Pick<AssistantMessage, 'content' | 'thinking' | 'tools' | 'safetyNotice' | 'attachments'>,
 ): number {
   let text = message.content;
   if (message.safetyNotice) text += message.safetyNotice;
+  for (const attachment of message.attachments ?? []) text += `${attachment.name}${attachment.mimeType}`;
   for (const step of message.thinking ?? []) text += `${step.label}${step.detail ?? ''}`;
   for (const tool of message.tools ?? []) text += `${tool.name}${tool.label ?? ''}${tool.detail ?? ''}`;
   return estimateContextMessageTokens({ role: 'assistant', content: text });
@@ -46,6 +52,16 @@ export function toContextMessages(messages: readonly AssistantMessage[]): Assist
   return messages.map((message) => ({
     role: message.role,
     content: message.content,
+    ...(message.attachments && message.attachments.length > 0
+      ? {
+          attachments: message.attachments.map((attachment) => ({
+            id: attachment.id,
+            name: attachment.name,
+            mimeType: attachment.mimeType,
+            size: attachment.size,
+          })),
+        }
+      : {}),
   }));
 }
 
@@ -53,6 +69,7 @@ export type AssistantContextPlanInput = {
   chat?: AssistantChat;
   variant: AssistantVariant;
   prompt?: string;
+  promptAttachments?: AssistantContextMessage['attachments'];
   thresholdRatio?: number;
   recentMessageCount?: number;
 };
@@ -76,6 +93,7 @@ export function planAssistantContext({
   chat,
   variant,
   prompt,
+  promptAttachments,
   thresholdRatio = ASSISTANT_CONTEXT_THRESHOLD_RATIO,
   recentMessageCount = ASSISTANT_CONTEXT_RECENT_MESSAGES,
 }: AssistantContextPlanInput): AssistantContextPlan {
@@ -90,7 +108,16 @@ export function planAssistantContext({
   const summaryMessages: AssistantContextMessage[] = summary
     ? [{ role: 'system', content: summary }]
     : [];
-  const promptMessages: AssistantContextMessage[] = prompt ? [{ role: 'user', content: prompt }] : [];
+  const promptMessages: AssistantContextMessage[] =
+    prompt || (promptAttachments?.length ?? 0) > 0
+      ? [
+          {
+            role: 'user',
+            content: prompt ?? '',
+            ...(promptAttachments?.length ? { attachments: promptAttachments } : {}),
+          },
+        ]
+      : [];
   const contextMessages = [
     ...summaryMessages,
     ...toContextMessages(activeMessages),

@@ -90,6 +90,7 @@ export type AssistantStreamOptions = {
   chatId?: string;
   messageId?: number;
   prompt?: string;
+  attachmentIds?: string[];
   notificationLevel?: AssistantNotificationLevel;
 };
 
@@ -345,6 +346,10 @@ export class AssistantStreamClient {
           ? options.messageId
           : undefined,
       prompt: options.prompt || undefined,
+      attachmentIds:
+        Array.isArray(options.attachmentIds) && options.attachmentIds.length > 0
+          ? options.attachmentIds.filter((id): id is string => typeof id === 'string')
+          : undefined,
       notificationLevel: isOneOf(ASSISTANT_NOTIFICATION_LEVELS, options.notificationLevel)
         ? options.notificationLevel
         : undefined,

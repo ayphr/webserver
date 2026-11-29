@@ -1,4 +1,4 @@
-import type { AssistantState, AssistantStatePayload } from '@common';
+import type { AssistantAttachment, AssistantState, AssistantStatePayload } from '@common';
 import type { RequestClient } from './client';
 import { API_PATHS, apiPath } from './generated/routes';
 
@@ -21,6 +21,15 @@ export function createAssistantApi(client: RequestClient) {
         { method: 'DELETE' },
       );
       return response.state;
+    },
+    async uploadAttachments(files: File[]): Promise<AssistantAttachment[]> {
+      const form = new FormData();
+      for (const file of files) form.append('files', file);
+      const response = await client.requestJson<{ attachments: AssistantAttachment[] }>(
+        '/api/assistant/attachments',
+        { method: 'POST', body: form },
+      );
+      return response.attachments;
     },
   };
 }

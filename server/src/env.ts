@@ -35,6 +35,10 @@ export const MONGO_DB_NAME = Bun.env.MONGO_DB_NAME || 'ayphr';
 export const MONGO_MAX_POOL_SIZE = envNumber('MONGO_MAX_POOL_SIZE', 100);
 
 export const REDIS_URL = Bun.env.REDIS_URL || '';
+export const GCS_BUCKET = Bun.env.GCS_BUCKET || '';
+export const GCS_PROJECT_ID = Bun.env.GCS_PROJECT_ID || '';
+export const GCS_CLIENT_EMAIL = Bun.env.GCS_CLIENT_EMAIL || '';
+export const GCS_PRIVATE_KEY = (Bun.env.GCS_PRIVATE_KEY || '').replace(/\\n/g, '\n');
 
 export const TRUST_PROXY = Bun.env.TRUST_PROXY === 'true';
 
@@ -59,6 +63,7 @@ export const NOTIFICATIONS_COLLECTION = 'notifications';
 export const NOTIFICATION_PREFERENCES_COLLECTION = 'notification_preferences';
 export const PUSH_SUBSCRIPTIONS_COLLECTION = 'push_subscriptions';
 export const ASSISTANT_STATES_COLLECTION = 'assistant_states';
+export const ASSISTANT_ATTACHMENTS_COLLECTION = 'assistant_attachments';
 export const TEAMS_COLLECTION = 'teams';
 export const TEAM_INVITES_COLLECTION = 'team_invites';
 export const TEAM_AUDIT_LOGS_COLLECTION = 'team_audit_logs';
@@ -244,6 +249,17 @@ export function validateEnvironment(source: EnvSource = Bun.env): EnvironmentVal
       errors.push(`Duplicate env STRIPE_PRICE_TIERS price ID: ${priceId}`);
     }
     seenPriceIds.add(priceId);
+  }
+
+  const gcsVars = [
+    ['GCS_BUCKET', source.GCS_BUCKET],
+    ['GCS_PROJECT_ID', source.GCS_PROJECT_ID],
+    ['GCS_CLIENT_EMAIL', source.GCS_CLIENT_EMAIL],
+    ['GCS_PRIVATE_KEY', source.GCS_PRIVATE_KEY],
+  ] as const;
+  const missingGcs = gcsVars.filter(([, value]) => !value).map(([name]) => name);
+  if (missingGcs.length > 0 && parseNodeEnvironment(source.NODE_ENV) !== 'test') {
+    errors.push(`Missing required GCS object storage env: ${missingGcs.join(', ')}`);
   }
 
   for (const [name, value] of Object.entries({

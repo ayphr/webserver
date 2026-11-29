@@ -87,6 +87,7 @@ import { handleUserByUuid, handleMe as handleUsersMe, handleUsernameChange } fro
 import { handleCreditsMe } from './routes/credits';
 import { handleGetBests as handleGamesBestsGet, handleUpdateBest as handleGamesBestsUpdate } from './routes/games';
 import { handleAssistantDeleteChat, handleGetState as handleAssistantGetState, handleSaveState as handleAssistantSaveState } from './routes/assistant';
+import { handleAssistantAttachmentUpload } from './routes/assistantAttachments';
 import { handleStripeWebhook } from './routes/subscriptions';
 import {
   handleTeamMe,
@@ -177,6 +178,7 @@ const ROUTES: readonly RouteDefinition[] = [
   { method: 'POST', path: '/api/games/bests', handle: handleGamesBestsUpdate },
   { method: 'GET', path: '/api/assistant', handle: handleAssistantGetState },
   { method: 'PUT', path: '/api/assistant', handle: handleAssistantSaveState },
+  { method: 'POST', path: '/api/assistant/attachments', handle: handleAssistantAttachmentUpload },
   { method: 'DELETE', path: '/api/assistant/chats/:id', handle: handleAssistantDeleteChat },
   { method: 'GET', path: '/api/users/:uuid', handle: handleUserByUuid },
   { method: 'PATCH', path: '/api/users/me/username', handle: handleUsernameChange },

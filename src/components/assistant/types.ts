@@ -1,4 +1,4 @@
-import type { AssistantMessage, AssistantToolCall } from '@common';
+import type { AssistantMessage, AssistantMessageAttachment, AssistantToolCall } from '@common';
 
 export type LiveAssistantMessage = AssistantMessage & {
   liveDurationMs?: number;
@@ -7,6 +7,11 @@ export type LiveAssistantMessage = AssistantMessage & {
   liveCreditCost?: number;
   /** Client-only grouping of tool calls by consecutive runs in the stream. */
   toolGroups?: AssistantToolCall[][];
+};
+
+export type QueuedAssistantMessage = {
+  text: string;
+  attachments: AssistantMessageAttachment[];
 };
 
 export type AssistantChatAction =

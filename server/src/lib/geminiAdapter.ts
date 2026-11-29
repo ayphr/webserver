@@ -96,16 +96,49 @@ export type GeminiRequestBody = {
   generation_config: { max_output_tokens: number };
 };
 
+const toGeminiContent = (message: AssistantContextMessage): Array<Record<string, unknown>> => {
+  const parts: Array<Record<string, unknown>> = [];
+  const text = message.content.trim();
+  if (text) parts.push({ type: 'text', text });
+
+  for (const attachment of message.attachments ?? []) {
+    if (attachment.dataBase64 && attachment.mimeType.startsWith('image/')) {
+      parts.push({
+        type: 'image',
+        mime_type: attachment.mimeType,
+        data: attachment.dataBase64,
+      });
+      continue;
+    }
+
+    const attachmentText = attachment.text?.trim();
+    if (attachmentText) {
+      parts.push({
+        type: 'text',
+        text: `Attachment: ${attachment.name} (${attachment.mimeType})\n${attachmentText}`,
+      });
+      continue;
+    }
+
+    parts.push({
+      type: 'text',
+      text: `Attachment: ${attachment.name} (${attachment.mimeType}, ${attachment.size} bytes)`,
+    });
+  }
+
+  return parts;
+};
+
 const toGeminiSteps = (messages: AssistantContextMessage[]): Array<Record<string, unknown>> =>
   messages
     .filter((message) => message.role !== 'system')
     .flatMap((message) => {
-      const text = message.content.trim();
-      if (!text) return [];
+      const content = toGeminiContent(message);
+      if (content.length === 0) return [];
       return [
         {
           type: message.role === 'assistant' ? 'model_output' : 'user_input',
-          content: [{ type: 'text' as const, text }],
+          content,
         },
       ];
     });

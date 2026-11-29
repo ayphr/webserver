@@ -21,7 +21,7 @@
 .assistant-input__intro {
   position: absolute;
   left: 50%;
-  bottom: calc(50% + 5rem);
+  bottom: calc(50% + 3.5rem + (var(--assistant-composer-height, 0px) / 2));
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -30,6 +30,7 @@
   transform: translateX(-50%);
   pointer-events: none;
   z-index: 1;
+  transition: bottom 0.2s ease;
 }
 
 .assistant-input__animation {
@@ -119,7 +120,15 @@
    instead of letting it get clipped by the chat container's overflow. */
 .assistant-input--chat .assistant-input__disclaimer {
   position: static;
-  margin-top: 0.15rem;
+  margin-top: 0.1rem;
+}
+
+.assistant-input__attachment-error {
+  margin: 0.35rem 0 0;
+  padding: 0 0.25rem;
+  color: var(--status-error, #ef4444);
+  font-size: 0.75rem;
+  line-height: 1.35;
 }
 
 .assistant-input__safety-lock {
