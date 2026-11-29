@@ -180,9 +180,8 @@
 .assistant-chat__message-attachment {
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
-  width: 11rem;
-  max-width: 100%;
+  gap: 0;
+  max-width: 2.5rem;
   min-height: 2.5rem;
   padding: 0.4rem 0.55rem;
   border: 1px solid var(--border-subtle);
@@ -190,6 +189,14 @@
   background: var(--bg-surface);
   color: var(--text-primary);
   box-sizing: border-box;
+  overflow: visible;
+  transition: max-width 0.22s ease, gap 0.22s ease;
+}
+
+.assistant-chat__message-attachment:hover,
+.assistant-chat__message-attachment:focus-within {
+  max-width: 13rem;
+  gap: 0.45rem;
 }
 
 .assistant-chat__message-attachment-icon {
@@ -204,6 +211,16 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
+  max-width: 0;
+  opacity: 0;
+  overflow: hidden;
+  transition: max-width 0.22s ease, opacity 0.18s ease;
+}
+
+.assistant-chat__message-attachment:hover .assistant-chat__message-attachment-meta,
+.assistant-chat__message-attachment:focus-within .assistant-chat__message-attachment-meta {
+  max-width: 10rem;
+  opacity: 1;
 }
 
 .assistant-chat__message-attachment-name {
