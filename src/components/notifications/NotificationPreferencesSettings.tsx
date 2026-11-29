@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import { IconBell, IconMail, IconSend, IconWorld } from '@tabler/icons-react';
 import {
+  CONFIGURABLE_NOTIFICATION_TYPES,
   DEFAULT_NOTIFICATION_PREFERENCES,
-  NOTIFICATION_TYPES,
+  type ConfigurableNotificationType,
   type NotificationPreferences,
-  type NotificationType,
 } from '@common';
 import { api } from '../../lib/api';
 import {
@@ -18,26 +18,16 @@ import { Button, Checkbox } from '../common';
 import '../settings/SettingsPanel.css';
 import './NotificationPreferencesSettings.css';
 
-const NOTIFICATION_TYPE_LABELS: Record<NotificationType, string> = {
-  login: 'Logins',
+const NOTIFICATION_TYPE_LABELS: Record<ConfigurableNotificationType, string> = {
   team_invite: 'Team invites',
   team: 'Team updates',
-  security: 'Security alerts',
-  punishment: 'Punishments',
-  appeal: 'Appeals',
-  subscription: 'Subscriptions & billing',
   assistant_task: 'Iris',
   system: 'System messages',
 };
 
-const NOTIFICATION_TYPE_DESCRIPTIONS: Record<NotificationType, string> = {
-  login: 'New sign-ins to your account.',
+const NOTIFICATION_TYPE_DESCRIPTIONS: Record<ConfigurableNotificationType, string> = {
   team_invite: 'Invites to join a team.',
   team: 'Changes to your team and members.',
-  security: 'Important account security events.',
-  punishment: 'Account restriction updates.',
-  appeal: 'Appeal status changes.',
-  subscription: 'Billing and subscription updates.',
   assistant_task: 'Iris task and assistant updates.',
   system: 'General system announcements.',
 };
@@ -214,7 +204,7 @@ export function NotificationPreferencesSettings() {
       <p className="settings__section-description">Uncheck a type to mute it across all enabled channels.</p>
 
       <div className="settings__options">
-        {NOTIFICATION_TYPES.map((type) => (
+        {CONFIGURABLE_NOTIFICATION_TYPES.map((type) => (
           <div className="settings__option" key={type}>
             <div className="settings__option-text">
               <span className="settings__option-title">{NOTIFICATION_TYPE_LABELS[type]}</span>

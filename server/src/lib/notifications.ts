@@ -1,7 +1,9 @@
 import { sendNotification, setVapidDetails } from 'web-push';
 import {
+  CONFIGURABLE_NOTIFICATION_TYPES,
   DEFAULT_NOTIFICATION_PREFERENCES,
-  NOTIFICATION_TYPES,
+  MANDATORY_NOTIFICATION_TYPES,
+  type ConfigurableNotificationType,
   type NotificationPreferences,
   type NotificationPreferencesUpdate,
   type NotificationType,
@@ -28,7 +30,8 @@ const log = createLogger('notifications');
 const NOTIFICATION_CHANNELS = ['inApp', 'email', 'push'] as const;
 type NotificationChannel = (typeof NOTIFICATION_CHANNELS)[number];
 
-const NOTIFICATION_TYPE_SET: ReadonlySet<string> = new Set<string>(NOTIFICATION_TYPES);
+const CONFIGURABLE_NOTIFICATION_TYPE_SET: ReadonlySet<string> = new Set<string>(CONFIGURABLE_NOTIFICATION_TYPES);
+const MANDATORY_NOTIFICATION_TYPE_SET: ReadonlySet<string> = new Set<string>(MANDATORY_NOTIFICATION_TYPES);
 const DEFAULT_PUSH_URL = '/dashboard/notifications';
 const PUSH_ICON = '/android-chrome-192x192.png';
 const PUSH_BADGE = '/favicon-32x32.png';
@@ -61,12 +64,15 @@ export function coerceNotificationPreferences(value: unknown): NotificationPrefe
     if (typeof value[channel] !== 'boolean') return null;
   }
 
-  const types: Partial<Record<NotificationType, boolean>> = {};
+  const types: Partial<Record<ConfigurableNotificationType, boolean>> = {};
   if (value.types !== undefined) {
     if (!isRecord(value.types)) return null;
     for (const [type, enabled] of Object.entries(value.types)) {
-      if (!NOTIFICATION_TYPE_SET.has(type) || typeof enabled !== 'boolean') return null;
-      types[type as NotificationType] = enabled;
+      if (typeof enabled !== 'boolean') return null;
+      if (CONFIGURABLE_NOTIFICATION_TYPE_SET.has(type)) {
+        types[type as ConfigurableNotificationType] = enabled;
+      }
+      // Ignore unknown/legacy mandatory type keys for forward/backward compat.
     }
   }
 
@@ -94,11 +100,14 @@ export function parseNotificationPreferencesUpdate(value: unknown): Notification
   if ('types' in value) {
     const rawTypes = value.types;
     if (!isRecord(rawTypes)) throw new Error('types must be an object');
-    const types: Partial<Record<NotificationType, boolean>> = {};
+    const types: Partial<Record<ConfigurableNotificationType, boolean>> = {};
     for (const [type, enabled] of Object.entries(rawTypes)) {
-      if (!NOTIFICATION_TYPE_SET.has(type)) throw new Error(`unknown notification type "${type}"`);
+      if (MANDATORY_NOTIFICATION_TYPE_SET.has(type)) {
+        throw new Error(`notification type "${type}" cannot be configured`);
+      }
+      if (!CONFIGURABLE_NOTIFICATION_TYPE_SET.has(type)) throw new Error(`unknown notification type "${type}"`);
       if (typeof enabled !== 'boolean') throw new Error(`types.${type} must be a boolean`);
-      types[type as NotificationType] = enabled;
+      types[type as ConfigurableNotificationType] = enabled;
     }
     update.types = types;
   }
@@ -118,13 +127,15 @@ export function mergeNotificationPreferences(
   };
 }
 
-/** A channel must be on, and a per-type override may additionally mute a type. */
+/** A channel must be on. Mandatory types are always sent; configurable types may be muted. */
 export function isNotificationEnabled(
   preferences: NotificationPreferences,
   channel: NotificationChannel,
   type: NotificationType,
 ): boolean {
-  return preferences[channel] && (preferences.types[type] ?? true);
+  if (!preferences[channel]) return false;
+  if (MANDATORY_NOTIFICATION_TYPE_SET.has(type)) return true;
+  return preferences.types[type as ConfigurableNotificationType] ?? true;
 }
 
 async function defaultPreferences(): Promise<NotificationPreferences> {

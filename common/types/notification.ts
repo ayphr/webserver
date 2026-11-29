@@ -13,33 +13,44 @@ export type NotificationType =
   | 'assistant_task'
   | 'system';
 
-/** All notification types, for building preference controls and validating overrides. */
-export const NOTIFICATION_TYPES = [
-  'login',
+/** Notification types users can mute. Mandatory types are always sent. */
+export const CONFIGURABLE_NOTIFICATION_TYPES = [
   'team_invite',
   'team',
-  'security',
-  'punishment',
-  'appeal',
-  'subscription',
   'assistant_task',
   'system',
 ] as const satisfies readonly NotificationType[];
 
+export type ConfigurableNotificationType = (typeof CONFIGURABLE_NOTIFICATION_TYPES)[number];
+
+export const MANDATORY_NOTIFICATION_TYPES = [
+  'login',
+  'security',
+  'punishment',
+  'appeal',
+  'subscription',
+] as const satisfies readonly NotificationType[];
+
+/** All notification types, for validation and display. */
+export const NOTIFICATION_TYPES = [
+  ...CONFIGURABLE_NOTIFICATION_TYPES,
+  ...MANDATORY_NOTIFICATION_TYPES,
+] as const satisfies readonly NotificationType[];
+
 /**
  * Delivery settings for one account. Channels are independent switches;
- * `types` additionally mutes individual notification types across all enabled
- * channels. A missing or unset type inherits the current behavior (allowed).
+ * `types` mutes configurable notification types across enabled channels.
+ * Mandatory types are always sent and cannot be configured.
  */
 export type NotificationPreferences = {
   inApp: boolean;
   email: boolean;
   push: boolean;
-  types: Partial<Record<NotificationType, boolean>>;
+  types: Partial<Record<ConfigurableNotificationType, boolean>>;
 };
 
 export type NotificationPreferencesUpdate = Partial<Omit<NotificationPreferences, 'types'>> & {
-  types?: Partial<Record<NotificationType, boolean>>;
+  types?: Partial<Record<ConfigurableNotificationType, boolean>>;
 };
 
 /** Defaults used when an account has no stored preferences document. */

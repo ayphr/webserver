@@ -10,19 +10,19 @@ import {
 } from './notifications';
 
 describe('notification preferences', () => {
-  test('coerces a complete stored document and ignores an optional types map', () => {
+  test('coerces a complete stored document and ignores legacy mandatory type keys', () => {
     const preferences = coerceNotificationPreferences({
       inApp: false,
       email: true,
       push: false,
-      types: { login: false },
+      types: { login: false, system: false, team: true },
     });
 
     expect(preferences).toEqual({
       inApp: false,
       email: true,
       push: false,
-      types: { login: false },
+      types: { system: false, team: true },
     });
     expect(coerceNotificationPreferences({ inApp: true, email: true, push: true })).toEqual({
       ...DEFAULT_NOTIFICATION_PREFERENCES,
@@ -38,21 +38,23 @@ describe('notification preferences', () => {
       inApp: true,
       email: true,
       push: true,
-      types: { unknown: false },
+      types: { system: 'nope' },
     })).toBeNull();
   });
 
-  test('parses strict preference updates and rejects unknown fields', () => {
+  test('parses strict preference updates and rejects unknown/mandatory fields', () => {
     expect(parseNotificationPreferencesUpdate({
       email: false,
-      types: { login: false, system: true },
-    })).toEqual({ email: false, types: { login: false, system: true } });
+      types: { system: true, team: false },
+    })).toEqual({ email: false, types: { system: true, team: false } });
     expect(parseNotificationPreferencesUpdate({})).toEqual({});
 
     expect(() => parseNotificationPreferencesUpdate({ inApp: 'false' })).toThrow();
     expect(() => parseNotificationPreferencesUpdate({ unknown: true })).toThrow();
     expect(() => parseNotificationPreferencesUpdate({ types: { nope: true } })).toThrow();
-    expect(() => parseNotificationPreferencesUpdate({ types: { login: 1 } })).toThrow();
+    expect(() => parseNotificationPreferencesUpdate({ types: { login: false } })).toThrow();
+    expect(() => parseNotificationPreferencesUpdate({ types: { security: false } })).toThrow();
+    expect(() => parseNotificationPreferencesUpdate({ types: { system: 1 } })).toThrow();
     expect(() => parseNotificationPreferencesUpdate([])).toThrow();
   });
 
@@ -71,17 +73,20 @@ describe('notification preferences', () => {
     });
   });
 
-  test('channels gate delivery and per-type overrides can mute a type', () => {
+  test('channels gate delivery; mandatory types always send; configurable types can be muted', () => {
     const preferences: NotificationPreferences = {
       ...DEFAULT_NOTIFICATION_PREFERENCES,
       inApp: false,
-      types: { login: false, system: true },
+      types: { system: false, team: true },
     };
 
     expect(isNotificationEnabled(preferences, 'inApp', 'login')).toBe(false);
-    expect(isNotificationEnabled(preferences, 'inApp', 'team')).toBe(false);
-    expect(isNotificationEnabled(preferences, 'email', 'login')).toBe(false);
-    expect(isNotificationEnabled(preferences, 'email', 'system')).toBe(true);
+    expect(isNotificationEnabled(preferences, 'email', 'login')).toBe(true);
+    expect(isNotificationEnabled(preferences, 'email', 'security')).toBe(true);
+    expect(isNotificationEnabled(preferences, 'email', 'punishment')).toBe(true);
+    expect(isNotificationEnabled(preferences, 'email', 'appeal')).toBe(true);
+    expect(isNotificationEnabled(preferences, 'email', 'subscription')).toBe(true);
+    expect(isNotificationEnabled(preferences, 'email', 'system')).toBe(false);
     expect(isNotificationEnabled(preferences, 'push', 'team')).toBe(true);
   });
 });
