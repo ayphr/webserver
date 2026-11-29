@@ -582,8 +582,8 @@ export const extendedAssistantToolData = {
   },
 
   async listMemories(userUuid: string, limit: number) {
-    const memories = await listAssistantMemories(userUuid, limit);
-    return { memories };
+    const memories = await listAssistantMemories(userUuid, 1, limit);
+    return memories;
   },
 
   async createMemory(userUuid: string, content: string) {

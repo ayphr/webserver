@@ -1,9 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { IconHelpCircle, IconTrash } from '@tabler/icons-react';
 import type { AssistantMemory } from '@common';
 import { api } from '../../lib/api';
-import { ConfirmDialog, Modal } from '../common';
+import { ConfirmDialog, Modal, Pagination } from '../common';
 import './AssistantMemoriesPanel.css';
+
+const PAGE_SIZE = 5;
 
 function formatMemoryDate(value: number): string {
   return new Date(value).toLocaleDateString(undefined, {
@@ -15,39 +17,47 @@ function formatMemoryDate(value: number): string {
 
 export function AssistantMemoriesPanel() {
   const [memories, setMemories] = useState<AssistantMemory[]>([]);
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<AssistantMemory | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
 
-  useEffect(() => {
-    let cancelled = false;
-    const loadMemories = async () => {
-      setIsLoading(true);
-      setError(null);
-      try {
-        const next = await api.assistant.getMemories();
-        if (!cancelled) setMemories(next);
-      } catch (err) {
-        if (!cancelled) setError(err instanceof Error ? err.message : 'Failed to load memories');
-      } finally {
-        if (!cancelled) setIsLoading(false);
+  const loadMemories = useCallback(async (nextPage: number) => {
+    setIsLoading(true);
+    setError(null);
+    try {
+      const result = await api.assistant.getMemories({ page: nextPage, pageSize: PAGE_SIZE });
+      const safePage = Math.min(Math.max(1, result.page), Math.max(1, result.totalPages));
+      if (safePage !== nextPage) {
+        setPage(safePage);
+        return;
       }
-    };
-    void loadMemories();
-    return () => {
-      cancelled = true;
-    };
+      setMemories(result.memories);
+      setTotalPages(Math.max(1, result.totalPages));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to load memories');
+    } finally {
+      setIsLoading(false);
+    }
   }, []);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    void loadMemories(page);
+  }, [loadMemories, page]);
 
   const handleDelete = async () => {
     if (!deleteTarget) return;
     setIsDeleting(true);
     try {
       await api.assistant.deleteMemory(deleteTarget.id);
-      setMemories((current) => current.filter((memory) => memory.id !== deleteTarget.id));
       setDeleteTarget(null);
+      const nextPage = memories.length === 1 && page > 1 ? page - 1 : page;
+      if (nextPage !== page) setPage(nextPage);
+      else await loadMemories(page);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to delete memory');
     } finally {
@@ -79,26 +89,29 @@ export function AssistantMemoriesPanel() {
         ) : memories.length === 0 ? (
           <div className="assistant-memories__state">No memories yet.</div>
         ) : (
-          <ul className="assistant-memories__list">
-            {memories.map((memory) => (
-              <li key={memory.id} className="assistant-memories__item">
-                <p className="assistant-memories__content">{memory.content}</p>
-                <div className="assistant-memories__footer">
-                  <span className="assistant-memories__meta">
-                    Updated {formatMemoryDate(memory.updatedAt)} · Expires {formatMemoryDate(memory.expiresAt)}
-                  </span>
-                  <button
-                    type="button"
-                    className="assistant-memories__remove"
-                    onClick={() => setDeleteTarget(memory)}
-                    aria-label="Remove memory"
-                  >
-                    <IconTrash aria-hidden="true" size={15} strokeWidth={1.75} />
-                  </button>
-                </div>
-              </li>
-            ))}
-          </ul>
+          <>
+            <ul className="assistant-memories__list">
+              {memories.map((memory) => (
+                <li key={memory.id} className="assistant-memories__item">
+                  <p className="assistant-memories__content">{memory.content}</p>
+                  <div className="assistant-memories__footer">
+                    <span className="assistant-memories__meta">
+                      Updated {formatMemoryDate(memory.updatedAt)} · Expires {formatMemoryDate(memory.expiresAt)}
+                    </span>
+                    <button
+                      type="button"
+                      className="assistant-memories__remove"
+                      onClick={() => setDeleteTarget(memory)}
+                      aria-label="Remove memory"
+                    >
+                      <IconTrash aria-hidden="true" size={15} strokeWidth={1.75} />
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+            <Pagination page={page} totalPages={totalPages} onPageChange={setPage} />
+          </>
         )}
       </div>
 

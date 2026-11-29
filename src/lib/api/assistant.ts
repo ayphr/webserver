@@ -1,4 +1,4 @@
-import type { AssistantAttachment, AssistantMemory, AssistantState, AssistantStatePayload } from '@common';
+import type { AssistantAttachment, AssistantMemoriesPayload, AssistantState, AssistantStatePayload } from '@common';
 import type { RequestClient } from './client';
 import { API_PATHS, apiPath } from './generated/routes';
 
@@ -31,9 +31,14 @@ export function createAssistantApi(client: RequestClient) {
       );
       return response.attachments;
     },
-    async getMemories(): Promise<AssistantMemory[]> {
-      const response = await client.requestJson<{ memories: AssistantMemory[] }>('/api/v1/assistant/memories');
-      return response.memories;
+    async getMemories(query: { page?: number; pageSize?: number } = {}): Promise<AssistantMemoriesPayload> {
+      const params = new URLSearchParams();
+      if (query.page) params.set('page', String(query.page));
+      if (query.pageSize) params.set('pageSize', String(query.pageSize));
+      const qs = params.toString();
+      return client.requestJson<AssistantMemoriesPayload>(
+        `/api/v1/assistant/memories${qs ? `?${qs}` : ''}`,
+      );
     },
     async deleteMemory(id: string): Promise<void> {
       await client.requestJson(`/api/v1/assistant/memories/${encodeURIComponent(id)}`, { method: 'DELETE' });

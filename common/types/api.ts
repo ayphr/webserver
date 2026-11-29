@@ -4,7 +4,8 @@ import type { CountryOption } from '../utils/country';
 import type { Punishment } from './punishment';
 import type { SessionInfo } from './session';
 import type { CreditBalance } from './credits';
-import type { AssistantState } from './assistant';
+import type { AssistantMemory, AssistantState } from './assistant';
+import type { PaginationMeta } from './pagination';
 import type {
   SubscriptionTier,
 } from './subscription';
@@ -233,6 +234,10 @@ export type StaffPasswordUpdateRequest = {
 export type StaffPasswordUpdatePayload = {
   user: PublicUser;
 };
+
+export type AssistantMemoriesPayload = {
+  memories: AssistantMemory[];
+} & PaginationMeta;
 
 export type ChangePasswordRequest = {
   currentPassword: string;

@@ -124,6 +124,11 @@ export const API_ROUTES = [
     operationId: 'putAssistant',
   },
   {
+    method: 'POST',
+    path: '/api/v1/assistant/attachments',
+    operationId: 'postAssistantAttachments',
+  },
+  {
     method: 'GET',
     path: '/api/v1/assistant/suggestion',
     operationId: 'getAssistantSuggestion',
@@ -811,6 +816,7 @@ export const API_PATHS = {
   postGamesBests: '/api/v1/games/bests',
   getAssistant: '/api/v1/assistant',
   putAssistant: '/api/v1/assistant',
+  postAssistantAttachments: '/api/v1/assistant/attachments',
   getAssistantSuggestion: '/api/v1/assistant/suggestion',
   getAssistantMemories: '/api/v1/assistant/memories',
   postAssistantMemories: '/api/v1/assistant/memories',

@@ -463,7 +463,7 @@ const prepareContext = async (
     });
   };
 
-  const memories = (await listAssistantMemories(userUuid, 100)).map((memory) => memory.content);
+  const memories = (await listAssistantMemories(userUuid, 1, 100)).memories.map((memory) => memory.content);
   let plan = planAssistantContext({ chat, variant, prompt, promptAttachments, memories });
   let summary = chat?.contextSummary;
 

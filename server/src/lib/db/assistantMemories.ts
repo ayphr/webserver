@@ -32,15 +32,37 @@ function touchDates(now = new Date()): Pick<AssistantMemoryDocument, 'lastAccess
   };
 }
 
-export async function listAssistantMemories(userUuid: string, limit = 100): Promise<AssistantMemory[]> {
+export type AssistantMemoryListPage = {
+  memories: AssistantMemory[];
+  total: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+};
+
+export async function listAssistantMemories(
+  userUuid: string,
+  page = 1,
+  pageSize = 5,
+): Promise<AssistantMemoryListPage> {
   const assistantMemories = await getCollection('assistantMemories');
-  const cappedLimit = Math.min(Math.max(1, limit), 100);
+  const safePage = Math.max(1, Math.floor(page));
+  const safePageSize = Math.min(Math.max(1, Math.floor(pageSize)), 100);
   const now = new Date();
+  const filter = { userUuid, expiresAt: { $gt: now } };
+
+  trackMongoOperation('countDocuments', ASSISTANT_MEMORIES_COLLECTION);
+  const total = await assistantMemories.countDocuments(filter);
+  const totalPages = Math.max(1, Math.ceil(total / safePageSize));
+  const currentPage = Math.min(safePage, totalPages);
+  const skip = (currentPage - 1) * safePageSize;
+
   trackMongoOperation('find', ASSISTANT_MEMORIES_COLLECTION);
   const documents = await assistantMemories
-    .find({ userUuid, expiresAt: { $gt: now } })
+    .find(filter)
     .sort({ updatedAt: -1 })
-    .limit(cappedLimit)
+    .skip(skip)
+    .limit(safePageSize)
     .toArray();
 
   if (documents.length > 0) {
@@ -48,9 +70,16 @@ export async function listAssistantMemories(userUuid: string, limit = 100): Prom
     const touched = touchDates(now);
     trackMongoOperation('updateMany', ASSISTANT_MEMORIES_COLLECTION);
     await assistantMemories.updateMany({ userUuid, id: { $in: ids } }, { $set: touched });
-    return documents.map((document) => toMemory({ ...document, ...touched }));
+    return {
+      memories: documents.map((document) => toMemory({ ...document, ...touched })),
+      total,
+      page: currentPage,
+      pageSize: safePageSize,
+      totalPages,
+    };
   }
-  return [];
+
+  return { memories: [], total, page: currentPage, pageSize: safePageSize, totalPages };
 }
 
 export async function createAssistantMemory(userUuid: string, content: string): Promise<AssistantMemory> {

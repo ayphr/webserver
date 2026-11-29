@@ -8,13 +8,23 @@ import {
 } from '../../lib/db/assistantMemories';
 
 const MAX_MEMORY_CONTENT_LENGTH = 2_000;
+const DEFAULT_PAGE_SIZE = 5;
+const MAX_PAGE_SIZE = 100;
+
+const parsePositiveInt = (value: string | null, fallback: number): number => {
+  const parsed = Number.parseInt(value ?? '', 10);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
+};
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
-export const handleAssistantMemoriesGet = requireAuth(async (_request, user) => {
-  const memories = await listAssistantMemories(user.uuid, 100);
-  return json({ memories });
+export const handleAssistantMemoriesGet = requireAuth(async (request, user) => {
+  const url = new URL(request.url);
+  const page = parsePositiveInt(url.searchParams.get('page'), 1);
+  const pageSize = Math.min(parsePositiveInt(url.searchParams.get('pageSize'), DEFAULT_PAGE_SIZE), MAX_PAGE_SIZE);
+  const result = await listAssistantMemories(user.uuid, page, pageSize);
+  return json(result);
 });
 
 export const handleAssistantMemoryCreate = requireAuth(async (request, user) => {
