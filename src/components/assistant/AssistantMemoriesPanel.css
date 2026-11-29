@@ -15,7 +15,7 @@
 .assistant-memories__inner {
   width: 100%;
   max-width: 640px;
-  margin: auto 0;
+  margin: 0;
   display: flex;
   flex-direction: column;
   gap: 1.25rem;

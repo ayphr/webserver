@@ -890,7 +890,20 @@ export const DashboardPage = () => {
                     />
                   </div>
                   {isAssistantMemoriesView ? (
-                    <Suspense fallback={<DashboardContentSkeleton />}>
+                    <Suspense
+                      fallback={
+                        <div className="assistant-memories" aria-busy="true">
+                          <div className="assistant-memories__inner">
+                            <div className="assistant-memories__header">
+                              <div className="assistant-memories__title-row">
+                                <h2 className="assistant-memories__title">Memories</h2>
+                              </div>
+                            </div>
+                            <div className="assistant-memories__state">Loading memories…</div>
+                          </div>
+                        </div>
+                      }
+                    >
                       <AssistantMemoriesPanel />
                     </Suspense>
                   ) : (
