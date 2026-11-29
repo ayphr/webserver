@@ -1,9 +1,7 @@
 .policies-page {
   min-height: 100vh;
   height: 100vh;
-  background:
-    radial-gradient(1200px 500px at 20% -10%, color-mix(in srgb, var(--accent, #7c8cff) 10%, transparent), transparent 60%),
-    var(--bg-base);
+  background: var(--bg-base);
   padding: 2.5rem 1.25rem 3rem;
   overflow-y: auto;
   overflow-x: hidden;
@@ -20,15 +18,6 @@
   margin-bottom: 2.5rem;
   padding-bottom: 2rem;
   border-bottom: 1px solid var(--border-subtle, var(--border));
-}
-
-.policy-viewer__eyebrow {
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--text-muted);
-  margin-bottom: 0.75rem;
 }
 
 .policies-index__title {
@@ -63,9 +52,6 @@
   transition: background 0.2s ease;
 }
 
-.policies-index__item:first-child {
-  border-top: 1px solid var(--border-subtle, var(--border));
-}
 
 .policies-index__item:hover .policies-index__item-title,
 .policies-index__item:focus-visible .policies-index__item-title {

@@ -60,7 +60,6 @@ export const PoliciesPage = () => {
     <div className="policies-page">
       <div className="policies-index">
         <header className="policies-index__header">
-          <div className="policy-viewer__eyebrow">Legal</div>
           <h1 className="policies-index__title">Policies</h1>
           <p className="policies-index__lead">
             Clear terms for how Ayphr works, how data is handled, and what to expect.

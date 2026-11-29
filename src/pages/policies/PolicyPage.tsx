@@ -123,14 +123,12 @@ export const PolicyPage = ({ title, policyKey }: PolicyPageProps) => {
             <IconArrowLeft aria-hidden="true" size={16} strokeWidth={2} />
             <span>Policies</span>
           </Link>
-          <div className="policy-viewer__eyebrow">Legal</div>
           <h1 className="policy-viewer__title">{title}</h1>
-          <div className="policy-viewer__meta">
-            {policy?.updated_date_formatted && (
+          {policy?.updated_date_formatted && (
+            <div className="policy-viewer__meta">
               <span className="policy-viewer__meta-item">Last updated {policy.updated_date_formatted}</span>
-            )}
-            <span className="policy-viewer__meta-item">{headings.filter((h) => h.level === 2).length} sections</span>
-          </div>
+            </div>
+          )}
           <nav className="policy-viewer__links" aria-label="Policies">
             {POLICY_LINKS.map((link) => (
               <Link
