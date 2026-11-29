@@ -5,9 +5,14 @@ export type MarkdownInline =
   | { kind: 'strike'; children: MarkdownInline[] }
   | { kind: 'code'; value: string };
 
+export interface MarkdownBulletItem {
+  inlines: MarkdownInline[];
+  children: MarkdownBlock[];
+}
+
 export type MarkdownBlock =
   | { kind: 'line'; inlines: MarkdownInline[] }
-  | { kind: 'bullets'; items: MarkdownInline[][] }
+  | { kind: 'bullets'; items: MarkdownBulletItem[] }
   | { kind: 'codeBlock'; code: string };
 
 export type MarkdownToken =
@@ -132,7 +137,7 @@ function lexInline(text: string, extended: boolean): MarkdownToken[] {
 }
 
 type BlockLex =
-  | { type: 'line'; bullet: boolean; prefix: string; inlines: MarkdownToken[] }
+  | { type: 'line'; bullet: boolean; indent: number; prefix: string; inlines: MarkdownToken[] }
   | { type: 'codeBlock'; open: string; close: string; code: string };
 
 type Lexeme = { gap: number; block: BlockLex | null };
@@ -174,9 +179,10 @@ function lexBlocks(markdown: string, extended: boolean): Lexeme[] {
 
     const bullet = new RegExp(BULLET_LINE).exec(line);
     if (bullet?.[1] !== undefined) {
+      const indent = /^\s*/.exec(line)?.[0].length ?? 0;
       lexemes.push({
         gap: gapTo(index),
-        block: { type: 'line', bullet: true, prefix: line.slice(0, line.length - bullet[1].length), inlines: lexInline(bullet[1], extended) },
+        block: { type: 'line', bullet: true, indent, prefix: line.slice(0, line.length - bullet[1].length), inlines: lexInline(bullet[1], extended) },
       });
       hasLexeme = true;
       cursor = index + 1;
@@ -184,7 +190,7 @@ function lexBlocks(markdown: string, extended: boolean): Lexeme[] {
     }
 
     const blank = line.trim().length === 0;
-    lexemes.push({ gap: gapTo(index), block: { type: 'line', bullet: false, prefix: blank ? line : '', inlines: blank ? [] : lexInline(line, extended) } });
+    lexemes.push({ gap: gapTo(index), block: { type: 'line', bullet: false, indent: 0, prefix: blank ? line : '', inlines: blank ? [] : lexInline(line, extended) } });
     hasLexeme = true;
     cursor = index + 1;
   }
@@ -250,11 +256,43 @@ function tokensToInlines(tokens: MarkdownToken[]): MarkdownInline[] {
 
 function parseMarkdown(markdown: string, extended: boolean): MarkdownBlock[] {
   const blocks: MarkdownBlock[] = [];
+  const stack: { indent: number; item: MarkdownBulletItem }[] = [];
+
+  const childList = (item: MarkdownBulletItem): MarkdownBlock & { kind: 'bullets' } => {
+    const previous = item.children[item.children.length - 1];
+    if (previous?.kind === 'bullets') return previous;
+    const list: MarkdownBlock & { kind: 'bullets' } = { kind: 'bullets', items: [] };
+    item.children.push(list);
+    return list;
+  };
+
+  const addBullet = (indent: number, inlines: MarkdownInline[]) => {
+    const item: MarkdownBulletItem = { inlines, children: [] };
+
+    while (stack.length > 0 && stack[stack.length - 1].indent >= indent) {
+      stack.pop();
+    }
+
+    const parent = stack[stack.length - 1];
+    if (!parent) {
+      const previous = blocks[blocks.length - 1];
+      const list = previous?.kind === 'bullets'
+        ? previous
+        : { kind: 'bullets' as const, items: [] as MarkdownBulletItem[] };
+      if (previous?.kind !== 'bullets') blocks.push(list);
+      list.items.push(item);
+    } else {
+      childList(parent.item).items.push(item);
+    }
+
+    stack.push({ indent, item });
+  };
 
   for (const { block } of lexBlocks(markdown, extended)) {
     if (!block) continue;
 
     if (block.type === 'codeBlock') {
+      stack.length = 0;
       if (block.code.trim().length > 0) {
         blocks.push({ kind: 'codeBlock', code: block.code.replace(/\s+$/, '') });
       }
@@ -265,15 +303,11 @@ function parseMarkdown(markdown: string, extended: boolean): MarkdownBlock[] {
     if (inlines.length === 0) continue;
 
     if (block.bullet) {
-      const previous = blocks[blocks.length - 1];
-      if (previous?.kind === 'bullets') {
-        previous.items.push(inlines);
-      } else {
-        blocks.push({ kind: 'bullets', items: [inlines] });
-      }
+      addBullet(block.indent, inlines);
       continue;
     }
 
+    stack.length = 0;
     blocks.push({ kind: 'line', inlines });
   }
 
@@ -341,10 +375,19 @@ function serializeMarkdown(blocks: MarkdownBlock[], extended: boolean): string {
     }
 
     if (block.kind === 'bullets') {
-      block.items.forEach((item) => {
-        const content = serializeInlines(item, extended).trim();
-        if (content) lines.push(`- ${content}`);
-      });
+      const writeItems = (items: MarkdownBulletItem[], depth: number) => {
+        items.forEach((item) => {
+          const content = serializeInlines(item.inlines, extended).trim();
+          if (content) lines.push(`${'  '.repeat(depth)}- ${content}`);
+          writeBlocks(item.children, depth + 1);
+        });
+      };
+      const writeBlocks = (blocks: MarkdownBlock[], depth: number) => {
+        blocks.forEach((child) => {
+          if (child.kind === 'bullets') writeItems(child.items, depth);
+        });
+      };
+      writeItems(block.items, 0);
       continue;
     }
 
@@ -370,7 +413,7 @@ function visibleLength(blocks: MarkdownBlock[]): number {
     if (block.kind === 'codeBlock') return total + separator + block.code.length;
 
     const items = block.items.reduce((sum, item, itemIndex) => (
-      sum + (itemIndex > 0 ? 1 : 0) + inlineLength(item)
+      sum + (itemIndex > 0 ? 1 : 0) + inlineLength(item.inlines) + visibleLength(item.children)
     ), 0);
 
     return total + separator + items;

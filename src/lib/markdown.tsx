@@ -127,8 +127,11 @@ function renderBlocks(blocks: MarkdownBlock[], features: MarkdownFeature[], keyP
     if (block.kind === 'bullets') {
       if (!features.includes('lists')) {
         block.items.forEach((item, itemIndex) => {
-          const inlines = renderInlines(item, `${key}-item-${itemIndex}`, features);
-          if (inlines.length > 0) elements.push(<div key={`${key}-${itemIndex}`}>{inlines}</div>);
+          const inlines = renderInlines(item.inlines, `${key}-item-${itemIndex}`, features);
+          const children = renderBlocks(item.children, features, `${key}-item-${itemIndex}-children`);
+          if (inlines.length > 0 || children.length > 0) {
+            elements.push(<div key={`${key}-${itemIndex}`}>{inlines}{children}</div>);
+          }
         });
         return;
       }
@@ -136,7 +139,8 @@ function renderBlocks(blocks: MarkdownBlock[], features: MarkdownFeature[], keyP
         <ul key={key}>
           {block.items.map((item, itemIndex) => (
             <li key={`${key}-item-${itemIndex}`}>
-              {renderInlines(item, `${key}-item-${itemIndex}`, features)}
+              {renderInlines(item.inlines, `${key}-item-${itemIndex}`, features)}
+              {item.children.length > 0 && renderBlocks(item.children, features, `${key}-item-${itemIndex}-children`)}
             </li>
           ))}
         </ul>

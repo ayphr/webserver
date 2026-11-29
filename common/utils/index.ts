@@ -3,6 +3,7 @@ export { BIO_MAX_LENGTH, DEFAULT_BIO } from './bio';
 export {
   Markdown,
   type MarkdownBlock,
+  type MarkdownBulletItem,
   type MarkdownInline,
   type MarkdownToken,
 } from './markdown';
