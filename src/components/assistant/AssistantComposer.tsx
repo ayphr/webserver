@@ -510,14 +510,33 @@ export const AssistantComposer = ({
 
               if (listening) {
                 return (
-                  <button
-                    type="button"
-                    className="assistant-input__send assistant-input__send--stop assistant-input__send--listening"
-                    aria-label="Stop listening"
-                    onClick={stopListening}
-                  >
-                    <IconPlayerStop aria-hidden="true" size={16} strokeWidth={2} />
-                  </button>
+                  <>
+                    {hasText && (
+                      <button
+                        type="button"
+                        className="assistant-input__mic assistant-input__mic--listening"
+                        aria-label="Stop dictation"
+                        title="Stop dictation"
+                        onClick={stopListening}
+                      >
+                        <IconPlayerStop aria-hidden="true" size={16} strokeWidth={2} />
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className={`assistant-input__send${hasText ? '' : ' assistant-input__send--stop assistant-input__send--listening'}`}
+                      aria-label={hasText ? 'Send message' : 'Stop listening'}
+                      title={hasText ? (!canSend ? 'Type a message to send' : undefined) : 'Stop listening'}
+                      disabled={hasText ? !canSend : false}
+                      onClick={hasText ? handleSendClick : stopListening}
+                    >
+                      {hasText ? (
+                        <IconArrowUp aria-hidden="true" size={18} strokeWidth={2} />
+                      ) : (
+                        <IconPlayerStop aria-hidden="true" size={16} strokeWidth={2} />
+                      )}
+                    </button>
+                  </>
                 );
               }
 

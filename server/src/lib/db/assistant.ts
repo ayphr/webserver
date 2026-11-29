@@ -36,6 +36,17 @@ const normalizePreferences = (
     value?.notificationLevel && ASSISTANT_NOTIFICATION_LEVELS.includes(value.notificationLevel)
       ? value.notificationLevel
       : DEFAULT_ASSISTANT_PREFERENCES.notificationLevel;
+  const chatRetentionDays =
+    typeof value?.chatRetentionDays === 'number' &&
+    Number.isInteger(value.chatRetentionDays) &&
+    value.chatRetentionDays >= 0 &&
+    value.chatRetentionDays <= 3650
+      ? value.chatRetentionDays
+      : (DEFAULT_ASSISTANT_PREFERENCES.chatRetentionDays ?? 0);
+  const piiRedactionEnabled =
+    typeof value?.piiRedactionEnabled === 'boolean'
+      ? value.piiRedactionEnabled
+      : (DEFAULT_ASSISTANT_PREFERENCES.piiRedactionEnabled ?? true);
 
   return {
     defaultVariant: defaultVariant as AssistantVariant,
@@ -45,6 +56,8 @@ const normalizePreferences = (
     allowedTools: Array.isArray(value?.allowedTools)
       ? value.allowedTools.filter((tool): tool is string => typeof tool === 'string')
       : [],
+    chatRetentionDays,
+    piiRedactionEnabled,
   };
 };
 

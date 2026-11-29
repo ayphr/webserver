@@ -8,6 +8,26 @@ import {
   type AssistantToolCall,
   type AssistantUsageTokens,
 } from '@common';
+
+const DOCUMENT_MIME_TYPES = new Set([
+  'application/pdf',
+  'text/csv',
+  'application/json',
+  'text/plain',
+  'text/markdown',
+  'text/html',
+  'text/xml',
+  'application/msword',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'application/vnd.ms-powerpoint',
+  'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  'application/vnd.ms-excel',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  'application/vnd.oasis.opendocument.presentation',
+  'application/vnd.oasis.opendocument.text',
+  'application/vnd.oasis.opendocument.spreadsheet',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.template',
+]);
 import { GEMINI_API_KEY } from '../env';
 import type {
   AssistantModelAdapter,
@@ -111,11 +131,29 @@ const toGeminiContent = (message: AssistantContextMessage): Array<Record<string,
       continue;
     }
 
+    if (attachment.dataBase64 && DOCUMENT_MIME_TYPES.has(attachment.mimeType)) {
+      parts.push({
+        type: 'document',
+        mime_type: attachment.mimeType,
+        data: attachment.dataBase64,
+      });
+      continue;
+    }
+
     const attachmentText = attachment.text?.trim();
     if (attachmentText) {
       parts.push({
         type: 'text',
         text: `Attachment: ${attachment.name} (${attachment.mimeType})\n${attachmentText}`,
+      });
+      continue;
+    }
+
+    if (attachment.dataBase64) {
+      parts.push({
+        type: 'document',
+        mime_type: attachment.mimeType,
+        data: attachment.dataBase64,
       });
       continue;
     }

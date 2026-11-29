@@ -454,9 +454,7 @@ const prepareContext = async (
           return {
             ...attachment,
             ...(record.extractedText ? { text: record.extractedText } : {}),
-            ...(record.mimeType.startsWith('image/')
-              ? { dataBase64: Buffer.from(record.data).toString('base64') }
-              : {}),
+            dataBase64: Buffer.from(record.data).toString('base64'),
           };
         }),
       };
@@ -797,9 +795,7 @@ const startStream = async (
       mimeType: record.mimeType,
       size: record.size,
       ...(record.extractedText ? { text: record.extractedText } : {}),
-      ...(record.mimeType.startsWith('image/')
-        ? { dataBase64: Buffer.from(record.data).toString('base64') }
-        : {}),
+      dataBase64: Buffer.from(record.data).toString('base64'),
     }));
     context = await prepareContext(userUuid, chatId, variant, prompt, 'stream', state, promptAttachmentContext);
     if (stream.cancelled) return;

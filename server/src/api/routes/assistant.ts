@@ -425,6 +425,22 @@ function parseAssistantPreferences(value: unknown): AssistantPreferences {
     throw new Error('invalid sendShortcut');
   }
 
+  const chatRetentionDays =
+    value.chatRetentionDays === undefined
+      ? (DEFAULT_ASSISTANT_PREFERENCES.chatRetentionDays ?? 0)
+      : requireNumber(value.chatRetentionDays, 'chatRetentionDays');
+  if (!Number.isInteger(chatRetentionDays) || chatRetentionDays < 0 || chatRetentionDays > 3650) {
+    throw new Error('invalid chatRetentionDays');
+  }
+
+  const piiRedactionEnabled =
+    value.piiRedactionEnabled === undefined
+      ? (DEFAULT_ASSISTANT_PREFERENCES.piiRedactionEnabled ?? true)
+      : value.piiRedactionEnabled;
+  if (typeof piiRedactionEnabled !== 'boolean') {
+    throw new Error('invalid piiRedactionEnabled');
+  }
+
   return {
     defaultVariant: requireVariant(value.defaultVariant, 'defaultVariant'),
     sendShortcut,
@@ -437,6 +453,8 @@ function parseAssistantPreferences(value: unknown): AssistantPreferences {
         ? DEFAULT_ASSISTANT_PREFERENCES.notificationLevel
         : requireNotificationLevel(value.notificationLevel, 'notificationLevel'),
     allowedTools,
+    chatRetentionDays,
+    piiRedactionEnabled,
   };
 }
 

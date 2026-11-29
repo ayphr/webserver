@@ -57,6 +57,69 @@ describe('Gemini adapter', () => {
     expect('status' in body.input[0]!).toBe(false);
   });
 
+  it('includes PDF attachments as document parts', () => {
+    const body = buildGeminiRequestBody('gemini-4-hydrogen', [
+      {
+        role: 'user',
+        content: 'Summarize this',
+        attachments: [
+          {
+            id: 'att-1',
+            name: 'report.pdf',
+            mimeType: 'application/pdf',
+            size: 128,
+            dataBase64: 'JVBERi0xLjQK',
+          },
+        ],
+      },
+    ]);
+
+    expect(body.input).toEqual([
+      {
+        type: 'user_input',
+        content: [
+          { type: 'text', text: 'Summarize this' },
+          { type: 'document', mime_type: 'application/pdf', data: 'JVBERi0xLjQK' },
+        ],
+      },
+    ]);
+  });
+
+  it('includes non-image attachments as document parts when base64 is present', () => {
+    const body = buildGeminiRequestBody('gemini-4-hydrogen', [
+      {
+        role: 'user',
+        content: 'Read these',
+        attachments: [
+          {
+            id: 'att-docx',
+            name: 'notes.docx',
+            mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+            size: 128,
+            dataBase64: 'UEsDBA==',
+          },
+          {
+            id: 'att-csv',
+            name: 'data.csv',
+            mimeType: 'text/csv',
+            size: 32,
+            dataBase64: 'YSxiCg==',
+          },
+        ],
+      },
+    ]);
+
+    expect(body.input[0]?.content).toEqual([
+      { type: 'text', text: 'Read these' },
+      {
+        type: 'document',
+        mime_type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        data: 'UEsDBA==',
+      },
+      { type: 'document', mime_type: 'text/csv', data: 'YSxiCg==' },
+    ]);
+  });
+
   it('appends continuation steps and function results to the stateless input', () => {
     const body = buildGeminiRequestBody(
       'gemini-4-hydrogen',
