@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { IconAlertCircle, IconSend } from '@tabler/icons-react';
+import { IconBell, IconMail, IconSend, IconWorld } from '@tabler/icons-react';
 import {
   DEFAULT_NOTIFICATION_PREFERENCES,
   NOTIFICATION_TYPES,
@@ -15,7 +15,8 @@ import {
   isPushSupported,
 } from '../../lib/push';
 import { Button, Checkbox } from '../common';
-import './NotificationsPanel.css';
+import '../settings/SettingsPanel.css';
+import './NotificationPreferencesSettings.css';
 
 const NOTIFICATION_TYPE_LABELS: Record<NotificationType, string> = {
   login: 'Logins',
@@ -27,6 +28,18 @@ const NOTIFICATION_TYPE_LABELS: Record<NotificationType, string> = {
   subscription: 'Subscriptions & billing',
   assistant_task: 'Iris',
   system: 'System messages',
+};
+
+const NOTIFICATION_TYPE_DESCRIPTIONS: Record<NotificationType, string> = {
+  login: 'New sign-ins to your account.',
+  team_invite: 'Invites to join a team.',
+  team: 'Changes to your team and members.',
+  security: 'Important account security events.',
+  punishment: 'Account restriction updates.',
+  appeal: 'Appeal status changes.',
+  subscription: 'Billing and subscription updates.',
+  assistant_task: 'Iris task and assistant updates.',
+  system: 'General system announcements.',
 };
 
 export function NotificationPreferencesSettings() {
@@ -126,81 +139,101 @@ export function NotificationPreferencesSettings() {
   };
 
   if (isLoading) {
-    return <p className="notifications-panel__status" role="status">Loading preferences...</p>;
+    return <p className="settings__empty" role="status">Loading preferences...</p>;
   }
 
   return (
-    <div className="notification-preferences">
-      {error && (
-        <div className="notifications-panel__error" role="alert">
-          <IconAlertCircle aria-hidden="true" size={18} strokeWidth={1.75} />
-          <span>{error}</span>
-        </div>
-      )}
+    <div className="notification-preferences-settings">
+      {error && <div className="settings__error" role="alert">{error}</div>}
 
-      <section className="notification-preferences__section">
-        <h3>Delivery channels</h3>
-        <Checkbox
-          label="In-app notifications"
-          checked={preferences.inApp}
-          disabled={isSaving}
-          onChange={(event) => void save({ ...preferences, inApp: event.target.checked })}
-        />
-        <Checkbox
-          label="Email notifications"
-          checked={preferences.email}
-          disabled={isSaving}
-          onChange={(event) => void save({ ...preferences, email: event.target.checked })}
-        />
-        <div className="notification-preferences__push">
-          <Checkbox
-            label="Browser push"
-            checked={preferences.push}
-            disabled={Boolean(pushUnavailableReason) || isSaving}
-            onChange={(event) => void handleTogglePush(event.target.checked)}
-          />
-          <p className="notification-preferences__hint">
-            {pushUnavailableReason ?? (pushSubscribed
-              ? 'This browser is subscribed. Notifications can arrive while the tab is closed.'
-              : 'Turn this on to receive notifications even while the tab is closed.')}
-          </p>
-        </div>
-      </section>
-
-      <section className="notification-preferences__section">
-        <h3>Notification types</h3>
-        <p className="notification-preferences__hint">
-          Uncheck a type to mute it across all enabled channels.
-        </p>
-        <div className="notification-preferences__types">
-          {NOTIFICATION_TYPES.map((type) => (
+      <div className="settings__options">
+        <div className="settings__option">
+          <span className="settings__option-icon"><IconBell size={18} strokeWidth={1.75} /></span>
+          <div className="settings__option-text">
+            <span className="settings__option-title">In-app notifications</span>
+            <span className="settings__option-description">Show notifications inside Ayphr.</span>
+          </div>
+          <div className="settings__option-control">
             <Checkbox
-              key={type}
-              label={NOTIFICATION_TYPE_LABELS[type]}
-              checked={preferences.types[type] ?? true}
+              checked={preferences.inApp}
               disabled={isSaving}
-              onChange={(event) => void save({
-                ...preferences,
-                types: { ...preferences.types, [type]: event.target.checked },
-              })}
+              aria-label="In-app notifications"
+              onChange={(event) => void save({ ...preferences, inApp: event.target.checked })}
             />
-          ))}
+          </div>
         </div>
-      </section>
+
+        <div className="settings__option">
+          <span className="settings__option-icon"><IconMail size={18} strokeWidth={1.75} /></span>
+          <div className="settings__option-text">
+            <span className="settings__option-title">Email notifications</span>
+            <span className="settings__option-description">Receive notification emails for enabled types.</span>
+          </div>
+          <div className="settings__option-control">
+            <Checkbox
+              checked={preferences.email}
+              disabled={isSaving}
+              aria-label="Email notifications"
+              onChange={(event) => void save({ ...preferences, email: event.target.checked })}
+            />
+          </div>
+        </div>
+
+        <div className={`settings__option ${pushUnavailableReason ? 'settings__option--disabled' : ''}`}>
+          <span className="settings__option-icon"><IconWorld size={18} strokeWidth={1.75} /></span>
+          <div className="settings__option-text">
+            <span className="settings__option-title">Browser push</span>
+            <span className="settings__option-description">
+              {pushUnavailableReason ?? (pushSubscribed
+                ? 'This browser is subscribed. Notifications can arrive while the tab is closed.'
+                : 'Receive notifications even while the tab is closed.')}
+            </span>
+          </div>
+          <div className="settings__option-control">
+            <Checkbox
+              checked={preferences.push}
+              disabled={Boolean(pushUnavailableReason) || isSaving}
+              aria-label="Browser push"
+              onChange={(event) => void handleTogglePush(event.target.checked)}
+            />
+          </div>
+        </div>
+      </div>
 
       {preferences.push && pushSubscribed && !pushUnavailableReason && (
-        <div className="notification-preferences__test">
-          <Button
-            variant="secondary"
-            onClick={() => void handleSendTestPush()}
-            isLoading={isTestingPush}
-          >
+        <div className="notification-preferences-settings__test">
+          <Button variant="secondary" onClick={() => void handleSendTestPush()} isLoading={isTestingPush}>
             <IconSend size={16} />
             Send test push
           </Button>
-          {testPushSent && <span className="notification-preferences__hint" role="status">Test notification sent.</span>}
+          {testPushSent && <span className="notification-preferences-settings__hint" role="status">Test notification sent.</span>}
         </div>
       )}
+
+      <h4 className="settings__section-title notification-preferences-settings__subheading">Notification types</h4>
+      <p className="settings__section-description">Uncheck a type to mute it across all enabled channels.</p>
+
+      <div className="settings__options">
+        {NOTIFICATION_TYPES.map((type) => (
+          <div className="settings__option" key={type}>
+            <div className="settings__option-text">
+              <span className="settings__option-title">{NOTIFICATION_TYPE_LABELS[type]}</span>
+              <span className="settings__option-description">{NOTIFICATION_TYPE_DESCRIPTIONS[type]}</span>
+            </div>
+            <div className="settings__option-control">
+              <Checkbox
+                checked={preferences.types[type] ?? true}
+                disabled={isSaving}
+                aria-label={NOTIFICATION_TYPE_LABELS[type]}
+                onChange={(event) => void save({
+                  ...preferences,
+                  types: { ...preferences.types, [type]: event.target.checked },
+                })}
+              />
+            </div>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

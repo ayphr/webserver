@@ -1,0 +1,22 @@
+.notification-preferences-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.notification-preferences-settings__subheading {
+  margin-top: 0.75rem;
+}
+
+.notification-preferences-settings__test {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.notification-preferences-settings__hint {
+  color: var(--text-muted);
+  font-size: 0.84rem;
+  line-height: 1.45;
+}
