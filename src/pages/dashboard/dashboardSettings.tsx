@@ -301,7 +301,7 @@ export function buildSettingsSections(params: SettingsSectionsParams): SettingsS
           optionType: 'select',
           icon: <IconShieldLock size={18} strokeWidth={1.75} />,
           title: 'Chat retention',
-          description: 'Automatically remove chats older than the selected period. 0 keeps everything.',
+          description: 'Automatically remove chats older than the selected period.',
           value: String(chatRetentionDays),
           options: [
             { value: '0', label: 'Keep all' },
