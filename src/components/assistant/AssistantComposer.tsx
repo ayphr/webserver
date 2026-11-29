@@ -237,7 +237,9 @@ export const AssistantComposer = ({
         else interim += t;
       }
       transcriptRef.current = final;
-      const next = `${baseValueRef.current} ${final}${interim}`.trim();
+      const dictated = `${final}${interim}`.trim();
+      const base = baseValueRef.current.trimEnd();
+      const next = dictated ? (base ? `${base} ${dictated}` : dictated) : base;
       lastDictatedValueRef.current = next;
       onValueChange(next);
     };
