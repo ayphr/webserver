@@ -3,6 +3,7 @@ import {
   useRef,
   useState,
   type ChangeEvent,
+  type ClipboardEvent,
   type DragEvent,
   type KeyboardEvent,
   type RefObject,
@@ -102,6 +103,8 @@ export interface AssistantComposerProps {
 }
 
 const ATTACHMENT_ACCEPT = ASSISTANT_ATTACHMENT_ALLOWED_MIME_TYPES.join(',');
+const PASTED_TEXT_ATTACH_MIN_CHARS = 1500;
+const PASTED_TEXT_ATTACH_MIN_LINES = 30;
 
 const attachmentIcon = (mimeType: string) => {
   if (mimeType.startsWith('image/')) return IconPhoto;
@@ -358,6 +361,21 @@ export const AssistantComposer = ({
     handleSendClick();
   };
 
+  const handlePaste = (e: ClipboardEvent<HTMLTextAreaElement>) => {
+    if (e.clipboardData.files.length > 0) return;
+    const text = e.clipboardData.getData('text/plain');
+    if (!text) return;
+    const lineCount = text.split(/\r\n|\r|\n/).length;
+    if (text.length < PASTED_TEXT_ATTACH_MIN_CHARS && lineCount < PASTED_TEXT_ATTACH_MIN_LINES) return;
+
+    e.preventDefault();
+    const file = new File([text], 'Pasted text.txt', {
+      type: 'text/plain',
+      lastModified: Date.now(),
+    });
+    onAddFiles?.([file]);
+  };
+
   const handlePickFiles = () => fileInputRef.current?.click();
 
   const handleFilesSelected = (event: ChangeEvent<HTMLInputElement>) => {
@@ -468,6 +486,7 @@ export const AssistantComposer = ({
           value={value}
           onChange={(e) => onValueChange(e.target.value)}
           onKeyDown={handleKeyDown}
+          onPaste={handlePaste}
           rows={1}
         />
         <div className="assistant-input__footer">

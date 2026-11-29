@@ -1127,13 +1127,14 @@ export const AssistantInput = ({
       status: 'uploading',
     }));
     setDraftAttachments((previous) => [...previous, ...pending]);
+    const pendingIds = new Set(pending.map((attachment) => attachment.id));
 
     try {
       const uploaded = await api.assistant.uploadAttachments(accepted);
       setDraftAttachments((previous) => {
         let uploadIndex = 0;
         return previous.map((attachment) => {
-          if (!attachment.id.startsWith('pending-') || attachment.status !== 'uploading') return attachment;
+          if (!pendingIds.has(attachment.id) || attachment.status !== 'uploading') return attachment;
           const next = uploaded[uploadIndex++];
           if (!next) return { ...attachment, status: 'error', error: 'Upload failed' };
           return { ...next, status: 'uploaded' };
@@ -1144,7 +1145,7 @@ export const AssistantInput = ({
       setAttachmentError(message);
       setDraftAttachments((previous) =>
         previous.map((attachment) =>
-          attachment.status === 'uploading'
+          pendingIds.has(attachment.id) && attachment.status === 'uploading'
             ? { ...attachment, status: 'error', error: message }
             : attachment,
         ),
