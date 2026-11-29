@@ -88,63 +88,9 @@
   color: var(--text-muted);
 }
 
-.context-gauge__model {
+.context-gauge__summary {
   color: var(--text-muted);
   font-size: 0.78rem;
-}
-
-.context-gauge__bar {
-  width: 100%;
-  height: 0.35rem;
-  border-radius: 999px;
-  background: var(--bg-input);
-  overflow: hidden;
-}
-
-.context-gauge__bar-fill {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: var(--text-primary);
-  transition: width 0.25s ease;
-}
-
-.context-gauge__bar-fill--low {
-  opacity: 0.55;
-}
-
-.context-gauge__bar-fill--high {
-  opacity: 1;
-}
-
-.context-gauge__stats {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-  margin: 0;
-}
-
-.context-gauge__stats > div {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.5rem;
-  font-size: 0.78rem;
-}
-
-.context-gauge__stats dt {
-  color: var(--text-muted);
-}
-
-.context-gauge__stats dd {
-  color: var(--text-primary);
-  margin: 0;
-}
-
-.context-gauge__hint {
-  color: var(--text-muted);
-  font-size: 0.72rem;
-  line-height: 1.4;
 }
 
 .context-gauge__action {

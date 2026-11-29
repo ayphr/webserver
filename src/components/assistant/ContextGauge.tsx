@@ -57,56 +57,14 @@ export const ContextGauge = ({ usage, onCompact, disabled = false }: ContextGaug
           aria-label="Context usage details"
         >
           <div className="context-gauge__header">
-            <span className="context-gauge__title">Context usage</span>
+            <span className="context-gauge__title">Context</span>
             <span className={`context-gauge__percent context-gauge__percent--${level}`}>
               {percent}%
             </span>
           </div>
 
-          <p className="context-gauge__model">{usage.modelLabel}</p>
-
-          <div className="context-gauge__bar" aria-hidden="true">
-            <span
-              className={`context-gauge__bar-fill context-gauge__bar-fill--${level}`}
-              style={{ width: `${percent}%` }}
-            />
-          </div>
-
-          <dl className="context-gauge__stats">
-            <div>
-              <dt>Used</dt>
-              <dd>{formatTokenCount(usage.usedTokens)} tokens</dd>
-            </div>
-            <div>
-              <dt>Input budget</dt>
-              <dd>{formatTokenCount(usage.budgetTokens)} tokens</dd>
-            </div>
-            <div>
-              <dt>Model window</dt>
-              <dd>{formatTokenCount(usage.contextWindowTokens)} tokens</dd>
-            </div>
-            <div>
-              <dt>Reserved output</dt>
-              <dd>{formatTokenCount(usage.maxOutputTokens)} tokens</dd>
-            </div>
-            <div>
-              <dt>Messages in context</dt>
-              <dd>
-                {usage.includedMessageCount} of {usage.messageCount}
-              </dd>
-            </div>
-            <div>
-              <dt>Compacted</dt>
-              <dd>
-                {usage.compactedMessageCount} messages
-                {usage.summaryTokens > 0 ? ` · ${formatTokenCount(usage.summaryTokens)} tokens` : ''}
-              </dd>
-            </div>
-          </dl>
-
-          <p className="context-gauge__hint">
-            Older messages are summarized automatically at {Math.round(usage.thresholdRatio * 100)}%
-            usage.
+          <p className="context-gauge__summary">
+            {formatTokenCount(usage.usedTokens)} / {formatTokenCount(usage.budgetTokens)} tokens
           </p>
 
           <button
