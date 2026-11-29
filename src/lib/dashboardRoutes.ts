@@ -57,8 +57,9 @@ export type LocationRouteState = {
 };
 
 export type AssistantRouteState = {
-  /** Assistant chats are addressed by their persisted id. */
-  chatId: string;
+  /** Assistant chats are addressed by their persisted id, or memories view. */
+  chatId?: string;
+  view?: 'memories';
 };
 
 export type StaffUserRouteState = {
@@ -133,7 +134,10 @@ export function dashboardPath(target: DashboardTarget): string {
   }
 
   if (target.tab === 'assistant' && target.assistant) {
-    return `/dashboard/assistant/chat/${encodeURIComponent(target.assistant.chatId)}`;
+    if (target.assistant.view === 'memories') return '/dashboard/assistant/memories';
+    if (target.assistant.chatId) {
+      return `/dashboard/assistant/chat/${encodeURIComponent(target.assistant.chatId)}`;
+    }
   }
 
   if (target.tab === 'profile' && target.profileEdit) {
@@ -246,6 +250,10 @@ function parseLocationParts(parts: string[]): ParsedDashboardRoute {
 function parseAssistantParts(parts: string[]): ParsedDashboardRoute {
   if (parts.length === 1) {
     return { tab: 'assistant', canonicalPath: '/dashboard/assistant', valid: true };
+  }
+  if (parts[1] === 'memories' && parts.length === 2) {
+    const target: DashboardTarget = { tab: 'assistant', assistant: { view: 'memories' } };
+    return { ...target, canonicalPath: dashboardPath(target), valid: true };
   }
   if (parts[1] !== 'chat' || parts.length !== 3) {
     return invalid({ tab: 'assistant' }, '/dashboard/assistant');

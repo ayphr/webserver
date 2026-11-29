@@ -28,7 +28,14 @@
   justify-content: space-between;
 }
 
+.assistant-input__textarea-wrap {
+  position: relative;
+  width: 100%;
+}
+
 .assistant-input__textarea {
+  position: relative;
+  z-index: 1;
   flex: 1 1 auto;
   width: 100%;
   resize: none;
@@ -52,6 +59,41 @@
 
 .assistant-input__textarea::placeholder {
   color: hsl(180, 67%, 99%, 0.45);
+}
+
+.assistant-input__suggestion {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.25rem;
+  pointer-events: none;
+  color: hsl(180, 67%, 99%, 0.45);
+  font-size: 1rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow: hidden;
+}
+
+.assistant-input__suggestion-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.assistant-input__suggestion-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  padding: 0.05rem 0.4rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: 0.4rem;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  line-height: 1.2;
 }
 
 .assistant-input__textarea:disabled {

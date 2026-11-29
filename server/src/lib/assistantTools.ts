@@ -334,6 +334,30 @@ const executors: Record<AssistantToolName, AssistantToolExecutor> = {
       source.listAssistantChats(context.userUuid, input.limit),
     );
   },
+  'memories.list': (context) => {
+    const input = normalizeAssistantToolInput('memories.list', context.input);
+    return readProvider(context, 'memories.list', (source) =>
+      source.listMemories(context.userUuid, input.limit),
+    );
+  },
+  'memories.create': (context) => {
+    const input = normalizeAssistantToolInput('memories.create', context.input);
+    return writeProvider(context, 'memories.create', (source) =>
+      source.createMemory(context.userUuid, input.content as string),
+    );
+  },
+  'memories.update': (context) => {
+    const input = normalizeAssistantToolInput('memories.update', context.input);
+    return writeProvider(context, 'memories.update', (source) =>
+      source.updateMemory(context.userUuid, input.id as string, input.content as string),
+    );
+  },
+  'memories.delete': (context) => {
+    const input = normalizeAssistantToolInput('memories.delete', context.input);
+    return writeProvider(context, 'memories.delete', (source) =>
+      source.deleteMemory(context.userUuid, input.id as string),
+    );
+  },
   'help.search': (context) => {
     const input = normalizeAssistantToolInput('help.search', context.input);
     return readProvider(context, 'help.search', (source) =>

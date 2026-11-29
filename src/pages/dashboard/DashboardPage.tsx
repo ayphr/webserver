@@ -13,7 +13,7 @@ import {
   type TeamSection,
 } from '../../lib/dashboardRoutes';
 import type { Appeal, AssistantVariant, AssistantSendShortcut } from '@common';
-import { ASSISTANT_VARIANTS, getPlanFeaturesForUser } from '@common';
+import { ASSISTANT_VARIANTS, getPlanFeaturesForUser, getPlanTier } from '@common';
 
 import { ProfileCard, Button, ConfirmDialog, Pagination, ProgressBar, ErrorBoundary } from '../../components/common';
 import { useAssistantState } from '../../components/assistant/useAssistantState';
@@ -48,6 +48,7 @@ const GamesPanel = lazyWithPreload(() => import('../../components/games/GamesPan
 const RadioPanel = lazyWithPreload(() => import('../../components/radio/RadioPanel').then((m) => ({ default: m.RadioPanel })));
 const AssistantInput = lazyWithPreload(() => import('../../components/assistant/AssistantInput').then((m) => ({ default: m.AssistantInput })));
 const AssistantSidebar = lazyWithPreload(() => import('../../components/assistant/AssistantSidebar').then((m) => ({ default: m.AssistantSidebar })));
+const AssistantMemoriesPanel = lazyWithPreload(() => import('../../components/assistant/AssistantMemoriesPanel').then((m) => ({ default: m.AssistantMemoriesPanel })));
 import './DashboardPage.css';
 
 function PunishmentCountdown({ endsAt, isPermanent }: Readonly<{ endsAt: Date | null; isPermanent: boolean }>) {
@@ -215,6 +216,8 @@ export const DashboardPage = () => {
   const activePage = dashboardRoute.tab;
   const activeDevice = dashboardRoute.device;
   const routeChatId = dashboardRoute.assistant?.chatId ?? null;
+  const assistantView = dashboardRoute.assistant?.view ?? null;
+  const isAssistantMemoriesView = activePage === 'assistant' && assistantView === 'memories';
   const isEditingProfile = dashboardRoute.profileEdit === true;
   const activeGame = dashboardRoute.game ?? null;
   const staffUserRoute = dashboardRoute.staffUser ?? null;
@@ -591,6 +594,13 @@ export const DashboardPage = () => {
   useEffect(() => {
     if (isLoading || assistant.isLoading || activePage !== 'assistant') return;
 
+    if (assistantView === 'memories') {
+      if (assistant.state.activeChatId !== null) {
+        assistant.update((current) => ({ ...current, activeChatId: null }));
+      }
+      return;
+    }
+
     if (routeChatId && pendingChatIdRef.current === routeChatId) {
       pendingChatIdRef.current = null;
     }
@@ -626,7 +636,7 @@ export const DashboardPage = () => {
       chatActionTokenRef.current += 1;
       setChatAction({ type: 'open', token: chatActionTokenRef.current, chatId: routeChatId });
     }
-  }, [activePage, assistant, isLoading, navigate, routeChatId]);
+  }, [activePage, assistant, assistantView, isLoading, navigate, routeChatId]);
 
   useEffect(() => {
     const mobile = window.matchMedia('(max-width: 768px)');
@@ -866,7 +876,9 @@ export const DashboardPage = () => {
                       chats={assistant.state.chats}
                       activeChatId={assistant.state.activeChatId}
                       isAssistantView
+                      isMemoriesView={isAssistantMemoriesView}
                       onNewChat={handleSidebarNewChat}
+                      onOpenMemories={() => navigateToDashboard({ tab: 'assistant', assistant: { view: 'memories' } })}
                       onOpenChat={handleSidebarOpenChat}
                       onRenameFolder={assistant.renameFolder}
                       onDeleteFolder={assistant.deleteFolder}
@@ -877,19 +889,26 @@ export const DashboardPage = () => {
                       onMoveChat={assistant.moveChat}
                     />
                   </div>
-                  <AssistantInput
-                    availableVariants={availableAssistantVariants}
-                    username={user.username}
-                    userCountry={user.country}
-                    defaultVariant={effectiveAssistantVariant}
-                    dataShared={getPlanFeaturesForUser(user).dataShared}
-                    sendShortcut={assistantSendShortcut}
-                    assistant={assistant}
-                    chatAction={chatAction}
-                    onChatCreated={handleChatCreated}
-                    onToggleSidebar={() => setIsAssistantSidebarOpen((open) => !open)}
-                    isSidebarOpen={isAssistantSidebarOpen}
-                  />
+                  {isAssistantMemoriesView ? (
+                    <Suspense fallback={<DashboardContentSkeleton />}>
+                      <AssistantMemoriesPanel />
+                    </Suspense>
+                  ) : (
+                    <AssistantInput
+                      availableVariants={availableAssistantVariants}
+                      username={user.username}
+                      userCountry={user.country}
+                      defaultVariant={effectiveAssistantVariant}
+                      dataShared={getPlanFeaturesForUser(user).dataShared}
+                      sendShortcut={assistantSendShortcut}
+                      assistant={assistant}
+                      chatAction={chatAction}
+                      onChatCreated={handleChatCreated}
+                      onToggleSidebar={() => setIsAssistantSidebarOpen((open) => !open)}
+                      isSidebarOpen={isAssistantSidebarOpen}
+                      suggestionsEnabled={getPlanTier(user) !== 'free'}
+                    />
+                  )}
                 </div>
               </Suspense>
             )}

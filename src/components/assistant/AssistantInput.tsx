@@ -44,6 +44,7 @@ export interface AssistantInputProps {
   onChatCreated?: (chatId: string) => void;
   onToggleSidebar?: () => void;
   isSidebarOpen?: boolean;
+  suggestionsEnabled?: boolean;
 }
 
 const CHAT_SUBTITLE_TEXTS = (displayName: string) => [
@@ -146,6 +147,7 @@ export const AssistantInput = ({
   onChatCreated,
   onToggleSidebar,
   isSidebarOpen = false,
+  suggestionsEnabled = true,
 }: AssistantInputProps) => {
   const displayName = username?.trim() || 'there';
   const prefersReducedMotion = usePrefersReducedMotion();
@@ -189,6 +191,7 @@ export const AssistantInput = ({
   const [queuedMessages, setQueuedMessages] = useState<QueuedAssistantMessage[]>([]);
   const [followSignal, setFollowSignal] = useState(0);
   const [showJumpToLatest, setShowJumpToLatest] = useState(false);
+  const [promptSuggestion, setPromptSuggestion] = useState<string | null>(null);
   const [contextUsage, setContextUsage] = useState<AssistantContextUsage | undefined>();
   const [isCompacting, setIsCompacting] = useState(false);
   const [activeQuestion, setActiveQuestion] = useState<{
@@ -1214,6 +1217,25 @@ export const AssistantInput = ({
   };
 
   useEffect(() => {
+    if (isChat || !suggestionsEnabled) {
+      return;
+    }
+    let cancelled = false;
+    void api.assistant.getSuggestion()
+      .then((next) => {
+        if (!cancelled) setPromptSuggestion(next);
+      })
+      .catch(() => {
+        if (!cancelled) setPromptSuggestion(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isChat, suggestionsEnabled, state.chats.length, state.activeChatId]);
+
+  const visiblePromptSuggestion = isChat || !suggestionsEnabled ? null : promptSuggestion;
+
+  useEffect(() => {
     if (isChat) return;
     const intro = introRef.current;
     const composer = composerBoxRef.current;
@@ -1333,6 +1355,7 @@ export const AssistantInput = ({
             <div ref={composerBoxRef}>
               <AssistantComposer
                 placeholder={placeholder}
+                suggestion={visiblePromptSuggestion}
                 value={value}
                 onValueChange={setValue}
                 variant={variant}

@@ -44,6 +44,12 @@ export async function deleteUser(uuid: string) {
   } catch {
     // best-effort cleanup
   }
+  try {
+    const { deleteAllAssistantMemoriesForUser } = await import('./assistantMemories');
+    await deleteAllAssistantMemoriesForUser(uuid);
+  } catch {
+    // best-effort cleanup
+  }
 
   await invalidateUserCache(uuid);
   await invalidateAuthEntries();

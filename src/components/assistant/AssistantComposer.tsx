@@ -79,6 +79,7 @@ type SpeechWindow = Window & {
 
 export interface AssistantComposerProps {
   placeholder?: string;
+  suggestion?: string | null;
   value: string;
   onValueChange: (value: string) => void;
   variant: AssistantVariant;
@@ -129,6 +130,7 @@ const attachmentTypeLabel = (mimeType: string, name: string) => {
 
 export const AssistantComposer = ({
   placeholder = 'Ask Iris',
+  suggestion = null,
   value,
   onValueChange,
   variant,
@@ -175,6 +177,7 @@ export const AssistantComposer = ({
   const [speechError, setSpeechError] = useState<string | null>(null);
   const [levels, setLevels] = useState<number[]>([0.2, 0.2, 0.2, 0.2]);
   const [dragActive, setDragActive] = useState(false);
+  const showSuggestion = Boolean(!value.trim() && suggestion && !listening);
   const listeningRef = useRef(false);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const baseValueRef = useRef(value);
@@ -478,17 +481,25 @@ export const AssistantComposer = ({
             })}
           </div>
         )}
-        <textarea
-          ref={textareaRef}
-          className="assistant-input__textarea"
-          placeholder={placeholder}
-          aria-label="Message Iris"
-          value={value}
-          onChange={(e) => onValueChange(e.target.value)}
-          onKeyDown={handleKeyDown}
-          onPaste={handlePaste}
-          rows={1}
-        />
+        <div className="assistant-input__textarea-wrap">
+          {showSuggestion && (
+            <div className="assistant-input__suggestion" aria-hidden="true">
+              <span className="assistant-input__suggestion-text">{suggestion}</span>
+              <span className="assistant-input__suggestion-tab">Tab</span>
+            </div>
+          )}
+          <textarea
+            ref={textareaRef}
+            className="assistant-input__textarea"
+            placeholder={showSuggestion ? '' : placeholder}
+            aria-label="Message Iris"
+            value={value}
+            onChange={(e) => onValueChange(e.target.value)}
+            onKeyDown={handleKeyDown}
+            onPaste={handlePaste}
+            rows={1}
+          />
+        </div>
         <div className="assistant-input__footer">
           <div className="assistant-input__footer-left">
             <button

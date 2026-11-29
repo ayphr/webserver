@@ -11,12 +11,16 @@ import {
 import {
   countLocations,
   createAlert as insertAlert,
+  createAssistantMemory,
   createLocation as insertLocation,
   deleteAlert as deleteAlertInDb,
+  deleteAssistantMemory,
   ensureDefaultLocation,
   getAlertById,
   getAlertsForSerial,
   getAssistantState,
+  listAssistantMemories,
+  updateAssistantMemory,
 } from './db';
 import {
   getDataPointStats,
@@ -575,5 +579,27 @@ export const extendedAssistantToolData = {
       device: toPublicDevice(updated),
       message: `Renamed device ${updated.serial} to “${updated.name}".`,
     };
+  },
+
+  async listMemories(userUuid: string, limit: number) {
+    const memories = await listAssistantMemories(userUuid, limit);
+    return { memories };
+  },
+
+  async createMemory(userUuid: string, content: string) {
+    const memory = await createAssistantMemory(userUuid, content);
+    return { memory, message: 'Saved memory.' };
+  },
+
+  async updateMemory(userUuid: string, id: string, content: string) {
+    const memory = await updateAssistantMemory(userUuid, id, content);
+    if (!memory) throw new Error('Memory not found');
+    return { memory, message: 'Updated memory.' };
+  },
+
+  async deleteMemory(userUuid: string, id: string) {
+    const deleted = await deleteAssistantMemory(userUuid, id);
+    if (!deleted) throw new Error('Memory not found');
+    return { deleted: true, message: 'Deleted memory.' };
   },
 };

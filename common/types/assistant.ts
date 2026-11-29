@@ -179,6 +179,15 @@ export const ASSISTANT_ATTACHMENT_ALLOWED_MIME_TYPES = [
   'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
 ] as const;
 
+export type AssistantMemory = {
+  id: string;
+  content: string;
+  createdAt: number;
+  updatedAt: number;
+  lastAccessedAt: number;
+  expiresAt: number;
+};
+
 export type AssistantAttachmentStatus = 'uploading' | 'uploaded' | 'error';
 
 export type AssistantAttachment = {

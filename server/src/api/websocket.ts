@@ -1038,7 +1038,9 @@ const startStream = async (
     }
     if (stream.cancelled) return;
 
+    const memoryToolNames = new Set(['memories.list', 'memories.create', 'memories.update', 'memories.delete']);
     const needsPermission = (name: string) => {
+      if (memoryToolNames.has(name)) return false;
       if (effectivePermissionLevel === 'never-ask') return false;
       if (allowedToolNames.has(name)) return false;
       if (effectivePermissionLevel === 'always-ask') return true;

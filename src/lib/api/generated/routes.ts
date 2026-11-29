@@ -124,6 +124,31 @@ export const API_ROUTES = [
     operationId: 'putAssistant',
   },
   {
+    method: 'GET',
+    path: '/api/v1/assistant/suggestion',
+    operationId: 'getAssistantSuggestion',
+  },
+  {
+    method: 'GET',
+    path: '/api/v1/assistant/memories',
+    operationId: 'getAssistantMemories',
+  },
+  {
+    method: 'POST',
+    path: '/api/v1/assistant/memories',
+    operationId: 'postAssistantMemories',
+  },
+  {
+    method: 'PATCH',
+    path: '/api/v1/assistant/memories/:id',
+    operationId: 'patchAssistantMemoriesId',
+  },
+  {
+    method: 'DELETE',
+    path: '/api/v1/assistant/memories/:id',
+    operationId: 'deleteAssistantMemoriesId',
+  },
+  {
     method: 'DELETE',
     path: '/api/v1/assistant/chats/:id',
     operationId: 'deleteAssistantChatsId',
@@ -786,6 +811,11 @@ export const API_PATHS = {
   postGamesBests: '/api/v1/games/bests',
   getAssistant: '/api/v1/assistant',
   putAssistant: '/api/v1/assistant',
+  getAssistantSuggestion: '/api/v1/assistant/suggestion',
+  getAssistantMemories: '/api/v1/assistant/memories',
+  postAssistantMemories: '/api/v1/assistant/memories',
+  patchAssistantMemoriesId: '/api/v1/assistant/memories/:id',
+  deleteAssistantMemoriesId: '/api/v1/assistant/memories/:id',
   deleteAssistantChatsId: '/api/v1/assistant/chats/:id',
   getUsersUuid: '/api/v1/users/:uuid',
   patchUsersMeUsername: '/api/v1/users/me/username',

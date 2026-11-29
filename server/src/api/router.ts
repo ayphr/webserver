@@ -88,6 +88,13 @@ import { handleCreditsMe } from './routes/credits';
 import { handleGetBests as handleGamesBestsGet, handleUpdateBest as handleGamesBestsUpdate } from './routes/games';
 import { handleAssistantDeleteChat, handleGetState as handleAssistantGetState, handleSaveState as handleAssistantSaveState } from './routes/assistant';
 import { handleAssistantAttachmentUpload } from './routes/assistantAttachments';
+import {
+  handleAssistantMemoriesGet,
+  handleAssistantMemoryCreate,
+  handleAssistantMemoryDelete,
+  handleAssistantMemoryUpdate,
+} from './routes/assistantMemories';
+import { handleAssistantSuggestionGet } from './routes/assistantSuggestion';
 import { handleStripeWebhook } from './routes/subscriptions';
 import {
   handleTeamMe,
@@ -179,6 +186,11 @@ const ROUTES: readonly RouteDefinition[] = [
   { method: 'GET', path: '/api/assistant', handle: handleAssistantGetState },
   { method: 'PUT', path: '/api/assistant', handle: handleAssistantSaveState },
   { method: 'POST', path: '/api/assistant/attachments', handle: handleAssistantAttachmentUpload },
+  { method: 'GET', path: '/api/assistant/suggestion', handle: handleAssistantSuggestionGet },
+  { method: 'GET', path: '/api/assistant/memories', handle: handleAssistantMemoriesGet },
+  { method: 'POST', path: '/api/assistant/memories', handle: handleAssistantMemoryCreate },
+  { method: 'PATCH', path: '/api/assistant/memories/:id', handle: handleAssistantMemoryUpdate },
+  { method: 'DELETE', path: '/api/assistant/memories/:id', handle: handleAssistantMemoryDelete },
   { method: 'DELETE', path: '/api/assistant/chats/:id', handle: handleAssistantDeleteChat },
   { method: 'GET', path: '/api/users/:uuid', handle: handleUserByUuid },
   { method: 'PATCH', path: '/api/users/me/username', handle: handleUsernameChange },

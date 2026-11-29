@@ -26,6 +26,7 @@ import {
   PUSH_SUBSCRIPTIONS_COLLECTION,
   ASSISTANT_STATES_COLLECTION,
   ASSISTANT_ATTACHMENTS_COLLECTION,
+  ASSISTANT_MEMORIES_COLLECTION,
   TEAMS_COLLECTION,
   TEAM_INVITES_COLLECTION,
   TEAM_AUDIT_LOGS_COLLECTION,
@@ -125,6 +126,7 @@ export interface Collections {
   pushSubscriptions: Collection<PushSubscriptionDocument>;
   assistantStates: Collection<AssistantStateDocument>;
   assistantAttachments: Collection<AssistantAttachmentDocument>;
+  assistantMemories: Collection<AssistantMemoryDocument>;
   rateLimits: Collection<RateLimitBucket>;
 }
 
@@ -188,6 +190,16 @@ export type AssistantAttachmentDocument = {
   objectName: string;
   contentHash: string;
   extractedText?: string;
+};
+
+export type AssistantMemoryDocument = {
+  id: string;
+  userUuid: string;
+  content: string;
+  createdAt: Date;
+  updatedAt: Date;
+  lastAccessedAt: Date;
+  expiresAt: Date;
 };
 
 export interface StoredAvatar {
@@ -334,6 +346,7 @@ export async function setupCollections(db: Db): Promise<Collections> {
     pushSubscriptions: db.collection<PushSubscriptionDocument>(PUSH_SUBSCRIPTIONS_COLLECTION),
     assistantStates: db.collection<AssistantStateDocument>(ASSISTANT_STATES_COLLECTION),
     assistantAttachments: db.collection<AssistantAttachmentDocument>(ASSISTANT_ATTACHMENTS_COLLECTION),
+    assistantMemories: db.collection<AssistantMemoryDocument>(ASSISTANT_MEMORIES_COLLECTION),
     rateLimits: db.collection<RateLimitBucket>(RATE_LIMITS_COLLECTION),
   };
 
@@ -382,6 +395,10 @@ export async function setupCollections(db: Db): Promise<Collections> {
     [ASSISTANT_ATTACHMENTS_COLLECTION, () => cols.assistantAttachments.createIndex({ id: 1 }, { unique: true })],
     [ASSISTANT_ATTACHMENTS_COLLECTION, () => cols.assistantAttachments.createIndex({ userUuid: 1, createdAt: -1 })],
     [ASSISTANT_ATTACHMENTS_COLLECTION, () => cols.assistantAttachments.createIndex({ userUuid: 1, contentHash: 1 }, { sparse: true })],
+    [ASSISTANT_MEMORIES_COLLECTION, () => cols.assistantMemories.createIndex({ id: 1 }, { unique: true })],
+    [ASSISTANT_MEMORIES_COLLECTION, () => cols.assistantMemories.createIndex({ userUuid: 1, updatedAt: -1 })],
+    [ASSISTANT_MEMORIES_COLLECTION, () => cols.assistantMemories.createIndex({ userUuid: 1, expiresAt: 1 })],
+    [ASSISTANT_MEMORIES_COLLECTION, () => cols.assistantMemories.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 })],
     [ALERTS_COLLECTION, () => cols.alerts.createIndex({ id: 1 }, { unique: true })],
     [ALERTS_COLLECTION, () => cols.alerts.createIndex({ serial: 1, teamId: 1, createdAt: -1 })],
     [ALERTS_COLLECTION, () => cols.alerts.createIndex({ teamId: 1, createdAt: -1 })],

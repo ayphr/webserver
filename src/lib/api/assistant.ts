@@ -1,4 +1,4 @@
-import type { AssistantAttachment, AssistantState, AssistantStatePayload } from '@common';
+import type { AssistantAttachment, AssistantMemory, AssistantState, AssistantStatePayload } from '@common';
 import type { RequestClient } from './client';
 import { API_PATHS, apiPath } from './generated/routes';
 
@@ -30,6 +30,17 @@ export function createAssistantApi(client: RequestClient) {
         { method: 'POST', body: form },
       );
       return response.attachments;
+    },
+    async getMemories(): Promise<AssistantMemory[]> {
+      const response = await client.requestJson<{ memories: AssistantMemory[] }>('/api/v1/assistant/memories');
+      return response.memories;
+    },
+    async deleteMemory(id: string): Promise<void> {
+      await client.requestJson(`/api/v1/assistant/memories/${encodeURIComponent(id)}`, { method: 'DELETE' });
+    },
+    async getSuggestion(): Promise<string | null> {
+      const response = await client.requestJson<{ suggestion: string | null }>('/api/v1/assistant/suggestion');
+      return response.suggestion;
     },
   };
 }

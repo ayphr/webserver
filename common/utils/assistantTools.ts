@@ -33,6 +33,7 @@ export type NormalizedAssistantToolInput = {
   integrationIds?: string[];
   repeatIntervalMinutes?: number;
   enabled?: boolean;
+  content?: string;
   question?: {
     prompt: string;
     steps: AssistantQuestionStep[];
@@ -177,6 +178,14 @@ export function normalizeAssistantToolInput(
   ) {
     throw new Error(`${name} needs an alert`);
   }
+  if ((name === 'memories.update' || name === 'memories.delete') && !normalized.id) {
+    throw new Error(`${name} needs a memory id`);
+  }
+  const memoryContent = text(raw.content, 2_000);
+  if ((name === 'memories.create' || name === 'memories.update') && !memoryContent) {
+    throw new Error(`${name} needs content`);
+  }
+  if (memoryContent) normalized.content = memoryContent;
   if (name === 'notifications.read' && !normalized.all && !normalized.id) {
     throw new Error('notifications.read needs a notification or all');
   }
@@ -231,6 +240,9 @@ const MUTATION_TOOL_NAMES = new Set<AssistantToolName>([
   'location.create',
   'device.rename',
   'notifications.read',
+  'memories.create',
+  'memories.update',
+  'memories.delete',
 ]);
 
 /** True for tools that change workspace state and should be audited. */
@@ -280,6 +292,12 @@ export function describeAssistantToolChange(
       return input.all === true
         ? 'Mark all notifications as read.'
         : `Mark notification ${previewText(input.id, 'the selected notification')} as read.`;
+    case 'memories.create':
+      return 'Create a persistent memory.';
+    case 'memories.update':
+      return `Update memory ${previewText(input.id, 'the selected memory')}.`;
+    case 'memories.delete':
+      return `Delete memory ${previewText(input.id, 'the selected memory')}.`;
     default:
       return undefined;
   }

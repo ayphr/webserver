@@ -33,6 +33,7 @@ import {
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import {
+  IconBrain,
   IconCheck,
   IconClipboardList,
   IconClipboardListFilled,
@@ -76,7 +77,9 @@ export interface AssistantSidebarProps {
   chats: AssistantChat[];
   activeChatId: string | null;
   isAssistantView: boolean;
+  isMemoriesView?: boolean;
   onNewChat: () => void;
+  onOpenMemories: () => void;
   onOpenChat: (id: string) => void;
   onRenameFolder: (id: string, name: string) => void;
   onDeleteFolder: (id: string) => void;
@@ -274,7 +277,9 @@ export const AssistantSidebar = ({
   chats,
   activeChatId,
   isAssistantView,
+  isMemoriesView = false,
   onNewChat,
+  onOpenMemories,
   onOpenChat,
   onRenameFolder,
   onDeleteFolder,
@@ -846,9 +851,15 @@ export const AssistantSidebar = ({
       >
         <Row
           icon={<IconPlus aria-hidden="true" size={16} strokeWidth={2} />}
-          active={isAssistantView && activeChatId === null}
+          active={isAssistantView && activeChatId === null && !isMemoriesView}
           onClick={onNewChat}
           {...rowCommonProps(NEW_CHAT_ROW, 'New chat')}
+        />
+        <Row
+          icon={<IconBrain aria-hidden="true" size={16} strokeWidth={1.75} />}
+          active={isAssistantView && isMemoriesView}
+          onClick={onOpenMemories}
+          {...rowCommonProps('memories', 'Memories')}
         />
 
         {isSearching && filteredChats.length === 0 && (

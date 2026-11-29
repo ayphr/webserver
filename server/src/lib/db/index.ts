@@ -17,4 +17,5 @@ export * from './notifications';
 export * from './pushSubscriptions';
 export * from './assistant';
 export * from './assistantAttachments';
+export * from './assistantMemories';
 export * from './rateLimits';
