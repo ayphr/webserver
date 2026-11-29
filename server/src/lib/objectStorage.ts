@@ -34,12 +34,18 @@ export type StoredObject = {
   size?: number;
 };
 
+function assertObjectName(name: string): string {
+  const normalized = name.trim();
+  if (!normalized) throw new Error('Object name is required');
+  return normalized;
+}
+
 export async function putObject(
   name: string,
   data: Uint8Array,
   contentType: string,
 ): Promise<void> {
-  const file = getBucket().file(name);
+  const file = getBucket().file(assertObjectName(name));
   await file.save(Buffer.from(data), {
     resumable: false,
     contentType,
@@ -51,7 +57,9 @@ export async function putObject(
 }
 
 export async function getObject(name: string): Promise<StoredObject | null> {
-  const file = getBucket().file(name);
+  const normalized = name.trim();
+  if (!normalized) return null;
+  const file = getBucket().file(normalized);
   try {
     const [data] = await file.download();
     const [metadata] = await file.getMetadata();
@@ -70,7 +78,9 @@ export async function getObject(name: string): Promise<StoredObject | null> {
 }
 
 export async function deleteObject(name: string): Promise<void> {
-  const file = getBucket().file(name);
+  const normalized = name.trim();
+  if (!normalized) return;
+  const file = getBucket().file(normalized);
   try {
     await file.delete({ ignoreNotFound: true });
   } catch (error) {

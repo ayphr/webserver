@@ -56,6 +56,7 @@ export async function getAvatar(userUuid: string): Promise<StoredAvatarObject | 
   const avatar = await avatars.findOne({ userUuid });
   if (!avatar) return null;
 
+  if (!avatar.objectName) return null;
   const object = await getObject(avatar.objectName);
   if (!object) return null;
 

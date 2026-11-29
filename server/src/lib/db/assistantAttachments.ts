@@ -130,7 +130,7 @@ export async function getAssistantAttachmentsForUser(
   const records: AssistantAttachmentRecord[] = [];
   for (const id of ids) {
     const document = byId.get(id);
-    if (!document) continue;
+    if (!document?.objectName) continue;
     const object = await getObject(document.objectName);
     if (!object) continue;
     records.push({
@@ -154,7 +154,12 @@ export async function deleteAssistantAttachmentsForUser(userUuid: string, ids: r
   trackMongoOperation('deleteMany', ASSISTANT_ATTACHMENTS_COLLECTION);
   await assistantAttachments.deleteMany({ userUuid, id: { $in: [...ids] } });
 
-  await Promise.all(documents.map((document) => deleteObject(document.objectName).catch(() => undefined)));
+  await Promise.all(
+    documents
+      .map((document) => document.objectName)
+      .filter((name): name is string => Boolean(name))
+      .map((name) => deleteObject(name).catch(() => undefined)),
+  );
 }
 
 export async function deleteAllAssistantAttachmentsForUser(userUuid: string): Promise<void> {
@@ -167,5 +172,10 @@ export async function deleteAllAssistantAttachmentsForUser(userUuid: string): Pr
   trackMongoOperation('deleteMany', ASSISTANT_ATTACHMENTS_COLLECTION);
   await assistantAttachments.deleteMany({ userUuid });
 
-  await Promise.all(documents.map((document) => deleteObject(document.objectName).catch(() => undefined)));
+  await Promise.all(
+    documents
+      .map((document) => document.objectName)
+      .filter((name): name is string => Boolean(name))
+      .map((name) => deleteObject(name).catch(() => undefined)),
+  );
 }
