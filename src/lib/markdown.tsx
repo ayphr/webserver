@@ -79,13 +79,34 @@ function getHeadingLevel(text: string): number | null {
 
 function stripHeading(text: string): string {
   const trimmed = text.trimStart();
-  const match = new RegExp(/^(#{1,6})\s*(.*)$/).exec(trimmed);
+  const match = /^(#{1,6})\s*(.*)$/.exec(trimmed);
   if (match) return match[2] || '';
   return text;
 }
 
+function inlineText(inlines: MarkdownInline[]): string {
+  return inlines
+    .map((inline) => {
+      if (inline.kind === 'text' || inline.kind === 'code') return inline.value;
+      return inlineText(inline.children);
+    })
+    .join('');
+}
+
+function slugifyHeading(text: string): string {
+  return text
+    .toLowerCase()
+    .trim()
+    .replace(/[`*_~[\]()]/g, '')
+    .replace(/[^a-z0-9\s-]/g, '')
+    .replace(/\s+/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-|-$/g, '');
+}
+
 function renderBlocks(blocks: MarkdownBlock[], features: MarkdownFeature[], keyPrefix: string = 'block'): ReactNode[] {
   const elements: ReactNode[] = [];
+  const headingCounts = new Map<string, number>();
 
   blocks.forEach((block, index) => {
     const key = `${keyPrefix}-${index}`;
@@ -107,14 +128,14 @@ function renderBlocks(blocks: MarkdownBlock[], features: MarkdownFeature[], keyP
       if (!features.includes('lists')) {
         block.items.forEach((item, itemIndex) => {
           const inlines = renderInlines(item, `${key}-item-${itemIndex}`, features);
-          if (inlines.length > 0) elements.push(<div key={key}>{inlines}</div>);
+          if (inlines.length > 0) elements.push(<div key={`${key}-${itemIndex}`}>{inlines}</div>);
         });
         return;
       }
       elements.push(
         <ul key={key}>
           {block.items.map((item, itemIndex) => (
-            <li key={`item-${itemIndex}`}>
+            <li key={`${key}-item-${itemIndex}`}>
               {renderInlines(item, `${key}-item-${itemIndex}`, features)}
             </li>
           ))}
@@ -127,15 +148,21 @@ function renderBlocks(blocks: MarkdownBlock[], features: MarkdownFeature[], keyP
     if (inlines.length === 0) return;
 
     if (features.includes('headings')) {
-      const fullText = block.inlines
-        .map((inline) => (inline.kind === 'text' ? inline.value : ''))
-        .join('');
+      const fullText = inlineText(block.inlines);
       const level = getHeadingLevel(fullText);
       if (level) {
-        const stripped = stripHeading(fullText);
+        const stripped = stripHeading(fullText).trim();
+        const base = slugifyHeading(stripped) || `section-${index}`;
+        const count = headingCounts.get(base) ?? 0;
+        headingCounts.set(base, count + 1);
+        const id = count === 0 ? base : `${base}-${count}`;
         const strippedInlines = renderInlines([{ kind: 'text', value: stripped }], key, features);
         const Tag = `h${level}` as 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
-        elements.push(<Tag key={key}>{strippedInlines}</Tag>);
+        elements.push(
+          <Tag key={key} id={id} className="policy-heading" data-heading-level={level}>
+            {strippedInlines}
+          </Tag>,
+        );
         return;
       }
     }
