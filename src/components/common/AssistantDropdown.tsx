@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { IconChevronDown } from '@tabler/icons-react';
+import { IconChevronDown, IconLock } from '@tabler/icons-react';
 import { ASSISTANT_DATA, ASSISTANT_VARIANTS, type AssistantVariant } from '@common';
 import { useDismiss } from '../../hooks/useDismiss';
 import { Tooltip } from './Tooltip';
@@ -88,21 +88,33 @@ export const AssistantDropdown = ({
       </button>
       {open && (
         <div className="assistant-dropdown__menu" role="listbox">
-          {ASSISTANT_VARIANTS.filter((variant) => availableVariants.includes(variant)).map((variant) => {
+          {ASSISTANT_VARIANTS.map((variant) => {
             const active = variant === current;
-            return (
-              <Tooltip key={variant} content={ASSISTANT_DATA[variant].modelLabel}>
-                <button
-                  type="button"
-                  role="option"
-                  aria-selected={active}
-                  className={`assistant-dropdown__item ${active ? 'is-active' : ''}`}
-                  onClick={() => handleSelect(variant)}
-                  disabled={disabled}
-                >
+            const locked = !availableVariants.includes(variant);
+            const option = (
+              <button
+                type="button"
+                role="option"
+                aria-selected={active}
+                aria-disabled={locked || disabled}
+                className={`assistant-dropdown__item ${active ? 'is-active' : ''} ${locked ? 'assistant-dropdown__item--locked' : ''}`}
+                onClick={() => !locked && handleSelect(variant)}
+                disabled={disabled}
+              >
+                <span className="assistant-dropdown__item-text">
                   <span className="assistant-dropdown__item-name">{ASSISTANT_DATA[variant].variantLabel}</span>
-                </button>
+                  <span className="assistant-dropdown__item-description">{ASSISTANT_DATA[variant].description}</span>
+                </span>
+                {locked && <IconLock aria-hidden="true" size={14} strokeWidth={1.75} className="assistant-dropdown__item-lock" />}
+              </button>
+            );
+
+            return locked ? (
+              <Tooltip key={variant} content="This variant is not available for your plan">
+                <span className="assistant-dropdown__item-tooltip">{option}</span>
               </Tooltip>
+            ) : (
+              option
             );
           })}
         </div>

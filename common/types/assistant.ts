@@ -297,6 +297,7 @@ export type AssistantData = {
   model: AssistantModelId;
   modelLabel: string;
   variantLabel: string;
+  description: string;
   thinkingLevel?: AssistantThinkingLevel;
   usageRateMultiplierFromBaseline: number;
 };
@@ -306,6 +307,7 @@ export const ASSISTANT_DATA: Record<AssistantVariant, AssistantData> = {
     model: 'gemini-3.5-flash-lite',
     modelLabel: 'Gemini 3.5 Flash Lite (minimal)',
     variantLabel: 'Nano',
+    description: 'Fastest for quick questions',
     thinkingLevel: 'minimal',
     usageRateMultiplierFromBaseline: 1,
   },
@@ -313,6 +315,7 @@ export const ASSISTANT_DATA: Record<AssistantVariant, AssistantData> = {
     model: 'gemini-4-hydrogen',
     modelLabel: 'Gemini 4 Hydrogen (low)',
     variantLabel: 'Lite',
+    description: 'Light reasoning, low cost',
     thinkingLevel: 'low',
     usageRateMultiplierFromBaseline: 5,
   },
@@ -320,6 +323,7 @@ export const ASSISTANT_DATA: Record<AssistantVariant, AssistantData> = {
     model: 'gemini-4-hydrogen',
     modelLabel: 'Gemini 4 Hydrogen (medium)',
     variantLabel: 'Standard',
+    description: 'Balanced for everyday tasks',
     thinkingLevel: 'medium',
     usageRateMultiplierFromBaseline: 6,
   },
@@ -327,13 +331,15 @@ export const ASSISTANT_DATA: Record<AssistantVariant, AssistantData> = {
     model: 'gemini-4-neon',
     modelLabel: 'Gemini 4 Neon (high)',
     variantLabel: 'Plus',
+    description: 'Deeper reasoning for hard problems',
     thinkingLevel: 'high',
     usageRateMultiplierFromBaseline: 25,
   },
   turbo: {
     model: 'gemini-4-carbon',
-    modelLabel: 'Gemini 4 Carbon',
+    modelLabel: 'Gemini 4 Carbon (high)',
     variantLabel: 'Turbo',
+    description: 'Most capable, highest cost',
     thinkingLevel: 'high',
     usageRateMultiplierFromBaseline: 40,
   },
