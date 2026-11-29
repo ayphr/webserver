@@ -251,6 +251,13 @@ export function validateEnvironment(source: EnvSource = Bun.env): EnvironmentVal
     seenPriceIds.add(priceId);
   }
 
+  let envNodeEnv: NodeEnvironment = 'development';
+  try {
+    envNodeEnv = parseNodeEnvironment(source.NODE_ENV);
+  } catch {
+    envNodeEnv = 'development';
+  }
+
   const gcsVars = [
     ['GCS_BUCKET', source.GCS_BUCKET],
     ['GCS_PROJECT_ID', source.GCS_PROJECT_ID],
@@ -258,8 +265,10 @@ export function validateEnvironment(source: EnvSource = Bun.env): EnvironmentVal
     ['GCS_PRIVATE_KEY', source.GCS_PRIVATE_KEY],
   ] as const;
   const missingGcs = gcsVars.filter(([, value]) => !value).map(([name]) => name);
-  if (missingGcs.length > 0 && parseNodeEnvironment(source.NODE_ENV) !== 'test') {
-    errors.push(`Missing required GCS object storage env: ${missingGcs.join(', ')}`);
+  if (missingGcs.length > 0) {
+    const message = `GCS object storage env missing: ${missingGcs.join(', ')}; avatars/attachments require GCS`;
+    if (envNodeEnv === 'production') errors.push(message);
+    else warnings.push(message);
   }
 
   for (const [name, value] of Object.entries({

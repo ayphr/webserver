@@ -98,6 +98,7 @@ export interface AssistantComposerProps {
   attachments?: AssistantMessageAttachment[];
   onAddFiles?: (files: File[]) => void;
   onRemoveAttachment?: (id: string) => void;
+  attachmentError?: string | null;
 }
 
 const ATTACHMENT_ACCEPT = ASSISTANT_ATTACHMENT_ALLOWED_MIME_TYPES.join(',');
@@ -145,6 +146,7 @@ export const AssistantComposer = ({
   attachments = [],
   onAddFiles,
   onRemoveAttachment,
+  attachmentError,
 }: AssistantComposerProps) => {
   useEffect(() => {
     const el = textareaRef.current;
@@ -485,84 +487,92 @@ export const AssistantComposer = ({
               availableVariants={availableVariants}
             />
           </div>
-          {isChat && isGenerating && value.trim() && (
-            <span
-              className="assistant-input__queue-hint"
-              title={isMac ? 'Queue with ⌘ + Enter' : 'Queue with Ctrl + Enter'}
-            >
-              <span className="sr-only">
-                {isMac ? 'Queue with Command Enter' : 'Queue with Control Enter'}
+          <div className="assistant-input__footer-right">
+            {isChat && isGenerating && value.trim() && (
+              <span
+                className="assistant-input__queue-hint"
+                title={isMac ? 'Queue with ⌘ + Enter' : 'Queue with Ctrl + Enter'}
+              >
+                <span className="sr-only">
+                  {isMac ? 'Queue with Command Enter' : 'Queue with Control Enter'}
+                </span>
+                {isMac ? (
+                  <IconCommand aria-hidden="true" size={13} strokeWidth={1.75} />
+                ) : (
+                  <IconKey aria-hidden="true" size={13} strokeWidth={1.75} />
+                )}
+                <IconCornerDownLeft aria-hidden="true" size={13} strokeWidth={1.75} />
               </span>
-              {isMac ? (
-                <IconCommand aria-hidden="true" size={13} strokeWidth={1.75} />
+            )}
+            {showContextGauge && onCompact && (
+              <ContextGauge
+                usage={contextUsage}
+                onCompact={onCompact}
+                disabled={isCompacting || isGenerating}
+              />
+            )}
+            {supported && (
+              listening ? (
+                <div className="assistant-input__listening">
+                  <span className="sr-only" role="status">
+                    Listening for speech. Press Escape or stop listening when finished.
+                  </span>
+                  <span className="assistant-input__visualizer" aria-hidden="true">
+                    {levels.map((level, index) => (
+                      <span
+                        key={index}
+                        style={{
+                          height: `${Math.max(4, (prefersReducedMotion ? 0.4 : level) * 16)}px`,
+                        }}
+                      />
+                    ))}
+                  </span>
+                  <button
+                    type="button"
+                    className="assistant-input__stop"
+                    aria-label="Stop listening"
+                    onClick={stopListening}
+                  >
+                    <IconPlayerStop aria-hidden="true" size={14} strokeWidth={2} />
+                  </button>
+                </div>
               ) : (
-                <IconKey aria-hidden="true" size={13} strokeWidth={1.75} />
-              )}
-              <IconCornerDownLeft aria-hidden="true" size={13} strokeWidth={1.75} />
-            </span>
-          )}
-          {showContextGauge && onCompact && (
-            <ContextGauge
-              usage={contextUsage}
-              onCompact={onCompact}
-              disabled={isCompacting || isGenerating}
-            />
-          )}
-          {supported && (
-            listening ? (
-              <div className="assistant-input__listening">
-                <span className="sr-only" role="status">
-                  Listening for speech. Press Escape or stop listening when finished.
-                </span>
-                <span className="assistant-input__visualizer" aria-hidden="true">
-                  {levels.map((level, index) => (
-                    <span
-                      key={index}
-                      style={{
-                        height: `${Math.max(4, (prefersReducedMotion ? 0.4 : level) * 16)}px`,
-                      }}
-                    />
-                  ))}
-                </span>
                 <button
                   type="button"
-                  className="assistant-input__stop"
-                  aria-label="Stop listening"
-                  onClick={stopListening}
+                  className="assistant-input__mic"
+                  aria-label="Start speech to text"
+                  onClick={startListening}
                 >
-                  <IconPlayerStop aria-hidden="true" size={14} strokeWidth={2} />
+                  <IconMicrophone aria-hidden="true" size={16} strokeWidth={2} />
                 </button>
-              </div>
-            ) : (
-              <button
-                type="button"
-                className="assistant-input__mic"
-                aria-label="Start speech to text"
-                onClick={startListening}
-              >
-                <IconMicrophone aria-hidden="true" size={16} strokeWidth={2} />
-              </button>
-            )
-          )}
-          <button
-            type="button"
-            className={`assistant-input__send ${isGenerating ? 'assistant-input__send--stop' : ''}`}
-            aria-label={isGenerating ? 'Stop generating' : 'Send message'}
-            title={!isGenerating && !canSend ? 'Type a message or attach files to send' : undefined}
-            disabled={!isGenerating && !canSend}
-            onClick={handleSendClick}
-          >
-            {isGenerating ? (
-              <IconPlayerStop aria-hidden="true" size={16} strokeWidth={2} />
-            ) : (
-              <IconArrowUp aria-hidden="true" size={18} strokeWidth={2} />
+              )
             )}
-          </button>
+            <button
+              type="button"
+              className={`assistant-input__send ${isGenerating ? 'assistant-input__send--stop' : ''}`}
+              aria-label={isGenerating ? 'Stop generating' : 'Send message'}
+              title={!isGenerating && !canSend ? 'Type a message or attach files to send' : undefined}
+              disabled={!isGenerating && !canSend}
+              onClick={handleSendClick}
+            >
+              {isGenerating ? (
+                <IconPlayerStop aria-hidden="true" size={16} strokeWidth={2} />
+              ) : (
+                <IconArrowUp aria-hidden="true" size={18} strokeWidth={2} />
+              )}
+            </button>
+          </div>
         </div>
       </div>
-      <p className="assistant-input__speech-error" role="status" aria-live="polite">
-        {speechError ?? '\u00A0'}
-      </p>
+      {(attachmentError || speechError) && (
+        <p
+          className={`assistant-input__speech-error${attachmentError ? ' assistant-input__attachment-error' : ''}`}
+          role="status"
+          aria-live="polite"
+        >
+          {attachmentError ?? speechError}
+        </p>
+      )}
       <p className="assistant-input__disclaimer">
         Iris is AI. By using it, you agree to our{' '}
         <Link to="/policies/terms">Terms</Link> &amp;{' '}

@@ -26,7 +26,7 @@ export function createAssistantApi(client: RequestClient) {
       const form = new FormData();
       for (const file of files) form.append('files', file);
       const response = await client.requestJson<{ attachments: AssistantAttachment[] }>(
-        '/api/assistant/attachments',
+        '/api/v1/assistant/attachments',
         { method: 'POST', body: form },
       );
       return response.attachments;

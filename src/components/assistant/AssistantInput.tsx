@@ -1352,12 +1352,8 @@ export const AssistantInput = ({
                 attachments={draftAttachments}
                 onAddFiles={handleAddFiles}
                 onRemoveAttachment={handleRemoveAttachment}
+                attachmentError={attachmentError}
               />
-              {attachmentError && (
-                <p className="assistant-input__attachment-error" role="status" aria-live="polite">
-                  {attachmentError}
-                </p>
-              )}
             </div>
           )}
         </div>

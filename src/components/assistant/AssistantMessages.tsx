@@ -108,14 +108,13 @@ const ThinkingPanel = ({
 }) => {
   const [open, setOpen] = useState(streaming);
   const [showHistory, setShowHistory] = useState(false);
+  const [prevStreaming, setPrevStreaming] = useState(streaming);
 
-  useEffect(() => {
-    // Collapse the trace when the answer finishes, like other chat clients.
+  if (streaming !== prevStreaming) {
+    setPrevStreaming(streaming);
     setOpen(streaming);
-    if (!streaming) {
-      setShowHistory(false);
-    }
-  }, [streaming]);
+    if (!streaming) setShowHistory(false);
+  }
 
   const completed = steps.filter((step) => step.status === 'done').length;
   const active = steps.find((step) => step.status === 'running');
