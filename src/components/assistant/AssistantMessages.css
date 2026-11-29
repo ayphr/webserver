@@ -165,7 +165,7 @@
 .assistant-chat__user-row {
   display: flex;
   flex-direction: row;
-  align-items: flex-start;
+  align-items: center;
   gap: 0.4rem;
 }
 
@@ -221,25 +221,21 @@
 }
 
 .assistant-chat__chevron {
-  position: static;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 1.35rem;
-  height: 1.35rem;
-  margin-top: 0.35rem;
+  align-self: center;
+  flex: 0 0 auto;
+  width: 1.5rem;
+  height: 1.5rem;
+  padding: 0;
   border: none;
   border-radius: var(--radius-sm);
-  background-color: var(--bg-elevated);
+  background: transparent;
   color: var(--text-muted);
   cursor: pointer;
   opacity: 0;
-  transform: translateY(-2px);
-  transition:
-    opacity 0.18s ease,
-    color 0.18s ease,
-    background-color 0.18s ease,
-    transform 0.18s ease;
+  transition: opacity 0.18s ease, color 0.18s ease;
   z-index: 3;
 }
 
@@ -248,12 +244,10 @@
 .assistant-chat__chevron:focus-visible,
 .assistant-chat__user-wrap:focus-within .assistant-chat__chevron {
   opacity: 1;
-  transform: translateY(0);
 }
 
 .assistant-chat__chevron:hover {
   color: var(--text-primary);
-  background-color: var(--bg-input-off);
 }
 
 .assistant-chat__menu {

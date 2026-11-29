@@ -821,7 +821,6 @@ export const AssistantMessages = forwardRef<AssistantMessagesHandle, AssistantMe
                     </div>
                   )}
                   <div className="assistant-chat__user-row">
-                    {message.content && <div className="assistant-chat__bubble">{message.content}</div>}
                     <button
                       type="button"
                       data-menu-id={message.id}
@@ -833,6 +832,7 @@ export const AssistantMessages = forwardRef<AssistantMessagesHandle, AssistantMe
                     >
                       <IconChevronDown aria-hidden="true" size={14} strokeWidth={2} />
                     </button>
+                    {message.content && <div className="assistant-chat__bubble">{message.content}</div>}
                   </div>
                 </div>
               ) : (

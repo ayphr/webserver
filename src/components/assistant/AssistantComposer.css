@@ -187,7 +187,7 @@
 
 .assistant-input__disclaimer {
   position: absolute;
-  top: calc(100% + 0.1rem);
+  top: calc(100% + 0.4rem);
   left: 0;
   right: 0;
   margin: 0;
