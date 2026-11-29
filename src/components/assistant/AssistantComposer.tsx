@@ -33,7 +33,7 @@ import {
   type AssistantSendShortcut,
   type AssistantVariant,
 } from '@common';
-import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion';
+
 import { AssistantDropdown } from '../common';
 import { ContextGauge } from './ContextGauge';
 import './AssistantComposer.css';
@@ -122,9 +122,12 @@ const attachmentIcon = (mimeType: string) => {
 const attachmentTypeLabel = (mimeType: string, name: string) => {
   const ext = name.includes('.') ? name.split('.').pop()?.toUpperCase() : undefined;
   if (ext) return ext;
-  if (mimeType === 'application/pdf') return 'PDF';
-  if (mimeType.startsWith('image/')) return mimeType.split('/')[1]?.toUpperCase() ?? 'IMAGE';
-  if (mimeType.startsWith('text/')) return mimeType.split('/')[1]?.toUpperCase() ?? 'TEXT';
+  const normalized = mimeType.toLowerCase();
+  if (normalized === 'application/pdf') return 'PDF';
+  if (normalized === 'text/plain') return 'TXT';
+  if (normalized.startsWith('image/')) return normalized.split('/')[1]?.toUpperCase() ?? 'IMAGE';
+  if (normalized.startsWith('text/')) return normalized.split('/')[1]?.toUpperCase() ?? 'TEXT';
+  if (normalized === 'application/octet-stream') return 'FILE';
   return 'FILE';
 };
 
@@ -172,10 +175,8 @@ export const AssistantComposer = ({
     el.style.overflowY = el.scrollHeight > maxHeight ? 'auto' : 'hidden';
   }, [value, textareaRef]);
 
-  const prefersReducedMotion = usePrefersReducedMotion();
   const [listening, setListening] = useState(false);
   const [speechError, setSpeechError] = useState<string | null>(null);
-  const [levels, setLevels] = useState<number[]>([0.2, 0.2, 0.2, 0.2]);
   const [dragActive, setDragActive] = useState(false);
   const showSuggestion = Boolean(!value.trim() && suggestion && !listening);
   const listeningRef = useRef(false);
@@ -183,10 +184,6 @@ export const AssistantComposer = ({
   const baseValueRef = useRef(value);
   const transcriptRef = useRef('');
   const lastDictatedValueRef = useRef<string | null>(null);
-  const audioContextRef = useRef<AudioContext | null>(null);
-  const analyserRef = useRef<AnalyserNode | null>(null);
-  const micStreamRef = useRef<MediaStream | null>(null);
-  const rafRef = useRef<number | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const dragDepthRef = useRef(0);
 
@@ -201,56 +198,11 @@ export const AssistantComposer = ({
   };
 
   const startAudio = async () => {
-    if (prefersReducedMotion) {
-      setLevels([0.4, 0.4, 0.4, 0.4]);
-      return;
-    }
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      micStreamRef.current = stream;
-      const AudioContextConstructor = window.AudioContext || speechWindow?.webkitAudioContext;
-      if (!AudioContextConstructor) return;
-      const context = new AudioContextConstructor();
-      audioContextRef.current = context;
-      const source = context.createMediaStreamSource(stream);
-      const analyser = context.createAnalyser();
-      analyser.fftSize = 64;
-      source.connect(analyser);
-      analyserRef.current = analyser;
-      const data = new Uint8Array(analyser.frequencyBinCount);
-      const tick = () => {
-        if (!analyserRef.current) return;
-        analyserRef.current.getByteFrequencyData(data);
-        const bars = 4;
-        const step = Math.floor(data.length / bars);
-        const next = Array.from({ length: bars }, (_, i) => {
-          let sum = 0;
-          for (let j = 0; j < step; j += 1) sum += data[i * step + j] ?? 0;
-          const avg = sum / step / 255;
-          return Math.max(0.15, Math.min(1, avg * 1.8 + 0.1));
-        });
-        setLevels(next);
-        rafRef.current = requestAnimationFrame(tick);
-      };
-      rafRef.current = requestAnimationFrame(tick);
-    } catch {
-      setSpeechError('Microphone access was blocked. You can type your message instead.');
-    }
+    // No-op: mic state now shown by combined action button.
   };
 
   const stopAudio = () => {
-    if (rafRef.current) cancelAnimationFrame(rafRef.current);
-    rafRef.current = null;
-    analyserRef.current = null;
-    if (audioContextRef.current) {
-      void audioContextRef.current.close();
-      audioContextRef.current = null;
-    }
-    if (micStreamRef.current) {
-      micStreamRef.current.getTracks().forEach((track) => track.stop());
-      micStreamRef.current = null;
-    }
-    setLevels([0.2, 0.2, 0.2, 0.2]);
+    // No-op: mic state now shown by combined action button.
   };
 
   /** Drop any dictated text from the draft so it cannot leak into the next send. */
@@ -418,9 +370,7 @@ export const AssistantComposer = ({
 
   const hasAttachments = attachments.length > 0;
   const hasUploading = attachments.some((attachment) => attachment.status === 'uploading');
-  const hasUploaded = attachments.some((attachment) => attachment.status === 'uploaded');
-  const canSend =
-    isGenerating || ((value.trim().length > 0 || hasUploaded) && !hasUploading);
+  const canSend = isGenerating || (value.trim().length > 0 && !hasUploading);
 
   return (
     <>
@@ -534,63 +484,70 @@ export const AssistantComposer = ({
                 <IconCornerDownLeft aria-hidden="true" size={13} strokeWidth={1.75} />
               </span>
             )}
-            {showContextGauge && onCompact && (
+            {showContextGauge && onCompact && !isCompacting && !isGenerating && contextUsage && (
               <ContextGauge
                 usage={contextUsage}
                 onCompact={onCompact}
-                disabled={isCompacting || isGenerating}
+                disabled={false}
               />
             )}
-            {supported && (
-              listening ? (
-                <div className="assistant-input__listening">
-                  <span className="sr-only" role="status">
-                    Listening for speech. Press Escape or stop listening when finished.
-                  </span>
-                  <span className="assistant-input__visualizer" aria-hidden="true">
-                    {levels.map((level, index) => (
-                      <span
-                        key={index}
-                        style={{
-                          height: `${Math.max(4, (prefersReducedMotion ? 0.4 : level) * 16)}px`,
-                        }}
-                      />
-                    ))}
-                  </span>
-                  <button
-                    type="button"
-                    className="assistant-input__stop"
-                    aria-label="Stop listening"
-                    onClick={stopListening}
-                  >
-                    <IconPlayerStop aria-hidden="true" size={14} strokeWidth={2} />
-                  </button>
-                </div>
-              ) : (
+            {(() => {
+              const hasText = value.trim().length > 0;
+              const showMic = !isGenerating && !hasText;
+              const actionLabel = isGenerating
+                ? 'Stop generating'
+                : listening
+                  ? 'Stop listening'
+                  : showMic
+                    ? 'Start dictation'
+                    : 'Send message';
+              const actionDisabled = isGenerating
+                ? false
+                : listening
+                  ? false
+                  : showMic
+                    ? !supported || hasUploading
+                    : !canSend;
+              const actionTitle =
+                !isGenerating && !listening && !showMic && !canSend
+                  ? 'Type a message to send'
+                  : !isGenerating && !listening && showMic && !supported
+                    ? 'Speech input is not supported in this browser'
+                    : undefined;
+
+              return (
                 <button
                   type="button"
-                  className="assistant-input__mic"
-                  aria-label="Start speech to text"
-                  onClick={startListening}
+                  className={`assistant-input__send${isGenerating || listening ? ' assistant-input__send--stop' : ''}${listening ? ' assistant-input__send--listening' : ''}`}
+                  aria-label={actionLabel}
+                  title={actionTitle}
+                  disabled={actionDisabled}
+                  onClick={() => {
+                    if (isGenerating) {
+                      handleSendClick();
+                      return;
+                    }
+                    if (listening) {
+                      stopListening();
+                      return;
+                    }
+                    if (showMic) {
+                      startListening();
+                      return;
+                    }
+                    handleSendClick();
+                  }}
                 >
-                  <IconMicrophone aria-hidden="true" size={16} strokeWidth={2} />
+                  {isGenerating || listening ? (
+                    <IconPlayerStop aria-hidden="true" size={16} strokeWidth={2} />
+                  ) : showMic ? (
+                    <IconMicrophone aria-hidden="true" size={16} strokeWidth={2} />
+                  ) : (
+                    <IconArrowUp aria-hidden="true" size={18} strokeWidth={2} />
+                  )}
                 </button>
-              )
-            )}
-            <button
-              type="button"
-              className={`assistant-input__send ${isGenerating ? 'assistant-input__send--stop' : ''}`}
-              aria-label={isGenerating ? 'Stop generating' : 'Send message'}
-              title={!isGenerating && !canSend ? 'Type a message or attach files to send' : undefined}
-              disabled={!isGenerating && !canSend}
-              onClick={handleSendClick}
-            >
-              {isGenerating ? (
-                <IconPlayerStop aria-hidden="true" size={16} strokeWidth={2} />
-              ) : (
-                <IconArrowUp aria-hidden="true" size={18} strokeWidth={2} />
-              )}
-            </button>
+              );
+            })()}
           </div>
         </div>
       </div>

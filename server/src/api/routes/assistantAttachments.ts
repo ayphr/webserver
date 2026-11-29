@@ -10,6 +10,34 @@ import {
   isAllowedAssistantAttachmentMimeType,
 } from '../../lib/db/assistantAttachments';
 
+const EXTENSION_MIME_TYPES: Record<string, string> = {
+  png: 'image/png',
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  webp: 'image/webp',
+  gif: 'image/gif',
+  pdf: 'application/pdf',
+  txt: 'text/plain',
+  md: 'text/markdown',
+  markdown: 'text/markdown',
+  csv: 'text/csv',
+  json: 'application/json',
+  doc: 'application/msword',
+  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  ppt: 'application/vnd.ms-powerpoint',
+  pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  xls: 'application/vnd.ms-excel',
+  xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+};
+
+function resolveAttachmentMimeType(file: Blob): string {
+  const raw = file.type?.trim().toLowerCase();
+  if (raw && raw !== 'application/octet-stream') return raw;
+  const name = file instanceof File ? file.name : '';
+  const ext = name.includes('.') ? name.split('.').pop()?.toLowerCase() ?? '' : '';
+  return EXTENSION_MIME_TYPES[ext] ?? raw ?? 'application/octet-stream';
+}
+
 const log = createLogger('assistant-attachments');
 
 const MAX_FILE_MB = Math.round(ASSISTANT_ATTACHMENT_MAX_FILE_BYTES / (1024 * 1024));
@@ -32,7 +60,7 @@ const handleAssistantAttachmentUpload = requireAuth(async (request, user) => {
     if (!name || name.length > 255) {
       return json({ error: 'invalid attachment name' }, 400);
     }
-    const mimeType = file.type || 'application/octet-stream';
+    const mimeType = resolveAttachmentMimeType(file);
     if (!isAllowedAssistantAttachmentMimeType(mimeType)) {
       return json({
         error: 'unsupported attachment type',
@@ -55,7 +83,7 @@ const handleAssistantAttachmentUpload = requireAuth(async (request, user) => {
     const attachments = [];
     for (const file of files) {
       const name = file instanceof File ? file.name : 'attachment';
-      const mimeType = file.type || 'application/octet-stream';
+      const mimeType = resolveAttachmentMimeType(file);
       const bytes = new Uint8Array(await file.arrayBuffer());
       attachments.push(await createAssistantAttachment({
         userUuid: user.uuid,

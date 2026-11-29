@@ -1,17 +1,15 @@
 import { useEffect, useState } from 'react';
-import { IconBrain, IconTrash } from '@tabler/icons-react';
+import { IconHelpCircle, IconTrash } from '@tabler/icons-react';
 import type { AssistantMemory } from '@common';
 import { api } from '../../lib/api';
-import { Button, ConfirmDialog } from '../common';
+import { ConfirmDialog, Modal } from '../common';
 import './AssistantMemoriesPanel.css';
 
 function formatMemoryDate(value: number): string {
-  return new Date(value).toLocaleString(undefined, {
+  return new Date(value).toLocaleDateString(undefined, {
     month: 'short',
     day: 'numeric',
     year: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
   });
 }
 
@@ -21,6 +19,7 @@ export function AssistantMemoriesPanel() {
   const [error, setError] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<AssistantMemory | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [showHelp, setShowHelp] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -58,49 +57,65 @@ export function AssistantMemoriesPanel() {
 
   return (
     <div className="assistant-memories">
-      <div className="assistant-memories__header">
-        <div>
-          <p className="assistant-memories__eyebrow">Assistant</p>
-          <h2 className="assistant-memories__title">Memories</h2>
-          <p className="assistant-memories__description">
-            Persistent notes Iris can use across chats. Memories expire 90 days after last read or edit.
-          </p>
+      <div className="assistant-memories__inner">
+        <div className="assistant-memories__header">
+          <div className="assistant-memories__title-row">
+            <h2 className="assistant-memories__title">Memories</h2>
+            <button
+              type="button"
+              className="assistant-memories__help"
+              aria-label="About memories"
+              onClick={() => setShowHelp(true)}
+            >
+              <IconHelpCircle aria-hidden="true" size={18} strokeWidth={1.75} />
+            </button>
+          </div>
         </div>
+
+        {error && <div className="assistant-memories__error" role="alert">{error}</div>}
+
+        {isLoading ? (
+          <div className="assistant-memories__state">Loading memories…</div>
+        ) : memories.length === 0 ? (
+          <div className="assistant-memories__state">No memories yet.</div>
+        ) : (
+          <ul className="assistant-memories__list">
+            {memories.map((memory) => (
+              <li key={memory.id} className="assistant-memories__item">
+                <p className="assistant-memories__content">{memory.content}</p>
+                <div className="assistant-memories__footer">
+                  <span className="assistant-memories__meta">
+                    Updated {formatMemoryDate(memory.updatedAt)} · Expires {formatMemoryDate(memory.expiresAt)}
+                  </span>
+                  <button
+                    type="button"
+                    className="assistant-memories__remove"
+                    onClick={() => setDeleteTarget(memory)}
+                    aria-label="Remove memory"
+                  >
+                    <IconTrash aria-hidden="true" size={15} strokeWidth={1.75} />
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
 
-      {error && <div className="assistant-memories__error" role="alert">{error}</div>}
-
-      {isLoading ? (
-        <div className="assistant-memories__loading">Loading memories…</div>
-      ) : memories.length === 0 ? (
-        <div className="assistant-memories__empty">
-          <IconBrain aria-hidden="true" size={28} strokeWidth={1.5} />
-          <p className="assistant-memories__empty-title">No memories yet</p>
-          <p className="assistant-memories__empty-copy">When Iris saves something important, it will appear here.</p>
-        </div>
-      ) : (
-        <ul className="assistant-memories__list">
-          {memories.map((memory) => (
-            <li key={memory.id} className="assistant-memories__item">
-              <div className="assistant-memories__content">{memory.content}</div>
-              <div className="assistant-memories__meta">
-                <span>Updated {formatMemoryDate(memory.updatedAt)}</span>
-                <span>Expires {formatMemoryDate(memory.expiresAt)}</span>
-              </div>
-              <div className="assistant-memories__actions">
-                <Button
-                  variant="secondary"
-                  onClick={() => setDeleteTarget(memory)}
-                  aria-label="Delete memory"
-                >
-                  <IconTrash aria-hidden="true" size={14} strokeWidth={1.75} />
-                  Remove
-                </Button>
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
+      <Modal
+        isOpen={showHelp}
+        onClose={() => setShowHelp(false)}
+        title="Memories"
+        showCancel={false}
+        confirmText="Done"
+        onConfirm={() => setShowHelp(false)}
+        size="sm"
+      >
+        <p className="assistant-memories__help-copy">
+          Memories are persistent notes Iris can use across chats. They are text only, can be created, updated,
+          or removed by you or Iris, and expire 90 days after the last read or edit.
+        </p>
+      </Modal>
 
       <ConfirmDialog
         isOpen={Boolean(deleteTarget)}

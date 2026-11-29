@@ -1,7 +1,6 @@
 import { useRef, useState } from 'react';
 import { useDismiss } from '../../hooks/useDismiss';
 import { formatTokenCount, type AssistantContextUsage } from '@common';
-import '../common/Select.css';
 import './ContextGauge.css';
 
 export interface ContextGaugeProps {
@@ -52,7 +51,7 @@ export const ContextGauge = ({ usage, onCompact, disabled = false }: ContextGaug
       {open && usage && (
         <div
           id="context-gauge-details"
-          className="select__menu context-gauge__menu"
+          className="context-gauge__menu"
           role="group"
           aria-label="Context usage details"
         >
@@ -69,7 +68,7 @@ export const ContextGauge = ({ usage, onCompact, disabled = false }: ContextGaug
 
           <button
             type="button"
-            className="select__item context-gauge__action"
+            className="context-gauge__action"
             disabled={disabled}
             onClick={() => {
               onCompact();

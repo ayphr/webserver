@@ -76,7 +76,8 @@
   display: none;
 }
 
-.dashboard-assistant > .assistant-input {
+.dashboard-assistant > .assistant-input,
+.dashboard-assistant > .assistant-memories {
   flex: 1;
   max-width: 768px;
   min-width: 0;

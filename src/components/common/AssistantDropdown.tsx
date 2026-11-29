@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
+  IconChevronDown,
   IconRocket,
   IconCircle,
   IconSparkle,
@@ -93,9 +94,16 @@ export const AssistantDropdown = ({
           <CurrentIcon
             size={16}
             className="assistant-dropdown__icon"
+            aria-hidden="true"
           />
           <span className="assistant-dropdown__name">{ASSISTANT_DATA[current].variantLabel}</span>
         </span>
+        <IconChevronDown
+          size={14}
+          strokeWidth={2}
+          aria-hidden="true"
+          className={`assistant-dropdown__chevron${open ? ' assistant-dropdown__chevron--open' : ''}`}
+        />
       </button>
       {open && (
         <div className="assistant-dropdown__menu" role="listbox">

@@ -1124,7 +1124,7 @@ export const AssistantInput = ({
     const pending: AssistantMessageAttachment[] = accepted.map((file) => ({
       id: `pending-${createId()}`,
       name: file.name,
-      mimeType: file.type || 'application/octet-stream',
+      mimeType: file.type || (file.name.toLowerCase().endsWith('.txt') ? 'text/plain' : 'application/octet-stream'),
       size: file.size,
       createdAt: Date.now(),
       status: 'uploading',
@@ -1207,7 +1207,7 @@ export const AssistantInput = ({
     }
     const currentValue = value.trim() ? value : (textareaRef.current?.value ?? '');
     const trimmed = currentValue.trim();
-    if (!trimmed && uploadedAttachments.length === 0) return;
+    if (!trimmed) return;
     enqueueMessage({ text: trimmed, attachments: uploadedAttachments });
     setValue('');
     setDraftAttachments([]);
