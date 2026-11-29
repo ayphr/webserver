@@ -163,39 +163,7 @@
   transition: background-color 0.15s ease;
 }
 
-.assistant-input__send::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  padding: 1px;
-  background: linear-gradient(
-    135deg,
-    var(--accent-purple),
-    var(--accent-indigo),
-    var(--accent-pink),
-    var(--accent-purple)
-  );
-  -webkit-mask:
-    linear-gradient(#000 0 0) content-box,
-    linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask:
-    linear-gradient(#000 0 0) content-box,
-    linear-gradient(#000 0 0);
-  mask-composite: exclude;
-  opacity: 0;
-  transition: opacity 0.2s ease;
-  pointer-events: none;
-}
 
-.assistant-input--new-chat .assistant-input__send::before {
-  animation: turbo-send-gradient 1.2s linear infinite;
-}
-
-.assistant-input--new-chat .assistant-input__send:hover:not(:disabled)::before {
-  opacity: 1;
-}
 
 .assistant-input__send:hover:not(:disabled) {
   background-color: hsl(0, 0%, 24%);
@@ -218,14 +186,7 @@
   background-color: hsl(0, 0%, 22%);
 }
 
-@keyframes turbo-send-gradient {
-  0%, 100% {
-    filter: hue-rotate(0deg);
-  }
-  50% {
-    filter: hue-rotate(55deg);
-  }
-}
+
 
 .assistant-input__disclaimer {
   position: absolute;
