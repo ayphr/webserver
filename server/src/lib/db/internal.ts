@@ -186,6 +186,7 @@ export type AssistantAttachmentDocument = {
   createdAt: Date;
   updatedAt: Date;
   objectName: string;
+  contentHash: string;
   extractedText?: string;
 };
 
@@ -380,6 +381,7 @@ export async function setupCollections(db: Db): Promise<Collections> {
     [ASSISTANT_STATES_COLLECTION, () => cols.assistantStates.createIndex({ userUuid: 1 }, { unique: true })],
     [ASSISTANT_ATTACHMENTS_COLLECTION, () => cols.assistantAttachments.createIndex({ id: 1 }, { unique: true })],
     [ASSISTANT_ATTACHMENTS_COLLECTION, () => cols.assistantAttachments.createIndex({ userUuid: 1, createdAt: -1 })],
+    [ASSISTANT_ATTACHMENTS_COLLECTION, () => cols.assistantAttachments.createIndex({ userUuid: 1, contentHash: 1 }, { sparse: true })],
     [ALERTS_COLLECTION, () => cols.alerts.createIndex({ id: 1 }, { unique: true })],
     [ALERTS_COLLECTION, () => cols.alerts.createIndex({ serial: 1, teamId: 1, createdAt: -1 })],
     [ALERTS_COLLECTION, () => cols.alerts.createIndex({ teamId: 1, createdAt: -1 })],

@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { deleteObject, getObject, putObject } from '../objectStorage';
 import {
   ASSISTANT_ATTACHMENTS_COLLECTION,
@@ -44,6 +44,13 @@ export type AssistantAttachmentRecord = AssistantAttachmentMetadata & {
   extractedText?: string;
 };
 
+const TEXT_LIKE_MIME_TYPES = new Set([
+  'text/plain',
+  'text/markdown',
+  'text/csv',
+  'application/json',
+]);
+
 const normalizeMimeType = (mimeType: string) => mimeType.trim().toLowerCase();
 
 export function isAllowedAssistantAttachmentMimeType(mimeType: string): boolean {
@@ -61,6 +68,42 @@ function toMetadata(document: AssistantAttachmentDocument): AssistantAttachmentM
   };
 }
 
+function isTextLikeMimeType(mimeType: string): boolean {
+  const normalized = normalizeMimeType(mimeType);
+  return normalized.startsWith('text/') || TEXT_LIKE_MIME_TYPES.has(normalized);
+}
+
+function normalizeAttachmentName(name: string): string {
+  const normalized = name.trim().replace(/\s+/g, ' ');
+  if (!normalized) return 'attachment';
+  return normalized.slice(0, 255);
+}
+
+function normalizeTextBytes(bytes: Uint8Array): Uint8Array {
+  // Normalize line endings and trim outer whitespace so equivalent text uploads dedupe.
+  const text = new TextDecoder('utf-8', { fatal: false })
+    .decode(bytes)
+    .replace(/\r\n?/g, '\n')
+    .trim();
+  return new TextEncoder().encode(text);
+}
+
+function normalizeAttachmentBytes(mimeType: string, bytes: Uint8Array): Uint8Array {
+  if (isTextLikeMimeType(mimeType)) return normalizeTextBytes(bytes);
+  // Binary formats (images/pdf/office docs): keep exact bytes.
+  return bytes;
+}
+
+function attachmentContentHash(userUuid: string, mimeType: string, bytes: Uint8Array): string {
+  return createHash('sha256')
+    .update(userUuid)
+    .update('\0')
+    .update(normalizeMimeType(mimeType))
+    .update('\0')
+    .update(bytes)
+    .digest('hex');
+}
+
 function decodeText(bytes: Uint8Array): string | undefined {
   try {
     const text = new TextDecoder('utf-8', { fatal: false }).decode(bytes).trim();
@@ -73,14 +116,14 @@ function decodeText(bytes: Uint8Array): string | undefined {
 
 export function extractAssistantAttachmentText(mimeType: string, bytes: Uint8Array): string | undefined {
   const normalized = normalizeMimeType(mimeType);
-  if (normalized.startsWith('text/') || normalized === 'application/json') {
+  if (isTextLikeMimeType(normalized)) {
     return decodeText(bytes);
   }
   return undefined;
 }
 
-function attachmentObjectName(userUuid: string, id: string): string {
-  return `assistant-attachments/${userUuid}/${id}`;
+function attachmentObjectName(userUuid: string, contentHash: string): string {
+  return `assistant-attachments/${userUuid}/${contentHash}`;
 }
 
 export async function createAssistantAttachment(input: {
@@ -90,23 +133,34 @@ export async function createAssistantAttachment(input: {
   bytes: Uint8Array;
 }): Promise<AssistantAttachmentMetadata> {
   const assistantAttachments = await getCollection('assistantAttachments');
-  const id = randomUUID();
   const now = new Date();
   const mimeType = normalizeMimeType(input.mimeType);
-  const extractedText = extractAssistantAttachmentText(mimeType, input.bytes);
-  const objectName = attachmentObjectName(input.userUuid, id);
+  const name = normalizeAttachmentName(input.name);
+  const normalizedBytes = normalizeAttachmentBytes(mimeType, input.bytes);
+  const contentHash = attachmentContentHash(input.userUuid, mimeType, normalizedBytes);
+  const objectName = attachmentObjectName(input.userUuid, contentHash);
 
-  await putObject(objectName, input.bytes, mimeType);
+  trackMongoOperation('findOne', ASSISTANT_ATTACHMENTS_COLLECTION);
+  const existing = await assistantAttachments.findOne(
+    { userUuid: input.userUuid, contentHash },
+    { projection: { objectName: 1, extractedText: 1, size: 1 } },
+  );
 
+  if (!existing?.objectName) {
+    await putObject(objectName, normalizedBytes, mimeType);
+  }
+
+  const extractedText = existing?.extractedText ?? extractAssistantAttachmentText(mimeType, normalizedBytes);
   const document: AssistantAttachmentDocument = {
-    id,
+    id: randomUUID(),
     userUuid: input.userUuid,
-    name: input.name,
+    name,
     mimeType,
-    size: input.bytes.byteLength,
+    size: normalizedBytes.byteLength,
     createdAt: now,
     updatedAt: now,
     objectName,
+    contentHash,
     ...(extractedText ? { extractedText } : {}),
   };
 
@@ -148,18 +202,31 @@ export async function deleteAssistantAttachmentsForUser(userUuid: string, ids: r
   const assistantAttachments = await getCollection('assistantAttachments');
   trackMongoOperation('find', ASSISTANT_ATTACHMENTS_COLLECTION);
   const documents = await assistantAttachments
-    .find({ userUuid, id: { $in: [...ids] } }, { projection: { id: 1, objectName: 1 } })
+    .find({ userUuid, id: { $in: [...ids] } }, { projection: { id: 1, objectName: 1, contentHash: 1 } })
     .toArray();
 
   trackMongoOperation('deleteMany', ASSISTANT_ATTACHMENTS_COLLECTION);
   await assistantAttachments.deleteMany({ userUuid, id: { $in: [...ids] } });
 
-  await Promise.all(
+  const objectNames = [...new Set(
     documents
       .map((document) => document.objectName)
-      .filter((name): name is string => Boolean(name))
-      .map((name) => deleteObject(name).catch(() => undefined)),
-  );
+      .filter((name): name is string => Boolean(name)),
+  )];
+
+  for (const objectName of objectNames) {
+    const hash = documents.find((document) => document.objectName === objectName)?.contentHash;
+    if (hash) {
+      trackMongoOperation('countDocuments', ASSISTANT_ATTACHMENTS_COLLECTION);
+      const remaining = await assistantAttachments.countDocuments({ userUuid, contentHash: hash });
+      if (remaining > 0) continue;
+    } else {
+      trackMongoOperation('countDocuments', ASSISTANT_ATTACHMENTS_COLLECTION);
+      const remaining = await assistantAttachments.countDocuments({ userUuid, objectName });
+      if (remaining > 0) continue;
+    }
+    await deleteObject(objectName).catch(() => undefined);
+  }
 }
 
 export async function deleteAllAssistantAttachmentsForUser(userUuid: string): Promise<void> {
@@ -172,10 +239,10 @@ export async function deleteAllAssistantAttachmentsForUser(userUuid: string): Pr
   trackMongoOperation('deleteMany', ASSISTANT_ATTACHMENTS_COLLECTION);
   await assistantAttachments.deleteMany({ userUuid });
 
-  await Promise.all(
+  const objectNames = [...new Set(
     documents
       .map((document) => document.objectName)
-      .filter((name): name is string => Boolean(name))
-      .map((name) => deleteObject(name).catch(() => undefined)),
-  );
+      .filter((name): name is string => Boolean(name)),
+  )];
+  await Promise.all(objectNames.map((name) => deleteObject(name).catch(() => undefined)));
 }
