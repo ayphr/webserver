@@ -839,13 +839,6 @@ CSS
   display: block;
 }
 
-.n-sidebar__accountMenuIdentity {
-  display: flex;
-  flex-direction: column;
-  gap: 0.1rem;
-  min-width: 0;
-}
-
 .n-sidebar__accountMenuName {
   font-size: 0.95rem;
   font-weight: var(--font-weight-md);
