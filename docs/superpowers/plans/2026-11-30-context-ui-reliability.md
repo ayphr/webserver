@@ -38,7 +38,7 @@
 - Consumes: `AssistantChat` from `@common`.
 - Produces: exported `mergeServerCompactionFields(localChat: AssistantChat, serverChat: AssistantChat | undefined): AssistantChat`.
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
 
 Append to `src/lib/query/assistantMerge.test.ts`:
 
@@ -94,12 +94,12 @@ test('server absence clears stale compaction metadata on dirty chat', () => {
 });
 ```
 
-- [ ] **Step 2: Run tests to verify failure**
+- [x] **Step 2: Run tests to verify failure**
 
 Run: `bun test src/lib/query/assistantMerge.test.ts`
 Expected: FAIL because server compaction fields are not copied.
 
-- [ ] **Step 3: Implement the helper**
+- [x] **Step 3: Implement the helper**
 
 In `assistantMerge.ts`, add `mergeServerCompactionFields`. Copy each server field when defined. Delete each client field when the server field is undefined. Use it inside `mergeAssistantState` whenever a dirty local chat is selected:
 
@@ -107,12 +107,12 @@ In `assistantMerge.ts`, add `mergeServerCompactionFields`. Copy each server fiel
 return mergeServerCompactionFields(localChatsById.get(serverChat.id) ?? serverChat, serverChat);
 ```
 
-- [ ] **Step 4: Run tests to verify success**
+- [x] **Step 4: Run tests to verify success**
 
 Run: `bun test src/lib/query/assistantMerge.test.ts`
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/lib/query/assistantMerge.ts src/lib/query/assistantMerge.test.ts docs/superpowers/specs/2026-11-30-assistant-suggestions-and-context-ui-design.md docs/superpowers/plans/2026-11-30-context-ui-reliability.md
@@ -131,7 +131,7 @@ git commit -m "fix(assistant): preserve compaction metadata in dirty merge"
 - Consumes: `planAssistantContext` from `@common`, `AssistantChat`, `AssistantContextUsage`, `AssistantMessage`, `AssistantVariant`.
 - Produces: exported `buildFallbackContextUsage(input: { chat?: AssistantChat; messages: readonly AssistantMessage[]; chatId: string | null; variant: AssistantVariant }): AssistantContextUsage | undefined`.
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
 
 Create `src/components/assistant/contextUsage.test.ts`:
 
@@ -207,21 +207,21 @@ describe('buildFallbackContextUsage', () => {
 });
 ```
 
-- [ ] **Step 2: Run tests to verify failure**
+- [x] **Step 2: Run tests to verify failure**
 
 Run: `bun test src/components/assistant/contextUsage.test.ts`
 Expected: FAIL because helper does not exist.
 
-- [ ] **Step 3: Implement the helper**
+- [x] **Step 3: Implement the helper**
 
 Use `planAssistantContext({ chat: chatForPlan, variant }).usage`. Build `chatForPlan` as `{ ...chat, messages: [...messages] }` when `chat` exists. Otherwise build a minimal `AssistantChat` when `chatId` is non-null or `messages.length > 0`, using `chatId ?? 'new'`, `mode: 'chat'`, `createdAt: 0`, and `updatedAt: 0`. Return `undefined` only when both `chat` is absent and there is no `chatId` or message.
 
-- [ ] **Step 4: Run tests to verify success**
+- [x] **Step 4: Run tests to verify success**
 
 Run: `bun test src/components/assistant/contextUsage.test.ts`
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/components/assistant/contextUsage.ts src/components/assistant/contextUsage.test.ts
@@ -351,17 +351,17 @@ git commit -m "fix(assistant): keep context gauge stable"
 
 **Files:** none.
 
-- [ ] **Step 1: Run all client tests**
+- [x] **Step 1: Run all client tests**
 
 Run: `npm test`
 Expected: PASS.
 
-- [ ] **Step 2: Run client typecheck and lint**
+- [x] **Step 2: Run client typecheck and lint**
 
 Run: `npm run test:typecheck && npm run lint`
 Expected: PASS.
 
-- [ ] **Step 3: Confirm working tree**
+- [x] **Step 3: Confirm working tree**
 
 Run: `git status --short`
 Expected: no uncommitted product or plan changes from this plan.
