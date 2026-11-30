@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { ASSISTANT_TOOL_DEFINITIONS } from '../types';
+import { ASSISTANT_TOOL_DEFINITIONS, ASSISTANT_TOOL_NAMES } from '../types';
 import { normalizeAssistantToolInput } from './assistantTools';
 
 describe('assistant tool input normalization', () => {
@@ -103,6 +103,30 @@ describe('assistant tool input normalization', () => {
       'devices.compare', 'devices.anomalies', 'devices.gaps',
     ] as const) {
       expect(ASSISTANT_TOOL_DEFINITIONS[name]?.name).toBe(name);
+    }
+  });
+
+  it('registers the device analysis tools with exact-range schemas', () => {
+    for (const name of [
+      'devices.summary', 'devices.overview', 'devices.range',
+      'devices.compare', 'devices.anomalies', 'devices.gaps',
+    ] as const) {
+      expect(ASSISTANT_TOOL_NAMES).toContain(name);
+      expect(ASSISTANT_TOOL_DEFINITIONS[name].sensitive).toBe(true);
+      expect(ASSISTANT_TOOL_DEFINITIONS[name].description).toMatch(/Use when/);
+      expect(ASSISTANT_TOOL_DEFINITIONS[name].description).toMatch(/Returns/);
+    }
+    const data = ASSISTANT_TOOL_DEFINITIONS['devices.data'];
+    const properties = data.parameters?.properties as Record<string, unknown>;
+    expect(Object.keys(properties)).toEqual(
+      expect.arrayContaining(['deviceId', 'metric', 'hours', 'period', 'from', 'to', 'limit']),
+    );
+    expect((properties.limit as { maximum: number }).maximum).toBe(500);
+  });
+
+  it('gives every tool a situation, payload, and limit in its description', () => {
+    for (const definition of Object.values(ASSISTANT_TOOL_DEFINITIONS)) {
+      expect(definition.description).toMatch(/^Use when .+\. Returns .+\. Limits: .+\.$/);
     }
   });
 });

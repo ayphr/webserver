@@ -90,7 +90,7 @@ export type AssistantToolDefinition = {
 const DEVICE_ARG = {
   deviceId: {
     type: 'string',
-    description: 'A device name or serial. Omit to use the first available device.',
+    description: 'A device name or serial. Omit only when exactly one device is linked.',
   },
 };
 
@@ -109,7 +109,7 @@ export const ASSISTANT_TOOL_DEFINITIONS: Record<AssistantToolName, AssistantTool
   'devices.list': {
     name: 'devices.list',
     label: 'List devices',
-    description: 'Read the devices linked to your account.',
+    description: 'Use when you need the device list or device names. Returns devices with serials, point counts, and latest readings. Limits: at most 100 devices.',
     permissionLabel: 'read your device list',
     parameters: {
       type: 'object',
@@ -120,7 +120,7 @@ export const ASSISTANT_TOOL_DEFINITIONS: Record<AssistantToolName, AssistantTool
   'devices.data': {
     name: 'devices.data',
     label: 'Read device data',
-    description: 'Read recent readings from one of your devices.',
+    description: 'Use when exact recent readings are needed. Returns exact newest readings with a truncation flag, total count, and the resolved window. Limits: at most 500 readings; never sampled.',
     permissionLabel: 'read your device data',
     sensitive: true,
     parameters: {
@@ -129,7 +129,10 @@ export const ASSISTANT_TOOL_DEFINITIONS: Record<AssistantToolName, AssistantTool
         deviceId: DEVICE_ARG.deviceId,
         metric: { type: 'string', enum: ['temperature', 'humidity', 'airPressure', 'all'] },
         hours: { type: 'integer', minimum: 1, maximum: 720 },
-        limit: { type: 'integer', minimum: 1, maximum: 100 },
+        period: { type: 'string', enum: ASSISTANT_PERIODS },
+        from: { type: 'string' },
+        to: { type: 'string' },
+        limit: { type: 'integer', minimum: 1, maximum: 500 },
       },
       additionalProperties: false,
     },
@@ -137,7 +140,7 @@ export const ASSISTANT_TOOL_DEFINITIONS: Record<AssistantToolName, AssistantTool
   'devices.summary': {
     name: 'devices.summary',
     label: 'Summarize device data',
-    description: 'Use when a device needs exact statistics. Returns counts, bounds, and per-metric statistics.',
+    description: 'Use when one device needs exact statistics over a range. Returns count, bounds, per-metric min, max, average, first, last, and change. Limits: exact aggregation; name a device when several exist.',
     permissionLabel: 'summarize your device data',
     sensitive: true,
     parameters: {
@@ -154,7 +157,7 @@ export const ASSISTANT_TOOL_DEFINITIONS: Record<AssistantToolName, AssistantTool
   'devices.overview': {
     name: 'devices.overview',
     label: 'Overview all devices',
-    description: 'Use when no device is named. Returns a bounded fleet overview.',
+    description: 'Use when no device is named or you need a fleet overview. Returns device names, serials, point counts, latest readings, and online state. Limits: at most 25 devices.',
     permissionLabel: 'read your device overview',
     sensitive: true,
     parameters: {
@@ -166,7 +169,7 @@ export const ASSISTANT_TOOL_DEFINITIONS: Record<AssistantToolName, AssistantTool
   'devices.range': {
     name: 'devices.range',
     label: 'Check device data ranges',
-    description: 'Use when a window must be checked first. Returns reading counts per device.',
+    description: 'Use when you need to find a range that contains readings. Returns per-device reading counts and observed bounds for the resolved window. Limits: at most 25 devices.',
     permissionLabel: 'check your device data ranges',
     sensitive: true,
     parameters: {
@@ -183,7 +186,7 @@ export const ASSISTANT_TOOL_DEFINITIONS: Record<AssistantToolName, AssistantTool
   'devices.compare': {
     name: 'devices.compare',
     label: 'Compare two devices',
-    description: 'Use when two devices must be compared. Returns per-metric summaries and differences.',
+    description: 'Use when two named devices must be compared. Returns per-metric summaries and A minus B differences with percentages. Limits: both devices must be named.',
     permissionLabel: 'compare your devices',
     sensitive: true,
     parameters: {
@@ -201,7 +204,7 @@ export const ASSISTANT_TOOL_DEFINITIONS: Record<AssistantToolName, AssistantTool
   'devices.anomalies': {
     name: 'devices.anomalies',
     label: 'Find unusual readings',
-    description: 'Use when readings look unusual. Returns heuristic anomalies from a bounded sample.',
+    description: 'Use when readings may be unusual. Returns heuristic anomalies scored against a rolling baseline. Limits: up to 5000 sampled readings; results are heuristic.',
     permissionLabel: 'analyse your device readings',
     sensitive: true,
     parameters: {
@@ -218,7 +221,7 @@ export const ASSISTANT_TOOL_DEFINITIONS: Record<AssistantToolName, AssistantTool
   'devices.gaps': {
     name: 'devices.gaps',
     label: 'Find reporting gaps',
-    description: 'Use when reporting continuity matters. Returns gaps and coverage from a bounded sample.',
+    description: 'Use when reporting continuity matters. Returns gaps, longest gap, and coverage percentage. Limits: up to 5000 sampled readings; gap threshold 1 to 10080 minutes.',
     permissionLabel: 'analyse your device reporting gaps',
     sensitive: true,
     parameters: {
@@ -237,7 +240,7 @@ export const ASSISTANT_TOOL_DEFINITIONS: Record<AssistantToolName, AssistantTool
     name: 'devices.uptime',
     label: 'Check device availability',
     description:
-      'Check how available a device has been recently, including the latest gap in its readings.',
+      'Use when current device availability matters. Returns online state, streak start, and streak duration. Limits: one named device.',
     permissionLabel: 'check your device availability',
     sensitive: true,
     parameters: { type: 'object', properties: DEVICE_ARG, additionalProperties: false },
@@ -245,7 +248,7 @@ export const ASSISTANT_TOOL_DEFINITIONS: Record<AssistantToolName, AssistantTool
   'devices.logs': {
     name: 'devices.logs',
     label: 'Read device logs',
-    description: 'Read recent activity and error messages reported by one of your devices.',
+    description: 'Use when device activity or errors need review. Returns recent log events with level and message. Limits: at most 100 logs; one named device.',
     permissionLabel: 'read your device logs',
     sensitive: true,
     parameters: {
@@ -274,7 +277,7 @@ export const ASSISTANT_TOOL_DEFINITIONS: Record<AssistantToolName, AssistantTool
   'devices.tokens': {
     name: 'devices.tokens',
     label: 'List device upload tokens',
-    description: 'Read the status and activity of upload tokens for one of your devices.',
+    description: 'Use when upload token status matters. Returns token metadata without secret hashes. Limits: at most 100 tokens; one named device.',
     permissionLabel: 'read your device upload tokens',
     sensitive: true,
     parameters: {
@@ -286,7 +289,7 @@ export const ASSISTANT_TOOL_DEFINITIONS: Record<AssistantToolName, AssistantTool
   'devices.forecast': {
     name: 'devices.forecast',
     label: 'Forecast device readings',
-    description: 'Estimate likely future temperature, humidity, and pressure for a device.',
+    description: 'Use when future readings must be estimated. Returns horizon forecasts with uncertainty bands. Limits: at most 168 hours ahead; needs recent history.',
     permissionLabel: 'forecast your device readings',
     sensitive: true,
     parameters: {
@@ -301,7 +304,7 @@ export const ASSISTANT_TOOL_DEFINITIONS: Record<AssistantToolName, AssistantTool
   'locations.list': {
     name: 'locations.list',
     label: 'List locations',
-    description: 'Read the locations linked to your account.',
+    description: 'Use when you need the list of locations. Returns locations in your workspace. Limits: at most 100 locations.',
     permissionLabel: 'read your location list',
     sensitive: true,
     parameters: {
@@ -313,7 +316,7 @@ export const ASSISTANT_TOOL_DEFINITIONS: Record<AssistantToolName, AssistantTool
   'locations.detail': {
     name: 'locations.detail',
     label: 'Read location details',
-    description: 'Read one location, including how many devices are assigned to it.',
+    description: 'Use when one location needs details. Returns its device count and metadata. Limits: one location.',
     permissionLabel: 'read your location details',
     sensitive: true,
     parameters: {
@@ -325,7 +328,7 @@ export const ASSISTANT_TOOL_DEFINITIONS: Record<AssistantToolName, AssistantTool
   'alerts.list': {
     name: 'alerts.list',
     label: 'List alerts',
-    description: 'Read the alert rules configured for a device or across your devices.',
+    description: 'Use when alert rules need review. Returns alert rules for one device or the workspace. Limits: at most 100 rules.',
     permissionLabel: 'read your alert rules',
     sensitive: true,
     parameters: {
@@ -340,7 +343,7 @@ export const ASSISTANT_TOOL_DEFINITIONS: Record<AssistantToolName, AssistantTool
   'alerts.create': {
     name: 'alerts.create',
     label: 'Create an alert',
-    description: 'Add an alert rule that watches one or more readings from a device.',
+    description: 'Use when a new alert rule is requested. Returns the created rule. Limits: at most 6 conditions; requires Plus or team plan.',
     permissionLabel: 'create an alert rule',
     sensitive: true,
     parameters: {
@@ -361,7 +364,7 @@ export const ASSISTANT_TOOL_DEFINITIONS: Record<AssistantToolName, AssistantTool
   'alerts.update': {
     name: 'alerts.update',
     label: 'Edit an alert',
-    description: 'Change an alert rule, including its name, threshold, schedule, or destinations.',
+    description: 'Use when an alert rule must change. Returns the updated rule. Limits: at most 6 conditions; requires Plus or team plan.',
     permissionLabel: 'change an alert rule',
     sensitive: true,
     parameters: {
@@ -382,7 +385,7 @@ export const ASSISTANT_TOOL_DEFINITIONS: Record<AssistantToolName, AssistantTool
   'alerts.delete': {
     name: 'alerts.delete',
     label: 'Delete an alert',
-    description: 'Permanently remove an alert rule.',
+    description: 'Use when an alert rule must be removed. Returns the deletion result. Limits: irreversible; one rule.',
     permissionLabel: 'delete an alert rule',
     sensitive: true,
     parameters: {
@@ -395,7 +398,7 @@ export const ASSISTANT_TOOL_DEFINITIONS: Record<AssistantToolName, AssistantTool
   'alerts.test': {
     name: 'alerts.test',
     label: 'Test an alert',
-    description: 'Send a sample notification for an alert to check its destinations.',
+    description: 'Use when an alert destination needs a test. Returns delivery results. Limits: one rule; requires Plus or team plan.',
     permissionLabel: 'test an alert rule',
     sensitive: true,
     parameters: {
@@ -408,7 +411,7 @@ export const ASSISTANT_TOOL_DEFINITIONS: Record<AssistantToolName, AssistantTool
   'integrations.list': {
     name: 'integrations.list',
     label: 'List integrations',
-    description: 'Read the notification integrations connected to your workspace.',
+    description: 'Use when notification destinations need review. Returns integrations without webhook URLs. Limits: workspace only.',
     permissionLabel: 'read your integrations',
     sensitive: true,
     parameters: { type: 'object', properties: {}, additionalProperties: false },
@@ -416,7 +419,7 @@ export const ASSISTANT_TOOL_DEFINITIONS: Record<AssistantToolName, AssistantTool
   'team.settings': {
     name: 'team.settings',
     label: 'Read team settings',
-    description: 'Read the settings of your team.',
+    description: 'Use when team settings or plan details matter. Returns role, plan, and subscription details. Limits: workspace only.',
     permissionLabel: 'read your team settings',
     sensitive: true,
     parameters: { type: 'object', properties: {}, additionalProperties: false },
@@ -424,7 +427,7 @@ export const ASSISTANT_TOOL_DEFINITIONS: Record<AssistantToolName, AssistantTool
   'team.members': {
     name: 'team.members',
     label: 'Read team members',
-    description: 'Read the members of your team.',
+    description: 'Use when you need team membership. Returns members with roles and join dates. Limits: at most 100 members.',
     permissionLabel: 'read your team members',
     sensitive: true,
     parameters: {
@@ -436,7 +439,7 @@ export const ASSISTANT_TOOL_DEFINITIONS: Record<AssistantToolName, AssistantTool
   'team.audit': {
     name: 'team.audit',
     label: 'Read team activity',
-    description: 'Read recent significant changes made in your workspace.',
+    description: 'Use when recent workspace changes matter. Returns significant activity entries. Limits: at most 100 entries.',
     permissionLabel: 'read your team activity',
     sensitive: true,
     parameters: {
@@ -448,7 +451,7 @@ export const ASSISTANT_TOOL_DEFINITIONS: Record<AssistantToolName, AssistantTool
   'team.invites': {
     name: 'team.invites',
     label: 'Read pending invitations',
-    description: 'Read pending invitations to your workspace.',
+    description: 'Use when pending invitations matter. Returns pending invitations. Limits: at most 100 invitations.',
     permissionLabel: 'read your pending invitations',
     sensitive: true,
     parameters: {
@@ -460,14 +463,14 @@ export const ASSISTANT_TOOL_DEFINITIONS: Record<AssistantToolName, AssistantTool
   'credits.balance': {
     name: 'credits.balance',
     label: 'Check credit balance',
-    description: 'Read the remaining credits available on your plan.',
+    description: 'Use when remaining credits matter. Returns the available credit balance. Limits: current plan only.',
     permissionLabel: 'read your credit balance',
     parameters: { type: 'object', properties: {}, additionalProperties: false },
   },
   'notifications.list': {
     name: 'notifications.list',
     label: 'Read notifications',
-    description: 'Read recent notifications, optionally only the unread ones.',
+    description: 'Use when notifications need review. Returns recent notifications, optionally unread only. Limits: at most 100 notifications.',
     permissionLabel: 'read your notifications',
     sensitive: true,
     parameters: {
@@ -482,7 +485,7 @@ export const ASSISTANT_TOOL_DEFINITIONS: Record<AssistantToolName, AssistantTool
   'notifications.read': {
     name: 'notifications.read',
     label: 'Mark notifications read',
-    description: 'Mark one notification or all notifications as read.',
+    description: 'Use when notifications must be marked read. Returns the update result. Limits: one notification or all.',
     permissionLabel: 'mark your notifications as read',
     sensitive: true,
     parameters: {
@@ -494,7 +497,7 @@ export const ASSISTANT_TOOL_DEFINITIONS: Record<AssistantToolName, AssistantTool
   'sessions.list': {
     name: 'sessions.list',
     label: 'List active sessions',
-    description: 'Read where and when you are currently signed in.',
+    description: 'Use when active sign-ins matter. Returns session locations and times. Limits: at most 100 sessions.',
     permissionLabel: 'read your active sessions',
     sensitive: true,
     parameters: {
@@ -506,7 +509,7 @@ export const ASSISTANT_TOOL_DEFINITIONS: Record<AssistantToolName, AssistantTool
   'user.profile': {
     name: 'user.profile',
     label: 'Read your profile',
-    description: 'Read your account profile and plan details.',
+    description: 'Use when account or plan details matter. Returns your profile and plan. Limits: your account only.',
     permissionLabel: 'read your profile',
     sensitive: true,
     parameters: { type: 'object', properties: {}, additionalProperties: false },
@@ -514,7 +517,7 @@ export const ASSISTANT_TOOL_DEFINITIONS: Record<AssistantToolName, AssistantTool
   'assistant.chats': {
     name: 'assistant.chats',
     label: 'List assistant chats',
-    description: 'Read the titles and recent activity of your assistant conversations.',
+    description: 'Use when assistant chat history needs review. Returns chat titles and recent activity. Limits: at most 100 chats.',
     permissionLabel: 'read your assistant conversations',
     parameters: {
       type: 'object',
@@ -525,7 +528,7 @@ export const ASSISTANT_TOOL_DEFINITIONS: Record<AssistantToolName, AssistantTool
   'memories.list': {
     name: 'memories.list',
     label: 'List memories',
-    description: 'Read your persistent assistant memories.',
+    description: 'Use when saved memories need review. Returns persistent memories. Limits: at most 100 memories.',
     permissionLabel: 'read your memories',
     parameters: {
       type: 'object',
@@ -536,7 +539,7 @@ export const ASSISTANT_TOOL_DEFINITIONS: Record<AssistantToolName, AssistantTool
   'memories.create': {
     name: 'memories.create',
     label: 'Create memory',
-    description: 'Create a persistent assistant memory.',
+    description: 'Use when a fact must be remembered. Returns the created memory. Limits: one short memory.',
     permissionLabel: 'create a memory',
     parameters: {
       type: 'object',
@@ -548,7 +551,7 @@ export const ASSISTANT_TOOL_DEFINITIONS: Record<AssistantToolName, AssistantTool
   'memories.update': {
     name: 'memories.update',
     label: 'Update memory',
-    description: 'Update a persistent assistant memory.',
+    description: 'Use when a saved memory must change. Returns the updated memory. Limits: one memory.',
     permissionLabel: 'update a memory',
     parameters: {
       type: 'object',
@@ -563,7 +566,7 @@ export const ASSISTANT_TOOL_DEFINITIONS: Record<AssistantToolName, AssistantTool
   'memories.delete': {
     name: 'memories.delete',
     label: 'Delete memory',
-    description: 'Delete a persistent assistant memory.',
+    description: 'Use when a saved memory must be removed. Returns the deletion result. Limits: irreversible; one memory.',
     permissionLabel: 'delete a memory',
     parameters: {
       type: 'object',
@@ -575,7 +578,7 @@ export const ASSISTANT_TOOL_DEFINITIONS: Record<AssistantToolName, AssistantTool
   'help.search': {
     name: 'help.search',
     label: 'Look up app help',
-    description: 'Look up guidance on using Ayphr features, without needing live account data.',
+    description: 'Use when app guidance is needed without live account data. Returns relevant help articles. Limits: at most 10 articles.',
     permissionLabel: 'look up app guidance',
     parameters: {
       type: 'object',
@@ -590,7 +593,7 @@ export const ASSISTANT_TOOL_DEFINITIONS: Record<AssistantToolName, AssistantTool
   'alerts.mute': {
     name: 'alerts.mute',
     label: 'Mute an alert',
-    description: 'Pause or resume notifications for one of your alert rules.',
+    description: 'Use when alert notifications must pause or resume. Returns the mute state. Limits: 0 to 10080 minutes; one rule.',
     permissionLabel: 'change your alert rules',
     sensitive: true,
     parameters: {
@@ -606,7 +609,7 @@ export const ASSISTANT_TOOL_DEFINITIONS: Record<AssistantToolName, AssistantTool
   'location.create': {
     name: 'location.create',
     label: 'Create a location',
-    description: 'Add a new location to your workspace.',
+    description: 'Use when a new location is requested. Returns the created location. Limits: one display name.',
     permissionLabel: 'add a location',
     sensitive: true,
     parameters: {
@@ -619,7 +622,7 @@ export const ASSISTANT_TOOL_DEFINITIONS: Record<AssistantToolName, AssistantTool
   'device.rename': {
     name: 'device.rename',
     label: 'Rename a device',
-    description: 'Change the display name of one of your devices.',
+    description: 'Use when a device display name must change. Returns the renamed device. Limits: one named device.',
     permissionLabel: 'rename a device',
     sensitive: true,
     parameters: {
@@ -632,7 +635,7 @@ export const ASSISTANT_TOOL_DEFINITIONS: Record<AssistantToolName, AssistantTool
   'user.question': {
     name: 'user.question',
     label: 'Ask you a question',
-    description: 'Ask a multi-step question and wait for your answer.',
+    description: 'Use when a choice must come from you. Returns your answers. Limits: waits for a reply.',
     permissionLabel: 'ask you a question',
     interactive: true,
     parameters: {

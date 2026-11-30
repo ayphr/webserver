@@ -193,4 +193,32 @@ describe('assistant tool execution', () => {
     });
     expect(result.data).toMatchObject({ truncated: true, totalCount: 900 });
   });
+
+  it('treats every registered tool as executable', async () => {
+    const { ASSISTANT_TOOL_NAMES } = await import('@common');
+    registerAssistantDataProviders({
+      async listIntegrations() {
+        return { integrations: [] };
+      },
+      async getTeamSettings() {
+        return { team: {} };
+      },
+      async getCreditBalance() {
+        return { balance: 0 };
+      },
+      async getUserProfile() {
+        return { profile: {} };
+      },
+    });
+    for (const name of ASSISTANT_TOOL_NAMES) {
+      const result = await executeAssistantTool(name, {
+        ...baseContext,
+        toolId: name,
+        input: { from: 'not-a-timestamp' },
+      });
+      expect(result.name).toBe(name);
+      expect(['ok', 'error']).toContain(result.status);
+      expect(result.error ?? '').not.toContain('Unknown tool');
+    }
+  });
 });
