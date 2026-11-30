@@ -1,7 +1,7 @@
 import React, { useId, useRef, useState } from 'react';
 import './Sidebar.css';
 import logo from '../../assets/logo.svg';
-import { IconGauge, IconSettings, IconUser, IconDatabase, IconMapPin, IconPlaceholder, IconBan, IconUsers, IconUsersGroup, IconClipboardList, IconLogout, IconDeviceGamepad2, IconCoin, IconMessage, IconSparkle2, IconBell, IconPlugConnected, IconRadio, IconTerminal2 } from '@tabler/icons-react';
+import { IconGauge, IconSettings, IconUser, IconDatabase, IconMapPin, IconPlaceholder, IconBan, IconUsers, IconUsersGroup, IconClipboardList, IconLogout, IconDeviceGamepad2, IconCoin, IconMessage, IconSparkle2, IconBell, IconPlugConnected, IconRadio, IconTerminal2, IconDots, IconSearch } from '@tabler/icons-react';
 import { UsernameDisplay } from '../common';
 import { ConfirmDialog } from '../common/Dialog';
 import { useTooltip } from '../../context';
@@ -12,6 +12,8 @@ import type { BadgeId, CreditBalance } from '@common/types';
 import { preloadDashboardTab } from '../../lib/query/prefetch';
 
 type Tab = { id: string; name: string };
+
+const IS_MAC = typeof navigator !== 'undefined' && /Mac|iPod|iPhone|iPad/.test(navigator.platform);
 
 const tabs: Tab[] = [
   { id: 'overview', name: 'Overview' },
@@ -81,6 +83,7 @@ type Props = {
   onLogoutAccount?: (token: string) => void;
   unreadNotifications?: number;
   pinned?: boolean;
+  onOpenCommandPalette?: () => void;
 };
 
 export const Sidebar: React.FC<Props> = ({
@@ -101,6 +104,7 @@ export const Sidebar: React.FC<Props> = ({
   onLogoutAccount,
   unreadNotifications = 0,
   pinned = false,
+  onOpenCommandPalette,
 }) => {
   const teamTabs: Tab[] = isTeamMember
     ? [
@@ -109,14 +113,21 @@ export const Sidebar: React.FC<Props> = ({
       ]
     : [];
 
-  const visibleTabs = [
-    ...tabs,
-    ...teamTabs,
-    ...(isStaff ? staffTabs : []),
-  ];
+  const monitorTabs = tabs.filter((tab) => ['overview', 'devices', 'queries', 'locations'].includes(tab.id));
+  const assistantTabs = tabs.filter((tab) => tab.id === 'assistant');
+  const leisureTabs = tabs.filter((tab) => ['games', 'radio'].includes(tab.id));
+  const manageTabs = [...teamTabs, ...(isStaff ? staffTabs : [])];
+
+  const navSections = [
+    { id: 'monitor', title: 'Monitor', tabs: monitorTabs },
+    { id: 'assistant', title: 'Assistant', tabs: assistantTabs },
+    ...(manageTabs.length > 0 ? [{ id: 'manage', title: 'Manage', tabs: manageTabs }] : []),
+    { id: 'leisure', title: 'Leisure', tabs: leisureTabs },
+  ].filter((section) => section.tabs.length > 0);
 
   const [isAccountMenuOpen, setIsAccountMenuOpen] = useState(false);
   const [accountToLogout, setAccountToLogout] = useState<StoredAccount | null>(null);
+  const [isMoreOpen, setIsMoreOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const accountButtonRef = useRef<HTMLButtonElement>(null);
   const accountMenuId = useId();
@@ -164,6 +175,16 @@ export const Sidebar: React.FC<Props> = ({
       <div className="n-sidebar__top">
         <img src={logo} alt="Ayphr" className="n-sidebar__logo" />
         <h1 className="n-sidebar__title">Ayphr</h1>
+        <button
+          type="button"
+          className="n-sidebar__search"
+          onClick={onOpenCommandPalette}
+          aria-label="Open command palette (Command K)"
+        >
+          <IconSearch size={16} strokeWidth={1.75} />
+          <span className="n-sidebar__search-label">Search</span>
+          <kbd className="n-sidebar__search-kbd">{IS_MAC ? '⌘K' : 'Ctrl+K'}</kbd>
+        </button>
       </div>
 
       <nav className="n-sidebar__tabs" aria-label="Primary">
@@ -193,26 +214,76 @@ export const Sidebar: React.FC<Props> = ({
             </button>
           </>
         ) : (
-          visibleTabs.map((t) => {
-            const tt = tooltipHandlers(t.name);
-            return (
-            <button
-              key={t.id}
-              className={`n-sidebar__tab ${activeTab === t.id ? 'active' : ''} ${t.id === 'assistant' ? 'n-sidebar__tab--iris' : ''}`}
-              onClick={() => onChange(t.id)}
-              type="button"
-              aria-label={t.name}
-              aria-current={activeTab === t.id ? 'page' : undefined}
-              {...tt}
-              onMouseEnter={(e) => { preloadDashboardTab(t.id); tt.onMouseEnter?.(e); }}
-              onFocus={(e) => { preloadDashboardTab(t.id); tt.onFocus?.(e); }}
-            >
-              <span className="n-sidebar__icon" aria-hidden="true">{iconFor(t.id)}</span>
-              <span className="n-sidebar__label">{t.name}</span>
-            </button>
-          );})
+          navSections.map((section) => (
+            <div className="n-sidebar__section" key={section.id}>
+              <span className="n-sidebar__section-title">{section.title}</span>
+              {section.tabs.map((t) => {
+                const tt = tooltipHandlers(t.name);
+                return (
+                <button
+                  key={t.id}
+                  className={`n-sidebar__tab ${activeTab === t.id ? 'active' : ''} ${t.id === 'assistant' ? 'n-sidebar__tab--iris' : ''}`}
+                  onClick={() => onChange(t.id)}
+                  type="button"
+                  aria-label={t.name}
+                  aria-current={activeTab === t.id ? 'page' : undefined}
+                  {...tt}
+                  onMouseEnter={(e) => { preloadDashboardTab(t.id); tt.onMouseEnter?.(e); }}
+                  onFocus={(e) => { preloadDashboardTab(t.id); tt.onFocus?.(e); }}
+                >
+                  <span className="n-sidebar__icon" aria-hidden="true">{iconFor(t.id)}</span>
+                  <span className="n-sidebar__label">{t.name}</span>
+                </button>
+              );})}
+            </div>
+          ))
         )}
+        <button
+          type="button"
+          className="n-sidebar__more"
+          aria-label="More tabs"
+          aria-expanded={isMoreOpen}
+          onClick={() => setIsMoreOpen((open) => !open)}
+        >
+          <span className="n-sidebar__icon" aria-hidden="true"><IconDots size={18} /></span>
+          <span className="n-sidebar__label">More</span>
+        </button>
       </nav>
+      {isMoreOpen && (
+        <div className="n-sidebar__more-sheet" role="dialog" aria-label="All tabs">
+          <div className="n-sidebar__more-backdrop" onClick={() => setIsMoreOpen(false)} />
+          <div className="n-sidebar__more-panel">
+            <button type="button" className="n-sidebar__more-close" onClick={() => setIsMoreOpen(false)} aria-label="Close more menu">Close</button>
+            {[...monitorTabs, ...assistantTabs, ...manageTabs, ...leisureTabs].map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                className={`n-sidebar__more-item ${activeTab === t.id ? 'is-active' : ''}`}
+                onClick={() => { onChange(t.id); setIsMoreOpen(false); }}
+              >
+                <span className="n-sidebar__icon" aria-hidden="true">{iconFor(t.id)}</span>
+                <span>{t.name}</span>
+              </button>
+            ))}
+            <div className="n-sidebar__more-divider" />
+            {[
+              { id: 'profile', name: 'Profile' },
+              { id: 'settings', name: 'Settings' },
+              { id: 'notifications', name: 'Notifications' },
+            ].map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                className={`n-sidebar__more-item ${activeTab === t.id ? 'is-active' : ''}`}
+                onClick={() => { onChange(t.id); setIsMoreOpen(false); }}
+              >
+                <span className="n-sidebar__icon" aria-hidden="true">{iconFor(t.id)}</span>
+                <span>{t.name}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       <div className="n-sidebar__spacer" />
 

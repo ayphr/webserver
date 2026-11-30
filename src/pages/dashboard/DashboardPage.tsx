@@ -15,7 +15,7 @@ import {
 import type { Appeal, AssistantVariant, AssistantSendShortcut } from '@common';
 import { ASSISTANT_VARIANTS, getPlanFeaturesForUser, getPlanTier } from '@common';
 
-import { ProfileCard, Button, ConfirmDialog, Pagination, ProgressBar, ErrorBoundary } from '../../components/common';
+import { ProfileCard, Button, ConfirmDialog, Pagination, ProgressBar, ErrorBoundary, CommandPalette } from '../../components/common';
 import { useAssistantState } from '../../components/assistant/useAssistantState';
 import { AssistantMemoriesLoadingStatus, AssistantMemoriesSkeleton } from '../../components/assistant/AssistantMemoriesSkeleton';
 import type { AssistantChatAction } from '../../components/assistant/types';
@@ -240,9 +240,13 @@ export const DashboardPage = () => {
   const [isChangePasswordOpen, setIsChangePasswordOpen] = useState(false);
   const [isChangeEmailOpen, setIsChangeEmailOpen] = useState(false);
   const [isChangeUsernameOpen, setIsChangeUsernameOpen] = useState(false);
-  const [sidebarPinned, setSidebarPinned] = useState<boolean>(
-    () => readStorage(STORAGE_KEYS.sidebarPinned, 'local') === '1',
-  );
+  const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
+  const [sidebarPinned, setSidebarPinned] = useState<boolean>(() => {
+    const stored = readStorage(STORAGE_KEYS.sidebarPinned, 'local');
+    if (stored === '1' || stored === '0') return stored === '1';
+    if (typeof window === 'undefined') return true;
+    return window.matchMedia('(hover: none)').matches || window.matchMedia('(max-width: 768px)').matches;
+  });
   const assistant = useAssistantState();
   const [chatAction, setChatAction] = useState<AssistantChatAction | null>(null);
   const [isAssistantSidebarOpen, setIsAssistantSidebarOpen] = useState(
@@ -535,6 +539,17 @@ export const DashboardPage = () => {
 
   const navigate = useNavigate();
 
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        setIsCommandPaletteOpen(true);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
+
   const navigateToDashboard = useCallback((value: string | DashboardTarget, options?: { replace?: boolean }) => {
     const target: DashboardTarget = typeof value === 'string'
       ? (() => {
@@ -759,7 +774,7 @@ export const DashboardPage = () => {
     return (
       <div className={`dashboard-layout`}>
         <a className="sr-only skip-link" href="#main-content">Skip to content</a>
-        <Sidebar activeTab={activePage} onChange={changeTab} username={'guest'} isTeamMember={isTeamMember} canUseAlertsAndWebhooks={canUseAlertsAndWebhooks} pinned={sidebarPinned} credits={credits} />
+        <Sidebar activeTab={activePage} onChange={changeTab} username={'guest'} isTeamMember={isTeamMember} canUseAlertsAndWebhooks={canUseAlertsAndWebhooks} pinned={sidebarPinned} credits={credits} onOpenCommandPalette={() => setIsCommandPaletteOpen(true)} />
         <main className="dashboard-main" id="main-content" ref={mainRef} tabIndex={-1}>
           <ErrorBoundary>
             <DashboardPanel title="Dashboard">
@@ -776,7 +791,7 @@ export const DashboardPage = () => {
   return (
     <div className={`dashboard-layout`}>
       <a className="sr-only skip-link" href="#main-content">Skip to content</a>
-      <Sidebar activeTab={activePage} onChange={changeTab} username={user.username} badges={user.badges} country={user.country} avatarUrl={user.avatarUrl} isSuspended={isSuspended} isStaff={isStaff} isTeamMember={isTeamMember} canUseAlertsAndWebhooks={canUseAlertsAndWebhooks} pinned={sidebarPinned} credits={credits} accounts={accounts} activeToken={api.getAuthToken()} onSwitchAccount={handleSwitchAccount} onLogoutAccount={handleLogoutAccount} unreadNotifications={unreadNotifications} />
+      <Sidebar activeTab={activePage} onChange={changeTab} username={user.username} badges={user.badges} country={user.country} avatarUrl={user.avatarUrl} isSuspended={isSuspended} isStaff={isStaff} isTeamMember={isTeamMember} canUseAlertsAndWebhooks={canUseAlertsAndWebhooks} pinned={sidebarPinned} credits={credits} accounts={accounts} activeToken={api.getAuthToken()} onSwitchAccount={handleSwitchAccount} onLogoutAccount={handleLogoutAccount} unreadNotifications={unreadNotifications} onOpenCommandPalette={() => setIsCommandPaletteOpen(true)} />
       <main
         className={`dashboard-main${activePage === 'assistant' ? ' dashboard-main--assistant' : ''}`}
         id="main-content"
@@ -962,6 +977,7 @@ export const DashboardPage = () => {
                   user={user}
                   credits={credits}
                   onCreditsChange={setCredits}
+                  onNavigate={changeTab}
                 />
               </Suspense>
             )}
@@ -1292,6 +1308,15 @@ export const DashboardPage = () => {
           {punishmentToRemove?.id === activeSuspension?.id ? '.' : ' and mark the appeal as accepted.'}
         </p>
       </ConfirmDialog>
+      <CommandPalette
+        isOpen={isCommandPaletteOpen}
+        onClose={() => setIsCommandPaletteOpen(false)}
+        onNavigateTab={changeTab}
+        onOpenDevice={openDevice}
+        onOpenLocation={(id) => navigateToDashboard({ tab: 'locations', location: { id } })}
+        onOpenChat={handleSidebarOpenChat}
+        chats={assistant.state.chats.map((chat) => ({ id: chat.id, title: chat.title }))}
+      />
     </div>
   );
 };

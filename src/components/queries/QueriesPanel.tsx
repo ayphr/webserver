@@ -32,6 +32,7 @@ import {
   formatBoostRequiredMessage,
   formatTql,
   getPlanFeaturesForUser,
+  getPlanTier,
   getQueryBoostRequiredSteps,
   validateQuery,
   type CreditBalance,
@@ -64,6 +65,7 @@ export interface QueriesPanelProps {
   user: SelfUser;
   credits: CreditBalance | null;
   onCreditsChange?: (credits: CreditBalance) => void;
+  onNavigate?: (tab: string) => void;
 }
 
 function resultRows(result: unknown): ExportRow[] {
@@ -264,7 +266,7 @@ function CopyFeedbackButton({ value, label, className = '' }: CopyFeedbackButton
   );
 }
 
-export const QueriesPanel = ({ user, credits, onCreditsChange }: QueriesPanelProps) => {
+export const QueriesPanel = ({ user, credits, onCreditsChange, onNavigate }: QueriesPanelProps) => {
   const planFeatures = useMemo(() => getPlanFeaturesForUser(user), [user]);
   const queryClient = useQueryClient();
   const devicesQuery = useDevicesMine();
@@ -694,7 +696,18 @@ export const QueriesPanel = ({ user, credits, onCreditsChange }: QueriesPanelPro
                 title={isAssistOpen ? 'Hide Iris query writer' : 'Write a query with Iris'}
               >
                 <IconSparkle2 size={16} strokeWidth={1.75} />
+                <span>{isAssistOpen ? 'Hide Iris' : 'Write with Iris'}</span>
               </button>
+              {getPlanTier(user) === 'free' && onNavigate && (
+                <button
+                  type="button"
+                  className="queries-panel__assist-upgrade"
+                  onClick={() => onNavigate('credits')}
+                  title="Upgrade for the Iris query writer"
+                >
+                  Upgrade
+                </button>
+              )}
               <a
                 className="queries-panel__docs-link"
                 href={EXTERNAL_URLS.tqlDocs}
