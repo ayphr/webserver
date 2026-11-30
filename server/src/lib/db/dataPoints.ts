@@ -175,8 +175,6 @@ type RawMetricStats = Record<keyof MetricStats, number>;
 
 type DataPointRangeSummaryRow = {
   count: number;
-  firstTimestamp?: Date;
-  lastTimestamp?: Date;
   firstReading?: DataPointDocument;
   lastReading?: DataPointDocument;
   temperature?: RawMetricStats;
@@ -193,21 +191,16 @@ export const buildDataPointRangeSummaryPipeline = (
       min: { $min: `$${metric}` },
       max: { $max: `$${metric}` },
       average: { $avg: `$${metric}` },
-      first: { $first: `$${metric}` },
-      last: { $last: `$${metric}` },
     }]),
   );
   return [
     { $match: buildDataPointFilter(serial, range) },
-    { $sort: { timestamp: 1 } },
     {
       $group: {
         _id: null,
         count: { $sum: 1 },
-        firstTimestamp: { $first: '$timestamp' },
-        lastTimestamp: { $last: '$timestamp' },
-        firstReading: { $first: '$$ROOT' },
-        lastReading: { $last: '$$ROOT' },
+        firstReading: { $top: { output: '$$ROOT', sortBy: { timestamp: 1 } } },
+        lastReading: { $bottom: { output: '$$ROOT', sortBy: { timestamp: 1 } } },
         ...metrics,
       },
     },
@@ -221,6 +214,36 @@ const emptyRangeSummary = (): DataPointRangeSummary => ({
   metrics: { temperature: null, humidity: null, airPressure: null },
 });
 
+/** Converts one aggregation row into exact stats, including first and last readings. */
+export const toDataPointRangeSummary = (
+  row?: DataPointRangeSummaryRow,
+): DataPointRangeSummary => {
+  if (!row || row.count === 0) return emptyRangeSummary();
+
+  const metrics = Object.fromEntries(
+    ANALYSIS_METRICS.map((metric) => {
+      const stats = row[metric];
+      const first = row.firstReading?.[metric];
+      const last = row.lastReading?.[metric];
+      if (!stats || first === undefined || last === undefined) return [metric, null];
+      return [metric, {
+        min: stats.min,
+        max: stats.max,
+        average: stats.average,
+        first,
+        last,
+      }];
+    }),
+  ) as DataPointRangeSummary['metrics'];
+
+  return {
+    count: row.count,
+    first: row.firstReading ? toDataPoint(row.firstReading) : null,
+    last: row.lastReading ? toDataPoint(row.lastReading) : null,
+    metrics,
+  };
+};
+
 export async function getDataPointRangeSummary(
   serial: number,
   range?: DataPointRange,
@@ -230,50 +253,23 @@ export async function getDataPointRangeSummary(
   const rows = await dataPoints
     .aggregate<DataPointRangeSummaryRow>(buildDataPointRangeSummaryPipeline(serial, range))
     .toArray();
-  const row = rows[0];
-  if (!row || row.count === 0) return emptyRangeSummary();
-
-  const metrics = Object.fromEntries(
-    ANALYSIS_METRICS.map((metric) => [metric, row[metric] ?? null]),
-  ) as DataPointRangeSummary['metrics'];
-
-  return {
-    count: row.count,
-    first: row.firstReading ? toDataPoint(row.firstReading) : null,
-    last: row.lastReading ? toDataPoint(row.lastReading) : null,
-    metrics,
-  };
+  return toDataPointRangeSummary(rows[0]);
 }
 
 export const selectNewestPoints = (points: DataPoint[], limit: number): DataPoint[] =>
-  points.slice(-limit);
+  limit < 1 ? [] : points.slice(-limit);
 
+/** Shares the exact, never-sampled newest-points read with server-side queries. */
 export async function getMostRecentDataPoints(
   serial: number,
   range: DataPointRange | undefined,
   limit: number,
 ): Promise<{ points: DataPoint[]; totalCount: number; truncated: boolean }> {
-  const dataPoints = await getCollection('dataPoints');
-  const filter = buildDataPointFilter(serial, range);
-
-  trackMongoOperation('countDocuments', DATA_POINTS_COLLECTION);
-  const totalCount = await dataPoints.countDocuments(filter);
-  if (totalCount === 0) return { points: [], totalCount: 0, truncated: false };
-
-  trackMongoOperation('find', DATA_POINTS_COLLECTION);
-  const docs = await dataPoints
-    .find(filter, {
-      projection: { _id: 0, timestamp: 1, temperature: 1, humidity: 1, airPressure: 1 },
-    })
-    .sort({ timestamp: -1 })
-    .limit(limit)
-    .toArray();
-
-  return {
-    points: selectNewestPoints(docs.map(toDataPoint), limit).reverse(),
-    totalCount,
-    truncated: totalCount > limit,
-  };
+  return getDataPointsForQuery(serial, {
+    since: range?.since,
+    until: range?.until,
+    maxPoints: Math.max(1, limit),
+  });
 }
 
 export async function countActiveDevices(since: Date): Promise<number> {
