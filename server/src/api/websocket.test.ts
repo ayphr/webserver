@@ -90,6 +90,15 @@ mock.module('../lib/db/assistant', () => ({
   },
   updateAssistantChatContext: async () => {},
 }));
+mock.module('../lib/db/assistantMemories', () => ({
+  listAssistantMemories: async () => ({
+    memories: [],
+    total: 0,
+    page: 1,
+    pageSize: 100,
+    totalPages: 1,
+  }),
+}));
 mock.module('../lib/credits', () => ({
   getCreditBalanceFromUuid: async () => ({ available: availableCredits, total: 100, onHold: 0 }),
   holdCredits: async (_userUuid: string, amount: number) => {
