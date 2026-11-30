@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { useDismiss } from '../../hooks/useDismiss';
 import { formatTokenCount, type AssistantContextUsage } from '@common';
 import './ContextGauge.css';
@@ -7,6 +7,14 @@ export interface ContextGaugeProps {
   usage?: AssistantContextUsage;
   onCompact: () => void;
   disabled?: boolean;
+  compactDisabledReason?: string | null;
+}
+
+export interface ContextGaugeDetailsProps {
+  usage: AssistantContextUsage;
+  onCompact: () => void;
+  disabled?: boolean;
+  compactDisabledReason?: string | null;
 }
 
 const RADIUS = 8;
@@ -15,7 +23,61 @@ const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 const levelFor = (ratio: number): 'low' | 'medium' | 'high' =>
   ratio >= 0.9 ? 'high' : ratio >= 0.7 ? 'medium' : 'low';
 
-export const ContextGauge = ({ usage, onCompact, disabled = false }: ContextGaugeProps) => {
+export const ContextGaugeDetails = ({
+  usage,
+  onCompact,
+  disabled = false,
+  compactDisabledReason = null,
+}: ContextGaugeDetailsProps) => {
+  const reasonId = useId();
+  const ratio = Math.max(0, Math.min(1, usage.ratio ?? 0));
+  const level = levelFor(ratio);
+  const percent = Math.round(ratio * 100);
+  const compactDisabled = disabled || Boolean(compactDisabledReason);
+
+  return (
+    <div
+      id="context-gauge-details"
+      className="context-gauge__menu"
+      role="group"
+      aria-label="Context usage details"
+    >
+      <div className="context-gauge__header">
+        <span className="context-gauge__title">Context</span>
+        <span className={`context-gauge__percent context-gauge__percent--${level}`}>
+          {percent}%
+        </span>
+      </div>
+
+      <p className="context-gauge__summary">
+        {formatTokenCount(usage.usedTokens)} / {formatTokenCount(usage.budgetTokens)} tokens
+      </p>
+
+      {compactDisabledReason && (
+        <p id={reasonId} className="context-gauge__reason">
+          {compactDisabledReason}
+        </p>
+      )}
+
+      <button
+        type="button"
+        className="context-gauge__action"
+        disabled={compactDisabled}
+        aria-describedby={compactDisabledReason ? reasonId : undefined}
+        onClick={onCompact}
+      >
+        Compact now
+      </button>
+    </div>
+  );
+};
+
+export const ContextGauge = ({
+  usage,
+  onCompact,
+  disabled = false,
+  compactDisabledReason = null,
+}: ContextGaugeProps) => {
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   useDismiss(containerRef, () => setOpen(false), { enabled: open });
@@ -49,32 +111,12 @@ export const ContextGauge = ({ usage, onCompact, disabled = false }: ContextGaug
       </button>
 
       {open && usage && (
-        <div
-          id="context-gauge-details"
-          className="context-gauge__menu"
-          role="group"
-          aria-label="Context usage details"
-        >
-          <div className="context-gauge__header">
-            <span className="context-gauge__title">Context</span>
-            <span className={`context-gauge__percent context-gauge__percent--${level}`}>
-              {percent}%
-            </span>
-          </div>
-
-          <p className="context-gauge__summary">
-            {formatTokenCount(usage.usedTokens)} / {formatTokenCount(usage.budgetTokens)} tokens
-          </p>
-
-          <button
-            type="button"
-            className="context-gauge__action"
-            disabled={disabled}
-            onClick={onCompact}
-          >
-            Compact now
-          </button>
-        </div>
+        <ContextGaugeDetails
+          usage={usage}
+          onCompact={onCompact}
+          disabled={disabled}
+          compactDisabledReason={compactDisabledReason}
+        />
       )}
     </div>
   );

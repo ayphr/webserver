@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import type { AssistantChat } from '@common';
-import { buildFallbackContextUsage } from './contextUsage';
+import { buildFallbackContextUsage, getCompactDisabledReason } from './contextUsage';
 
 const chat: AssistantChat = {
   id: 'c1',
@@ -85,5 +85,27 @@ describe('buildFallbackContextUsage', () => {
       chatId: null,
       variant: 'standard',
     })).toBeUndefined();
+  });
+});
+
+describe('getCompactDisabledReason', () => {
+  const messages = (count: number): AssistantChat['messages'] =>
+    Array.from({ length: count }, (_, index) => ({
+      id: index + 1,
+      role: index % 2 === 0 ? 'user' : 'assistant',
+      content: `message ${index + 1}`,
+      createdAt: index + 1,
+    }));
+
+  test('disables compact when no messages can be folded', () => {
+    const items = messages(8);
+    expect(getCompactDisabledReason({ chat: { ...chat, messages: items }, messages: items })).toBe(
+      'Nothing to compact yet',
+    );
+  });
+
+  test('allows compact when older messages can be folded', () => {
+    const items = messages(9);
+    expect(getCompactDisabledReason({ chat: { ...chat, messages: items }, messages: items })).toBeNull();
   });
 });

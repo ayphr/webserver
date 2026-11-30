@@ -1,4 +1,5 @@
 import {
+  ASSISTANT_CONTEXT_RECENT_MESSAGES,
   planAssistantContext,
   type AssistantChat,
   type AssistantContextUsage,
@@ -38,4 +39,18 @@ export function buildFallbackContextUsage({
   if (!chatForPlan) return undefined;
 
   return planAssistantContext({ chat: chatForPlan, variant }).usage;
+}
+
+type CompactAvailabilityInput = {
+  chat?: AssistantChat;
+  messages: readonly AssistantMessage[];
+};
+
+export function getCompactDisabledReason({
+  chat,
+  messages,
+}: CompactAvailabilityInput): string | null {
+  const compactedThrough = chat?.compactedThroughMessageId ?? 0;
+  const activeMessages = messages.filter((message) => message.id > compactedThrough);
+  return activeMessages.length > ASSISTANT_CONTEXT_RECENT_MESSAGES ? null : 'Nothing to compact yet';
 }

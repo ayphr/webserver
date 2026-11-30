@@ -22,7 +22,7 @@ import { api } from '../../lib/api';
 import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion';
 import { ConfirmDialog } from '../common';
 import { AssistantComposer } from './AssistantComposer';
-import { buildFallbackContextUsage } from './contextUsage';
+import { buildFallbackContextUsage, getCompactDisabledReason } from './contextUsage';
 import { ContextGauge } from './ContextGauge';
 import { Link } from 'react-router-dom';
 import { AssistantMessages, type AssistantMessagesHandle } from './AssistantMessages';
@@ -247,6 +247,7 @@ export const AssistantInput = ({
     [activeChat, messages, state.activeChatId, variant],
   );
   const displayedContextUsage = contextUsage ?? fallbackContextUsage;
+  const compactDisabledReason = getCompactDisabledReason({ chat: activeChat, messages });
   const isChatView = state.activeChatId !== null;
   const toolbarFolderId = isChatView ? (activeChat?.folderId ?? null) : state.activeFolderId;
   const toolbarMode = isChatView ? (activeChat?.mode ?? state.activeMode) : state.activeMode;
@@ -539,7 +540,7 @@ export const AssistantInput = ({
 
   const handleCompactContext = () => {
     const chatId = currentChatIdRef.current;
-    if (!chatId || compactRequestRef.current) return;
+    if (!chatId || compactRequestRef.current || compactDisabledReason) return;
     const requestId = createId();
     compactRequestRef.current = { id: requestId, estimateOnly: false };
     setIsCompacting(true);
@@ -1383,6 +1384,7 @@ export const AssistantInput = ({
                   usage={displayedContextUsage}
                   onCompact={handleCompactContext}
                   disabled
+                  compactDisabledReason={compactDisabledReason}
                 />
               )}
               <div className="assistant-input__safety-lock-actions">
@@ -1423,6 +1425,7 @@ export const AssistantInput = ({
                 showContextGauge={isChatView}
                 isCompacting={isCompacting}
                 contextGaugeDisabled={safetyLocked || isGenerating || isCompacting}
+                compactDisabledReason={compactDisabledReason}
                 attachments={draftAttachments}
                 onAddFiles={handleAddFiles}
                 onRemoveAttachment={handleRemoveAttachment}

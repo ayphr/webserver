@@ -100,6 +100,7 @@ export interface AssistantComposerProps {
   showContextGauge?: boolean;
   isCompacting?: boolean;
   contextGaugeDisabled?: boolean;
+  compactDisabledReason?: string | null;
   attachments?: AssistantMessageAttachment[];
   onAddFiles?: (files: File[]) => void;
   onRemoveAttachment?: (id: string) => void;
@@ -154,6 +155,7 @@ export const AssistantComposer = ({
   showContextGauge = false,
   isCompacting = false,
   contextGaugeDisabled = false,
+  compactDisabledReason = null,
   attachments = [],
   onAddFiles,
   onRemoveAttachment,
@@ -491,6 +493,7 @@ export const AssistantComposer = ({
                 usage={contextUsage}
                 onCompact={onCompact}
                 disabled={isCompacting || isGenerating || contextGaugeDisabled}
+                compactDisabledReason={compactDisabledReason}
               />
             )}
             {(() => {
