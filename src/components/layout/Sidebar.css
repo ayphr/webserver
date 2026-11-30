@@ -527,46 +527,46 @@
   padding: 0.05rem 0.3rem;
 }
 
-.n-sidebar--collapsed:not(:hover):not(:focus-within):not(.n-sidebar--menu-open) .n-sidebar__search-label,
-.n-sidebar--collapsed:not(:hover):not(:focus-within):not(.n-sidebar--menu-open) .n-sidebar__search-hint {
+.n-sidebar--collapsed:not(:hover):not(.n-sidebar--menu-open) .n-sidebar__search-label,
+.n-sidebar--collapsed:not(:hover):not(.n-sidebar--menu-open) .n-sidebar__search-hint {
   display: none;
 }
 
-.n-sidebar--collapsed:not(:hover):not(:focus-within):not(.n-sidebar--menu-open) .n-sidebar__section-toggle {
+.n-sidebar--collapsed:not(:hover):not(.n-sidebar--menu-open) .n-sidebar__section-toggle {
   justify-content: center;
 }
 
-.n-sidebar--collapsed:not(:hover):not(:focus-within):not(.n-sidebar--menu-open) .n-sidebar__section-title,
-.n-sidebar--collapsed:not(:hover):not(:focus-within):not(.n-sidebar--menu-open) .n-sidebar__section-chevron {
+.n-sidebar--collapsed:not(:hover):not(.n-sidebar--menu-open) .n-sidebar__section-title,
+.n-sidebar--collapsed:not(:hover):not(.n-sidebar--menu-open) .n-sidebar__section-chevron {
   display: none;
 }
 
 /* Collapsed section titles hidden */
-.n-sidebar--collapsed:not(:hover):not(:focus-within):not(.n-sidebar--menu-open) .n-sidebar__section-title {
+.n-sidebar--collapsed:not(:hover):not(.n-sidebar--menu-open) .n-sidebar__section-title {
   opacity: 0;
   max-width: 0;
   overflow: hidden;
 }
 
 /* Collapsed (icon-only) state */
-.n-sidebar--collapsed:not(:hover):not(:focus-within):not(.n-sidebar--menu-open) .n-sidebar__credits {
+.n-sidebar--collapsed:not(:hover):not(.n-sidebar--menu-open) .n-sidebar__credits {
   justify-content: center;
   gap: 0;
 }
 
-.n-sidebar--collapsed:not(:hover):not(:focus-within):not(.n-sidebar--menu-open) .n-sidebar__title,
-.n-sidebar--collapsed:not(:hover):not(:focus-within):not(.n-sidebar--menu-open) .n-sidebar__team-switcher,
-.n-sidebar--collapsed:not(:hover):not(:focus-within):not(.n-sidebar--menu-open) .n-sidebar__label,
-.n-sidebar--collapsed:not(:hover):not(:focus-within):not(.n-sidebar--menu-open) .n-sidebar__menuLabel,
-.n-sidebar--collapsed:not(:hover):not(:focus-within):not(.n-sidebar--menu-open) .n-sidebar__creditsAmount,
-.n-sidebar--collapsed:not(:hover):not(:focus-within):not(.n-sidebar--menu-open) .n-sidebar__creditsLabel {
+.n-sidebar--collapsed:not(:hover):not(.n-sidebar--menu-open) .n-sidebar__title,
+.n-sidebar--collapsed:not(:hover):not(.n-sidebar--menu-open) .n-sidebar__team-switcher,
+.n-sidebar--collapsed:not(:hover):not(.n-sidebar--menu-open) .n-sidebar__label,
+.n-sidebar--collapsed:not(:hover):not(.n-sidebar--menu-open) .n-sidebar__menuLabel,
+.n-sidebar--collapsed:not(:hover):not(.n-sidebar--menu-open) .n-sidebar__creditsAmount,
+.n-sidebar--collapsed:not(:hover):not(.n-sidebar--menu-open) .n-sidebar__creditsLabel {
   opacity: 0;
   max-width: 0;
 }
 
-.n-sidebar--collapsed:not(:hover):not(:focus-within):not(.n-sidebar--menu-open) .username-display__username,
-.n-sidebar--collapsed:not(:hover):not(:focus-within):not(.n-sidebar--menu-open) .username-display__icons,
-.n-sidebar--collapsed:not(:hover):not(:focus-within):not(.n-sidebar--menu-open) .username-display__flag {
+.n-sidebar--collapsed:not(:hover):not(.n-sidebar--menu-open) .username-display__username,
+.n-sidebar--collapsed:not(:hover):not(.n-sidebar--menu-open) .username-display__icons,
+.n-sidebar--collapsed:not(:hover):not(.n-sidebar--menu-open) .username-display__flag {
   display: none;
 }
 
@@ -996,7 +996,7 @@ CSS
   text-overflow: ellipsis;
 }
 
-.n-sidebar--collapsed:not(:hover):not(:focus-within):not(.n-sidebar--menu-open) .n-sidebar__recent-title,
-.n-sidebar--collapsed:not(:hover):not(:focus-within):not(.n-sidebar--menu-open) .n-sidebar__recent-label {
+.n-sidebar--collapsed:not(:hover):not(.n-sidebar--menu-open) .n-sidebar__recent-title,
+.n-sidebar--collapsed:not(:hover):not(.n-sidebar--menu-open) .n-sidebar__recent-label {
   display: none;
 }
