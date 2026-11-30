@@ -70,41 +70,53 @@ All new tools are read-only, marked `sensitive`, and use existing approval and r
 
 - `devices.data` **extended**. Add `period` (`1h`, `24h`, `2d`, `3d`, `7d`, `2w`, `30d`, `2mo`,
   `all`) and ISO `from` / `to`. Reuse `resolveDeviceTimeRange`. Keep `hours` for backwards
-  compatibility; explicit `from` / `to` wins, then `period`, then `hours`. Raise the maximum
-  returned points to 500 and report `requested`, `totalCount`, and whether the result was
-  sampled. This is the exact-data tool.
+  compatibility. Window rule: both bounds use them as given; `from` alone pairs with `to = now`;
+  `to` alone pairs with `from = to minus period` (default 24h); no bounds use `period`, falling
+  back to `hours`. When more than 500 points match, return the most recent 500 exactly, with
+  `truncated: true` and `totalCount`; never sample this tool. This is the exact-data tool.
 - `devices.summary`. One device, one range. Returns exact count and first and last observed
-  timestamps, plus per metric minimum, maximum, average, first, last, and change. Uses an exact
-  Mongo aggregation helper over the range, not graph sampling.
+  timestamps, plus per metric minimum, maximum, average, first, last, `change` (`last - first`)
+  and `changePercent` (relative to `first`, or null when `first` is zero). Uses an exact Mongo
+  aggregation helper over the range, not graph sampling.
 - `devices.overview`. All devices in team scope, bounded by `limit` (maximum 25). Returns device
   names and serials, point counts, first and last observation, latest reading, and current online
-  state. This is the starting point when no device is named.
+  state from the existing uptime service. Devices are sorted by most recent upload and the result
+  reports `totalDevices` and `omitted`. This is the starting point when no device is named.
 - `devices.range`. Resolves `period` or `from` / `to` into an exact window and reports how many
   readings each device has in it. Used to pick a window that actually contains data before a
   deeper read.
 - `devices.compare`. Two named devices over one range. Returns the same per-metric summaries for
-  each and the difference in averages and latest values.
-- `devices.anomalies`. One device, one range. Finds readings that deviate from a robust rolling
-  baseline and returns the strongest few with timestamps and metric values. Clearly labelled as
+  each and `difference` (`deviceA - deviceB`) plus `differencePercent` (relative to `deviceB`)
+  for averages and latest values.
+- `devices.anomalies`. One device, one range. For each metric, score each reading against the
+  previous 50 readings using `(value - median) / (1.4826 * MAD)`. Require at least 20 earlier
+  readings and a non-zero MAD; report `|score| >= 3.5`, strongest 20 first. Clearly labelled as
   a heuristic over the examined sample.
 - `devices.gaps`. One device, one range, with `gapMinutes` (1 to 10080, default 15). Returns
-  reporting gaps above that threshold, longest gap, and coverage percentage.
+  reporting gaps above that threshold, longest gap, and coverage percentage. Coverage is
+  `100 * (1 - sum(reported gap durations) / elapsed time between first and last reading)`,
+  clamped to 0 through 100.
 
 `devices.summary`, `devices.compare`, `devices.range`, and `devices.overview` are exact where
-they report counts or aggregates. `devices.anomalies` and `devices.gaps` may read a bounded
-sample (5000 points) and must say so in their result.
+they report counts or aggregates. `devices.anomalies` and `devices.gaps` read up to 5000 points
+spread across the full window by the existing even-sampling helper, and must say so in their
+result.
 
 ### Validation
 
-`NormalizedAssistantToolInput` gains `period`, `from`, `to`, `compareDeviceId`, `gapMinutes`,
-and `deviceIds` where needed. Rules:
+`NormalizedAssistantToolInput` gains `period`, `from`, `to`, `compareDeviceId`, and
+`gapMinutes`. There is no `deviceIds` argument. Rules:
 
 - `period` must be one of the named values; default `24h`.
-- `from` and `to` are ISO strings, at most 40 characters, parsed with a strict finite timestamp;
-  invalid values raise a tool input error. `from` must not be after `to`.
+- `from` and `to` are ISO strings with an explicit timezone, at most 40 characters, matching
+  `YYYY-MM-DDTHH:mm:ss(.sss)?(Z|±HH:mm)` and parsing to a finite timestamp. Loose date forms
+  are rejected with a tool input error. `from` must not be after `to`.
 - `limit` maximum becomes 500 for `devices.data` and stays 100 elsewhere.
 - `gapMinutes` is bounded to 1 through 10080.
-- Device arguments are trimmed strings with the existing 120 character cap.
+- Device arguments are trimmed strings with the existing 120 character cap. When a device is
+  required and omitted, a single device is used automatically. With zero devices, or with more
+  than one device and no name, the tool returns an error naming the available devices so Iris
+  can ask or use `devices.overview`. This replaces the old silent first-device default.
 
 ### Guidance
 
@@ -126,7 +138,8 @@ without exposing implementation terms to the user in final answers.
 - `common/utils/assistantTools.ts`: argument normalization and helper tests.
 - `server/src/lib/assistantTools.ts`: providers and executor wiring.
 - `server/src/lib/assistantToolData.ts`: analysis implementations using scoped device helpers.
-- `server/src/lib/db/dataPoints.ts`: exact aggregation helper for summaries and comparisons.
+- `server/src/lib/db/dataPoints.ts`: exact aggregation helper for summaries and comparisons, and
+  a bounded most-recent-points helper for `devices.data`.
 - `server/src/lib/geminiAdapter.ts`: system prompt playbook.
 - Tests beside each changed helper.
 
