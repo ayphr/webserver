@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { createDefaultAssistantState, type AssistantMessage, type AssistantState } from '@common';
-import { mergeStreamResults, serverCompactionFields } from './assistant';
+import { buildAssistantContextUpdate, mergeStreamResults, serverCompactionFields } from './assistant';
 import type { StreamResultRecord } from './internal';
 
 const assistantMessage = (id: number, content: string, createdAt = 2): AssistantMessage => ({
@@ -174,4 +174,22 @@ test('server compaction metadata overrides client values', () => {
     compactions: serverChat.compactions,
   });
   expect(serverCompactionFields(undefined, clientChat).compactions).toBeUndefined();
+});
+
+test('builds one atomic update for summary, marker, and event', () => {
+  const event = { createdAt: 10, compactedThroughMessageId: 4, beforeTokens: 344_000, afterTokens: 12_000 };
+  const update = buildAssistantContextUpdate(
+    { contextSummary: 'Summary', compactedThroughMessageId: 4 },
+    event,
+  );
+
+  expect(update.$set).toMatchObject({
+    'chats.$[chat].contextSummary': 'Summary',
+    'chats.$[chat].compactedThroughMessageId': 4,
+  });
+  expect((update.$push as Record<string, unknown>)?.['chats.$[chat].compactions']).toEqual({
+    $each: [event],
+    $slice: -50,
+  });
+  expect(update.$slice).toBeUndefined();
 });

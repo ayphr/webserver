@@ -1,10 +1,12 @@
 import {
+  ASSISTANT_MAX_COMPACTIONS,
   ASSISTANT_NOTIFICATION_LEVELS,
   ASSISTANT_PERMISSION_LEVELS,
   ASSISTANT_VARIANTS,
   DEFAULT_ASSISTANT_PREFERENCES,
   createDefaultAssistantState,
   type AssistantChat,
+  type AssistantCompaction,
   type AssistantMessage,
   type AssistantNotificationLevel,
   type AssistantPermissionLevel,
@@ -308,6 +310,32 @@ export async function deleteAssistantChat(userUuid: string, chatId: string): Pro
 }
 
 /**
+ * Build the single Mongo update that stores a compaction summary, marker,
+ * and optional event together.
+ */
+export const buildAssistantContextUpdate = (
+  context: { contextSummary: string; compactedThroughMessageId: number },
+  event?: AssistantCompaction,
+): Record<string, unknown> => {
+  const update: Record<string, unknown> = {
+    $set: {
+      'chats.$[chat].contextSummary': context.contextSummary,
+      'chats.$[chat].compactedThroughMessageId': context.compactedThroughMessageId,
+      updatedAt: new Date(),
+    },
+  };
+  if (event) {
+    update.$push = {
+      'chats.$[chat].compactions': {
+        $each: [event],
+        $slice: -ASSISTANT_MAX_COMPACTIONS,
+      },
+    };
+  }
+  return update;
+};
+
+/**
  * Persist the server-authored compaction summary for one chat without
  * rewriting message content or stream results.
  */
@@ -315,18 +343,13 @@ export async function updateAssistantChatContext(
   userUuid: string,
   chatId: string,
   context: { contextSummary: string; compactedThroughMessageId: number },
+  event?: AssistantCompaction,
 ): Promise<void> {
   const assistantStates = await getCollection('assistantStates');
   trackMongoOperation('updateOne', ASSISTANT_STATES_COLLECTION);
   await assistantStates.updateOne(
     { userUuid, 'chats.id': chatId },
-    {
-      $set: {
-        'chats.$[chat].contextSummary': context.contextSummary,
-        'chats.$[chat].compactedThroughMessageId': context.compactedThroughMessageId,
-        updatedAt: new Date(),
-      },
-    },
+    buildAssistantContextUpdate(context, event),
     { arrayFilters: [{ 'chat.id': chatId }] },
   );
 }

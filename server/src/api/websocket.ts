@@ -466,6 +466,7 @@ const prepareContext = async (
   const memories = (await listAssistantMemories(userUuid, 1, 100)).memories.map((memory) => memory.content);
   let plan = planAssistantContext({ chat, variant, prompt, promptAttachments, memories });
   let summary = chat?.contextSummary;
+  const beforeTokens = plan.usage.usedTokens;
 
   if (chatId && chat && (plan.needsCompaction || trigger === 'manual') && plan.olderMessages.length > 0) {
     try {
@@ -481,17 +482,28 @@ const prepareContext = async (
         summary = generated;
         const compactedThroughMessageId = plan.olderMessages[plan.olderMessages.length - 1]?.id;
         if (compactedThroughMessageId !== undefined) {
-          await updateAssistantChatContext(userUuid, chatId, {
-            contextSummary: summary,
-            compactedThroughMessageId,
-          });
-          plan = planAssistantContext({
+          const compactedPlan = planAssistantContext({
             chat: { ...chat, contextSummary: summary, compactedThroughMessageId },
             variant,
             prompt,
             promptAttachments,
             memories,
           });
+          await updateAssistantChatContext(
+            userUuid,
+            chatId,
+            {
+              contextSummary: summary,
+              compactedThroughMessageId,
+            },
+            {
+              createdAt: Date.now(),
+              compactedThroughMessageId,
+              beforeTokens,
+              afterTokens: compactedPlan.usage.usedTokens,
+            },
+          );
+          plan = compactedPlan;
           assistantContextCompactionsTotal.labels(variant, trigger).inc();
         }
       }
