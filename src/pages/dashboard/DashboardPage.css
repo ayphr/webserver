@@ -185,9 +185,10 @@
   font-size: 0.95rem;
 }
 
-.dashboard-page__field select:focus {
+.dashboard-page__field select:focus-visible {
   border-color: var(--border-focus);
-  outline: none;
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
 }
 
 .dashboard-page__country-hint {
@@ -412,9 +413,10 @@
   line-height: 1.5;
 }
 
-.dashboard-page__appeal-textarea:focus {
+.dashboard-page__appeal-textarea:focus-visible {
   border-color: var(--text-primary);
-  outline: none;
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
 }
 
 .dashboard-page__appeal-textarea::placeholder {
@@ -707,5 +709,34 @@
   }
   .dashboard-panel__content {
     padding: 0.25rem 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-panel__content,
+  .dashboard-panel--overview > .overview {
+    animation: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .dashboard-page__suspension-card__meta {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .dashboard-page__appeal-tracker {
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+
+  .dashboard-page__appeal-step-label {
+    white-space: normal;
+    font-size: 0.7rem;
+  }
+
+  .dashboard-page__appeal-step-line {
+    min-width: 8px;
   }
 }

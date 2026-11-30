@@ -30,9 +30,10 @@
   transition: border-color 0.2s ease;
 }
 
-.modal-form__input:focus {
+.modal-form__input:focus-visible {
   border-color: var(--text-primary);
-  outline: none;
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
 }
 
 .modal-form__input::placeholder {

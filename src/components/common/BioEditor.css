@@ -35,7 +35,8 @@
   background: transparent;
   color: var(--text-primary);
   caret-color: var(--text-primary);
-  outline: none;
+  outline: 2px solid transparent;
+  outline-offset: 2px;
   resize: none;
   overflow-y: auto;
   cursor: text;

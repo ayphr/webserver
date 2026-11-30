@@ -356,20 +356,20 @@ export const Sidebar: React.FC<Props> = ({
             </div>
 
             <div className="n-sidebar__accountMenuSection">
-              <button type="button" className="n-sidebar__accountMenuItem" onClick={() => { onChange('profile'); setIsAccountMenuOpen(false); }}>
+              <button type="button" role="menuitem" className="n-sidebar__accountMenuItem" onClick={() => { onChange('profile'); setIsAccountMenuOpen(false); }}>
                 <IconUser size={16} strokeWidth={1.5} />
                 <span>Profile</span>
               </button>
-              <button type="button" className="n-sidebar__accountMenuItem" onClick={() => { onChange('settings'); setIsAccountMenuOpen(false); }}>
+              <button type="button" role="menuitem" className="n-sidebar__accountMenuItem" onClick={() => { onChange('settings'); setIsAccountMenuOpen(false); }}>
                 <IconSettings size={16} strokeWidth={1.5} />
                 <span>Settings</span>
               </button>
-              <button type="button" className="n-sidebar__accountMenuItem" onClick={() => { onChange('notifications'); setIsAccountMenuOpen(false); }}>
+              <button type="button" role="menuitem" className="n-sidebar__accountMenuItem" onClick={() => { onChange('notifications'); setIsAccountMenuOpen(false); }}>
                 <IconBell size={16} strokeWidth={1.5} />
                 <span>{notificationsLabel}</span>
 
               </button>
-              <button type="button" className="n-sidebar__accountMenuItem" onClick={() => { onChange('credits'); setIsAccountMenuOpen(false); }}>
+              <button type="button" role="menuitem" className="n-sidebar__accountMenuItem" onClick={() => { onChange('credits'); setIsAccountMenuOpen(false); }}>
                 <IconCoin size={16} strokeWidth={1.5} />
                 <span>Credits{credits ? ` · ${formatCredits(credits.available)}` : ''}</span>
               </button>
@@ -406,6 +406,7 @@ export const Sidebar: React.FC<Props> = ({
                           </button>
                           <button
                             type="button"
+                            role="menuitem"
                             className="n-sidebar__accountSubmenuLogout"
                             aria-label={`Sign out ${account.user.username}`}
                             onClick={() => setAccountToLogout(account)}
@@ -422,6 +423,7 @@ export const Sidebar: React.FC<Props> = ({
             <div className="n-sidebar__accountMenuSection n-sidebar__accountMenuSection--bottom">
               <button
                 type="button"
+                role="menuitem"
                 className="n-sidebar__accountMenuItem n-sidebar__accountMenuItem--danger"
                 onClick={() => {
                   if (activeToken) onLogoutAccount?.(activeToken);

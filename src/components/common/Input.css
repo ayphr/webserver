@@ -45,10 +45,12 @@
     border-color: var(--border);
   }
 
-  &:focus {
+  &:focus-visible {
     background-color: var(--bg-elevated);
     border-color: var(--border-focus);
     box-shadow: none;
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
   }
 
   &:disabled {
@@ -59,7 +61,7 @@
   }
 
   &.input--error,
-  &.input--error:focus {
+  &.input--error:focus-visible {
     border-color: var(--accent-red);
   }
 
