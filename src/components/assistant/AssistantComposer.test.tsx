@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { parseComposerPaste } from './AssistantComposer';
+import { applyComposerPaste, parseComposerPaste } from './AssistantComposer';
 
 const clipboard = (files: File[], text = '') =>
   ({
@@ -32,5 +32,39 @@ describe('parseComposerPaste', () => {
   it('classifies short and empty pastes as text', () => {
     expect(parseComposerPaste(clipboard([], 'short text'))).toEqual({ kind: 'text' });
     expect(parseComposerPaste(clipboard([]))).toEqual({ kind: 'text' });
+  });
+});
+
+describe('applyComposerPaste', () => {
+  it('sends pasted files to the attachment pipeline', () => {
+    const image = new File(['img'], 'shot.png', { type: 'image/png' });
+    let prevented = 0;
+    let added: File[] = [];
+
+    applyComposerPaste(clipboard([image]), (files) => { added = files; }, () => { prevented += 1; });
+
+    expect(prevented).toBe(1);
+    expect(added).toEqual([image]);
+  });
+
+  it('sends long pasted text as one attachment', () => {
+    let prevented = 0;
+    let added: File[] = [];
+
+    applyComposerPaste(clipboard([], 'line\n'.repeat(30)), (files) => { added = files; }, () => { prevented += 1; });
+
+    expect(prevented).toBe(1);
+    expect(added).toHaveLength(1);
+    expect(added[0]?.name).toBe('Pasted text.txt');
+  });
+
+  it('leaves short pasted text to the browser', () => {
+    let prevented = 0;
+    let added: File[] = [];
+
+    applyComposerPaste(clipboard([], 'short text'), (files) => { added = files; }, () => { prevented += 1; });
+
+    expect(prevented).toBe(0);
+    expect(added).toEqual([]);
   });
 });

@@ -130,6 +130,22 @@ export function parseComposerPaste(clipboardData: Pick<DataTransfer, 'files' | '
   };
 }
 
+export function applyComposerPaste(
+  clipboardData: Pick<DataTransfer, 'files' | 'getData'>,
+  onAddFiles: ((files: File[]) => void) | undefined,
+  preventDefault: () => void,
+): void {
+  const paste = parseComposerPaste(clipboardData);
+  if (paste.kind === 'text') return;
+
+  preventDefault();
+  if (paste.kind === 'files') {
+    onAddFiles?.(paste.files);
+    return;
+  }
+  onAddFiles?.([paste.file]);
+}
+
 const attachmentIcon = (mimeType: string) => {
   if (mimeType.startsWith('image/')) return IconPhoto;
   if (mimeType === 'application/pdf') return IconFileTypePdf;
@@ -342,18 +358,7 @@ export const AssistantComposer = ({
   };
 
   const handlePaste = (e: ClipboardEvent<HTMLTextAreaElement>) => {
-    if (e.clipboardData.files.length > 0) return;
-    const text = e.clipboardData.getData('text/plain');
-    if (!text) return;
-    const lineCount = text.split(/\r\n|\r|\n/).length;
-    if (text.length < PASTED_TEXT_ATTACH_MIN_CHARS && lineCount < PASTED_TEXT_ATTACH_MIN_LINES) return;
-
-    e.preventDefault();
-    const file = new File([text], 'Pasted text.txt', {
-      type: 'text/plain',
-      lastModified: Date.now(),
-    });
-    onAddFiles?.([file]);
+    applyComposerPaste(e.clipboardData, onAddFiles, () => e.preventDefault());
   };
 
   const handlePickFiles = () => fileInputRef.current?.click();
