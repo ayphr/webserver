@@ -104,7 +104,12 @@ body:has(.landing-page),
   top: 0;
   z-index: var(--z-sticky);
   width: 100%;
-  background: var(--bg-base);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--bg-base) 96%, transparent) 0%,
+    color-mix(in srgb, var(--bg-base) 72%, transparent) 55%,
+    transparent 100%
+  );
 }
 .landing-nav__inner {
   max-width: var(--lp-container);
@@ -206,7 +211,7 @@ body:has(.landing-page),
   --glyph-fade-end: 0.62;
   position: absolute;
   z-index: -1;
-  top: -64px;
+  top: 0;
   bottom: 64px;
   left: calc(50% - 50vw);
   width: 100vw;
@@ -217,7 +222,13 @@ body:has(.landing-page),
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, transparent 58%, var(--bg-base) 100%);
+  background: linear-gradient(
+    180deg,
+    var(--bg-base) 0%,
+    transparent 14%,
+    transparent 58%,
+    var(--bg-base) 100%
+  );
 }
 .landing-hero__scene-image {
   width: 100%;
@@ -291,8 +302,15 @@ body:has(.landing-page),
     flex: none;
     width: 100%;
     height: 260px;
+    margin-top: 24px;
     opacity: 1;
-    mask-image: linear-gradient(180deg, #000 0%, #000 60%, transparent 100%);
+    mask-image: linear-gradient(
+      180deg,
+      transparent 0%,
+      #000 16%,
+      #000 60%,
+      transparent 100%
+    );
   }
   .landing-hero__copy {
     align-items: center;
