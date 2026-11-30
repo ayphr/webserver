@@ -296,6 +296,9 @@ export const extendedAssistantToolData = {
       selectAssistantDevice(scope.devices, input.compareDeviceId),
       scope.scopeUuid,
     );
+    if (first.serial === second.serial) {
+      throw new Error('Name two different devices to compare');
+    }
     const window = resolveAssistantWindow(input);
     const range = { since: window.since, until: window.until };
     const [summaryA, summaryB] = await Promise.all([

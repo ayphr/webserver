@@ -70,6 +70,12 @@ const round = (value: number, digits = 3): number => Number(value.toFixed(digits
 const percentChange = (value: number, baseline: number): number | null =>
   baseline === 0 ? null : round(((value - baseline) / baseline) * 100);
 
+/** Reports window length in hours, or undefined when either bound is unknown. */
+export const windowHours = ({ since, until }: { since?: Date; until?: Date }): number | undefined =>
+  since && until
+    ? Math.round(((until.getTime() - since.getTime()) / 3_600_000) * 100) / 100
+    : undefined;
+
 export const addMetricChanges = (
   summary: DataPointRangeSummary,
 ): DataPointRangeSummary & {
@@ -88,13 +94,12 @@ export const addMetricChanges = (
   return { ...summary, changes };
 };
 
+type MetricDifference = { difference: number; differencePercent: number | null } | null;
+
 export const compareMetricSummaries = (
   a: DataPointRangeSummary,
   b: DataPointRangeSummary,
-): Record<Metric, {
-  average: { difference: number; differencePercent: number | null };
-  last: { difference: number; differencePercent: number | null };
-} | null> => {
+): Record<Metric, { average: MetricDifference; last: MetricDifference } | null> => {
   const compareValue = (value: number | undefined, baseline: number | undefined) => {
     if (value === undefined || baseline === undefined) return null;
     return { difference: round(value - baseline), differencePercent: percentChange(value, baseline) };
@@ -109,10 +114,7 @@ export const compareMetricSummaries = (
         last: compareValue(left.last, right.last),
       }];
     }),
-  ) as Record<Metric, {
-    average: { difference: number; differencePercent: number | null };
-    last: { difference: number; differencePercent: number | null };
-  } | null>;
+  ) as Record<Metric, { average: MetricDifference; last: MetricDifference } | null>;
 };
 
 const median = (values: number[]): number => {

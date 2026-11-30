@@ -22,7 +22,7 @@ import {
   resolveAssistantDevice,
   resolveAssistantScope,
 } from './assistantToolData';
-import { resolveAssistantWindow } from './assistantAnalysis';
+import { resolveAssistantWindow, windowHours } from './assistantAnalysis';
 
 export type AssistantDataProviders = {
   listDevices(userUuid: string, limit: number): Promise<unknown>;
@@ -86,6 +86,7 @@ const defaultProviders: AssistantDataProviders = {
       { since: window.since, until: window.until },
       input.limit,
     );
+    const hours = windowHours(window);
     const metric = METRICS.find((item) => item === input.metric);
     const dataPoints = metric
       ? points.map((point) => ({ timestamp: point.timestamp, [metric]: point[metric] }))
@@ -94,7 +95,7 @@ const defaultProviders: AssistantDataProviders = {
       serial: device.serial,
       name: device.name,
       metric: metric ?? 'all',
-      hours: input.hours,
+      ...(hours === undefined ? {} : { hours }),
       window,
       totalCount,
       truncated,

@@ -7,6 +7,7 @@ import {
   findReportingGaps,
   resolveAssistantWindow,
   selectAssistantDevice,
+  windowHours,
 } from './assistantAnalysis';
 
 const devices = [
@@ -46,6 +47,14 @@ describe('assistant analysis helpers', () => {
     expect(resolveAssistantWindow(input({ period: 'all' }), now).since).toBeUndefined();
   });
 
+  it('reports window length only when both bounds are known', () => {
+    const since = new Date('2026-11-01T00:00:00Z');
+    const until = new Date('2026-11-01T00:30:00Z');
+    expect(windowHours({ since, until })).toBe(0.5);
+    expect(windowHours({ since })).toBeUndefined();
+    expect(windowHours({})).toBeUndefined();
+  });
+
   it('adds absolute and percent change with null for a zero baseline', () => {
     expect(addMetricChanges(summary(20)).changes.temperature).toEqual({ change: 0, changePercent: 0 });
     const zero = summary(0);
@@ -58,6 +67,14 @@ describe('assistant analysis helpers', () => {
       average: { difference: 10, differencePercent: 100 },
       last: { difference: 10, differencePercent: 100 },
     });
+    const broken = {
+      ...summary(20),
+      metrics: {
+        ...metrics(20),
+        temperature: { ...metrics(20).temperature, average: undefined },
+      },
+    } as unknown as Parameters<typeof compareMetricSummaries>[0];
+    expect(compareMetricSummaries(broken, summary(10)).temperature?.average).toBeNull();
   });
 
   it('flags a rolling anomaly but rejects short or flat history', () => {
