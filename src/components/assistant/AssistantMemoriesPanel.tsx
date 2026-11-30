@@ -3,6 +3,7 @@ import { IconHelpCircle, IconTrash } from '@tabler/icons-react';
 import type { AssistantMemory } from '@common';
 import { api } from '../../lib/api';
 import { ConfirmDialog, Modal, Pagination } from '../common';
+import { AssistantMemoriesSkeleton } from './AssistantMemoriesSkeleton';
 import './AssistantMemoriesPanel.css';
 
 const PAGE_SIZE = 5;
@@ -65,6 +66,46 @@ export function AssistantMemoriesPanel() {
     }
   };
 
+  const helpModal = (
+    <Modal
+      isOpen={showHelp}
+      onClose={() => setShowHelp(false)}
+      title="Memories"
+      showCancel={false}
+      confirmText="Done"
+      onConfirm={() => setShowHelp(false)}
+      size="sm"
+    >
+      <p className="assistant-memories__help-copy">
+        Memories are persistent notes Iris can use across chats. They are text only, can be created, updated,
+        or removed by you or Iris, and expire 90 days after the last read or edit.
+      </p>
+    </Modal>
+  );
+
+  const deleteDialog = (
+    <ConfirmDialog
+      isOpen={Boolean(deleteTarget)}
+      title="Remove memory?"
+      confirmText={isDeleting ? 'Removing…' : 'Remove'}
+      isDangerous
+      onConfirm={() => void handleDelete()}
+      onCancel={() => !isDeleting && setDeleteTarget(null)}
+    >
+      Iris will no longer use this memory in future chats.
+    </ConfirmDialog>
+  );
+
+  if (isLoading) {
+    return (
+      <>
+        <AssistantMemoriesSkeleton />
+        {helpModal}
+        {deleteDialog}
+      </>
+    );
+  }
+
   return (
     <div className="assistant-memories">
       <div className="assistant-memories__inner">
@@ -82,64 +123,43 @@ export function AssistantMemoriesPanel() {
           </div>
         </div>
 
-        {error && <div className="assistant-memories__error" role="alert">{error}</div>}
+        <div
+          className={`assistant-memories__body${memories.length === 0 && !error ? ' assistant-memories__body--centered' : ''}`}
+        >
+          {error && <div className="assistant-memories__error" role="alert">{error}</div>}
 
-        {isLoading ? (
-          <div className="assistant-memories__state">Loading memories…</div>
-        ) : memories.length === 0 ? (
-          <div className="assistant-memories__state">No memories yet.</div>
-        ) : (
-          <>
-            <ul className="assistant-memories__list">
-              {memories.map((memory) => (
-                <li key={memory.id} className="assistant-memories__item">
-                  <p className="assistant-memories__content">{memory.content}</p>
-                  <div className="assistant-memories__footer">
-                    <span className="assistant-memories__meta">
-                      Updated {formatMemoryDate(memory.updatedAt)} · Expires {formatMemoryDate(memory.expiresAt)}
-                    </span>
-                    <button
-                      type="button"
-                      className="assistant-memories__remove"
-                      onClick={() => setDeleteTarget(memory)}
-                      aria-label="Remove memory"
-                    >
-                      <IconTrash aria-hidden="true" size={15} strokeWidth={1.75} />
-                    </button>
-                  </div>
-                </li>
-              ))}
-            </ul>
-            <Pagination page={page} totalPages={totalPages} onPageChange={setPage} />
-          </>
-        )}
+          {memories.length === 0 ? (
+            <div className="assistant-memories__state">No memories yet.</div>
+          ) : (
+            <>
+              <ul className="assistant-memories__list">
+                {memories.map((memory) => (
+                  <li key={memory.id} className="assistant-memories__item">
+                    <p className="assistant-memories__content">{memory.content}</p>
+                    <div className="assistant-memories__footer">
+                      <span className="assistant-memories__meta">
+                        Updated {formatMemoryDate(memory.updatedAt)} · Expires {formatMemoryDate(memory.expiresAt)}
+                      </span>
+                      <button
+                        type="button"
+                        className="assistant-memories__remove"
+                        onClick={() => setDeleteTarget(memory)}
+                        aria-label="Remove memory"
+                      >
+                        <IconTrash aria-hidden="true" size={15} strokeWidth={1.75} />
+                      </button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+              <Pagination page={page} totalPages={totalPages} onPageChange={setPage} />
+            </>
+          )}
+        </div>
       </div>
 
-      <Modal
-        isOpen={showHelp}
-        onClose={() => setShowHelp(false)}
-        title="Memories"
-        showCancel={false}
-        confirmText="Done"
-        onConfirm={() => setShowHelp(false)}
-        size="sm"
-      >
-        <p className="assistant-memories__help-copy">
-          Memories are persistent notes Iris can use across chats. They are text only, can be created, updated,
-          or removed by you or Iris, and expire 90 days after the last read or edit.
-        </p>
-      </Modal>
-
-      <ConfirmDialog
-        isOpen={Boolean(deleteTarget)}
-        title="Remove memory?"
-        confirmText={isDeleting ? 'Removing…' : 'Remove'}
-        isDangerous
-        onConfirm={() => void handleDelete()}
-        onCancel={() => !isDeleting && setDeleteTarget(null)}
-      >
-        Iris will no longer use this memory in future chats.
-      </ConfirmDialog>
+      {helpModal}
+      {deleteDialog}
     </div>
   );
 }

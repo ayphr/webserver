@@ -17,6 +17,7 @@ import { ASSISTANT_VARIANTS, getPlanFeaturesForUser, getPlanTier } from '@common
 
 import { ProfileCard, Button, ConfirmDialog, Pagination, ProgressBar, ErrorBoundary } from '../../components/common';
 import { useAssistantState } from '../../components/assistant/useAssistantState';
+import { AssistantMemoriesSkeleton } from '../../components/assistant/AssistantMemoriesSkeleton';
 import type { AssistantChatAction } from '../../components/assistant/types';
 import { Sidebar } from '../../components/layout';
 import { SessionsModal, ChangePasswordModal, ChangeEmailModal, ChangeUsernameModal } from '../../components/settings';
@@ -890,20 +891,7 @@ export const DashboardPage = () => {
                     />
                   </div>
                   {isAssistantMemoriesView ? (
-                    <Suspense
-                      fallback={
-                        <div className="assistant-memories" aria-busy="true">
-                          <div className="assistant-memories__inner">
-                            <div className="assistant-memories__header">
-                              <div className="assistant-memories__title-row">
-                                <h2 className="assistant-memories__title">Memories</h2>
-                              </div>
-                            </div>
-                            <div className="assistant-memories__state">Loading memories…</div>
-                          </div>
-                        </div>
-                      }
-                    >
+                    <Suspense fallback={<AssistantMemoriesSkeleton />}>
                       <AssistantMemoriesPanel />
                     </Suspense>
                   ) : (
