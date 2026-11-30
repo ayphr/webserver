@@ -94,6 +94,11 @@ const DEVICE_ARG = {
   },
 };
 
+const ISO_TIMESTAMP_ARG = {
+  type: 'string',
+  description: 'ISO timestamp with timezone, e.g. 2026-11-01T00:00:00Z',
+};
+
 const ALERT_CONDITION_SCHEMA = {
   type: 'object',
   properties: {
@@ -130,8 +135,8 @@ export const ASSISTANT_TOOL_DEFINITIONS: Record<AssistantToolName, AssistantTool
         metric: { type: 'string', enum: ['temperature', 'humidity', 'airPressure', 'all'] },
         hours: { type: 'integer', minimum: 1, maximum: 720 },
         period: { type: 'string', enum: ASSISTANT_PERIODS },
-        from: { type: 'string' },
-        to: { type: 'string' },
+        from: ISO_TIMESTAMP_ARG,
+        to: ISO_TIMESTAMP_ARG,
         limit: { type: 'integer', minimum: 1, maximum: 500 },
       },
       additionalProperties: false,
@@ -148,8 +153,8 @@ export const ASSISTANT_TOOL_DEFINITIONS: Record<AssistantToolName, AssistantTool
       properties: {
         ...DEVICE_ARG,
         period: { type: 'string', enum: ASSISTANT_PERIODS },
-        from: { type: 'string' },
-        to: { type: 'string' },
+        from: ISO_TIMESTAMP_ARG,
+        to: ISO_TIMESTAMP_ARG,
       },
       additionalProperties: false,
     },
@@ -176,8 +181,8 @@ export const ASSISTANT_TOOL_DEFINITIONS: Record<AssistantToolName, AssistantTool
       type: 'object',
       properties: {
         period: { type: 'string', enum: ASSISTANT_PERIODS },
-        from: { type: 'string' },
-        to: { type: 'string' },
+        from: ISO_TIMESTAMP_ARG,
+        to: ISO_TIMESTAMP_ARG,
         limit: { type: 'integer', minimum: 1, maximum: 25 },
       },
       additionalProperties: false,
@@ -195,8 +200,8 @@ export const ASSISTANT_TOOL_DEFINITIONS: Record<AssistantToolName, AssistantTool
         ...DEVICE_ARG,
         compareDeviceId: { type: 'string' },
         period: { type: 'string', enum: ASSISTANT_PERIODS },
-        from: { type: 'string' },
-        to: { type: 'string' },
+        from: ISO_TIMESTAMP_ARG,
+        to: ISO_TIMESTAMP_ARG,
       },
       additionalProperties: false,
     },
@@ -212,8 +217,8 @@ export const ASSISTANT_TOOL_DEFINITIONS: Record<AssistantToolName, AssistantTool
       properties: {
         ...DEVICE_ARG,
         period: { type: 'string', enum: ASSISTANT_PERIODS },
-        from: { type: 'string' },
-        to: { type: 'string' },
+        from: ISO_TIMESTAMP_ARG,
+        to: ISO_TIMESTAMP_ARG,
       },
       additionalProperties: false,
     },
@@ -229,8 +234,8 @@ export const ASSISTANT_TOOL_DEFINITIONS: Record<AssistantToolName, AssistantTool
       properties: {
         ...DEVICE_ARG,
         period: { type: 'string', enum: ASSISTANT_PERIODS },
-        from: { type: 'string' },
-        to: { type: 'string' },
+        from: ISO_TIMESTAMP_ARG,
+        to: ISO_TIMESTAMP_ARG,
         gapMinutes: { type: 'integer', minimum: 1, maximum: 10080 },
       },
       additionalProperties: false,

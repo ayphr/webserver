@@ -122,6 +122,17 @@ describe('assistant tool input normalization', () => {
       expect.arrayContaining(['deviceId', 'metric', 'hours', 'period', 'from', 'to', 'limit']),
     );
     expect((properties.limit as { maximum: number }).maximum).toBe(500);
+
+    for (const name of [
+      'devices.data', 'devices.summary', 'devices.range',
+      'devices.compare', 'devices.anomalies', 'devices.gaps',
+    ] as const) {
+      const toolProperties = ASSISTANT_TOOL_DEFINITIONS[name].parameters?.properties as
+        | Record<string, { description?: string }>
+        | undefined;
+      expect(toolProperties?.from?.description).toContain('ISO timestamp');
+      expect(toolProperties?.to?.description).toContain('ISO timestamp');
+    }
   });
 
   it('gives every tool a situation, payload, and limit in its description', () => {
