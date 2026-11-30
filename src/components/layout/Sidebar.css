@@ -449,7 +449,7 @@
   margin-left: auto;
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
+  gap: 0.3rem;
   padding: 0.25rem 0.4rem;
   background: transparent;
   border: none;
@@ -457,6 +457,22 @@
   color: var(--text-muted);
   cursor: pointer;
   font-size: 0.75rem;
+  line-height: 1;
+}
+
+.n-sidebar__search-hint svg {
+  display: block;
+}
+
+.n-sidebar__search-shortcut {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+  line-height: 1;
+}
+
+.n-sidebar__search-shortcut svg {
+  display: block;
 }
 
 .n-sidebar__search-hint:hover {
@@ -919,4 +935,51 @@
 .n-sidebar__accountMenuSection--bottom {
   border-top: 1px solid var(--border-subtle);
   padding-top: 0.5rem;
+}
+
+/* Recent list */
+.n-sidebar__recent {
+  margin-top: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.n-sidebar__recent-title {
+  padding: 0.25rem 0.5rem;
+  font-size: 0.7rem;
+  color: var(--text-dim);
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.n-sidebar__recent-item {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  padding: 0.4rem 0.5rem;
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  color: var(--text-muted);
+  cursor: pointer;
+  text-align: left;
+  font-size: 0.85rem;
+}
+
+.n-sidebar__recent-item:hover {
+  background: var(--surface-hover-subtle);
+  color: var(--text-primary);
+}
+
+.n-sidebar__recent-label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.n-sidebar--collapsed:not(:hover):not(:focus-within):not(.n-sidebar--menu-open) .n-sidebar__recent-title,
+.n-sidebar--collapsed:not(:hover):not(:focus-within):not(.n-sidebar--menu-open) .n-sidebar__recent-label {
+  display: none;
 }

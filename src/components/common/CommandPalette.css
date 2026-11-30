@@ -64,6 +64,20 @@
   border-radius: 6px;
   cursor: pointer;
   text-align: left;
+  line-height: 1;
+}
+
+.command-palette__item .command-palette__label {
+  display: flex;
+  align-items: center;
+}
+
+.command-palette__enter {
+  display: inline-flex;
+  align-items: center;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  line-height: 1;
 }
 
 .command-palette__item.is-active,
