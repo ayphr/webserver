@@ -1149,6 +1149,38 @@
   gap: 0.5rem;
 }
 
+.assistant-chat__compaction {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0.25rem 0;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  line-height: 1.2;
+  pointer-events: none;
+  user-select: none;
+}
+
+.assistant-chat__compaction-line {
+  flex: 1 1 auto;
+  height: 1px;
+  background: var(--border-subtle);
+}
+
+.assistant-chat__compaction-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  white-space: nowrap;
+}
+
+.assistant-chat__compaction-label > span:last-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-variant-numeric: tabular-nums;
+}
+
 .assistant-safety-card {
   border-radius: 0.75rem;
   padding: 1rem 1.25rem;

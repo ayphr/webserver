@@ -1310,6 +1310,7 @@ export const AssistantInput = ({
             key={state.activeChatId ?? 'new'}
             ref={assistantMessagesRef}
             messages={messages}
+            compactions={activeChat?.compactions ?? []}
             queuedMessages={queuedMessages}
             streamingMessageId={streamingMessageId}
             followSignal={followSignal}

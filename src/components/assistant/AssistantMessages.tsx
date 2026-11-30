@@ -1,5 +1,6 @@
 import {
   forwardRef,
+  Fragment,
   type ReactNode,
   type RefObject,
   useCallback,
@@ -13,6 +14,7 @@ import { createPortal } from 'react-dom';
 import {
   IconArrowBackUp,
   IconArrowDown,
+  IconArrowRight,
   IconArrowUp,
   IconAlertTriangle,
   IconBell,
@@ -46,6 +48,8 @@ import {
 import {
   ASSISTANT_DATA,
   formatCreditCost,
+  formatTokenCount,
+  type AssistantCompaction,
   type AssistantThinkingStep,
   type AssistantToolCall,
   type AssistantToolPermission,
@@ -55,7 +59,7 @@ import {
 } from '@common';
 import type { LiveAssistantMessage, QueuedAssistantMessage } from './types';
 import { UserQuestionCard } from './UserQuestionCard';
-import { formatDuration, formatMessageTime } from './utils';
+import { formatDuration, formatMessageTime, placeCompactionEvents } from './utils';
 import { useDismiss } from '../../hooks/useDismiss';
 import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion';
 import { AssistantMarkdown, type AssistantToolSlot } from './AssistantMarkdown';
@@ -63,6 +67,7 @@ import './AssistantMessages.css';
 
 export interface AssistantMessagesProps {
   messages: LiveAssistantMessage[];
+  compactions?: AssistantCompaction[];
   queuedMessages: QueuedAssistantMessage[];
   streamingMessageId: number | null;
   followSignal: number;
@@ -492,6 +497,25 @@ const SafetyCard = ({ notice, country }: { notice: 'refusal' | 'crisis' | 'csam'
   );
 };
 
+const CompactionDivider = ({ event }: { event: AssistantCompaction }) => (
+  <div
+    className="assistant-chat__compaction"
+    role="note"
+    aria-label={`Compacted from ${formatTokenCount(event.beforeTokens)} to ${formatTokenCount(event.afterTokens)} estimated context tokens`}
+  >
+    <span className="assistant-chat__compaction-line" aria-hidden="true" />
+    <span className="assistant-chat__compaction-label">
+      <span>Compacted</span>
+      <span>
+        ({formatTokenCount(event.beforeTokens)}{' '}
+        <IconArrowRight aria-hidden="true" size={12} strokeWidth={1.75} />{' '}
+        {formatTokenCount(event.afterTokens)})
+      </span>
+    </span>
+    <span className="assistant-chat__compaction-line" aria-hidden="true" />
+  </div>
+);
+
 const PendingResponse = () => (
   <span className="assistant-chat__pending" role="status">
     <span className="assistant-chat__skeleton-line" />
@@ -574,6 +598,7 @@ export const AssistantMessages = forwardRef<AssistantMessagesHandle, AssistantMe
   function AssistantMessages(
     {
       messages,
+      compactions = [],
       queuedMessages,
       streamingMessageId,
       followSignal,
@@ -601,6 +626,11 @@ export const AssistantMessages = forwardRef<AssistantMessagesHandle, AssistantMe
   const [editingQueuedText, setEditingQueuedText] = useState('');
   const containerRef = useRef<HTMLDivElement>(null);
   const innerRef = useRef<HTMLDivElement>(null);
+  const compactionGroups = placeCompactionEvents(messages, compactions);
+  const compactionsByAfterMessageId = new Map<number | null, AssistantCompaction[]>();
+  for (const group of compactionGroups) {
+    compactionsByAfterMessageId.set(group.afterMessageId, group.events);
+  }
   const stickToBottomRef = useRef(true);
   const scrollFrameRef = useRef<number | null>(null);
   const scrollbarTimeoutRef = useRef<number | null>(null);
@@ -792,157 +822,171 @@ export const AssistantMessages = forwardRef<AssistantMessagesHandle, AssistantMe
             ? message.liveCreditCost
             : message.creditCost;
           const isEstimate = isStreaming || Boolean(message.interrupted) || Boolean(message.error);
+          const events = compactionsByAfterMessageId.get(message.id) ?? [];
 
           return (
-            <div
-              key={message.id}
-              className={`assistant-chat__message assistant-chat__message--${message.role}`}
-            >
-              {message.role === 'user' ? (
-                <div className="assistant-chat__user-wrap">
-                  {message.attachments && message.attachments.length > 0 && (
-                    <div className="assistant-chat__message-attachments" aria-label="Attachments">
-                      {message.attachments.map((attachment) => {
-                        const Icon = messageAttachmentIcon(attachment.mimeType);
-                        return (
-                          <div key={attachment.id} className="assistant-chat__message-attachment">
-                            <span className="assistant-chat__message-attachment-icon" aria-hidden="true">
-                              <Icon size={14} strokeWidth={1.75} />
-                            </span>
-                            <span className="assistant-chat__message-attachment-meta">
-                              <span className="assistant-chat__message-attachment-name">{attachment.name}</span>
-                              <span className="assistant-chat__message-attachment-type">
-                                {messageAttachmentTypeLabel(attachment.mimeType, attachment.name)}
+            <Fragment key={message.id}>
+              {events.map((event, index) => (
+                <CompactionDivider
+                  key={`${event.compactedThroughMessageId}-${event.createdAt}-${event.beforeTokens}-${event.afterTokens}-${index}`}
+                  event={event}
+                />
+              ))}
+              <div
+                className={`assistant-chat__message assistant-chat__message--${message.role}`}
+              >
+                {message.role === 'user' ? (
+                  <div className="assistant-chat__user-wrap">
+                    {message.attachments && message.attachments.length > 0 && (
+                      <div className="assistant-chat__message-attachments" aria-label="Attachments">
+                        {message.attachments.map((attachment) => {
+                          const Icon = messageAttachmentIcon(attachment.mimeType);
+                          return (
+                            <div key={attachment.id} className="assistant-chat__message-attachment">
+                              <span className="assistant-chat__message-attachment-icon" aria-hidden="true">
+                                <Icon size={14} strokeWidth={1.75} />
                               </span>
-                            </span>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-                  <div className="assistant-chat__user-row">
-                    <button
-                      type="button"
-                      data-menu-id={message.id}
-                      className={`assistant-chat__chevron ${openMenuId === message.id ? 'assistant-chat__chevron--open' : ''}`}
-                      onClick={() => onOpenMenuChange(openMenuId === message.id ? null : message.id)}
-                      aria-label="Message options"
-                      aria-haspopup="menu"
-                      aria-expanded={openMenuId === message.id}
-                    >
-                      <IconChevronDown aria-hidden="true" size={14} strokeWidth={2} />
-                    </button>
-                    {message.content && <div className="assistant-chat__bubble">{message.content}</div>}
-                  </div>
-                </div>
-              ) : (
-                <div className="assistant-chat__assistant-wrap">
-                  {message.thinking && message.thinking.length > 0 && (
-                    <ThinkingPanel steps={message.thinking} streaming={isStreaming} />
-                  )}
-                  {renderMessageContent(message, isStreaming, userCountry, onToolPermission)}
-                  {activeQuestion?.messageId === message.id && onToolAnswer && (
-                    <UserQuestionCard
-                      question={activeQuestion.question}
-                      disabled={!isStreaming}
-                      onSubmit={(answers, customAnswer) =>
-                        onToolAnswer(activeQuestion.toolId, answers, customAnswer)
-                      }
-                    />
-                  )}
-                  {message.error && <p className="assistant-chat__error" role="alert">{message.error}</p>}
-                  {message.interrupted && (
-                    <p className="assistant-chat__interrupted">You interrupted this response.</p>
-                  )}
-                  {!message.safetyNotice && !(!message.content && !(message.tools && message.tools.length) && !isStreaming) && (
-                    <div className="assistant-chat__toolbar">
-                    <button
-                      type="button"
-                      className={`assistant-chat__tool ${message.feedback === 'like' ? 'assistant-chat__tool--active' : ''}`}
-                      onClick={() => onFeedback(message.id, 'like')}
-                      aria-label="Like response"
-                      aria-pressed={message.feedback === 'like'}
-                      disabled={isStreaming}
-                    >
-                      {message.feedback === 'like' ? (
-                        <IconThumbUpFilled aria-hidden="true" size={15} strokeWidth={1.75} />
-                      ) : (
-                        <IconThumbUp aria-hidden="true" size={15} strokeWidth={1.75} />
-                      )}
-                    </button>
-                    <button
-                      type="button"
-                      className={`assistant-chat__tool ${message.feedback === 'dislike' ? 'assistant-chat__tool--active' : ''}`}
-                      onClick={() => onFeedback(message.id, 'dislike')}
-                      aria-label="Dislike response"
-                      aria-pressed={message.feedback === 'dislike'}
-                      disabled={isStreaming}
-                    >
-                      {message.feedback === 'dislike' ? (
-                        <IconThumbDownFilled aria-hidden="true" size={15} strokeWidth={1.75} />
-                      ) : (
-                        <IconThumbDown aria-hidden="true" size={15} strokeWidth={1.75} />
-                      )}
-                    </button>
-                    {isLatestAssistant && !isStreaming && (
+                              <span className="assistant-chat__message-attachment-meta">
+                                <span className="assistant-chat__message-attachment-name">{attachment.name}</span>
+                                <span className="assistant-chat__message-attachment-type">
+                                  {messageAttachmentTypeLabel(attachment.mimeType, attachment.name)}
+                                </span>
+                              </span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                    <div className="assistant-chat__user-row">
                       <button
                         type="button"
-                        className="assistant-chat__tool"
-                        onClick={() => onRegenerate(message.id)}
-                        aria-label="Regenerate response"
+                        data-menu-id={message.id}
+                        className={`assistant-chat__chevron ${openMenuId === message.id ? 'assistant-chat__chevron--open' : ''}`}
+                        onClick={() => onOpenMenuChange(openMenuId === message.id ? null : message.id)}
+                        aria-label="Message options"
+                        aria-haspopup="menu"
+                        aria-expanded={openMenuId === message.id}
                       >
-                        <IconRefresh aria-hidden="true" size={15} strokeWidth={1.75} />
+                        <IconChevronDown aria-hidden="true" size={14} strokeWidth={2} />
                       </button>
-                    )}
-                    <button
-                      type="button"
-                      className={`assistant-chat__tool assistant-chat__tool--copy ${copiedId === message.id ? 'assistant-chat__tool--copied' : ''}`}
-                      onClick={() => onCopy(message.id, message.content)}
-                      aria-label={copiedId === message.id ? 'Copied' : 'Copy response'}
-                    >
-                      <span className="assistant-chat__copy-icons">
-                        <IconCopy aria-hidden="true" size={15} strokeWidth={1.75} className="assistant-chat__copy-icon" />
-                        <IconCopyCheck aria-hidden="true" size={15} strokeWidth={1.75} className="assistant-chat__copied-icon" />
-                      </span>
-                    </button>
-                    <span className="assistant-chat__meta">
-                      <span className="sr-only">
-                        {isEstimate
-                          ? 'Live estimate. Credits are not settled yet.'
-                          : 'Settled response details.'}
-                      </span>
-                      <span title={isStreaming ? 'Model variant in use' : 'Model variant used'}>
-                        {ASSISTANT_DATA[message.variant ?? fallbackVariant].variantLabel}
-                        {isStreaming ? ' (draft)' : ''}
-                      </span>
-                      <span title={isEstimate ? 'Estimated elapsed time' : 'Total time'}>
-                        {isEstimate ? '~' : ''}{formatDuration(displayedDurationMs)}
-                      </span>
-                      <span title={isEstimate ? 'Estimated tokens per second' : 'Average tokens per second'}>
-                        {tokensPerSecond == null
-                          ? '— tok/s'
-                          : `${tokensPerSecond.toFixed(1)} tok/s`}
-                      </span>
-                      {displayedCreditCost != null && (
-                        <span
-                          title={
-                            isEstimate
-                              ? 'Estimated credits for this draft; not a settled charge'
-                              : 'Credits charged for this response'
-                          }
-                        >
-                          {isEstimate ? '~' : ''}{formatCreditCost(displayedCreditCost)}
-                          {isEstimate ? ' est.' : ''}
-                        </span>
-                      )}
-                    </span>
+                      {message.content && <div className="assistant-chat__bubble">{message.content}</div>}
+                    </div>
                   </div>
-                  )}
-                </div>
-              )}
-            </div>
+                ) : (
+                  <div className="assistant-chat__assistant-wrap">
+                    {message.thinking && message.thinking.length > 0 && (
+                      <ThinkingPanel steps={message.thinking} streaming={isStreaming} />
+                    )}
+                    {renderMessageContent(message, isStreaming, userCountry, onToolPermission)}
+                    {activeQuestion?.messageId === message.id && onToolAnswer && (
+                      <UserQuestionCard
+                        question={activeQuestion.question}
+                        disabled={!isStreaming}
+                        onSubmit={(answers, customAnswer) =>
+                          onToolAnswer(activeQuestion.toolId, answers, customAnswer)
+                        }
+                      />
+                    )}
+                    {message.error && <p className="assistant-chat__error" role="alert">{message.error}</p>}
+                    {message.interrupted && (
+                      <p className="assistant-chat__interrupted">You interrupted this response.</p>
+                    )}
+                    {!message.safetyNotice && !(!message.content && !(message.tools && message.tools.length) && !isStreaming) && (
+                      <div className="assistant-chat__toolbar">
+                      <button
+                        type="button"
+                        className={`assistant-chat__tool ${message.feedback === 'like' ? 'assistant-chat__tool--active' : ''}`}
+                        onClick={() => onFeedback(message.id, 'like')}
+                        aria-label="Like response"
+                        aria-pressed={message.feedback === 'like'}
+                        disabled={isStreaming}
+                      >
+                        {message.feedback === 'like' ? (
+                          <IconThumbUpFilled aria-hidden="true" size={15} strokeWidth={1.75} />
+                        ) : (
+                          <IconThumbUp aria-hidden="true" size={15} strokeWidth={1.75} />
+                        )}
+                      </button>
+                      <button
+                        type="button"
+                        className={`assistant-chat__tool ${message.feedback === 'dislike' ? 'assistant-chat__tool--active' : ''}`}
+                        onClick={() => onFeedback(message.id, 'dislike')}
+                        aria-label="Dislike response"
+                        aria-pressed={message.feedback === 'dislike'}
+                        disabled={isStreaming}
+                      >
+                        {message.feedback === 'dislike' ? (
+                          <IconThumbDownFilled aria-hidden="true" size={15} strokeWidth={1.75} />
+                        ) : (
+                          <IconThumbDown aria-hidden="true" size={15} strokeWidth={1.75} />
+                        )}
+                      </button>
+                      {isLatestAssistant && !isStreaming && (
+                        <button
+                          type="button"
+                          className="assistant-chat__tool"
+                          onClick={() => onRegenerate(message.id)}
+                          aria-label="Regenerate response"
+                        >
+                          <IconRefresh aria-hidden="true" size={15} strokeWidth={1.75} />
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        className={`assistant-chat__tool assistant-chat__tool--copy ${copiedId === message.id ? 'assistant-chat__tool--copied' : ''}`}
+                        onClick={() => onCopy(message.id, message.content)}
+                        aria-label={copiedId === message.id ? 'Copied' : 'Copy response'}
+                      >
+                        <span className="assistant-chat__copy-icons">
+                          <IconCopy aria-hidden="true" size={15} strokeWidth={1.75} className="assistant-chat__copy-icon" />
+                          <IconCopyCheck aria-hidden="true" size={15} strokeWidth={1.75} className="assistant-chat__copied-icon" />
+                        </span>
+                      </button>
+                      <span className="assistant-chat__meta">
+                        <span className="sr-only">
+                          {isEstimate
+                            ? 'Live estimate. Credits are not settled yet.'
+                            : 'Settled response details.'}
+                        </span>
+                        <span title={isStreaming ? 'Model variant in use' : 'Model variant used'}>
+                          {ASSISTANT_DATA[message.variant ?? fallbackVariant].variantLabel}
+                          {isStreaming ? ' (draft)' : ''}
+                        </span>
+                        <span title={isEstimate ? 'Estimated elapsed time' : 'Total time'}>
+                          {isEstimate ? '~' : ''}{formatDuration(displayedDurationMs)}
+                        </span>
+                        <span title={isEstimate ? 'Estimated tokens per second' : 'Average tokens per second'}>
+                          {tokensPerSecond == null
+                            ? '— tok/s'
+                            : `${tokensPerSecond.toFixed(1)} tok/s`}
+                        </span>
+                        {displayedCreditCost != null && (
+                          <span
+                            title={
+                              isEstimate
+                                ? 'Estimated credits for this draft; not a settled charge'
+                                : 'Credits charged for this response'
+                            }
+                          >
+                            {isEstimate ? '~' : ''}{formatCreditCost(displayedCreditCost)}
+                            {isEstimate ? ' est.' : ''}
+                          </span>
+                        )}
+                      </span>
+                    </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            </Fragment>
           );
         })}
+          {(compactionsByAfterMessageId.get(null) ?? []).map((event, index) => (
+            <CompactionDivider
+              key={`${event.compactedThroughMessageId}-${event.createdAt}-${event.beforeTokens}-${event.afterTokens}-${index}`}
+              event={event}
+            />
+          ))}
           {queuedMessages.map((queued, index) => (
             <div
               key={`queued-${index}`}
