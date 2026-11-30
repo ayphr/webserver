@@ -298,6 +298,7 @@ export const AssistantInput = ({
     }
   }, [availableVariants, fallbackVariant, variant]);
 
+  // Restart the rotation after a task/chat switch so the first subtitle gets a full turn.
   useEffect(() => {
     if (prefersReducedMotion) return;
     const id = setInterval(() => {
@@ -316,7 +317,7 @@ export const AssistantInput = ({
       });
     }, 4000);
     return () => clearInterval(id);
-  }, [prefersReducedMotion]);
+  }, [prefersReducedMotion, subtitleSequence.mode]);
 
   useEffect(() => {
     if (subtitleSequence.mode === state.activeMode) return;
