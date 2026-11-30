@@ -78,8 +78,6 @@
   color: var(--text-primary);
   font-size: 0.7rem;
   font-weight: var(--font-weight-md);
-  text-transform: uppercase;
-  letter-spacing: 0.4px;
 }
 
 .sessions-modal__meta {

@@ -11,7 +11,11 @@ const getPanelClassName = (activeTab: string) => {
     return 'dashboard-panel--full';
   }
 
-  if (activeTab === 'overview' || activeTab === 'locations' || activeTab === 'profile' || activeTab === 'settings' || activeTab === 'account-settings' || activeTab === 'credits') {
+  if (activeTab === 'overview') {
+    return 'dashboard-panel--overview';
+  }
+
+  if (activeTab === 'locations' || activeTab === 'profile' || activeTab === 'settings' || activeTab === 'account-settings' || activeTab === 'credits') {
     return 'dashboard-panel--wide';
   }
 

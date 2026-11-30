@@ -929,18 +929,14 @@ export const DashboardPage = () => {
             )}
 
             {activePage === 'overview' && (
-              <DashboardPanel
-                title="Overview"
-                description="A summary of your account and devices"
-                className="dashboard-panel--wide"
-              >
+              <section className="dashboard-panel dashboard-panel--overview" aria-label="Overview">
                 <OverviewPanel
                   user={user}
                   credits={credits}
                   onNavigate={changeTab}
                   onDeviceNavigate={openDevice}
                 />
-              </DashboardPanel>
+              </section>
             )}
 
             {activePage === 'devices' && (

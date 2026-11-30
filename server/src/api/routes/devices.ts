@@ -12,6 +12,7 @@ import {
   getLocationById,
   markDevicePairingFetched,
   countDataPointsForDevice,
+  getDailyUploadCounts,
   getDataPointStats,
   getDataPointsForDevice,
   getDataPointsForExport,
@@ -299,6 +300,34 @@ const handleListMine = requireAuth(async (_request, user: User) => {
   });
 
   return json({ devices: summaries });
+});
+
+/** Mongo accepts IANA names; reject anything Intl cannot resolve before querying. */
+function normalizeTimezone(value: string | null): string {
+  if (!value) return 'UTC';
+  try {
+    return new Intl.DateTimeFormat('en-US', { timeZone: value }).resolvedOptions().timeZone;
+  } catch {
+    return 'UTC';
+  }
+}
+
+const handleUploadActivity = requireAuth(async (request, user: User) => {
+  const url = new URL(request.url);
+  const requestedDays = parsePositiveInt(url.searchParams.get('days'), 7);
+  const days = Math.min(31, requestedDays);
+  const timezone = normalizeTimezone(url.searchParams.get('tz'));
+  const scopeUuid = await getTeamScopeUuid(user);
+  const devices = await getDevicesForTeamId(scopeUuid);
+
+  // Two extra days cover timezone offsets and DST so the requested window is full.
+  const since = new Date(Date.now() - (days + 2) * 86_400_000);
+  const activity = await getDailyUploadCounts(
+    devices.map((device) => device.serial),
+    { since, timezone },
+  );
+
+  return json({ days: activity });
 });
 
 const handleGetBySerial = requireAuth(async (_request, user: User, params) => {
@@ -1006,6 +1035,7 @@ export {
   handleFetchPairingToken,
   handleLink,
   handleListMine,
+  handleUploadActivity,
   handleGetBySerial,
   handleDeviceLogs,
   handleExportDeviceLogs,

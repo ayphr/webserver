@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import {
+  buildDailyUploadCountsPipeline,
   buildDataPointRangeSummaryPipeline,
   selectNewestPoints,
   toDataPointRangeSummary,
@@ -67,5 +68,32 @@ describe('exact device analysis reads', () => {
     expect(selectNewestPoints(points, 10)).toEqual(points);
     expect(selectNewestPoints(points, 0)).toEqual([]);
     expect(points).toEqual([point(0), point(1), point(2), point(3)]);
+  });
+});
+
+describe('daily upload counts', () => {
+  it('groups every device upload by calendar day in the requested timezone', () => {
+    const since = new Date('2026-11-24T12:00:00.000Z');
+    const pipeline = buildDailyUploadCountsPipeline([7, 8], { since, timezone: 'Europe/London' });
+
+    expect(pipeline[0]).toEqual({
+      $match: {
+        deviceSerial: { $in: [7, 8] },
+        timestamp: { $gte: since },
+      },
+    });
+    expect(pipeline[1]).toEqual({
+      $group: {
+        _id: {
+          $dateToString: {
+            format: '%Y-%m-%d',
+            date: '$timestamp',
+            timezone: 'Europe/London',
+          },
+        },
+        count: { $sum: 1 },
+      },
+    });
+    expect(pipeline[2]).toEqual({ $sort: { _id: 1 } });
   });
 });

@@ -8,3 +8,11 @@ export function useDevicesMine() {
     queryFn: () => api.devices.listMine(),
   });
 }
+
+export function useDeviceUploadActivity(days = 7) {
+  const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+  return useQuery({
+    queryKey: queryKeys.deviceUploadActivity(days, timezone),
+    queryFn: () => api.devices.getUploadActivity({ days, timezone }),
+  });
+}

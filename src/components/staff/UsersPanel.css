@@ -121,8 +121,6 @@
   border-radius: 999px;
   font-size: 0.7rem;
   font-weight: var(--font-weight-md);
-  text-transform: uppercase;
-  letter-spacing: 0.4px;
   background-color: var(--bg-input);
   color: var(--text-muted);
 }
@@ -323,8 +321,6 @@
   color: var(--text-dim);
   font-size: 0.7rem;
   font-weight: var(--font-weight-md);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 .staff-user-detail__team-meta .staff-user-detail__gifted {

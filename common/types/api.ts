@@ -104,6 +104,16 @@ export type DeviceUptimePayload = {
   uptime: DeviceUptime;
 };
 
+/** One day in a fleet upload-activity series. `date` is `YYYY-MM-DD` in the requested timezone. */
+export type DeviceUploadActivityDay = {
+  date: string;
+  count: number;
+};
+
+export type DeviceUploadActivityPayload = {
+  days: DeviceUploadActivityDay[];
+};
+
 export type DeviceDataPointsPayload = {
   serial: number;
   period: string;

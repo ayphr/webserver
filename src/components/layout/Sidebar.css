@@ -6,7 +6,7 @@
   width: var(--sidebar-width);
   min-width: var(--sidebar-width);
   flex-shrink: 0;
-  height: 100vh;
+  height: 100dvh;
   box-sizing: border-box;
   padding: 1.5rem;
   display: flex;
@@ -92,7 +92,11 @@
   text-align: left;
   cursor: pointer;
   border-radius: 6px;
-  transition: background 0.2s, color 0.2s, gap 0.2s, padding 0.2s;
+  transition:
+    background-color 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+    color 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+    gap 0.5s cubic-bezier(0.22, 1, 0.36, 1),
+    padding 0.5s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .n-sidebar__tab:hover {
@@ -141,7 +145,9 @@
   color: var(--text-primary);
   text-align: left;
   cursor: pointer;
-  transition: background 0.2s, transform 0.2s;
+  transition:
+    background-color 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .n-sidebar__credits:hover {
@@ -176,8 +182,6 @@
   margin-left: auto;
   color: var(--text-muted);
   font-size: 0.72rem;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   max-width: 100px;
   white-space: nowrap;
   overflow: hidden;
@@ -237,7 +241,9 @@
   width: 100%;
   text-align: left;
   cursor: pointer;
-  transition: gap 0.2s, padding 0.2s;
+  transition:
+    gap 0.5s cubic-bezier(0.22, 1, 0.36, 1),
+    padding 0.5s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .n-sidebar__menuItem:hover {
@@ -410,8 +416,6 @@
   padding: 0 0.5rem;
   font-size: 0.7rem;
   font-weight: var(--font-weight-md);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--text-dim);
 }
 

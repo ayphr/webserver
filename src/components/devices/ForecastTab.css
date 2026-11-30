@@ -92,8 +92,6 @@
 .forecast-tab__control-label {
   font-size: 0.75rem;
   color: var(--text-dim);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 .forecast-tab__progress {
   width: 100%;

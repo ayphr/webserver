@@ -1,6 +1,7 @@
 export const queryKeys = {
   bootstrap: () => ['bootstrap'] as const,
   devicesMine: () => ['devices', 'mine'] as const,
+  deviceUploadActivity: (days: number, timezone: string) => ['devices', 'uploadActivity', days, timezone] as const,
   device: (serial: number) => ['device', serial] as const,
   deviceDataPoints: (serial: number, params: unknown) => ['deviceDataPoints', serial, params] as const,
   deviceDataPointCount: (serialsKey: string, from: string, to: string) => ['deviceDataPointCount', serialsKey, from, to] as const,

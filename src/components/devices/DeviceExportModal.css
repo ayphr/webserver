@@ -63,8 +63,6 @@
   color: var(--text-dim);
   font-size: 0.7rem;
   font-weight: var(--font-weight-md);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 
 .device-export__value {

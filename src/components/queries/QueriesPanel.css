@@ -495,8 +495,6 @@ body .cm-tooltip-lint .cm-diagnostic:first-child {
   font-family: var(--font-family-mono);
   font-size: 0.68rem;
   font-weight: var(--font-weight-md);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 .tql-hover__signature {
@@ -682,8 +680,6 @@ body .cm-tooltip-lint .cm-diagnostic:first-child {
   font-size: 0.72rem;
   font-weight: var(--font-weight-md);
   text-align: left;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
   white-space: nowrap;
   user-select: text;
 }

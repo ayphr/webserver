@@ -212,8 +212,6 @@
   color: var(--status-error);
   font-size: 0.7rem;
   font-weight: var(--font-weight-md);
-  text-transform: uppercase;
-  letter-spacing: 0.4px;
 }
 
 .team-panel__invite-copy-error {

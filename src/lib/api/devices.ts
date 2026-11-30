@@ -15,6 +15,7 @@ import type {
   DeviceUptimePayload,
   DeviceUnlinkPayload,
   DeviceUpdatePayload,
+  DeviceUploadActivityPayload,
 } from '@common';
 import type { RequestClient } from './client';
 import { API_PATHS, apiPath } from './generated/routes';
@@ -51,6 +52,14 @@ export function createDevicesApi(client: RequestClient) {
     async listMine() {
       const response = await client.requestJson<DeviceListPayload>(apiPath(API_PATHS.getDevicesMine));
       return response.devices;
+    },
+    async getUploadActivity(options: { days?: number; timezone?: string } = {}) {
+      const params = new URLSearchParams();
+      if (options.days) params.set('days', String(options.days));
+      if (options.timezone) params.set('tz', options.timezone);
+      return client.requestJson<DeviceUploadActivityPayload>(
+        apiPath(API_PATHS.getDevicesActivity, {}, params.toString()),
+      );
     },
     async getBySerial(serial: number) {
       const response = await client.requestJson<DevicePayload>(apiPath(API_PATHS.getDevicesSerial, { serial: serial }));

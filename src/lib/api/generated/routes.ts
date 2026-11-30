@@ -479,6 +479,11 @@ export const API_ROUTES = [
     operationId: 'getDevicesMine',
   },
   {
+    method: 'GET',
+    path: '/api/v1/devices/activity',
+    operationId: 'getDevicesActivity',
+  },
+  {
     method: 'POST',
     path: '/api/v1/devices/query',
     operationId: 'postDevicesQuery',
@@ -887,6 +892,7 @@ export const API_PATHS = {
   postDevicesData: '/api/v1/devices/data',
   getDevices: '/api/v1/devices',
   getDevicesMine: '/api/v1/devices/mine',
+  getDevicesActivity: '/api/v1/devices/activity',
   postDevicesQuery: '/api/v1/devices/query',
   postQueriesAssist: '/api/v1/queries/assist',
   getDevicesSerialData: '/api/v1/devices/:serial/data',

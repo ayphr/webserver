@@ -55,8 +55,6 @@
   color: var(--text-muted);
   font-size: 0.75rem;
   font-weight: var(--font-weight-md);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 .credits__hero-balance {
@@ -108,8 +106,6 @@
   color: var(--text-muted);
   font-size: 0.75rem;
   font-weight: var(--font-weight-md);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 .credits__stat-value {

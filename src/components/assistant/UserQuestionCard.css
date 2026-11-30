@@ -20,8 +20,6 @@
 .user-question-card__eyebrow {
   font-size: 0.68rem;
   font-weight: var(--font-weight-md);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--text-dim);
   margin-bottom: 0.35rem;
 }

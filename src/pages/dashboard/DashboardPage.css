@@ -102,9 +102,13 @@
   max-width: 1100px;
 }
 
+.dashboard-panel--overview {
+  max-width: 1100px;
+}
+
 .dashboard-panel--devices {
   max-width: 800px;
-  transition: max-width 0.2s ease;
+  transition: max-width 0.5s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .dashboard-panel--devices-skeleton {
@@ -125,12 +129,15 @@
   font-size: 1.35rem;
   font-weight: var(--font-weight-md);
   letter-spacing: -0.01em;
+  text-wrap: balance;
 }
 
 .dashboard-panel__header p {
   margin: 0.35rem 0 0;
+  max-width: 65ch;
   color: var(--text-muted);
   font-size: 0.92rem;
+  text-wrap: pretty;
 }
 
 .dashboard-panel__content {
@@ -138,6 +145,22 @@
   flex-direction: column;
   gap: 1.25rem;
   min-width: 0;
+  animation: dashboard-panel-in 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.dashboard-panel--overview > .overview {
+  animation: dashboard-panel-in 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes dashboard-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .dashboard-page__field {
@@ -263,8 +286,6 @@
 .dashboard-page__suspension-card__countdown-label {
   font-size: 0.85rem;
   color: var(--text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.6px;
 }
 
 .dashboard-page__suspension-card__reason {
@@ -277,8 +298,6 @@
   color: var(--text-muted);
   font-size: 0.7rem;
   font-weight: var(--font-weight-md);
-  text-transform: uppercase;
-  letter-spacing: 0.6px;
 }
 
 .dashboard-page__suspension-card__reason-text {
@@ -340,7 +359,7 @@
   height: 100%;
   background: var(--status-error);
   border-radius: var(--radius-sm);
-  transition: width 0.3s ease;
+  transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .dashboard-page__suspension-card__progress-label {
@@ -389,7 +408,7 @@
   font-family: var(--font-family-base);
   font-size: 0.95rem;
   resize: vertical;
-  transition: border-color 0.2s ease;
+  transition: border-color 0.3s cubic-bezier(0.22, 1, 0.36, 1);
   line-height: 1.5;
 }
 
@@ -483,7 +502,10 @@
   background-color: var(--bg-elevated);
   border: 2px solid var(--border-subtle);
   color: var(--text-muted);
-  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+  transition:
+    background-color 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+    color 0.3s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .dashboard-page__appeal-step--done .dashboard-page__appeal-step-icon {

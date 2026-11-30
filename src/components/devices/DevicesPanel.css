@@ -525,7 +525,6 @@
 .summary-lbl {
   font-size: 0.72rem;
   color: var(--text-dim);
-  text-transform: uppercase;
 }
 
 .summary-val {

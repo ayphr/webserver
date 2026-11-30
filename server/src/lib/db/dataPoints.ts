@@ -102,13 +102,67 @@ export async function getDataPointStats(
 }
 
 
+export type DailyUploadCount = {
+  /** `YYYY-MM-DD` in the requested timezone. */
+  date: string;
+  count: number;
+};
+
+/**
+ * Counts every upload for the given devices per local day.
+ * Buckets use calendar days in `timezone` so the client's labels line up.
+ */
+export function buildDailyUploadCountsPipeline(
+  serials: number[],
+  options: { since: Date; timezone: string },
+): Record<string, unknown>[] {
+  return [
+    {
+      $match: {
+        deviceSerial: { $in: serials },
+        timestamp: { $gte: options.since },
+      },
+    },
+    {
+      $group: {
+        _id: {
+          $dateToString: {
+            format: '%Y-%m-%d',
+            date: '$timestamp',
+            timezone: options.timezone,
+          },
+        },
+        count: { $sum: 1 },
+      },
+    },
+    { $sort: { _id: 1 } },
+  ];
+}
+
+export async function getDailyUploadCounts(
+  serials: number[],
+  options: { since: Date; timezone: string },
+): Promise<DailyUploadCount[]> {
+  if (serials.length === 0) return [];
+
+  const dataPoints = await getCollection('dataPoints');
+  trackMongoOperation('aggregate', DATA_POINTS_COLLECTION);
+
+  const rows = await dataPoints
+    .aggregate<{ _id: string; count: number }>(
+      buildDailyUploadCountsPipeline(serials, options),
+    )
+    .toArray();
+
+  return rows.map((row) => ({ date: row._id, count: row.count }));
+}
+
 export type DataPointDeviceSummary = {
   serial: number;
   count: number;
   firstAt: Date | null;
   lastAt: Date | null;
 };
-
 /**
  * Returns each device's all-time point count and observed timestamp bounds in
  * one query. Used to choose an authoring range that actually contains readings.
