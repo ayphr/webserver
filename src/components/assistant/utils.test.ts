@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test';
-import { buildToolSlotMarkdown, TOOL_SLOT_PREFIX } from './utils';
+import type { AssistantCompaction } from '@common';
+import { buildToolSlotMarkdown, placeCompactionEvents, TOOL_SLOT_PREFIX } from './utils';
 
 const slot = (id: string) => `[[${TOOL_SLOT_PREFIX}${id}]]`;
 
@@ -42,5 +43,37 @@ describe('buildToolSlotMarkdown', () => {
       { id: 'same', offset: 5 },
     ]);
     expect(result.split(slot('same')).length - 1).toBe(1);
+  });
+});
+
+const event = (compactedThroughMessageId: number, createdAt: number): AssistantCompaction => ({
+  createdAt,
+  compactedThroughMessageId,
+  beforeTokens: 344_000,
+  afterTokens: 12_000,
+});
+const ids = (count: number) => Array.from({ length: count }, (_, index) => ({ id: index + 1 }));
+
+describe('placeCompactionEvents', () => {
+  it('anchors an event before the first message after the compacted message', () => {
+    expect(placeCompactionEvents(ids(6), [event(2, 1)])).toEqual([
+      { afterMessageId: 3, events: [event(2, 1)] },
+    ]);
+  });
+
+  it('stacks repeated events at the same anchor in chronological order', () => {
+    expect(placeCompactionEvents(ids(2), [event(2, 2), event(2, 1)])).toEqual([
+      { afterMessageId: null, events: [event(2, 1), event(2, 2)] },
+    ]);
+  });
+
+  it('falls back to the end when the anchor message was removed', () => {
+    const messages = ids(5).filter((item) => item.id !== 3);
+    expect(placeCompactionEvents(messages, [event(2, 1)])).toEqual([
+      { afterMessageId: 4, events: [event(2, 1)] },
+    ]);
+    expect(placeCompactionEvents(ids(2), [event(2, 1)])).toEqual([
+      { afterMessageId: null, events: [event(2, 1)] },
+    ]);
   });
 });

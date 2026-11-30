@@ -1,4 +1,4 @@
-import type { AssistantMessage } from '@common';
+import type { AssistantCompaction, AssistantMessage } from '@common';
 import type { LiveAssistantMessage } from './types';
 
 export const createId = () =>
@@ -21,6 +21,41 @@ export const toPersistableMessage = (message: LiveAssistantMessage): AssistantMe
   void liveTokensPerSecond;
   void liveCreditCost;
   return persistable;
+};
+
+export type CompactionPlacement = {
+  afterMessageId: number | null;
+  events: AssistantCompaction[];
+};
+
+export const placeCompactionEvents = (
+  messages: readonly Pick<AssistantMessage, 'id'>[],
+  compactions: readonly AssistantCompaction[],
+): CompactionPlacement[] => {
+  const messageIds = messages.map((message) => message.id).sort((a, b) => a - b);
+  const groups = new Map<number | null, AssistantCompaction[]>();
+  const ordered = [...compactions].sort(
+    (a, b) => a.compactedThroughMessageId - b.compactedThroughMessageId || a.createdAt - b.createdAt,
+  );
+
+  for (const event of ordered) {
+    const afterMessageId = messageIds.find((id) => id > event.compactedThroughMessageId) ?? null;
+    const group = groups.get(afterMessageId) ?? [];
+    group.push(event);
+    groups.set(afterMessageId, group);
+  }
+
+  return [...groups.entries()]
+    .sort(([a], [b]) => {
+      if (a === b) return 0;
+      if (a === null) return 1;
+      if (b === null) return -1;
+      return a - b;
+    })
+    .map(([afterMessageId, events]) => ({
+      afterMessageId,
+      events: [...events].sort((a, b) => a.createdAt - b.createdAt || a.compactedThroughMessageId - b.compactedThroughMessageId),
+    }));
 };
 
 export const formatMessageTime = (timestamp: number) => {
