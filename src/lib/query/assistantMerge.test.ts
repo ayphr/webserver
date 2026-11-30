@@ -30,3 +30,53 @@ describe('mergeAssistantState', () => {
     expect(merged.chats[0].title).toBe('Server');
   });
 });
+
+test('dirty local chat keeps server compaction metadata', () => {
+  const oldEvent = { createdAt: 1, compactedThroughMessageId: 2, beforeTokens: 900, afterTokens: 100 };
+  const newEvent = { createdAt: 3, compactedThroughMessageId: 8, beforeTokens: 800, afterTokens: 120 };
+  const local: AssistantState = {
+    ...baseState,
+    chats: [{
+      ...baseState.chats[0]!,
+      contextSummary: 'old summary',
+      compactedThroughMessageId: 2,
+      compactions: [oldEvent],
+    }],
+  };
+  const server: AssistantState = {
+    ...baseState,
+    chats: [{
+      ...baseState.chats[0]!,
+      contextSummary: 'new summary',
+      compactedThroughMessageId: 8,
+      compactions: [newEvent],
+    }],
+  };
+
+  const merged = mergeAssistantState(local, server, { dirtyChatIds: ['c1'] });
+  expect(merged.chats[0]?.contextSummary).toBe('new summary');
+  expect(merged.chats[0]?.compactedThroughMessageId).toBe(8);
+  expect(merged.chats[0]?.compactions).toEqual([newEvent]);
+});
+
+test('server absence clears stale compaction metadata on dirty chat', () => {
+  const local: AssistantState = {
+    ...baseState,
+    chats: [{
+      ...baseState.chats[0]!,
+      contextSummary: 'stale',
+      compactedThroughMessageId: 4,
+      compactions: [{
+        createdAt: 1,
+        compactedThroughMessageId: 4,
+        beforeTokens: 900,
+        afterTokens: 100,
+      }],
+    }],
+  };
+
+  const merged = mergeAssistantState(local, baseState, { dirtyChatIds: ['c1'] });
+  expect(merged.chats[0]?.contextSummary).toBeUndefined();
+  expect(merged.chats[0]?.compactedThroughMessageId).toBeUndefined();
+  expect(merged.chats[0]?.compactions).toBeUndefined();
+});

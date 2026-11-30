@@ -1,10 +1,24 @@
-import type { AssistantState } from '@common';
+import type { AssistantChat, AssistantState } from '@common';
 
 export type AssistantDirtyMeta = {
   dirtyChatIds: string[];
   dirtyPreferences?: boolean;
   dirtyFolders?: boolean;
 };
+
+export function mergeServerCompactionFields(
+  localChat: AssistantChat,
+  serverChat: AssistantChat | undefined,
+): AssistantChat {
+  const next = { ...localChat };
+  if (serverChat?.contextSummary === undefined) delete next.contextSummary;
+  else next.contextSummary = serverChat.contextSummary;
+  if (serverChat?.compactedThroughMessageId === undefined) delete next.compactedThroughMessageId;
+  else next.compactedThroughMessageId = serverChat.compactedThroughMessageId;
+  if (serverChat?.compactions === undefined) delete next.compactions;
+  else next.compactions = serverChat.compactions;
+  return next;
+}
 
 export function mergeAssistantState(
   local: AssistantState,
@@ -17,7 +31,7 @@ export function mergeAssistantState(
 
   const mergedChats = server.chats.map((serverChat) => {
     if (!dirtyChatIds.has(serverChat.id)) return serverChat;
-    return localChatsById.get(serverChat.id) ?? serverChat;
+    return mergeServerCompactionFields(localChatsById.get(serverChat.id) ?? serverChat, serverChat);
   });
 
   for (const localChat of local.chats) {
