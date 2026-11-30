@@ -996,7 +996,6 @@ CSS
   text-overflow: ellipsis;
 }
 
-.n-sidebar--collapsed:not(:hover):not(.n-sidebar--menu-open) .n-sidebar__recent-title,
-.n-sidebar--collapsed:not(:hover):not(.n-sidebar--menu-open) .n-sidebar__recent-label {
+.n-sidebar--collapsed:not(:hover):not(.n-sidebar--menu-open) .n-sidebar__recent {
   display: none;
 }
