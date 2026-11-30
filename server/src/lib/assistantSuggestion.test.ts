@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import type { AssistantChat, AssistantContextMessage } from '@common';
+import { ASSISTANT_DATA, type AssistantChat, type AssistantContextMessage } from '@common';
 import {
   buildAssistantSuggestionCandidates,
   buildAssistantSuggestionMessages,
@@ -7,7 +7,11 @@ import {
   parseAssistantSuggestionReply,
   type AssistantSuggestionCache,
 } from './assistantSuggestion';
-import type { AssistantModelAdapter, AssistantModelRequest } from './assistantModel';
+import type {
+  AssistantModelAdapter,
+  AssistantModelDraft,
+  AssistantModelRequest,
+} from './assistantModel';
 
 const chat = (overrides: Partial<AssistantChat> = {}): AssistantChat => ({
   id: 'c1',
@@ -60,6 +64,14 @@ describe('parseAssistantSuggestionReply', () => {
     expect(parseAssistantSuggestionReply('SUGGESTION: one\nSUGGESTION: two')).toBeNull();
     expect(parseAssistantSuggestionReply(`SUGGESTION: ${'a'.repeat(101)}`)).toBeNull();
   });
+
+  test('keeps a redacted reply within the cap', () => {
+    const result = parseAssistantSuggestionReply(`SUGGESTION: a@b.com ${'a'.repeat(92)}`);
+    expect(result).not.toBeNull();
+    expect(Array.from(result ?? '').length).toBe(100);
+    expect(result).not.toContain('a@b.com');
+    expect(result).toContain('[email redacted]');
+  });
 });
 
 describe('buildAssistantSuggestionCandidates', () => {
@@ -86,14 +98,38 @@ describe('buildAssistantSuggestionCandidates', () => {
     const candidates = buildAssistantSuggestionCandidates([
       chat({
         title: 'Call 415-555-0123',
-        messages: [{ id: 1, role: 'user', content: 'Email me at a@b.com', createdAt: 1 }],
+        messages: [
+          { id: 1, role: 'user', content: 'Email me at a@b.com', createdAt: 1 },
+          { id: 2, role: 'assistant', content: 'Text 415-555-0123', createdAt: 2 },
+        ],
       }),
     ]);
     const messages: AssistantContextMessage[] = buildAssistantSuggestionMessages(candidates);
     const text = JSON.stringify(messages);
+    expect(candidates[0]?.excerpt).toBe('Text [phone redacted]');
     expect(text).not.toContain('415-555-0123');
+    expect(text).not.toContain('Text 415-555-0123');
     expect(text).not.toContain('a@b.com');
+    expect(text).toContain('[email redacted]');
     expect(text).toContain('[phone redacted]');
+  });
+
+  test('keeps redacted values within candidate caps', () => {
+    const candidates = buildAssistantSuggestionCandidates([
+      chat({
+        title: `a@b.com ${'t'.repeat(48)}`,
+        messages: [
+          { id: 1, role: 'user', content: `a@b.com ${'u'.repeat(64)}`, createdAt: 1 },
+          { id: 2, role: 'assistant', content: `a@b.com ${'s'.repeat(92)}`, createdAt: 2 },
+        ],
+      }),
+    ]);
+    const candidate = candidates[0];
+    expect(Array.from(candidate?.title ?? '').length).toBe(56);
+    expect(Array.from(candidate?.prompt ?? '').length).toBe(72);
+    expect(Array.from(candidate?.excerpt ?? '').length).toBe(100);
+    expect(JSON.stringify(candidates)).not.toContain('a@b.com');
+    expect(JSON.stringify(candidates)).toContain('[email redacted]');
   });
 });
 
@@ -111,6 +147,7 @@ describe('generateAssistantSuggestion', () => {
     expect(result).toBe('Draft the rollout checklist');
     expect(requests).toHaveLength(1);
     expect(requests[0]?.variant).toBe('nano');
+    expect(requests[0]?.modelId).toBe(ASSISTANT_DATA.nano.model);
     expect(requests[0]?.disableTools).toBe(true);
     expect(requests[0]?.signal).toBe(controller.signal);
     expect(requests[0]?.usage.usedTokens).toBeGreaterThan(0);
@@ -152,6 +189,56 @@ test('shares one in-flight generation', async () => {
   expect(requests).toHaveLength(1);
 });
 
+test('does not give an aborted joined caller the shared result', async () => {
+  const { cache } = fakeCache();
+  let release!: (draft: AssistantModelDraft) => void;
+  const slow: AssistantModelAdapter = {
+    id: 'slow',
+    generate: async () => new Promise<AssistantModelDraft>((resolve) => {
+      release = resolve;
+    }),
+  };
+
+  const first = generateAssistantSuggestion('user-5', [chat()], { adapter: slow, cache });
+  await Bun.sleep(0);
+  const controller = new AbortController();
+  const requests: AssistantModelRequest[] = [];
+  const second = generateAssistantSuggestion('user-5', [chat()], {
+    adapter: adapter(['SUGGESTION: ignored'], requests),
+    cache,
+    signal: controller.signal,
+  });
+  await Bun.sleep(0);
+  controller.abort();
+
+  expect(await second).toBeNull();
+  release({ content: 'SUGGESTION: Shared result', thinking: [], tools: [] });
+  expect(await first).toBe('Shared result');
+  expect(requests).toHaveLength(0);
+});
+
+test('does not cache when abort lands before the cache write', async () => {
+  const { cache, store } = fakeCache();
+  const controller = new AbortController();
+  const content = {
+    trim: () => {
+      controller.abort();
+      return 'SUGGESTION: ignored';
+    },
+  } as unknown as string;
+  const abortedWhileParsing: AssistantModelAdapter = {
+    id: 'aborted-while-parsing',
+    generate: async () => ({ content, thinking: [], tools: [] }),
+  };
+
+  expect(await generateAssistantSuggestion('user-6', [chat()], {
+    adapter: abortedWhileParsing,
+    cache,
+    signal: controller.signal,
+  })).toBeNull();
+  expect(store.size).toBe(0);
+});
+
 test('caches adapter errors as null but not client aborts', async () => {
   const { cache, store } = fakeCache();
   const failing: AssistantModelAdapter = {
@@ -165,6 +252,7 @@ test('caches adapter errors as null but not client aborts', async () => {
     .toBeNull();
   expect([...store.values()].some((entry) => entry.ttl === 60)).toBe(true);
 
+  const abortedCache = fakeCache();
   const controller = new AbortController();
   controller.abort();
   const aborted: AssistantModelAdapter = {
@@ -173,7 +261,8 @@ test('caches adapter errors as null but not client aborts', async () => {
   };
   expect(await generateAssistantSuggestion('user-4', [chat()], {
     adapter: aborted,
-    cache,
+    cache: abortedCache.cache,
     signal: controller.signal,
   })).toBeNull();
+  expect(abortedCache.store.size).toBe(0);
 });

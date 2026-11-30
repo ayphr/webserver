@@ -74,6 +74,16 @@ const cleanText = (value: string | undefined, maxLength: number): string | undef
   return normalized ? truncateText(normalized, maxLength) : undefined;
 };
 
+const cleanAndRedactText = (
+  value: string | undefined,
+  maxLength: number,
+): string | undefined => {
+  const cleaned = cleanText(value, maxLength);
+  if (!cleaned) return undefined;
+  const redacted = normalizeText(redactPII(cleaned));
+  return redacted ? truncateText(redacted, maxLength) : undefined;
+};
+
 export function parseAssistantSuggestionReply(content: string): string | null {
   const reply = content.trim();
   if (!reply || /[\r\n]/.test(reply) || reply === 'NONE') return null;
@@ -83,7 +93,7 @@ export function parseAssistantSuggestionReply(content: string): string | null {
 
   const suggestion = normalizeText(match[1] ?? '');
   if (!suggestion || Array.from(suggestion).length > SUGGESTION_MAX_LENGTH) return null;
-  return redactPII(suggestion);
+  return cleanAndRedactText(suggestion, SUGGESTION_MAX_LENGTH) ?? null;
 }
 
 export function buildAssistantSuggestionCandidates(
@@ -108,9 +118,11 @@ export function buildAssistantSuggestionCandidates(
     }
 
     const cleanedTitle = cleanText(chat.title, TITLE_MAX_LENGTH);
-    const title = cleanedTitle && !GENERIC_TITLE.test(cleanedTitle) ? cleanedTitle : undefined;
-    const prompt = cleanText(lastUserMessage?.content, PROMPT_MAX_LENGTH);
-    const excerpt = cleanText(lastAssistantMessage?.content, EXCERPT_MAX_LENGTH);
+    const title = cleanedTitle && !GENERIC_TITLE.test(cleanedTitle)
+      ? cleanAndRedactText(cleanedTitle, TITLE_MAX_LENGTH)
+      : undefined;
+    const prompt = cleanAndRedactText(lastUserMessage?.content, PROMPT_MAX_LENGTH);
+    const excerpt = cleanAndRedactText(lastAssistantMessage?.content, EXCERPT_MAX_LENGTH);
     if (!lastUserMessage && lastAssistantMessage && !excerpt) continue;
     if (!title && !prompt && !excerpt) continue;
 
@@ -118,9 +130,9 @@ export function buildAssistantSuggestionCandidates(
       chatId: chat.id,
       updatedAt: chat.updatedAt,
       ...(lastMessageId !== undefined ? { lastMessageId } : {}),
-      ...(title ? { title: redactPII(title) } : {}),
-      ...(prompt ? { prompt: redactPII(prompt) } : {}),
-      ...(excerpt ? { excerpt: redactPII(excerpt) } : {}),
+      ...(title ? { title } : {}),
+      ...(prompt ? { prompt } : {}),
+      ...(excerpt ? { excerpt } : {}),
     });
   }
   return candidates;
@@ -150,6 +162,29 @@ const defaultCache: AssistantSuggestionCache = {
 
 const inFlight = new Map<string, Promise<string | null>>();
 
+const raceWithAbort = <T>(promise: Promise<T>, signal?: AbortSignal): Promise<T | null> => {
+  if (!signal) return promise;
+  if (signal.aborted) return Promise.resolve(null);
+
+  return new Promise<T | null>((resolve, reject) => {
+    const onAbort = () => {
+      signal.removeEventListener('abort', onAbort);
+      resolve(null);
+    };
+    signal.addEventListener('abort', onAbort, { once: true });
+    promise.then(
+      (value) => {
+        signal.removeEventListener('abort', onAbort);
+        resolve(value);
+      },
+      (error) => {
+        signal.removeEventListener('abort', onAbort);
+        reject(error);
+      },
+    );
+  });
+};
+
 export async function generateAssistantSuggestion(
   userUuid: string,
   chats: readonly AssistantChat[],
@@ -176,7 +211,7 @@ export async function generateAssistantSuggestion(
   if (cached) return typeof cached.value === 'string' ? cached.value : null;
 
   const pending = inFlight.get(key);
-  if (pending) return pending;
+  if (pending) return raceWithAbort(pending, options.signal);
 
   const adapter = options.adapter ?? getAssistantModelAdapter();
   const messages = buildAssistantSuggestionMessages(candidates);
@@ -218,6 +253,7 @@ export async function generateAssistantSuggestion(
       ttlSeconds = ERROR_CACHE_SECONDS;
     }
 
+    if (options.signal?.aborted) return null;
     try {
       await cache.set(key, { value }, ttlSeconds);
     } catch {
