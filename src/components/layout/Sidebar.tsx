@@ -1,7 +1,7 @@
 import React, { useId, useRef, useState } from 'react';
 import './Sidebar.css';
 import logo from '../../assets/logo.svg';
-import { IconGauge, IconSettings, IconUser, IconDatabase, IconMapPin, IconPlaceholder, IconBan, IconUsers, IconUsersGroup, IconClipboardList, IconLogout, IconDeviceGamepad2, IconCoin, IconMessage, IconSparkle2, IconBell, IconPlugConnected, IconRadio, IconTerminal2, IconDots, IconSearch, IconChevronDown, IconLetterK, IconCommand, IconArrowsExchange, IconSelector } from '@tabler/icons-react';
+import { IconGauge, IconSettings, IconUser, IconDatabase, IconMapPin, IconPlaceholder, IconBan, IconUsers, IconUsersGroup, IconClipboardList, IconLogout, IconDeviceGamepad2, IconCoin, IconMessage, IconSparkle2, IconBell, IconPlugConnected, IconRadio, IconTerminal2, IconDots, IconSearch, IconChevronDown, IconLetterK, IconCommand, IconArrowsExchange } from '@tabler/icons-react';
 import { UsernameDisplay, Avatar } from '../common';
 import { ConfirmDialog } from '../common/Dialog';
 
@@ -334,7 +334,7 @@ export const Sidebar: React.FC<Props> = ({
         >
           <UsernameDisplay username={username} badges={badges} country={country ?? undefined} avatarUrl={avatarUrl} avatarSize={24} />
           <span className={`n-sidebar__accountChevron ${isAccountMenuOpen ? 'is-open' : ''}`} aria-hidden="true">
-            <IconSelector size={16} strokeWidth={1.5} />
+            <IconChevronDown size={16} strokeWidth={1.5} />
           </span>
         </button>
 

@@ -295,6 +295,20 @@
   width: 100%;
   text-align: left;
   color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+
+.n-sidebar__accountButton .username-display {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.n-sidebar__accountChevron {
+  flex: 0 0 auto;
 }
 
 .n-sidebar__accountButton:hover {
