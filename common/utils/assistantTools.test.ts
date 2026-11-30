@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test';
+import { ASSISTANT_TOOL_DEFINITIONS } from '../types';
 import { normalizeAssistantToolInput } from './assistantTools';
 
 describe('assistant tool input normalization', () => {
@@ -64,5 +65,44 @@ describe('assistant tool input normalization', () => {
 
   it('rejects unknown tools', () => {
     expect(() => normalizeAssistantToolInput('system.delete', {})).toThrow();
+  });
+
+  it('normalizes explicit analysis windows and bounded analysis arguments', () => {
+    const input = normalizeAssistantToolInput('devices.summary', {
+      from: '2026-11-01T00:00:00Z',
+      to: '2026-11-02T00:00:00+00:00',
+      period: 'nonsense',
+      gapMinutes: 99999,
+      compareDeviceId: '  sensor-b  ',
+    });
+    expect(input.period).toBe('24h');
+    expect(input.from).toBe('2026-11-01T00:00:00Z');
+    expect(input.to).toBe('2026-11-02T00:00:00+00:00');
+    expect(input.gapMinutes).toBe(10080);
+    expect(input.compareDeviceId).toBe('sensor-b');
+  });
+
+  it('rejects loose timestamps and inverted ranges', () => {
+    expect(() => normalizeAssistantToolInput('devices.summary', { from: 'yesterday' })).toThrow();
+    expect(() =>
+      normalizeAssistantToolInput('devices.summary', {
+        from: '2026-11-02T00:00:00Z',
+        to: '2026-11-01T00:00:00Z',
+      }),
+    ).toThrow();
+  });
+
+  it('allows 500 points only for devices.data', () => {
+    expect(normalizeAssistantToolInput('devices.data', { limit: 999 }).limit).toBe(500);
+    expect(normalizeAssistantToolInput('devices.summary', { limit: 999 }).limit).toBe(100);
+  });
+
+  it('has a definition for every analysis tool name', () => {
+    for (const name of [
+      'devices.summary', 'devices.overview', 'devices.range',
+      'devices.compare', 'devices.anomalies', 'devices.gaps',
+    ] as const) {
+      expect(ASSISTANT_TOOL_DEFINITIONS[name]?.name).toBe(name);
+    }
   });
 });

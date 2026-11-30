@@ -5,6 +5,7 @@ import {
   ALERT_METRICS,
   ALERT_MIN_REPEAT_MINUTES,
   ALERT_OPERATORS,
+  ASSISTANT_PERIODS,
   isAssistantToolName,
   type AlertCondition,
   type AlertLogic,
@@ -28,6 +29,11 @@ export type NormalizedAssistantToolInput = {
   all: boolean;
   id?: string;
   minutes: number;
+  period: string;
+  from?: string;
+  to?: string;
+  compareDeviceId?: string;
+  gapMinutes: number;
   logic?: AlertLogic;
   conditions?: AlertCondition[];
   integrationIds?: string[];
@@ -53,6 +59,16 @@ const boundedNumber = (value: unknown, fallback: number, min: number, max: numbe
 
 const oneOf = <T extends string>(value: unknown, allowed: readonly T[], fallback: T): T =>
   typeof value === 'string' && (allowed as readonly string[]).includes(value) ? (value as T) : fallback;
+
+const ISO_WITH_ZONE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/;
+
+const parseWindowTimestamp = (value: unknown): string | undefined => {
+  const parsed = text(value, 40);
+  if (!parsed || !ISO_WITH_ZONE.test(parsed) || !Number.isFinite(new Date(parsed).getTime())) {
+    throw new Error('time bounds must be ISO timestamps with a timezone');
+  }
+  return parsed;
+};
 
 const parseAlertConditions = (value: unknown): AlertCondition[] => {
   if (!Array.isArray(value) || value.length === 0 || value.length > ALERT_MAX_CONDITIONS) {
@@ -129,8 +145,10 @@ export function normalizeAssistantToolInput(
 
   const normalized: NormalizedAssistantToolInput = {
     name,
-    limit: boundedNumber(raw.limit, 20, 1, 100),
+    limit: boundedNumber(raw.limit, 20, 1, name === 'devices.data' ? 500 : 100),
     hours: boundedNumber(raw.hours, 24, 1, 720),
+    period: oneOf(raw.period, ASSISTANT_PERIODS, '24h'),
+    gapMinutes: boundedNumber(raw.gapMinutes, 15, 1, 10_080),
     metric: text(raw.metric, 40) ?? 'all',
     level: oneOf(raw.level, ['all', 'info', 'warning', 'error'] as const, 'all'),
     event: oneOf(
@@ -153,6 +171,15 @@ export function normalizeAssistantToolInput(
 
   const deviceId = text(raw.deviceId, 120);
   if (deviceId) normalized.deviceId = deviceId;
+
+  const compareDeviceId = text(raw.compareDeviceId, 120);
+  if (compareDeviceId) normalized.compareDeviceId = compareDeviceId;
+
+  if (raw.from !== undefined) normalized.from = parseWindowTimestamp(raw.from);
+  if (raw.to !== undefined) normalized.to = parseWindowTimestamp(raw.to);
+  if (normalized.from && normalized.to && Date.parse(normalized.from) > Date.parse(normalized.to)) {
+    throw new Error('from must not be after to');
+  }
 
   const locationId = text(raw.locationId, 120);
   if (locationId) normalized.locationId = locationId;
