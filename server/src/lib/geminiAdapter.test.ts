@@ -323,4 +323,17 @@ describe('Gemini adapter', () => {
     expect(result.content).toBe('first second');
   });
 
+  it('teaches a device analysis workflow without exposing internals', () => {
+    const prompt = buildAssistantSystemPrompt();
+    for (const phrase of [
+      'fleet overview',
+      'exact dates',
+      'summarize before interpreting',
+      'availability, logs, and alerts',
+      'sampled or a heuristic',
+      'say so rather than',
+    ]) {
+      expect(prompt.toLowerCase()).toContain(phrase);
+    }
+  });
 });
