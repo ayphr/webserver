@@ -997,6 +997,14 @@ CSS
   display: none;
 }
 
-.n-sidebar--collapsed:not(:hover):not(.n-sidebar--menu-open) .n-sidebar__accountDisplay {
+.n-sidebar--collapsed:not(:hover):not(.n-sidebar--menu-open) .n-sidebar__accountChevron {
+  display: none;
+}
+
+.n-sidebar--collapsed:not(:hover):not(.n-sidebar--menu-open) .n-sidebar__accountButton {
+  pointer-events: none;
+}
+
+.n-sidebar--collapsed:not(:hover):not(.n-sidebar--menu-open) .n-sidebar__accountMenu {
   display: none;
 }
