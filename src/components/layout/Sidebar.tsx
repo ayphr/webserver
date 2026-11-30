@@ -232,7 +232,6 @@ export const Sidebar: React.FC<Props> = ({
           </>
         ) : (
           primaryTabs.map((t) => {
-            const tt = tooltipHandlers(t.name);
             return (
               <button
                 key={t.id}
@@ -241,9 +240,8 @@ export const Sidebar: React.FC<Props> = ({
                 type="button"
                 aria-label={t.name}
                 aria-current={activeTab === t.id ? 'page' : undefined}
-                {...tt}
-                onMouseEnter={(e) => { preloadDashboardTab(t.id); tt.onMouseEnter?.(e); }}
-                onFocus={(e) => { preloadDashboardTab(t.id); tt.onFocus?.(e); }}
+                onMouseEnter={() => preloadDashboardTab(t.id)}
+                onFocus={() => preloadDashboardTab(t.id)}
               >
                 <span className="n-sidebar__icon" aria-hidden="true">{iconFor(t.id)}</span>
                 <span className="n-sidebar__label">{t.name}</span>
@@ -397,23 +395,21 @@ export const Sidebar: React.FC<Props> = ({
               </button>
             </div>
 
-            <div className="n-sidebar__accountMenuSection">
-              <button
-                type="button"
-                className="n-sidebar__accountMenuItem n-sidebar__accountMenuItem--submenu"
-                onClick={() => setIsSwitchSubmenuOpen((open) => !open)}
-                aria-expanded={isSwitchSubmenuOpen}
-              >
-                <IconArrowsExchange size={16} strokeWidth={1.5} />
-                <span>Switch account</span>
-                <IconChevronDown size={14} className={`n-sidebar__submenuChevron ${isSwitchSubmenuOpen ? 'is-open' : ''}`} />
-              </button>
-              {isSwitchSubmenuOpen && (
-                <div className="n-sidebar__accountSubmenu">
-                  {accounts.filter((account) => !isStoredAccountExpired(account) && account.token !== activeToken).length === 0 ? (
-                    <div className="n-sidebar__accountSubmenuEmpty">No other signed-in accounts</div>
-                  ) : (
-                    accounts
+            {accounts.filter((account) => !isStoredAccountExpired(account) && account.token !== activeToken).length > 0 && (
+              <div className="n-sidebar__accountMenuSection">
+                <button
+                  type="button"
+                  className="n-sidebar__accountMenuItem n-sidebar__accountMenuItem--submenu"
+                  onClick={() => setIsSwitchSubmenuOpen((open) => !open)}
+                  aria-expanded={isSwitchSubmenuOpen}
+                >
+                  <IconArrowsExchange size={16} strokeWidth={1.5} />
+                  <span>Switch account</span>
+                  <IconChevronDown size={14} className={`n-sidebar__submenuChevron ${isSwitchSubmenuOpen ? 'is-open' : ''}`} />
+                </button>
+                {isSwitchSubmenuOpen && (
+                  <div className="n-sidebar__accountSubmenu n-sidebar__accountSubmenu--floating">
+                    {accounts
                       .filter((account) => !isStoredAccountExpired(account) && account.token !== activeToken)
                       .map((account) => (
                         <div key={account.user.uuid} className="n-sidebar__accountSubmenuItem">
@@ -437,11 +433,11 @@ export const Sidebar: React.FC<Props> = ({
                             <IconLogout size={14} strokeWidth={1.5} />
                           </button>
                         </div>
-                      ))
-                  )}
-                </div>
-              )}
-            </div>
+                      ))}
+                  </div>
+                )}
+              </div>
+            )}
 
             <div className="n-sidebar__accountMenuSection n-sidebar__accountMenuSection--bottom">
               <button
