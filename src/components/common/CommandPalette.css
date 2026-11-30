@@ -86,3 +86,18 @@
   color: var(--text-muted);
   text-align: center;
 }
+
+.command-palette__enter {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
+.command-palette__footer {
+  display: flex;
+  gap: 1rem;
+  padding: 0.5rem 0.75rem;
+  border-top: 1px solid var(--border-subtle);
+  color: var(--text-dim);
+  font-size: 0.75rem;
+  background: var(--bg-surface);
+}

@@ -176,24 +176,14 @@ export const OverviewPanel = ({ user, credits, onNavigate, onDeviceNavigate }: P
           {offlineDevices.length > 0 && (
             <div className="overview__attention-row">
               <IconAlertTriangle size={18} strokeWidth={1.75} aria-hidden="true" />
-              <div className="overview__offline-list">
-                <p>
-                  <strong>{offlineDevices.length} {offlineDevices.length === 1 ? 'device is' : 'devices are'} offline.</strong>
-                </p>
-                <ul className="overview__offline-items">
-                  {offlineDevices.slice(0, 5).map((device) => (
-                    <li key={device.serial}>
-                      {deviceLabel(device)}
-                      {device.lastUploadAt
-                        ? ` — last reported ${formatDeviceRelativeTime(device.lastUploadAt).toLowerCase()}.`
-                        : ' — has not reported yet.'}
-                    </li>
-                  ))}
-                  {offlineDevices.length > 5 && (
-                    <li>and {offlineDevices.length - 5} more…</li>
-                  )}
-                </ul>
-              </div>
+              <p>
+                <strong>{offlineDevices.length} {offlineDevices.length === 1 ? 'device is' : 'devices are'} offline.</strong>
+                {' '}
+                {deviceLabel(offlineDevices[0])}
+                {offlineDevices[0].lastUploadAt
+                  ? ` last reported ${formatDeviceRelativeTime(offlineDevices[0].lastUploadAt).toLowerCase()}.`
+                  : ' has not reported yet.'}
+              </p>
               <button type="button" className="overview__text-button" onClick={() => onNavigate('devices')}>
                 View all devices
               </button>

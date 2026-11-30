@@ -187,11 +187,17 @@ export const CommandPalette = ({
                     onMouseEnter={() => setActiveIndex(index)}
                   >
                     <span className="command-palette__label">{item.label}</span>
+                    {index === activeIndex && <span className="command-palette__enter">↵</span>}
                   </button>
                 </div>
               );
             })
           )}
+        </div>
+        <div className="command-palette__footer">
+          <span>↑↓ Navigate</span>
+          <span>↵ Select</span>
+          <span>Esc Close</span>
         </div>
       </div>
     </div>
