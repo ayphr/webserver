@@ -23,6 +23,7 @@ import {
   updateAssistantMemory,
 } from './db';
 import {
+  getDataPointRangeSummary,
   getDataPointStats,
   getDataPointsForDevice,
   getDeviceBySerial,
@@ -51,6 +52,16 @@ import { listTeamAuditLogs } from './teamAuditService';
 import { getTeamInvites } from './teamInviteService';
 import { teamSupportsAlertsAndWebhooks } from './planAccess';
 import { sendTestAlert } from './alerts';
+import {
+  addMetricChanges,
+  assertDeviceInScope,
+  ASSISTANT_ANALYSIS_SAMPLE_LIMIT,
+  compareMetricSummaries,
+  findMetricAnomalies,
+  findReportingGaps,
+  resolveAssistantWindow,
+  selectAssistantDevice,
+} from './assistantAnalysis';
 
 /** Loads the user and the devices inside their effective team scope. */
 export const resolveAssistantScope = async (userUuid: string) => {
@@ -64,15 +75,8 @@ export const resolveAssistantScope = async (userUuid: string) => {
 /** Resolves a device by name or serial, keeping team boundaries intact. */
 export const resolveAssistantDevice = async (userUuid: string, deviceId?: string) => {
   const scope = await resolveAssistantScope(userUuid);
-  const device = deviceId
-    ? scope.devices.find(
-        (candidate) =>
-          String(candidate.serial) === deviceId ||
-          candidate.name?.toLowerCase() === deviceId.toLowerCase(),
-      )
-    : scope.devices[0];
-  if (!device) throw new Error('Device not found');
-  if (device.teamId !== scope.scopeUuid) throw new Error('Device is outside your team scope');
+  const selected = selectAssistantDevice(scope.devices, deviceId);
+  const device = assertDeviceInScope(selected, scope.scopeUuid);
   return { ...scope, device };
 };
 
@@ -193,7 +197,170 @@ const HELP_ARTICLES = [
 ];
 
 export const extendedAssistantToolData = {
-  /** Recent availability of one device, or of the first device when omitted. */
+  /** Exact statistics for one device over one resolved window. */
+  async summarizeDevice(
+    userUuid: string,
+    input: Pick<NormalizedAssistantToolInput, 'deviceId' | 'period' | 'from' | 'to' | 'hours'>,
+  ): Promise<unknown> {
+    const { device } = await resolveAssistantDevice(userUuid, input.deviceId);
+    const window = resolveAssistantWindow(input);
+    const summary = await getDataPointRangeSummary(device.serial, {
+      since: window.since,
+      until: window.until,
+    });
+    return {
+      serial: device.serial,
+      name: device.name,
+      window,
+      ...addMetricChanges(summary),
+    };
+  },
+
+  /** Bounded overview of the team scope, newest activity first. */
+  async listDeviceOverview(
+    userUuid: string,
+    limit: number,
+  ): Promise<unknown> {
+    const scope = await resolveAssistantScope(userUuid);
+    const stats = await getDataPointStats(scope.devices.map((device) => device.serial));
+    const ordered = [...scope.devices].sort(
+      (a, b) =>
+        (b.lastUploadAt ?? b.registeredAt).getTime() -
+        (a.lastUploadAt ?? a.registeredAt).getTime(),
+    );
+    const shown = ordered.slice(0, Math.min(25, Math.max(1, limit)));
+    const devices = await Promise.all(
+      shown.map(async (device) => {
+        const uptime = await getDeviceUptimeForSerial(device.serial);
+        const deviceStats = stats.get(device.serial);
+        return {
+          serial: device.serial,
+          name: device.name,
+          dataPointCount: deviceStats?.count ?? 0,
+          latestDataPoint: deviceStats?.latest ?? null,
+          online: uptime.online,
+        };
+      }),
+    );
+    return {
+      devices,
+      totalDevices: scope.devices.length,
+      omitted: Math.max(0, scope.devices.length - shown.length),
+    };
+  },
+
+  /** Exact reading counts for each device in the team scope. */
+  async analyzeDeviceRange(
+    userUuid: string,
+    input: Pick<
+      NormalizedAssistantToolInput,
+      'period' | 'from' | 'to' | 'hours' | 'limit'
+    >,
+  ): Promise<unknown> {
+    const scope = await resolveAssistantScope(userUuid);
+    const window = resolveAssistantWindow(input);
+    const shown = scope.devices.slice(0, Math.min(25, Math.max(1, input.limit)));
+    const devices = await Promise.all(
+      shown.map(async (device) => {
+        const summary = await getDataPointRangeSummary(device.serial, {
+          since: window.since,
+          until: window.until,
+        });
+        return {
+          serial: device.serial,
+          name: device.name,
+          count: summary.count,
+          first: summary.first,
+          last: summary.last,
+        };
+      }),
+    );
+    return { window, devices, totalDevices: scope.devices.length };
+  },
+
+  /** Exact per-metric summaries for two named devices over one window. */
+  async compareDevices(
+    userUuid: string,
+    input: Pick<
+      NormalizedAssistantToolInput,
+      'deviceId' | 'compareDeviceId' | 'period' | 'from' | 'to' | 'hours'
+    >,
+  ): Promise<unknown> {
+    if (!input.compareDeviceId) throw new Error('Name a second device to compare');
+    const scope = await resolveAssistantScope(userUuid);
+    const first = assertDeviceInScope(
+      selectAssistantDevice(scope.devices, input.deviceId),
+      scope.scopeUuid,
+    );
+    const second = assertDeviceInScope(
+      selectAssistantDevice(scope.devices, input.compareDeviceId),
+      scope.scopeUuid,
+    );
+    const window = resolveAssistantWindow(input);
+    const range = { since: window.since, until: window.until };
+    const [summaryA, summaryB] = await Promise.all([
+      getDataPointRangeSummary(first.serial, range),
+      getDataPointRangeSummary(second.serial, range),
+    ]);
+    return {
+      window,
+      deviceA: { serial: first.serial, name: first.name, ...summaryA },
+      deviceB: { serial: second.serial, name: second.name, ...summaryB },
+      comparison: compareMetricSummaries(summaryA, summaryB),
+    };
+  },
+
+  /** Heuristic unusual readings over a bounded sample of one device. */
+  async analyzeAnomalies(
+    userUuid: string,
+    input: Pick<NormalizedAssistantToolInput, 'deviceId' | 'period' | 'from' | 'to' | 'hours'>,
+  ): Promise<unknown> {
+    const { device } = await resolveAssistantDevice(userUuid, input.deviceId);
+    const window = resolveAssistantWindow(input);
+    const { points, totalCount } = await getDataPointsForDevice(device.serial, {
+      since: window.since,
+      until: window.until,
+      maxPoints: ASSISTANT_ANALYSIS_SAMPLE_LIMIT,
+    });
+    return {
+      serial: device.serial,
+      name: device.name,
+      window,
+      examined: points.length,
+      totalCount,
+      sampled: points.length < totalCount,
+      anomalies: findMetricAnomalies(points),
+    };
+  },
+
+  /** Reporting gaps and coverage over a bounded sample of one device. */
+  async analyzeDeviceGaps(
+    userUuid: string,
+    input: Pick<
+      NormalizedAssistantToolInput,
+      'deviceId' | 'period' | 'from' | 'to' | 'hours' | 'gapMinutes'
+    >,
+  ): Promise<unknown> {
+    const { device } = await resolveAssistantDevice(userUuid, input.deviceId);
+    const window = resolveAssistantWindow(input);
+    const { points, totalCount } = await getDataPointsForDevice(device.serial, {
+      since: window.since,
+      until: window.until,
+      maxPoints: ASSISTANT_ANALYSIS_SAMPLE_LIMIT,
+    });
+    return {
+      serial: device.serial,
+      name: device.name,
+      window,
+      examined: points.length,
+      totalCount,
+      sampled: points.length < totalCount,
+      gapMinutes: input.gapMinutes,
+      ...findReportingGaps(points, input.gapMinutes),
+    };
+  },
+
+  /** Recent availability of one named device. */
   async getDeviceUptime(userUuid: string, deviceId?: string) {
     const { device } = await resolveAssistantDevice(userUuid, deviceId);
     const uptime = await getDeviceUptimeForSerial(device.serial);

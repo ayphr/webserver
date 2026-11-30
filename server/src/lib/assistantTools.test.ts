@@ -117,4 +117,80 @@ describe('assistant tool execution', () => {
     expect(result.status).toBe('error');
     expect(result.error).toContain('Unknown tool');
   });
+
+  it('executes analysis tools against registered providers', async () => {
+    const calls: string[] = [];
+    registerAssistantDataProviders({
+      async summarizeDevice() {
+        calls.push('summary');
+        return { serial: 1, count: 12 };
+      },
+      async listDeviceOverview() {
+        calls.push('overview');
+        return { devices: [], totalDevices: 0, omitted: 0 };
+      },
+      async analyzeDeviceRange() {
+        calls.push('range');
+        return { devices: [] };
+      },
+      async compareDevices() {
+        calls.push('compare');
+        return { devices: [] };
+      },
+      async analyzeAnomalies() {
+        calls.push('anomalies');
+        return { anomalies: [], sampled: false };
+      },
+      async analyzeDeviceGaps() {
+        calls.push('gaps');
+        return { gaps: [], coveragePercent: 100 };
+      },
+    });
+
+    for (const name of [
+      'devices.summary', 'devices.overview', 'devices.range',
+      'devices.compare', 'devices.anomalies', 'devices.gaps',
+    ] as const) {
+      const result = await executeAssistantTool(name, {
+        ...baseContext,
+        toolId: name,
+        input: { deviceId: '1', compareDeviceId: '2' },
+      });
+      expect(result.status).toBe('ok');
+      expect(result.name).toBe(name);
+    }
+    expect(calls).toEqual(['summary', 'overview', 'range', 'compare', 'anomalies', 'gaps']);
+  });
+
+  it('passes an explicit window and exact read flags through devices.data', async () => {
+    let received: Record<string, unknown> | undefined;
+    registerAssistantDataProviders({
+      async readDeviceData(_userUuid, input) {
+        received = input as Record<string, unknown>;
+        return {
+          serial: 1,
+          window: { since: '2026-11-01T00:00:00Z' },
+          totalCount: 900,
+          truncated: true,
+          dataPoints: [{ timestamp: '2026-11-01T00:00:01Z' }],
+        };
+      },
+    });
+
+    const result = await executeAssistantTool('devices.data', {
+      ...baseContext,
+      input: {
+        period: '24h',
+        from: '2026-11-01T00:00:00Z',
+        to: '2026-11-02T00:00:00Z',
+      },
+    });
+    expect(result.status).toBe('ok');
+    expect(received).toMatchObject({
+      period: '24h',
+      from: '2026-11-01T00:00:00Z',
+      to: '2026-11-02T00:00:00Z',
+    });
+    expect(result.data).toMatchObject({ truncated: true, totalCount: 900 });
+  });
 });

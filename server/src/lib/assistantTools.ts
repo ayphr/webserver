@@ -7,8 +7,8 @@ import {
   type NormalizedAssistantToolInput,
 } from '@common';
 import {
+  getMostRecentDataPoints,
   getDataPointStats,
-  getDataPointsForDevice,
   getLocationsForTeamId,
   getUserFromUuid,
   ensureDefaultLocation,
@@ -22,12 +22,16 @@ import {
   resolveAssistantDevice,
   resolveAssistantScope,
 } from './assistantToolData';
+import { resolveAssistantWindow } from './assistantAnalysis';
 
 export type AssistantDataProviders = {
   listDevices(userUuid: string, limit: number): Promise<unknown>;
   readDeviceData(
     userUuid: string,
-    input: Pick<NormalizedAssistantToolInput, 'deviceId' | 'metric' | 'hours' | 'limit'>,
+    input: Pick<
+      NormalizedAssistantToolInput,
+      'deviceId' | 'metric' | 'period' | 'from' | 'to' | 'hours' | 'limit'
+    >,
   ): Promise<unknown>;
   listLocations(userUuid: string, limit: number): Promise<unknown>;
   getTeamSettings(userUuid: string): Promise<unknown>;
@@ -76,11 +80,12 @@ const defaultProviders: AssistantDataProviders = {
 
   async readDeviceData(userUuid, input) {
     const { device } = await resolveAssistantDevice(userUuid, input.deviceId);
-    const since = new Date(Date.now() - input.hours * 60 * 60 * 1000);
-    const { points, totalCount } = await getDataPointsForDevice(device.serial, {
-      since,
-      maxPoints: input.limit,
-    });
+    const window = resolveAssistantWindow(input);
+    const { points, totalCount, truncated } = await getMostRecentDataPoints(
+      device.serial,
+      { since: window.since, until: window.until },
+      input.limit,
+    );
     const metric = METRICS.find((item) => item === input.metric);
     const dataPoints = metric
       ? points.map((point) => ({ timestamp: point.timestamp, [metric]: point[metric] }))
@@ -90,7 +95,9 @@ const defaultProviders: AssistantDataProviders = {
       name: device.name,
       metric: metric ?? 'all',
       hours: input.hours,
+      window,
       totalCount,
+      truncated,
       dataPoints,
     };
   },
@@ -212,6 +219,42 @@ const executors: Record<AssistantToolName, AssistantToolExecutor> = {
     const input = normalizeAssistantToolInput('devices.data', context.input);
     return readProvider(context, 'devices.data', (source) =>
       source.readDeviceData(context.userUuid, input),
+    );
+  },
+  'devices.summary': (context) => {
+    const input = normalizeAssistantToolInput('devices.summary', context.input);
+    return readProvider(context, 'devices.summary', (source) =>
+      source.summarizeDevice(context.userUuid, input),
+    );
+  },
+  'devices.overview': (context) => {
+    const input = normalizeAssistantToolInput('devices.overview', context.input);
+    return readProvider(context, 'devices.overview', (source) =>
+      source.listDeviceOverview(context.userUuid, input.limit),
+    );
+  },
+  'devices.range': (context) => {
+    const input = normalizeAssistantToolInput('devices.range', context.input);
+    return readProvider(context, 'devices.range', (source) =>
+      source.analyzeDeviceRange(context.userUuid, input),
+    );
+  },
+  'devices.compare': (context) => {
+    const input = normalizeAssistantToolInput('devices.compare', context.input);
+    return readProvider(context, 'devices.compare', (source) =>
+      source.compareDevices(context.userUuid, input),
+    );
+  },
+  'devices.anomalies': (context) => {
+    const input = normalizeAssistantToolInput('devices.anomalies', context.input);
+    return readProvider(context, 'devices.anomalies', (source) =>
+      source.analyzeAnomalies(context.userUuid, input),
+    );
+  },
+  'devices.gaps': (context) => {
+    const input = normalizeAssistantToolInput('devices.gaps', context.input);
+    return readProvider(context, 'devices.gaps', (source) =>
+      source.analyzeDeviceGaps(context.userUuid, input),
     );
   },
   'devices.uptime': (context) => {
