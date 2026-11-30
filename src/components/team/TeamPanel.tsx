@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../lib/api';
 import { queryKeys } from '../../lib/query';
 import { Button, createTabKeyDownHandler, Input, Modal, Select, ProgressBar, Tooltip } from '../common';
-import { IconUserPlus, IconEdit, IconCoin, IconDeviceDesktop, IconMapPin, IconDatabase, IconPlus, IconExternalLink, IconCopy } from '@tabler/icons-react';
+import { IconUserPlus, IconEdit, IconCoin, IconDeviceDesktop, IconMapPin, IconDatabase, IconPlus, IconExternalLink, IconCopy, IconArrowsExchange } from '@tabler/icons-react';
 import type { Team, TeamMember, TeamRole, TeamInvite, CreditBalance, SubscriptionTier, SubscriptionPlan, BillingInterval, TeamSubscriptionPayload } from '@common';
 import { PLAN_NAMES } from '@common';
 import { getPlanFeatures } from '@common/utils/plans';
@@ -82,6 +82,8 @@ export function TeamPanel({ isManager = false, userUuid, initialTab, onTabChange
   const [activeTeamId, setActiveTeamId] = useState<string | null>(null);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [newTeamName, setNewTeamName] = useState('');
+  const [isSwitchTeamOpen, setIsSwitchTeamOpen] = useState(false);
+  const [switchTeamId, setSwitchTeamId] = useState<string | null>(null);
   const [isCreating, setIsCreating] = useState(false);
   const [subscription, setSubscription] = useState<TeamSubscriptionPayload | null>(null);
   const [billingInterval, setBillingInterval] = useState<BillingInterval>('month');
@@ -407,22 +409,19 @@ export function TeamPanel({ isManager = false, userUuid, initialTab, onTabChange
 
   return (
     <div className="team-panel">
-      {teams.length > 0 && (
-        <div className="team-panel__switcher">
-          <div className="team-panel__switcher-field">
-            <Select
-              label="Switch team"
-              value={activeTeamId ?? team.id}
-              onChange={(event) => {
-                const id = event.target.value;
-                setActiveTeamId(id);
-                void api.teams.switchTeam(id).then(() => window.location.reload());
-              }}
-              options={teams.map((item) => ({ value: item.id, label: item.name ?? 'Team' }))}
-              fullWidth
-            />
-          </div>
-          <span className="team-panel__team-count">{teams.length}/{TEAM_LIMIT}</span>
+      <header className="team-panel__header">
+        <h3 className="team-panel__title">{team.name ?? 'Team'}</h3>
+        <div className="team-panel__header-actions">
+          {activeTab === 'members' && (
+            <Button variant="secondary" onClick={() => { setInviteError(null); setIsInviteOpen(true); }}>
+              <IconUserPlus size={16} />
+              Invite member
+            </Button>
+          )}
+          <Button variant="secondary" onClick={() => { setSwitchTeamId(activeTeamId ?? team.id); setIsSwitchTeamOpen(true); }}>
+            <IconArrowsExchange size={16} />
+            Switch team
+          </Button>
           {teams.length >= TEAM_LIMIT ? (
             <Tooltip content="You can be a member of up to 3 teams">
               <Button variant="secondary" disabled>
@@ -437,15 +436,6 @@ export function TeamPanel({ isManager = false, userUuid, initialTab, onTabChange
             </Button>
           )}
         </div>
-      )}
-      <header className="team-panel__header">
-        <h3 className="team-panel__title">{team.name ?? 'Team'}</h3>
-        {activeTab === 'members' && (
-          <Button variant="secondary" onClick={() => { setInviteError(null); setIsInviteOpen(true); }}>
-            <IconUserPlus size={16} />
-            Invite member
-          </Button>
-        )}
       </header>
 
       {memberActionError && (
@@ -792,6 +782,30 @@ export function TeamPanel({ isManager = false, userUuid, initialTab, onTabChange
             fullWidth
           />
           {createError && <p className="team-panel__error" role="alert">{createError}</p>}
+        </div>
+      </Modal>
+
+      <Modal
+        isOpen={isSwitchTeamOpen}
+        onClose={() => setIsSwitchTeamOpen(false)}
+        onConfirm={() => {
+          if (!switchTeamId) return false;
+          setActiveTeamId(switchTeamId);
+          void api.teams.switchTeam(switchTeamId).then(() => window.location.reload());
+          return true;
+        }}
+        title="Switch team"
+        confirmText="Switch"
+        cancelText="Cancel"
+      >
+        <div className="team-panel__invite-form">
+          <Select
+            label="Team"
+            value={switchTeamId ?? team.id}
+            onChange={(event) => setSwitchTeamId(event.target.value)}
+            options={teams.map((item) => ({ value: item.id, label: item.name ?? 'Team' }))}
+            fullWidth
+          />
         </div>
       </Modal>
 
