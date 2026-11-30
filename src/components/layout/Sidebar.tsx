@@ -367,7 +367,7 @@ export const Sidebar: React.FC<Props> = ({
               <button type="button" className="n-sidebar__accountMenuItem" onClick={() => { onChange('notifications'); setIsAccountMenuOpen(false); }}>
                 <IconBell size={16} strokeWidth={1.5} />
                 <span>{notificationsLabel}</span>
-                {unreadNotifications > 0 && <span className="n-sidebar__unreadDot" aria-hidden="true" />}
+
               </button>
               <button type="button" className="n-sidebar__accountMenuItem" onClick={() => { onChange('credits'); setIsAccountMenuOpen(false); }}>
                 <IconCoin size={16} strokeWidth={1.5} />
