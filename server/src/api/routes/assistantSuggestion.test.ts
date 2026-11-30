@@ -48,13 +48,19 @@ describe('handleAssistantSuggestionGet', () => {
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ suggestion: 'Draft the rollout checklist' });
     expect(generate).toHaveBeenCalledTimes(1);
+    expect(generate).toHaveBeenCalledWith(
+      'user-1',
+      state.chats,
+      expect.objectContaining({ signal: expect.any(AbortSignal) }),
+    );
     expect(getAssistantState).toHaveBeenCalledTimes(1);
   });
 
   test('free tier returns null without reading assistant state', async () => {
     generate.mockClear();
     getAssistantState.mockClear();
-    getTeamForUser.mockImplementationOnce(async () => ({ tier: 'free' }));
+    getTeamForUser.mockReset();
+    getTeamForUser.mockImplementation(async () => ({ tier: 'free' }));
     const { handleAssistantSuggestionGet } = (await import(routeModulePath)) as typeof import('./assistantSuggestion');
 
     const response = await handleAssistantSuggestionGet(

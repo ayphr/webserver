@@ -86,7 +86,7 @@ const cleanAndRedactText = (
 
 export function parseAssistantSuggestionReply(content: string): string | null {
   const reply = content.trim();
-  if (!reply || /[\r\n]/.test(reply) || reply === 'NONE') return null;
+  if (!reply || /[\r\n\u2028\u2029]/.test(reply) || reply === 'NONE') return null;
 
   const match = /^SUGGESTION:\s*(.+)$/.exec(reply);
   if (!match) return null;
@@ -107,11 +107,13 @@ export function buildAssistantSuggestionCandidates(
   for (const chat of recent) {
     if (candidates.length >= MAX_CANDIDATES) break;
 
+    let latestMessage: AssistantChat['messages'][number] | undefined;
     let lastUserMessage: AssistantChat['messages'][number] | undefined;
     let lastAssistantMessage: AssistantChat['messages'][number] | undefined;
     let lastMessageId: number | undefined;
     for (let index = chat.messages.length - 1; index >= 0; index -= 1) {
       const message = chat.messages[index]!;
+      if (!latestMessage) latestMessage = message;
       if (lastMessageId === undefined || message.id > lastMessageId) lastMessageId = message.id;
       if (!lastUserMessage && message.role === 'user') lastUserMessage = message;
       if (!lastAssistantMessage && message.role === 'assistant') lastAssistantMessage = message;
@@ -123,7 +125,7 @@ export function buildAssistantSuggestionCandidates(
       : undefined;
     const prompt = cleanAndRedactText(lastUserMessage?.content, PROMPT_MAX_LENGTH);
     const excerpt = cleanAndRedactText(lastAssistantMessage?.content, EXCERPT_MAX_LENGTH);
-    if (!lastUserMessage && lastAssistantMessage && !excerpt) continue;
+    if (latestMessage?.role === 'assistant' && !excerpt) continue;
     if (!title && !prompt && !excerpt) continue;
 
     candidates.push({

@@ -36,7 +36,7 @@ export function mergeAssistantState(
 
   for (const localChat of local.chats) {
     if (dirtyChatIds.has(localChat.id) && !serverChatsById.has(localChat.id)) {
-      mergedChats.unshift(localChat);
+      mergedChats.unshift(mergeServerCompactionFields(localChat, undefined));
     }
   }
 

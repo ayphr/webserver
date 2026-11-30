@@ -36,15 +36,35 @@ describe('buildFallbackContextUsage', () => {
     expect(compacted?.includedMessageCount).toBe(0);
   });
 
-  test('uses live messages when server chat data is unavailable', () => {
-    const usage = buildFallbackContextUsage({
-      chat: undefined,
-      messages: chat.messages,
+  test('uses live messages over stale server chat messages', () => {
+    const staleChat: AssistantChat = {
+      ...chat,
+      messages: [
+        { id: 1, role: 'user', content: 'old message', createdAt: 1 },
+        { id: 2, role: 'assistant', content: 'older reply', createdAt: 2 },
+      ],
+    };
+    const liveMessages: AssistantChat['messages'] = [
+      { id: 9, role: 'user', content: 'live message', createdAt: 9 },
+    ];
+    const liveInput = {
+      messages: liveMessages,
+      chatId: 'c1',
+      variant: 'standard' as const,
+    };
+    const usage = buildFallbackContextUsage({ ...liveInput, chat: staleChat });
+    const liveOnly = buildFallbackContextUsage({ ...liveInput, chat: undefined });
+    const stale = buildFallbackContextUsage({
+      messages: staleChat.messages,
       chatId: 'c1',
       variant: 'standard',
     });
+
     expect(usage?.chatId).toBe('c1');
     expect(usage?.messageCount).toBe(1);
+    expect(usage?.includedMessageCount).toBe(1);
+    expect(usage?.usedTokens).toBe(liveOnly?.usedTokens);
+    expect(usage?.usedTokens).not.toBe(stale?.usedTokens);
   });
 
   test('returns zero usage while chat data is unavailable', () => {

@@ -80,3 +80,31 @@ test('server absence clears stale compaction metadata on dirty chat', () => {
   expect(merged.chats[0]?.compactedThroughMessageId).toBeUndefined();
   expect(merged.chats[0]?.compactions).toBeUndefined();
 });
+
+test('dirty local-only chat drops stale compaction metadata but keeps local content', () => {
+  const local: AssistantState = {
+    ...baseState,
+    chats: [{
+      ...baseState.chats[0]!,
+      id: 'local-only',
+      title: 'Local draft',
+      messages: [{ id: 1, role: 'user', content: 'Keep me', createdAt: 1 }],
+      contextSummary: 'stale summary',
+      compactedThroughMessageId: 4,
+      compactions: [{
+        createdAt: 1,
+        compactedThroughMessageId: 4,
+        beforeTokens: 900,
+        afterTokens: 100,
+      }],
+    }],
+  };
+
+  const merged = mergeAssistantState(local, baseState, { dirtyChatIds: ['local-only'] });
+  const chat = merged.chats.find((candidate) => candidate.id === 'local-only');
+  expect(chat?.title).toBe('Local draft');
+  expect(chat?.messages).toEqual([{ id: 1, role: 'user', content: 'Keep me', createdAt: 1 }]);
+  expect(chat?.contextSummary).toBeUndefined();
+  expect(chat?.compactedThroughMessageId).toBeUndefined();
+  expect(chat?.compactions).toBeUndefined();
+});

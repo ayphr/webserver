@@ -62,6 +62,8 @@ describe('parseAssistantSuggestionReply', () => {
   test('rejects malformed, multiline, and overlong replies', () => {
     expect(parseAssistantSuggestionReply('Here is a suggestion')).toBeNull();
     expect(parseAssistantSuggestionReply('SUGGESTION: one\nSUGGESTION: two')).toBeNull();
+    expect(parseAssistantSuggestionReply('SUGGESTION: one\u2028SUGGESTION: two')).toBeNull();
+    expect(parseAssistantSuggestionReply('SUGGESTION: one\u2029SUGGESTION: two')).toBeNull();
     expect(parseAssistantSuggestionReply(`SUGGESTION: ${'a'.repeat(101)}`)).toBeNull();
   });
 
@@ -92,6 +94,21 @@ describe('buildAssistantSuggestionCandidates', () => {
       }] }],
     });
     expect(buildAssistantSuggestionCandidates([empty, toolOnly])).toEqual([]);
+  });
+
+  test('skips a tool-only latest assistant message even with a meaningful title and prompt', () => {
+    const candidates = buildAssistantSuggestionCandidates([
+      chat({
+        messages: [
+          { id: 1, role: 'user', content: 'Draft a launch plan', createdAt: 1 },
+          { id: 2, role: 'assistant', content: 'Start with goals and owners.', createdAt: 2 },
+          { id: 3, role: 'assistant', content: '', createdAt: 3, tools: [{
+            id: 't1', name: 'devices.list', label: 'devices.list', status: 'done',
+          }] },
+        ],
+      }),
+    ]);
+    expect(candidates).toEqual([]);
   });
 
   test('redacts PII from included chat values', () => {
