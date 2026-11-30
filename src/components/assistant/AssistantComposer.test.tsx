@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { applyComposerPaste, parseComposerPaste } from './AssistantComposer';
+import { applyComposerPaste, parseComposerPaste } from './composerPaste';
 
 const clipboard = (files: File[], text = '') =>
   ({
