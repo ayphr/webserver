@@ -68,12 +68,22 @@ describe('placeCompactionEvents', () => {
   });
 
   it('falls back to the end when the anchor message was removed', () => {
-    const messages = ids(5).filter((item) => item.id !== 3);
-    expect(placeCompactionEvents(messages, [event(2, 1)])).toEqual([
-      { afterMessageId: 4, events: [event(2, 1)] },
+    const messages = [1, 2, 4, 5].map((id) => ({ id }));
+    expect(placeCompactionEvents(messages, [event(3, 1)])).toEqual([
+      { afterMessageId: null, events: [event(3, 1)] },
     ]);
     expect(placeCompactionEvents(ids(2), [event(2, 1)])).toEqual([
       { afterMessageId: null, events: [event(2, 1)] },
+    ]);
+  });
+
+  it('sorts multiple boundaries chronologically with null last', () => {
+    expect(
+      placeCompactionEvents(ids(6), [event(4, 5), event(2, 2), event(6, 6), event(4, 4), event(2, 1)]),
+    ).toEqual([
+      { afterMessageId: 3, events: [event(2, 1), event(2, 2)] },
+      { afterMessageId: 5, events: [event(4, 4), event(4, 5)] },
+      { afterMessageId: null, events: [event(6, 6)] },
     ]);
   });
 });

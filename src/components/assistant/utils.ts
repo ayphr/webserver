@@ -39,7 +39,10 @@ export const placeCompactionEvents = (
   );
 
   for (const event of ordered) {
-    const afterMessageId = messageIds.find((id) => id > event.compactedThroughMessageId) ?? null;
+    const anchorExists = messageIds.includes(event.compactedThroughMessageId);
+    const afterMessageId = anchorExists
+      ? (messageIds.find((id) => id > event.compactedThroughMessageId) ?? null)
+      : null;
     const group = groups.get(afterMessageId) ?? [];
     group.push(event);
     groups.set(afterMessageId, group);
@@ -54,7 +57,9 @@ export const placeCompactionEvents = (
     })
     .map(([afterMessageId, events]) => ({
       afterMessageId,
-      events: [...events].sort((a, b) => a.createdAt - b.createdAt || a.compactedThroughMessageId - b.compactedThroughMessageId),
+      events: [...events].sort(
+        (a, b) => a.createdAt - b.createdAt || a.compactedThroughMessageId - b.compactedThroughMessageId,
+      ),
     }));
 };
 
