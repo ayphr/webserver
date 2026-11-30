@@ -25,7 +25,6 @@
 }
 
 .n-sidebar--collapsed:hover,
-.n-sidebar--collapsed:focus-within,
 .n-sidebar--collapsed.n-sidebar--menu-open {
   --sidebar-width: var(--sidebar-width-expanded);
 }
@@ -605,8 +604,7 @@
     border-bottom: 1px solid var(--border-subtle);
   }
   .n-sidebar--collapsed:hover,
-  .n-sidebar--collapsed:focus-within,
-  .n-sidebar--collapsed.n-sidebar--menu-open {
+    .n-sidebar--collapsed.n-sidebar--menu-open {
     width: 100%;
     min-width: 100%;
   }
@@ -658,8 +656,7 @@
     z-index: var(--z-sticky);
   }
   .n-sidebar--collapsed:hover,
-  .n-sidebar--collapsed:focus-within,
-  .n-sidebar--collapsed.n-sidebar--menu-open {
+    .n-sidebar--collapsed.n-sidebar--menu-open {
     width: 100%;
     min-width: 100%;
   }
