@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useDevicesMine } from '../../lib/query/hooks/useDevices';
+import { IconArrowUp, IconArrowDown, IconCornerDownLeft, IconX } from '@tabler/icons-react';
 import { useLocationsMine } from '../../lib/query/hooks/useLocations';
 import { DASHBOARD_TABS } from '../../lib/dashboardRoutes';
 import './CommandPalette.css';
@@ -187,7 +188,11 @@ export const CommandPalette = ({
                     onMouseEnter={() => setActiveIndex(index)}
                   >
                     <span className="command-palette__label">{item.label}</span>
-                    {index === activeIndex && <span className="command-palette__enter">↵</span>}
+                    {index === activeIndex && (
+                      <span className="command-palette__enter">
+                        <IconCornerDownLeft size={14} strokeWidth={1.75} />
+                      </span>
+                    )}
                   </button>
                 </div>
               );
@@ -195,9 +200,19 @@ export const CommandPalette = ({
           )}
         </div>
         <div className="command-palette__footer">
-          <span>↑↓ Navigate</span>
-          <span>↵ Select</span>
-          <span>Esc Close</span>
+          <span className="command-palette__footer-item">
+            <IconArrowUp size={12} strokeWidth={1.75} />
+            <IconArrowDown size={12} strokeWidth={1.75} />
+            Navigate
+          </span>
+          <span className="command-palette__footer-item">
+            <IconCornerDownLeft size={12} strokeWidth={1.75} />
+            Select
+          </span>
+          <span className="command-palette__footer-item">
+            <IconX size={12} strokeWidth={1.75} />
+            Close
+          </span>
         </div>
       </div>
     </div>

@@ -114,4 +114,16 @@
   color: var(--text-dim);
   font-size: 0.75rem;
   background: var(--bg-surface);
+  align-items: center;
+}
+
+.command-palette__footer-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  line-height: 1;
+}
+
+.command-palette__footer-item svg {
+  display: block;
 }
