@@ -87,9 +87,9 @@ export const ProfileCard: React.FC<ProfileCardProps> = ({
   const [selectedSocialValue, setSelectedSocialValue] = useState('');
   const [isSaving, setIsSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
-  const saveSuccessTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const saveSuccessTimeoutRef = useRef<number | null>(null);
   useEffect(() => () => {
-    if (saveSuccessTimeoutRef.current) clearTimeout(saveSuccessTimeoutRef.current);
+    if (saveSuccessTimeoutRef.current) window.clearTimeout(saveSuccessTimeoutRef.current);
   }, []);
   const [isUpdatingAvatar, setIsUpdatingAvatar] = useState(false);
   const avatarInputRef = useRef<HTMLInputElement>(null);
@@ -153,7 +153,7 @@ export const ProfileCard: React.FC<ProfileCardProps> = ({
       setUser(updated);
       if (isSelfProfile) api.users.invalidateMe();
       setSaveSuccess(true);
-      if (saveSuccessTimeoutRef.current) clearTimeout(saveSuccessTimeoutRef.current);
+      if (saveSuccessTimeoutRef.current) window.clearTimeout(saveSuccessTimeoutRef.current);
       saveSuccessTimeoutRef.current = window.setTimeout(() => setSaveSuccess(false), 3000);
       setEditingProfile(false);
     } catch (err) {
@@ -189,7 +189,7 @@ export const ProfileCard: React.FC<ProfileCardProps> = ({
       const domain = dnsChallenge.domain ?? dnsChallenge.value ?? user?.socialLinks?.website;
       const token = dnsChallenge.token ?? dnsChallenge.challenge ?? dnsChallenge.txtValue;
       const result = await api.profile.verifyDomain({ type: 'website', domain, token });
-      setUser(result.user ?? result);
+      setUser(result.user);
       if (isSelfProfile) api.users.invalidateMe();
       setDnsSuccess(true);
       setReloadToken((t) => t + 1);

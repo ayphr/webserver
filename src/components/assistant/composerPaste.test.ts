@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'bun:test';
 import { applyComposerPaste, parseComposerPaste } from './composerPaste';
 
-const clipboard = (files: File[], text = '') =>
-  ({
-    files,
-    getData: (type: string) => (type === 'text/plain' ? text : ''),
-  }) as Pick<DataTransfer, 'files' | 'getData'>;
+const clipboard = (
+  files: File[],
+  text = '',
+  items: Array<{ kind: string; getAsFile: () => File | null }> = [],
+) => ({
+  files,
+  items,
+  getData: (type: string) => (type === 'text/plain' ? text : ''),
+});
 
 describe('parseComposerPaste', () => {
   it('classifies pasted image and document files as files', () => {
@@ -27,6 +31,27 @@ describe('parseComposerPaste', () => {
     expect(result.file.name).toBe('Pasted text.txt');
     expect(result.file.type.startsWith('text/plain')).toBe(true);
     expect(await result.file.text()).toBe(text);
+  });
+
+  it('classifies files exposed only through clipboard items as files', () => {
+    const image = new File(['img'], 'shot.png', { type: 'image/png' });
+    const item = { kind: 'file', getAsFile: () => image };
+
+    expect(parseComposerPaste(clipboard([], '/Users/me/Pictures/shot.png', [item]))).toEqual({
+      kind: 'files',
+      files: [image],
+    });
+  });
+
+  it('names nameless clipboard image files', () => {
+    const image = new File(['img'], '', { type: 'image/png' });
+    const item = { kind: 'file', getAsFile: () => image };
+
+    const result = parseComposerPaste(clipboard([], '', [item]));
+
+    expect(result.kind).toBe('files');
+    if (result.kind !== 'files') return;
+    expect(result.files[0]?.name).toBe('Pasted image.png');
   });
 
   it('classifies short and empty pastes as text', () => {

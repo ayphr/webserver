@@ -21,7 +21,13 @@
     "ignoreDeprecations": "6.0",
     "paths": { "@common": ["./common/index.ts"], "@common/*": ["./common/*"] }
   },
-  "include": ["common/**/*.test.ts", "src/**/*.test.ts", "src/**/*.test.tsx", "server/scripts/*.test.ts"],
+  "include": [
+    "src/**/*.d.ts",
+    "common/**/*.test.ts",
+    "src/**/*.test.ts",
+    "src/**/*.test.tsx",
+    "server/scripts/*.test.ts"
+  ],
   "exclude": [
     "node_modules",
     "server/node_modules",

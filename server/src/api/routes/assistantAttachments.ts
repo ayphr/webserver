@@ -45,7 +45,7 @@ const MAX_TOTAL_MB = Math.round(ASSISTANT_ATTACHMENT_MAX_TOTAL_BYTES / (1024 * 1
 
 const handleAssistantAttachmentUpload = requireAuth(async (request, user) => {
   const form = await request.formData().catch(() => null);
-  const files = form?.getAll('files').filter((value): value is Blob => value instanceof Blob) ?? [];
+  const files = (form?.getAll('files') ?? []).flatMap((value) => typeof value === 'string' ? [] : [value]);
 
   if (files.length === 0) {
     return json({ error: 'files are required' }, 400);

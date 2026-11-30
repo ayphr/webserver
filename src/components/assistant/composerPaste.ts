@@ -1,3 +1,14 @@
+type ClipboardItemLike = {
+  kind: string;
+  getAsFile: () => File | null;
+};
+
+export type ComposerClipboardData = {
+  files: ArrayLike<File>;
+  items?: ArrayLike<ClipboardItemLike>;
+  getData: (type: string) => string;
+};
+
 const PASTED_TEXT_ATTACH_MIN_CHARS = 1500;
 const PASTED_TEXT_ATTACH_MIN_LINES = 30;
 
@@ -6,9 +17,25 @@ export type ComposerPaste =
   | { kind: 'text-file'; file: File }
   | { kind: 'text' };
 
-export function parseComposerPaste(clipboardData: Pick<DataTransfer, 'files' | 'getData'>): ComposerPaste {
+function withPastedName(file: File): File {
+  if (file.name) return file;
+
+  const subtype = file.type.split('/')[1]?.split(';')[0] || 'bin';
+  const extension = subtype === 'jpeg' ? 'jpg' : subtype;
+  const label = file.type.startsWith('image/') ? 'Pasted image' : 'Pasted file';
+  return new File([file], `${label}.${extension}`, { type: file.type, lastModified: file.lastModified });
+}
+
+export function parseComposerPaste(clipboardData: ComposerClipboardData): ComposerPaste {
   const files = Array.from(clipboardData.files);
   if (files.length > 0) return { kind: 'files', files };
+
+  const itemFiles = Array.from(clipboardData.items ?? [])
+    .filter((item) => item.kind === 'file')
+    .map((item) => item.getAsFile())
+    .filter((file): file is File => file !== null)
+    .map(withPastedName);
+  if (itemFiles.length > 0) return { kind: 'files', files: itemFiles };
 
   const text = clipboardData.getData('text/plain');
   if (!text) return { kind: 'text' };
@@ -25,7 +52,7 @@ export function parseComposerPaste(clipboardData: Pick<DataTransfer, 'files' | '
 }
 
 export function applyComposerPaste(
-  clipboardData: Pick<DataTransfer, 'files' | 'getData'>,
+  clipboardData: ComposerClipboardData,
   onAddFiles: ((files: File[]) => void) | undefined,
   preventDefault: () => void,
 ): void {

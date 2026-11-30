@@ -269,8 +269,10 @@ function parseMarkdown(markdown: string, extended: boolean): MarkdownBlock[] {
   const addBullet = (indent: number, inlines: MarkdownInline[]) => {
     const item: MarkdownBulletItem = { inlines, children: [] };
 
-    while (stack.length > 0 && stack[stack.length - 1].indent >= indent) {
+    let parentEntry = stack[stack.length - 1];
+    while (parentEntry && parentEntry.indent >= indent) {
       stack.pop();
+      parentEntry = stack[stack.length - 1];
     }
 
     const parent = stack[stack.length - 1];

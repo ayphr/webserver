@@ -252,7 +252,7 @@ export function validateEnvironment(source: EnvSource = Bun.env): EnvironmentVal
     seenPriceIds.add(priceId);
   }
 
-  let envNodeEnv: NodeEnvironment = 'development';
+  let envNodeEnv: NodeEnvironment;
   try {
     envNodeEnv = parseNodeEnvironment(source.NODE_ENV);
   } catch {

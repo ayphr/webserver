@@ -2,6 +2,7 @@ import { getPlanTier } from '@common';
 import { json } from '../../lib/http';
 import { requireAuth } from '../auth';
 import { getAssistantState } from '../../lib/db';
+import { getTeamForUser } from '../../lib/db/teams';
 
 function trimText(value: string, maxLength: number): string {
   return value.length <= maxLength ? value : `${value.slice(0, maxLength - 1).trimEnd()}…`;
@@ -21,7 +22,8 @@ function cleanPrompt(value: string | undefined): string | null {
 }
 
 export const handleAssistantSuggestionGet = requireAuth(async (_request, user) => {
-  if (getPlanTier(user) === 'free') {
+  const team = await getTeamForUser(user);
+  if (getPlanTier(team?.tier ?? 'free') === 'free') {
     return json({ suggestion: null });
   }
 

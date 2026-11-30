@@ -204,10 +204,10 @@ describe('assistant tool execution', () => {
         return { team: {} };
       },
       async getCreditBalance() {
-        return { balance: 0 };
+        throw new Error('not used');
       },
       async getUserProfile() {
-        return { profile: {} };
+        throw new Error('not used');
       },
     });
     for (const name of ASSISTANT_TOOL_NAMES) {

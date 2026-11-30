@@ -171,7 +171,7 @@ export type DataPointRangeSummary = {
 
 const ANALYSIS_METRICS = ['temperature', 'humidity', 'airPressure'] as const;
 
-type RawMetricStats = Record<keyof MetricStats, number>;
+type RawMetricStats = Pick<MetricStats, 'min' | 'max' | 'average'>;
 
 type DataPointRangeSummaryRow = {
   count: number;

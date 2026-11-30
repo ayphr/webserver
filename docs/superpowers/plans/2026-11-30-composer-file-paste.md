@@ -4,7 +4,7 @@
 
 **Goal:** Paste images and other files into the assistant composer as normal attachments.
 
-**Architecture:** Extract the textarea paste decision into a pure helper in `AssistantComposer.tsx`. The textarea handler dispatches its result to the existing `onAddFiles` prop, so validation, upload, chips, errors, and removal stay unchanged.
+**Architecture:** Extract the textarea paste decision into a pure helper in `composerPaste.ts`. The textarea handler dispatches its result to the existing `onAddFiles` prop, so validation, upload, chips, errors, and removal stay unchanged.
 
 **Tech Stack:** React 19, TypeScript, Bun test, existing assistant attachment pipeline.
 
@@ -32,25 +32,29 @@
 
 **Files:**
 - Modify: `src/components/assistant/AssistantComposer.tsx:106-108`
-- Test: `src/components/assistant/AssistantComposer.test.tsx`
+- Test: `src/components/assistant/composerPaste.test.ts`
 
 **Interfaces:**
 - Consumes: existing constants `PASTED_TEXT_ATTACH_MIN_CHARS = 1500` and `PASTED_TEXT_ATTACH_MIN_LINES = 30`.
-- Produces: exported `type ComposerPaste = { kind: 'files'; files: File[] } | { kind: 'text-file'; file: File } | { kind: 'text' }` and exported `parseComposerPaste(clipboardData: Pick<DataTransfer, 'files' | 'getData'>): ComposerPaste`.
+- Produces: exported `type ComposerPaste = { kind: 'files'; files: File[] } | { kind: 'text-file'; file: File } | { kind: 'text' }`, exported `ComposerClipboardData`, and exported `parseComposerPaste(clipboardData: ComposerClipboardData): ComposerPaste`.
 
 - [ ] **Step 1: Write the failing test**
 
-Create `src/components/assistant/AssistantComposer.test.tsx`:
+Create `src/components/assistant/composerPaste.test.ts`:
 
 ```tsx
 import { describe, expect, it } from 'bun:test';
-import { parseComposerPaste } from './AssistantComposer';
+import { type ComposerClipboardData, parseComposerPaste } from './composerPaste';
 
-const clipboard = (files: File[], text = '') =>
-  ({
-    files,
-    getData: (type: string) => (type === 'text/plain' ? text : ''),
-  }) as Pick<DataTransfer, 'files' | 'getData'>;
+const clipboard = (
+  files: File[],
+  text = '',
+  items: Array<{ kind: string; getAsFile: () => File | null }> = [],
+): ComposerClipboardData => ({
+  files,
+  items,
+  getData: (type: string) => (type === 'text/plain' ? text : ''),
+});
 
 describe('parseComposerPaste', () => {
   it('classifies pasted image and document files as files', () => {
@@ -83,22 +87,22 @@ describe('parseComposerPaste', () => {
 
 - [ ] **Step 2: Run the test to verify it fails**
 
-Run: `bun test src/components/assistant/AssistantComposer.test.tsx`
+Run: `bun test src/components/assistant/composerPaste.test.ts`
 Expected: FAIL because `parseComposerPaste` is not exported yet.
 
 - [ ] **Step 3: Implement `parseComposerPaste`**
 
-Add the exported type and function next to `PASTED_TEXT_ATTACH_MIN_CHARS` in `AssistantComposer.tsx`. Classify clipboard files first, then long text using the existing char/line thresholds, then plain text. Generate the text attachment with `new File([text], 'Pasted text.txt', { type: 'text/plain', lastModified: Date.now() })`.
+Add the exported type and function next to `PASTED_TEXT_ATTACH_MIN_CHARS` in `composerPaste.ts`. Classify clipboard files first, then long text using the existing char/line thresholds, then plain text. Generate the text attachment with `new File([text], 'Pasted text.txt', { type: 'text/plain', lastModified: Date.now() })`.
 
 - [ ] **Step 4: Run the test to verify it passes**
 
-Run: `bun test src/components/assistant/AssistantComposer.test.tsx`
+Run: `bun test src/components/assistant/composerPaste.test.ts`
 Expected: PASS.
 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add src/components/assistant/AssistantComposer.tsx src/components/assistant/AssistantComposer.test.tsx docs/superpowers/specs/2026-11-30-composer-file-paste-design.md docs/superpowers/plans/2026-11-30-composer-file-paste.md
+git add src/components/assistant/AssistantComposer.tsx src/components/assistant/composerPaste.ts src/components/assistant/composerPaste.test.ts docs/superpowers/specs/2026-11-30-composer-file-paste-design.md docs/superpowers/plans/2026-11-30-composer-file-paste.md
 git commit -m "test(assistant): classify composer paste input"
 ```
 
@@ -106,18 +110,18 @@ git commit -m "test(assistant): classify composer paste input"
 
 **Files:**
 - Modify: `src/components/assistant/AssistantComposer.tsx:321-334`
-- Modify: `src/components/assistant/AssistantComposer.test.tsx`
+- Modify: `src/components/assistant/composerPaste.test.ts`
 
 **Interfaces:**
 - Consumes: `parseComposerPaste` from Task 1 and existing `onAddFiles?: (files: File[]) => void` prop.
-- Produces: exported `applyComposerPaste(clipboardData: Pick<DataTransfer, 'files' | 'getData'>, onAddFiles: ((files: File[]) => void) | undefined, preventDefault: () => void): void`. The textarea handler delegates to it.
+- Produces: exported `applyComposerPaste(clipboardData: ComposerClipboardData, onAddFiles: ((files: File[]) => void) | undefined, preventDefault: () => void): void`. The textarea handler delegates to it.
 
 - [ ] **Step 1: Write the failing dispatch test**
 
-Append to `src/components/assistant/AssistantComposer.test.tsx`:
+Append to `src/components/assistant/composerPaste.test.ts`:
 
 ```tsx
-import { applyComposerPaste, parseComposerPaste } from './AssistantComposer';
+import { applyComposerPaste, parseComposerPaste } from './composerPaste';
 
 describe('applyComposerPaste', () => {
   it('sends pasted files to the attachment pipeline', () => {
@@ -156,12 +160,12 @@ describe('applyComposerPaste', () => {
 
 - [ ] **Step 2: Run the test to verify it fails**
 
-Run: `bun test src/components/assistant/AssistantComposer.test.tsx`
+Run: `bun test src/components/assistant/composerPaste.test.ts`
 Expected: FAIL because `applyComposerPaste` is not exported yet.
 
 - [ ] **Step 3: Implement dispatch and replace `handlePaste` body**
 
-In `AssistantComposer.tsx`, add `applyComposerPaste` using `parseComposerPaste`:
+In `composerPaste.ts`, add `applyComposerPaste` using `parseComposerPaste`:
 - `files`: call `preventDefault()` then `onAddFiles?.(files)`.
 - `text-file`: call `preventDefault()` then `onAddFiles?.([file])`.
 - `text`: return without calling either callback.
@@ -170,13 +174,13 @@ Replace the `handlePaste` body with `applyComposerPaste(e.clipboardData, onAddFi
 
 - [ ] **Step 4: Run focused tests**
 
-Run: `bun test src/components/assistant/AssistantComposer.test.tsx`
+Run: `bun test src/components/assistant/composerPaste.test.ts`
 Expected: PASS.
 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add src/components/assistant/AssistantComposer.tsx src/components/assistant/AssistantComposer.test.tsx
+git add src/components/assistant/AssistantComposer.tsx src/components/assistant/composerPaste.ts src/components/assistant/composerPaste.test.ts
 git commit -m "feat(assistant): attach pasted composer files"
 ```
 

@@ -62,14 +62,14 @@ describe('notification preferences', () => {
     const current: NotificationPreferences = {
       ...DEFAULT_NOTIFICATION_PREFERENCES,
       push: false,
-      types: { login: false },
+      types: { team: false },
     };
 
-    expect(mergeNotificationPreferences(current, { inApp: false, types: { team: false } })).toEqual({
+    expect(mergeNotificationPreferences(current, { inApp: false, types: { assistant_task: false } })).toEqual({
       inApp: false,
       email: true,
       push: false,
-      types: { login: false, team: false },
+      types: { team: false, assistant_task: false },
     });
   });
 
