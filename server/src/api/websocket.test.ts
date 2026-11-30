@@ -848,6 +848,37 @@ describe('assistant websocket streaming', () => {
     ]);
   });
 
+  it('persists tool groups at the text position where they ran', async () => {
+    const firstText = 'Checking devices.';
+    nextDraft = (_request, round) =>
+      round === 0 ? { ...toolDraft('call-position'), content: firstText } : plainDraft('All done.');
+    assistantState = preferencesState('never-ask');
+    const ws = await authedSocket();
+    assistantWebSocket.message!(
+      ws,
+      JSON.stringify({
+        type: 'stream',
+        requestId: 'req-tool-position',
+        prompt: 'check devices',
+        mode: 'task',
+        chatId: 'chat-tools',
+        messageId: 2,
+      }),
+    );
+    await waitFor(() => messagesOf('done').length === 1);
+
+    const toolEvents = messagesOf('tool').filter((message) => message.tool.id === 'call-position');
+    expect(toolEvents.map((message) => message.tool.contentOffset)).toEqual([
+      firstText.length,
+      firstText.length,
+    ]);
+
+    const assistant = persistedAssistant(savedResults.filter((result) => result.assistantMessage).at(-1));
+    expect(assistant.tools?.[0]?.contentOffset).toBe(firstText.length);
+    expect(assistant.toolGroups).toHaveLength(1);
+    expect(assistant.toolGroups?.[0]?.[0]?.contentOffset).toBe(firstText.length);
+  });
+
   it('settles and stops when the socket closes during a permission wait', async () => {
     nextDraft = (_request, round) =>
       round === 0 ? toolDraft('call-orphan', 'alerts.create') : plainDraft('Done.');

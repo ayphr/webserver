@@ -248,6 +248,11 @@ function parseToolCall(value: unknown, label: string): AssistantToolCall {
   if (value.error !== undefined && value.error !== null) {
     tool.error = requireString(value.error, `${label}.error`, MAX_STEP_DETAIL_LENGTH);
   }
+  if (value.contentOffset !== undefined) {
+    const contentOffset = requireNumber(value.contentOffset, `${label}.contentOffset`);
+    if (contentOffset < 0) throw new Error(`invalid ${label}.contentOffset`);
+    tool.contentOffset = Math.min(contentOffset, MAX_MESSAGE_LENGTH);
+  }
   if (value.permission !== undefined) {
     tool.permission = parseToolPermission(value.permission, `${label}.permission`);
   }
@@ -351,6 +356,20 @@ function parseMessage(value: unknown, label: string): AssistantMessage {
     message.tools = value.tools.map((tool, index) =>
       parseToolCall(tool, `${label}.tools[${index}]`),
     );
+  }
+
+  if (value.toolGroups !== undefined) {
+    if (!Array.isArray(value.toolGroups) || value.toolGroups.length > MAX_TOOL_CALLS) {
+      throw new Error(`invalid ${label}.toolGroups`);
+    }
+    message.toolGroups = value.toolGroups.map((group, index) => {
+      if (!Array.isArray(group) || group.length > MAX_TOOL_CALLS) {
+        throw new Error(`invalid ${label}.toolGroups[${index}]`);
+      }
+      return group.map((tool, toolIndex) =>
+        parseToolCall(tool, `${label}.toolGroups[${index}][${toolIndex}]`),
+      );
+    });
   }
 
   if (value.attachments !== undefined) {
@@ -458,7 +477,7 @@ function parseAssistantPreferences(value: unknown): AssistantPreferences {
   };
 }
 
-function parseAssistantState(value: unknown): AssistantState {
+export function parseAssistantState(value: unknown): AssistantState {
   if (!isRecord(value)) throw new Error('invalid state');
   if (!Array.isArray(value.chats) || value.chats.length > MAX_CHATS) {
     throw new Error('invalid chats');

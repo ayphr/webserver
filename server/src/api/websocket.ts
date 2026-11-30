@@ -288,6 +288,7 @@ type StreamResultInput = {
   content?: string;
   thinking?: NonNullable<AssistantMessage['thinking']>;
   tools?: NonNullable<AssistantMessage['tools']>;
+  toolGroups?: NonNullable<AssistantMessage['toolGroups']>;
   safetyNotice?: SafetyNotice;
   durationMs?: number;
   creditCost?: number;
@@ -317,6 +318,7 @@ const persistStreamResult = async (input: StreamResultInput): Promise<void> => {
           safetyNotice: input.safetyNotice,
           thinking: (input.thinking ?? []).map((step) => ({ ...step, status: 'done' })),
           tools: input.tools ?? [],
+          ...(input.toolGroups ? { toolGroups: input.toolGroups } : {}),
         };
   const userMessage: AssistantMessage | undefined = input.prompt
     ? {
@@ -576,6 +578,7 @@ const startStream = async (
   const startedAt = Date.now();
   const thinkingStatuses = new Map<string, AssistantThinkingStatus>();
   const toolSignatures = new Map<string, string>();
+  const toolOffsets = new WeakMap<object, number>();
   const toolResults = new Map<string, AssistantToolResult>();
   const permissionDecisions = new Map<string, AssistantToolPermissionDecision>();
   const pendingAudits: Promise<void>[] = [];
@@ -1089,6 +1092,7 @@ const startStream = async (
       const signature = `${status}|${permission ?? ''}|${detail ?? ''}|${error ?? ''}`;
       if (toolSignatures.get(key) === signature) return;
       toolSignatures.set(key, signature);
+      if (!toolOffsets.has(tool)) toolOffsets.set(tool, emittedText.length);
       send(ws, {
         type: 'tool',
         requestId,
@@ -1099,6 +1103,7 @@ const startStream = async (
           error,
           durationMs: status === 'done' ? tool.durationMs : undefined,
           permission,
+          contentOffset: toolOffsets.get(tool),
         },
       });
     };
@@ -1397,6 +1402,7 @@ const startStream = async (
               status: 'awaiting_permission',
               detail: 'Waiting for your approval',
               permission: 'pending',
+              contentOffset: toolOffsets.get(base) ?? emittedText.length,
             },
           });
           return;
@@ -1465,6 +1471,7 @@ const startStream = async (
                 ? ('denied' as const)
                 : undefined;
 
+        const contentOffset = toolOffsets.get(base) ?? emittedText.length;
         if (result) {
           return {
             ...base,
@@ -1473,6 +1480,7 @@ const startStream = async (
             detail: result.summary,
             error: result.error,
             result,
+            contentOffset,
           };
         }
         if (decision === 'deny') {
@@ -1481,11 +1489,21 @@ const startStream = async (
             status: 'denied' as const,
             permission: 'denied' as const,
             detail: 'Denied by you',
+            contentOffset,
           };
         }
         // Never claim an unexecuted tool succeeded.
-        return { ...base, status: 'pending' as const, detail: 'Not run' };
+        return { ...base, status: 'pending' as const, detail: 'Not run', contentOffset };
       });
+      const toolGroups = finalTools.reduce<NonNullable<AssistantMessage['toolGroups']>>(
+        (groups, tool) => {
+          const last = groups.at(-1);
+          if (last && last[0]?.contentOffset === tool.contentOffset) last.push(tool);
+          else groups.push([tool]);
+          return groups;
+        },
+        [],
+      );
 
       assistantStreamsTotal.labels(mode, variant, settlementFailed ? 'error' : 'success').inc();
       if (!settlementFailed) {
@@ -1512,6 +1530,7 @@ const startStream = async (
           safetyNotice,
           thinking: allThinking.map((step) => ({ ...step, status: 'done' as const })),
           tools: finalTools,
+          toolGroups,
           durationMs,
           creditCost,
           notificationLevel: taskNotificationLevel(),
