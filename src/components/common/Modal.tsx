@@ -1,5 +1,6 @@
 import './Modal.css';
 import { type FormEvent, type KeyboardEvent, type ReactNode, useEffect, useId, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Button } from './Button';
 import { IconX } from '@tabler/icons-react';
 
@@ -149,7 +150,7 @@ export const Modal = ({
     }
   };
 
-  return (
+  return createPortal(
     <div className="modal-backdrop" onClick={handleBackdropClick} role="presentation">
       <div
         ref={dialogRef}
@@ -196,6 +197,7 @@ export const Modal = ({
           )}
         </form>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 };
