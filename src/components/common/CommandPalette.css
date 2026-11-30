@@ -17,7 +17,7 @@
 .command-palette__panel {
   position: relative;
   width: min(640px, 90vw);
-  background: var(--bg-elevated);
+  background: var(--bg-base);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
   box-shadow: var(--modal-shadow);
@@ -27,12 +27,21 @@
 .command-palette__input {
   width: 100%;
   padding: 0.85rem 1rem;
-  background: var(--bg-input);
+  background: var(--bg-surface);
   border: none;
   border-bottom: 1px solid var(--border-subtle);
   color: var(--text-primary);
   font-size: 1rem;
   outline: none;
+}
+
+.command-palette__group-header {
+  padding: 0.5rem 0.6rem 0.25rem;
+  font-size: 0.7rem;
+  font-weight: var(--font-weight-md);
+  color: var(--text-dim);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
 }
 
 .command-palette__list {

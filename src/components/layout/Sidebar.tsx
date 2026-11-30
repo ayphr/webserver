@@ -1,7 +1,7 @@
 import React, { useId, useRef, useState } from 'react';
 import './Sidebar.css';
 import logo from '../../assets/logo.svg';
-import { IconGauge, IconSettings, IconUser, IconDatabase, IconMapPin, IconPlaceholder, IconBan, IconUsers, IconUsersGroup, IconClipboardList, IconLogout, IconDeviceGamepad2, IconCoin, IconMessage, IconSparkle2, IconBell, IconPlugConnected, IconRadio, IconTerminal2, IconDots, IconSearch } from '@tabler/icons-react';
+import { IconGauge, IconSettings, IconUser, IconDatabase, IconMapPin, IconPlaceholder, IconBan, IconUsers, IconUsersGroup, IconClipboardList, IconLogout, IconDeviceGamepad2, IconCoin, IconMessage, IconSparkle2, IconBell, IconPlugConnected, IconRadio, IconTerminal2, IconDots, IconSearch, IconChevronDown, IconChevronUp, IconLetterK, IconCommand } from '@tabler/icons-react';
 import { UsernameDisplay } from '../common';
 import { ConfirmDialog } from '../common/Dialog';
 import { useTooltip } from '../../context';
@@ -128,6 +128,7 @@ export const Sidebar: React.FC<Props> = ({
   const [isAccountMenuOpen, setIsAccountMenuOpen] = useState(false);
   const [accountToLogout, setAccountToLogout] = useState<StoredAccount | null>(null);
   const [isMoreOpen, setIsMoreOpen] = useState(false);
+  const [collapsedSections, setCollapsedSections] = useState<Record<string, boolean>>({});
   const containerRef = useRef<HTMLDivElement>(null);
   const accountButtonRef = useRef<HTMLButtonElement>(null);
   const accountMenuId = useId();
@@ -175,17 +176,20 @@ export const Sidebar: React.FC<Props> = ({
       <div className="n-sidebar__top">
         <img src={logo} alt="Ayphr" className="n-sidebar__logo" />
         <h1 className="n-sidebar__title">Ayphr</h1>
-        <button
-          type="button"
-          className="n-sidebar__search"
-          onClick={onOpenCommandPalette}
-          aria-label="Open command palette (Command K)"
-        >
-          <IconSearch size={16} strokeWidth={1.75} />
-          <span className="n-sidebar__search-label">Search</span>
-          <kbd className="n-sidebar__search-kbd">{IS_MAC ? '⌘K' : 'Ctrl+K'}</kbd>
-        </button>
       </div>
+      <button
+        type="button"
+        className="n-sidebar__search"
+        onClick={onOpenCommandPalette}
+        aria-label="Open command palette"
+      >
+        <IconSearch size={16} strokeWidth={1.75} />
+        <span className="n-sidebar__search-label">Search</span>
+        <span className="n-sidebar__search-shortcut" aria-hidden="true">
+          {IS_MAC ? <IconCommand size={13} strokeWidth={1.75} /> : <span className="n-sidebar__search-key">Ctrl</span>}
+          <IconLetterK size={13} strokeWidth={1.75} />
+        </span>
+      </button>
 
       <nav className="n-sidebar__tabs" aria-label="Primary">
         {isSuspended ? (
@@ -214,29 +218,43 @@ export const Sidebar: React.FC<Props> = ({
             </button>
           </>
         ) : (
-          navSections.map((section) => (
-            <div className="n-sidebar__section" key={section.id}>
-              <span className="n-sidebar__section-title">{section.title}</span>
-              {section.tabs.map((t) => {
-                const tt = tooltipHandlers(t.name);
-                return (
+          navSections.map((section) => {
+            const isCollapsed = Boolean(collapsedSections[section.id]);
+            return (
+              <div className="n-sidebar__section" key={section.id}>
                 <button
-                  key={t.id}
-                  className={`n-sidebar__tab ${activeTab === t.id ? 'active' : ''} ${t.id === 'assistant' ? 'n-sidebar__tab--iris' : ''}`}
-                  onClick={() => onChange(t.id)}
                   type="button"
-                  aria-label={t.name}
-                  aria-current={activeTab === t.id ? 'page' : undefined}
-                  {...tt}
-                  onMouseEnter={(e) => { preloadDashboardTab(t.id); tt.onMouseEnter?.(e); }}
-                  onFocus={(e) => { preloadDashboardTab(t.id); tt.onFocus?.(e); }}
+                  className="n-sidebar__section-toggle"
+                  onClick={() => setCollapsedSections((prev) => ({ ...prev, [section.id]: !prev[section.id] }))}
+                  aria-expanded={!isCollapsed}
                 >
-                  <span className="n-sidebar__icon" aria-hidden="true">{iconFor(t.id)}</span>
-                  <span className="n-sidebar__label">{t.name}</span>
+                  <span className="n-sidebar__section-title">{section.title}</span>
+                  <span className="n-sidebar__section-chevron" aria-hidden="true">
+                    {isCollapsed ? <IconChevronDown size={12} /> : <IconChevronUp size={12} />}
+                  </span>
                 </button>
-              );})}
-            </div>
-          ))
+                {!isCollapsed && section.tabs.map((t) => {
+                  const tt = tooltipHandlers(t.name);
+                  return (
+                    <button
+                      key={t.id}
+                      className={`n-sidebar__tab ${activeTab === t.id ? 'active' : ''} ${t.id === 'assistant' ? 'n-sidebar__tab--iris' : ''}`}
+                      onClick={() => onChange(t.id)}
+                      type="button"
+                      aria-label={t.name}
+                      aria-current={activeTab === t.id ? 'page' : undefined}
+                      {...tt}
+                      onMouseEnter={(e) => { preloadDashboardTab(t.id); tt.onMouseEnter?.(e); }}
+                      onFocus={(e) => { preloadDashboardTab(t.id); tt.onFocus?.(e); }}
+                    >
+                      <span className="n-sidebar__icon" aria-hidden="true">{iconFor(t.id)}</span>
+                      <span className="n-sidebar__label">{t.name}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            );
+          })
         )}
         <button
           type="button"

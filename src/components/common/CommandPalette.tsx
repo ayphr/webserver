@@ -173,20 +173,24 @@ export const CommandPalette = ({
           {filtered.length === 0 ? (
             <p className="command-palette__empty">No results.</p>
           ) : (
-            filtered.map((item, index) => (
-              <button
-                key={item.id}
-                type="button"
-                role="option"
-                aria-selected={index === activeIndex}
-                className={`command-palette__item ${index === activeIndex ? 'is-active' : ''}`}
-                onClick={item.onSelect}
-                onMouseEnter={() => setActiveIndex(index)}
-              >
-                <span className="command-palette__group">{item.group}</span>
-                <span className="command-palette__label">{item.label}</span>
-              </button>
-            ))
+            filtered.map((item, index) => {
+              const showHeader = index === 0 || filtered[index - 1]?.group !== item.group;
+              return (
+                <div key={item.id}>
+                  {showHeader && <div className="command-palette__group-header">{item.group}</div>}
+                  <button
+                    type="button"
+                    role="option"
+                    aria-selected={index === activeIndex}
+                    className={`command-palette__item ${index === activeIndex ? 'is-active' : ''}`}
+                    onClick={item.onSelect}
+                    onMouseEnter={() => setActiveIndex(index)}
+                  >
+                    <span className="command-palette__label">{item.label}</span>
+                  </button>
+                </div>
+              );
+            })
           )}
         </div>
       </div>
