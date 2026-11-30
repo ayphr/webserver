@@ -798,6 +798,8 @@ CSS
   gap: 0.75rem;
   padding: 0.25rem 0.25rem 0.5rem;
   border-bottom: 1px solid var(--border-subtle);
+  min-width: 0;
+  overflow: hidden;
 }
 
 .n-sidebar__accountAvatar {
