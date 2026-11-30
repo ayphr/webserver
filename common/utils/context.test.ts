@@ -69,6 +69,21 @@ describe('assistant context helpers', () => {
     expect(plan.contextMessages.filter((message) => message.role === 'user')).toHaveLength(2);
   });
 
+  it('shows fewer estimated tokens after folding older messages into a summary', () => {
+    const items = messages(12);
+    const before = planAssistantContext({ chat: chat(items), variant: 'standard', thresholdRatio: 0 });
+    const after = planAssistantContext({
+      chat: chat(items, {
+        contextSummary: 'Earlier summary',
+        compactedThroughMessageId: before.olderMessages.at(-1)!.id,
+      }),
+      variant: 'standard',
+    });
+
+    expect(after.usage.usedTokens).toBeGreaterThan(0);
+    expect(after.usage.usedTokens).toBeLessThan(before.usage.usedTokens);
+  });
+
   it('formats token counts compactly', () => {
     expect(formatTokenCount(820)).toBe('820');
     expect(formatTokenCount(9_400)).toBe('9.4k');

@@ -61,6 +61,24 @@ const normalizePreferences = (
   };
 };
 
+/**
+ * Copy server-owned compaction metadata onto a client chat. Fields absent
+ * from the stored chat are removed so a client cannot reintroduce stale values.
+ */
+export const serverCompactionFields = (
+  serverChat: AssistantChat | undefined,
+  clientChat: AssistantChat,
+): AssistantChat => {
+  const next = { ...clientChat };
+  if (serverChat?.contextSummary === undefined) delete next.contextSummary;
+  else next.contextSummary = serverChat.contextSummary;
+  if (serverChat?.compactedThroughMessageId === undefined) delete next.compactedThroughMessageId;
+  else next.compactedThroughMessageId = serverChat.compactedThroughMessageId;
+  if (serverChat?.compactions === undefined) delete next.compactions;
+  else next.compactions = serverChat.compactions;
+  return next;
+};
+
 /** Mongo field names cannot contain `.` or `$`. */
 const streamResultKey = (chatId: string, messageId: number) =>
   `${chatId.replace(/[.$]/g, '_')}:${messageId}`;
@@ -127,6 +145,7 @@ export const mergeStreamResults = (
       ...(existingChat?.compactedThroughMessageId === undefined
         ? {}
         : { compactedThroughMessageId: existingChat.compactedThroughMessageId }),
+      ...(existingChat?.compactions === undefined ? {} : { compactions: existingChat.compactions }),
     };
 
     if (existingChatIndex >= 0) chats[existingChatIndex] = chat;
@@ -174,25 +193,17 @@ export async function saveAssistantState(
   // server-owned marker backwards.
   const serverCompaction = new Map(
     ((existing as AssistantStateDocument | null)?.chats ?? [])
-      .filter((chat) => chat.contextSummary !== undefined || chat.compactedThroughMessageId !== undefined)
-      .map((chat) => [
-        chat.id,
-        {
-          contextSummary: chat.contextSummary,
-          compactedThroughMessageId: chat.compactedThroughMessageId,
-        },
-      ]),
+      .filter(
+        (chat) =>
+          chat.contextSummary !== undefined ||
+          chat.compactedThroughMessageId !== undefined ||
+          chat.compactions !== undefined,
+      )
+      .map((chat) => [chat.id, chat] as const),
   );
-  const chats = state.chats.map((chat) => {
-    const server = serverCompaction.get(chat.id);
-    const next = { ...chat };
-    if (server?.contextSummary !== undefined) next.contextSummary = server.contextSummary;
-    else delete next.contextSummary;
-    if (server?.compactedThroughMessageId !== undefined) {
-      next.compactedThroughMessageId = server.compactedThroughMessageId;
-    } else delete next.compactedThroughMessageId;
-    return next;
-  });
+  const chats = state.chats.map((chat) =>
+    serverCompactionFields(serverCompaction.get(chat.id), chat),
+  );
   trackMongoOperation('updateOne', ASSISTANT_STATES_COLLECTION);
   const document: AssistantStateDocument = {
     ...state,

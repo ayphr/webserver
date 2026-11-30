@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { createDefaultAssistantState, type AssistantMessage, type AssistantState } from '@common';
-import { mergeStreamResults } from './assistant';
+import { mergeStreamResults, serverCompactionFields } from './assistant';
 import type { StreamResultRecord } from './internal';
 
 const assistantMessage = (id: number, content: string, createdAt = 2): AssistantMessage => ({
@@ -84,6 +84,12 @@ describe('mergeStreamResults', () => {
 
   test('preserves compaction metadata when merging stream results', () => {
     const base = createDefaultAssistantState();
+    const event = {
+      createdAt: 3,
+      compactedThroughMessageId: 1,
+      beforeTokens: 344_000,
+      afterTokens: 12_000,
+    };
     const state: AssistantState = {
       ...base,
       chats: [
@@ -97,6 +103,7 @@ describe('mergeStreamResults', () => {
           messages: [userMessage(1, 'Do the task')!],
           contextSummary: 'Earlier summary',
           compactedThroughMessageId: 1,
+          compactions: [event],
         },
       ],
     };
@@ -104,6 +111,7 @@ describe('mergeStreamResults', () => {
 
     expect(merged.chats[0]?.contextSummary).toBe('Earlier summary');
     expect(merged.chats[0]?.compactedThroughMessageId).toBe(1);
+    expect(merged.chats[0]?.compactions).toEqual([event]);
   });
 
   test('does not resurrect messages explicitly removed by the client', () => {
@@ -138,4 +146,32 @@ describe('mergeStreamResults', () => {
     expect(merged.chats.find((chat) => chat.id === 'chat-1')?.messages[1]?.content).toBe('Server response');
     expect(merged.chats.find((chat) => chat.id === 'chat-2')?.messages[1]?.content).toBe('Server response');
   });
+});
+
+test('server compaction metadata overrides client values', () => {
+  const serverChat = {
+    id: 'chat-1',
+    title: 'Chat',
+    folderId: null,
+    mode: 'chat' as const,
+    messages: [],
+    createdAt: 1,
+    updatedAt: 2,
+    contextSummary: 'Server summary',
+    compactedThroughMessageId: 4,
+    compactions: [{ createdAt: 3, compactedThroughMessageId: 4, beforeTokens: 344_000, afterTokens: 12_000 }],
+  };
+  const clientChat = {
+    ...serverChat,
+    contextSummary: 'Client summary',
+    compactedThroughMessageId: 2,
+    compactions: [{ createdAt: 9, compactedThroughMessageId: 2, beforeTokens: 1, afterTokens: 1 }],
+  };
+
+  expect(serverCompactionFields(serverChat, clientChat)).toMatchObject({
+    contextSummary: 'Server summary',
+    compactedThroughMessageId: 4,
+    compactions: serverChat.compactions,
+  });
+  expect(serverCompactionFields(undefined, clientChat).compactions).toBeUndefined();
 });

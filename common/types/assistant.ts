@@ -233,6 +233,16 @@ export type AssistantFolder = {
   order?: number;
 };
 
+export const ASSISTANT_MAX_COMPACTIONS = 50;
+
+/** Server-authored record of one context compaction. */
+export type AssistantCompaction = {
+  createdAt: number;
+  compactedThroughMessageId: number;
+  beforeTokens: number;
+  afterTokens: number;
+};
+
 export type AssistantChat = {
   id: string;
   title: string;
@@ -247,6 +257,8 @@ export type AssistantChat = {
   contextSummary?: string;
   /** Last message id already folded into contextSummary. */
   compactedThroughMessageId?: number;
+  /** Server-owned history of context compactions. */
+  compactions?: AssistantCompaction[];
 };
 
 export type AssistantPreferences = {

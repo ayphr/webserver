@@ -1,4 +1,5 @@
 import {
+  ASSISTANT_MAX_COMPACTIONS,
   ASSISTANT_MODES,
   ASSISTANT_NOTIFICATION_LEVELS,
   ASSISTANT_PERMISSION_LEVELS,
@@ -9,6 +10,7 @@ import {
   DEFAULT_ASSISTANT_PREFERENCES,
   createDefaultAssistantState,
   type AssistantChat,
+  type AssistantCompaction,
   type AssistantFolder,
   type AssistantMessage,
   type AssistantMessageFeedback,
@@ -410,6 +412,37 @@ function parseChat(value: unknown, label: string): AssistantChat {
       value.compactedThroughMessageId,
       `${label}.compactedThroughMessageId`,
     );
+  }
+  if (value.compactions !== undefined) {
+    if (
+      !Array.isArray(value.compactions) ||
+      value.compactions.length > ASSISTANT_MAX_COMPACTIONS
+    ) {
+      throw new Error(`invalid ${label}.compactions`);
+    }
+    chat.compactions = value.compactions.map((raw, index): AssistantCompaction => {
+      const itemLabel = `${label}.compactions[${index}]`;
+      if (!isRecord(raw)) throw new Error(`invalid ${itemLabel}`);
+
+      const createdAt = requireNumber(raw.createdAt, `${itemLabel}.createdAt`);
+      if (createdAt < 0) throw new Error(`invalid ${itemLabel}.createdAt`);
+
+      const compactedThroughMessageId = requireNumber(
+        raw.compactedThroughMessageId,
+        `${itemLabel}.compactedThroughMessageId`,
+      );
+      if (!Number.isInteger(compactedThroughMessageId) || compactedThroughMessageId < 0) {
+        throw new Error(`invalid ${itemLabel}.compactedThroughMessageId`);
+      }
+
+      const beforeTokens = requireNumber(raw.beforeTokens, `${itemLabel}.beforeTokens`);
+      if (beforeTokens < 0) throw new Error(`invalid ${itemLabel}.beforeTokens`);
+
+      const afterTokens = requireNumber(raw.afterTokens, `${itemLabel}.afterTokens`);
+      if (afterTokens < 0) throw new Error(`invalid ${itemLabel}.afterTokens`);
+
+      return { createdAt, compactedThroughMessageId, beforeTokens, afterTokens };
+    });
   }
   return chat;
 }

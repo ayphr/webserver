@@ -61,4 +61,46 @@ describe('assistant state parsing', () => {
     expect(assistant.tools?.[0]?.contentOffset).toBe(17);
     expect(assistant.toolGroups?.[0]?.[0]?.contentOffset).toBe(17);
   });
+
+  const compaction = {
+    createdAt: 3,
+    compactedThroughMessageId: 4,
+    beforeTokens: 344_000,
+    afterTokens: 12_000,
+  };
+
+  it('accepts persisted compaction events', () => {
+    const parse = (assistantRoutes as Record<string, unknown>).parseAssistantState as
+      | ((value: unknown) => AssistantState)
+      | undefined;
+    expect(parse).toBeDefined();
+    if (!parse) return;
+
+    const parsed = parse({
+      ...stateWithPlacedTool,
+      chats: [{ ...stateWithPlacedTool.chats[0]!, compactions: [compaction] }],
+    });
+    expect(parsed.chats[0]?.compactions).toEqual([compaction]);
+  });
+
+  it('rejects malformed or oversized compaction events', () => {
+    const parse = (assistantRoutes as Record<string, unknown>).parseAssistantState as
+      | ((value: unknown) => AssistantState)
+      | undefined;
+    expect(parse).toBeDefined();
+    if (!parse) return;
+
+    expect(() =>
+      parse({
+        ...stateWithPlacedTool,
+        chats: [{ ...stateWithPlacedTool.chats[0]!, compactions: [{ ...compaction, beforeTokens: -1 }] }],
+      }),
+    ).toThrow();
+    expect(() =>
+      parse({
+        ...stateWithPlacedTool,
+        chats: [{ ...stateWithPlacedTool.chats[0]!, compactions: Array.from({ length: 51 }, () => compaction) }],
+      }),
+    ).toThrow();
+  });
 });
