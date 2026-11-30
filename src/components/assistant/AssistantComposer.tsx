@@ -107,6 +107,29 @@ const ATTACHMENT_ACCEPT = ASSISTANT_ATTACHMENT_ALLOWED_MIME_TYPES.join(',');
 const PASTED_TEXT_ATTACH_MIN_CHARS = 1500;
 const PASTED_TEXT_ATTACH_MIN_LINES = 30;
 
+export type ComposerPaste =
+  | { kind: 'files'; files: File[] }
+  | { kind: 'text-file'; file: File }
+  | { kind: 'text' };
+
+export function parseComposerPaste(clipboardData: Pick<DataTransfer, 'files' | 'getData'>): ComposerPaste {
+  const files = Array.from(clipboardData.files);
+  if (files.length > 0) return { kind: 'files', files };
+
+  const text = clipboardData.getData('text/plain');
+  if (!text) return { kind: 'text' };
+
+  const lineCount = text.split(/\r\n|\r|\n/).length;
+  if (text.length < PASTED_TEXT_ATTACH_MIN_CHARS && lineCount < PASTED_TEXT_ATTACH_MIN_LINES) {
+    return { kind: 'text' };
+  }
+
+  return {
+    kind: 'text-file',
+    file: new File([text], 'Pasted text.txt', { type: 'text/plain', lastModified: Date.now() }),
+  };
+}
+
 const attachmentIcon = (mimeType: string) => {
   if (mimeType.startsWith('image/')) return IconPhoto;
   if (mimeType === 'application/pdf') return IconFileTypePdf;
