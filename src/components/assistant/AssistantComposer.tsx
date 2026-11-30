@@ -98,6 +98,7 @@ export interface AssistantComposerProps {
   onCompact?: () => void;
   showContextGauge?: boolean;
   isCompacting?: boolean;
+  contextGaugeDisabled?: boolean;
   attachments?: AssistantMessageAttachment[];
   onAddFiles?: (files: File[]) => void;
   onRemoveAttachment?: (id: string) => void;
@@ -150,6 +151,7 @@ export const AssistantComposer = ({
   onCompact,
   showContextGauge = false,
   isCompacting = false,
+  contextGaugeDisabled = false,
   attachments = [],
   onAddFiles,
   onRemoveAttachment,
@@ -474,11 +476,11 @@ export const AssistantComposer = ({
                 <IconCornerDownLeft aria-hidden="true" size={13} strokeWidth={1.75} />
               </span>
             )}
-            {showContextGauge && onCompact && !isCompacting && !isGenerating && contextUsage && (
+            {showContextGauge && onCompact && (
               <ContextGauge
                 usage={contextUsage}
                 onCompact={onCompact}
-                disabled={false}
+                disabled={isCompacting || isGenerating || contextGaugeDisabled}
               />
             )}
             {(() => {

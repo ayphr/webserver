@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ASSISTANT_ATTACHMENT_MAX_FILES,
   ASSISTANT_ATTACHMENT_MAX_FILE_BYTES,
@@ -22,6 +22,8 @@ import { api } from '../../lib/api';
 import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion';
 import { ConfirmDialog } from '../common';
 import { AssistantComposer } from './AssistantComposer';
+import { buildFallbackContextUsage } from './contextUsage';
+import { ContextGauge } from './ContextGauge';
 import { Link } from 'react-router-dom';
 import { AssistantMessages, type AssistantMessagesHandle } from './AssistantMessages';
 import { AssistantToolbar } from './AssistantToolbar';
@@ -234,6 +236,17 @@ export const AssistantInput = ({
 
   const isChat = messages.length > 0;
   const activeChat = state.chats.find((item) => item.id === state.activeChatId);
+  const fallbackContextUsage = useMemo(
+    () =>
+      buildFallbackContextUsage({
+        chat: activeChat,
+        messages,
+        chatId: state.activeChatId,
+        variant,
+      }),
+    [activeChat, messages, state.activeChatId, variant],
+  );
+  const displayedContextUsage = contextUsage ?? fallbackContextUsage;
   const isChatView = state.activeChatId !== null;
   const toolbarFolderId = isChatView ? (activeChat?.folderId ?? null) : state.activeFolderId;
   const toolbarMode = isChatView ? (activeChat?.mode ?? state.activeMode) : state.activeMode;
@@ -1354,6 +1367,13 @@ export const AssistantInput = ({
             <div className="assistant-input__safety-lock" aria-labelledby="assistant-safety-lock-title">
               <h2 id="assistant-safety-lock-title">Conversation paused for safety</h2>
               <p>{safetyReason}</p>
+              {isChatView && (
+                <ContextGauge
+                  usage={displayedContextUsage}
+                  onCompact={handleCompactContext}
+                  disabled
+                />
+              )}
               <div className="assistant-input__safety-lock-actions">
                 <button type="button" onClick={handleNewChat}>
                   Start a new chat
@@ -1387,10 +1407,11 @@ export const AssistantInput = ({
                 dataShared={dataShared}
                 onSend={handleSend}
                 onQueue={queueCurrentMessage}
-                contextUsage={contextUsage}
+                contextUsage={displayedContextUsage}
                 onCompact={handleCompactContext}
-                showContextGauge={isChat}
+                showContextGauge={isChatView}
                 isCompacting={isCompacting}
+                contextGaugeDisabled={safetyLocked || isGenerating || isCompacting}
                 attachments={draftAttachments}
                 onAddFiles={handleAddFiles}
                 onRemoveAttachment={handleRemoveAttachment}

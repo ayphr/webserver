@@ -70,10 +70,7 @@ export const ContextGauge = ({ usage, onCompact, disabled = false }: ContextGaug
             type="button"
             className="context-gauge__action"
             disabled={disabled}
-            onClick={() => {
-              onCompact();
-              setOpen(false);
-            }}
+            onClick={onCompact}
           >
             Compact now
           </button>

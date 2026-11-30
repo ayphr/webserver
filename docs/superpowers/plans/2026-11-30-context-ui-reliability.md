@@ -242,12 +242,12 @@ git commit -m "test(assistant): cover fallback context usage"
 - Consumes: `buildFallbackContextUsage` from Task 2 and existing `ContextGauge`.
 - Produces: `AssistantComposerProps.contextGaugeDisabled?: boolean`.
 
-- [ ] **Step 1: Write a failing static check**
+- [x] **Step 1: Write a failing static check**
 
 Run: `grep -n "!isCompacting && !isGenerating && contextUsage" src/components/assistant/AssistantComposer.tsx`
 Expected: match found. This is the current unmount condition.
 
-- [ ] **Step 2: Wire fallback usage**
+- [x] **Step 2: Wire fallback usage**
 
 In `AssistantInput.tsx`:
 
@@ -272,7 +272,7 @@ const displayedContextUsage = contextUsage ?? fallbackContextUsage;
 5. Change `showContextGauge={isChat}` to `showContextGauge={isChatView}` so the gauge stays visible when a selected chat has not loaded messages yet.
 6. Add `contextGaugeDisabled={safetyLocked || isGenerating || isCompacting}`.
 
-- [ ] **Step 3: Render gauge in the safety-locked branch**
+- [x] **Step 3: Render gauge in the safety-locked branch**
 
 Import `ContextGauge` in `AssistantInput.tsx`. Inside the `safetyLocked` block, render:
 
@@ -288,7 +288,7 @@ Import `ContextGauge` in `AssistantInput.tsx`. Inside the `safetyLocked` block, 
 
 Keep the existing safety lock heading, text, buttons, disclaimer, and confirm dialog unchanged.
 
-- [ ] **Step 4: Mount the gauge continuously**
+- [x] **Step 4: Mount the gauge continuously**
 
 In `AssistantComposer.tsx`:
 
@@ -305,7 +305,7 @@ In `AssistantComposer.tsx`:
 )}
 ```
 
-- [ ] **Step 5: Keep details menu open on compact**
+- [x] **Step 5: Keep details menu open on compact**
 
 In `ContextGauge.tsx`, change the `Compact now` handler from:
 
@@ -322,12 +322,12 @@ to:
 onClick={onCompact}
 ```
 
-- [ ] **Step 6: Verify the static condition is gone**
+- [x] **Step 6: Verify the static condition is gone**
 
 Run: `grep -n "!isCompacting && !isGenerating && contextUsage" src/components/assistant/AssistantComposer.tsx`
 Expected: no match.
 
-- [ ] **Step 7: Run focused verification**
+- [x] **Step 7: Run focused verification**
 
 Run: `bun test src/lib/query/assistantMerge.test.ts src/components/assistant/contextUsage.test.ts`
 Expected: PASS.
@@ -338,7 +338,7 @@ Expected: PASS.
 Run: `npm run lint -- src/components/assistant/AssistantInput.tsx src/components/assistant/AssistantComposer.tsx src/components/assistant/ContextGauge.tsx src/components/assistant/contextUsage.ts src/lib/query/assistantMerge.ts`
 Expected: PASS.
 
-- [ ] **Step 8: Commit**
+- [x] **Step 8: Commit**
 
 ```bash
 git add src/components/assistant/AssistantInput.tsx src/components/assistant/AssistantComposer.tsx src/components/assistant/ContextGauge.tsx docs/superpowers/plans/2026-11-30-context-ui-reliability.md
