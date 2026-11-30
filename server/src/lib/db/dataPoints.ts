@@ -476,6 +476,35 @@ export async function deleteAllDataPointsForDevice(serial: number): Promise<numb
   return result.deletedCount ?? 0;
 }
 
+/** Removes stored data points for a single device within the given time range. */
+export async function deleteDataPointsForDeviceInRange(
+  serial: number,
+  start: Date,
+  end: Date,
+): Promise<number> {
+  const dataPoints = await getCollection('dataPoints');
+  trackMongoOperation('deleteMany', DATA_POINTS_COLLECTION);
+  const result = await dataPoints.deleteMany({
+    deviceSerial: serial,
+    timestamp: { $gte: start, $lte: end },
+  });
+  return result.deletedCount ?? 0;
+}
+
+/** Counts stored data points for a single device within the given time range. */
+export async function countDataPointsForDeviceInRange(
+  serial: number,
+  start: Date,
+  end: Date,
+): Promise<number> {
+  const dataPoints = await getCollection('dataPoints');
+  trackMongoOperation('countDocuments', DATA_POINTS_COLLECTION);
+  return await dataPoints.countDocuments({
+    deviceSerial: serial,
+    timestamp: { $gte: start, $lte: end },
+  });
+}
+
 /**
  * Loads data points for server-side query execution. Unlike the graph endpoint
  * this never samples points: it returns the most recent `maxPoints` documents

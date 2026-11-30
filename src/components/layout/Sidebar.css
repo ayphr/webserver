@@ -999,3 +999,7 @@ CSS
 .n-sidebar--collapsed:not(:hover):not(.n-sidebar--menu-open) .n-sidebar__recent {
   display: none;
 }
+
+.n-sidebar--collapsed:not(:hover):not(.n-sidebar--menu-open) .n-sidebar__accountDisplay {
+  display: none;
+}

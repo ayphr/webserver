@@ -17,8 +17,9 @@ import {
   getDataPointsForDevice,
   getDataPointsForExport,
   getDataPointsForQuery,
-  deleteAllDataPointsForDevice,
   deleteDataPointsForDevice,
+  deleteDataPointsForDeviceInRange,
+  countDataPointsForDeviceInRange,
   getDeviceBySerial,
   getDevicesForTeamId,
   getUserFromUuid,
@@ -933,7 +934,7 @@ const handleDeviceDataFill = requireAuth(async (request, user: User, params) => 
   for (const stat of existingStats.values()) {
     existingCount += stat.count;
   }
-  const replacedCount = existingStats.get(serial)?.count ?? 0;
+  const replacedCount = await countDataPointsForDeviceInRange(serial, new Date(startMs), new Date(endMs));
   const projectedCount = count + existingCount - replacedCount;
 
   if (projectedCount > features.sharedMaxDataPointsPerUser) {
@@ -948,8 +949,8 @@ const handleDeviceDataFill = requireAuth(async (request, user: User, params) => 
     }
   }
 
-  // Replace existing data for this device.
-  await deleteAllDataPointsForDevice(serial);
+  // Replace existing data for this device in the requested range only.
+  await deleteDataPointsForDeviceInRange(serial, new Date(startMs), new Date(endMs));
 
   // Generate and persist in batches so peak memory stays bounded even for the
   // largest allowed ranges (up to 10M points).

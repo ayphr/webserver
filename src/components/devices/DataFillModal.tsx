@@ -104,7 +104,7 @@ export const DataFillModal = ({ isOpen, onClose, serial, deviceName, onFilled, m
         <div className="data-fill__warning">
           <IconAlertTriangle className="data-fill__warning-icon" size={18} strokeWidth={1.75} />
           <span>
-            This will <strong>replace all existing telemetry</strong> for &quot;{deviceName}&quot; with
+            This will <strong>replace telemetry in the selected range</strong> for &quot;{deviceName}&quot; with
             generated mock data across the selected time range. This action cannot be undone.
           </span>
         </div>

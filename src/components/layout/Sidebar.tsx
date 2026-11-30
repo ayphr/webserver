@@ -2,9 +2,9 @@ import React, { useId, useRef, useState } from 'react';
 import './Sidebar.css';
 import logo from '../../assets/logo.svg';
 import { IconGauge, IconSettings, IconUser, IconDatabase, IconMapPin, IconPlaceholder, IconBan, IconUsers, IconUsersGroup, IconClipboardList, IconLogout, IconDeviceGamepad2, IconCoin, IconMessage, IconSparkle2, IconBell, IconPlugConnected, IconRadio, IconTerminal2, IconDots, IconSearch, IconChevronDown, IconLetterK, IconCommand, IconArrowsExchange, IconSelector } from '@tabler/icons-react';
-import { UsernameDisplay } from '../common';
+import { UsernameDisplay, Avatar } from '../common';
 import { ConfirmDialog } from '../common/Dialog';
-import { useTooltip } from '../../context';
+
 import { useDismiss } from '../../hooks/useDismiss';
 import { isStoredAccountExpired, type StoredAccount } from '../../lib/accounts';
 import { toDate } from '../../lib/date';
@@ -146,29 +146,10 @@ export const Sidebar: React.FC<Props> = ({
   const containerRef = useRef<HTMLDivElement>(null);
   const accountButtonRef = useRef<HTMLButtonElement>(null);
   const accountMenuId = useId();
-  const { showTooltip, hideTooltip } = useTooltip();
-
   const accountTooltip = `Account menu for ${username}`;
   const notificationsLabel = unreadNotifications > 0
     ? `Notifications (${unreadNotifications})`
     : 'Notifications';
-
-  // Icon-only controls keep tooltips while the sidebar is collapsed.
-  const tooltipHandlers = (content: string) => {
-    if (pinned) return {};
-
-    return {
-      onMouseEnter: (event: React.MouseEvent<HTMLElement>) => {
-        showTooltip({ content, anchor: event.currentTarget.getBoundingClientRect(), anchorElement: event.currentTarget });
-      },
-      onFocus: (event: React.FocusEvent<HTMLElement>) => {
-        showTooltip({ content, anchor: event.currentTarget.getBoundingClientRect(), anchorElement: event.currentTarget });
-      },
-      onMouseLeave: hideTooltip,
-      onBlur: hideTooltip,
-    };
-  };
-
   useDismiss(containerRef, () => setIsAccountMenuOpen(false), {
     enabled: isAccountMenuOpen,
     escape: false,
@@ -213,7 +194,7 @@ export const Sidebar: React.FC<Props> = ({
               onClick={() => onChange('overview')}
               aria-label="Suspension"
               aria-current={activeTab !== 'appeal' ? 'page' : undefined}
-              {...tooltipHandlers('Suspension')}
+
             >
               <span className="n-sidebar__icon" aria-hidden="true">{iconFor('suspension')}</span>
               <span className="n-sidebar__label">Suspension</span>
@@ -224,7 +205,7 @@ export const Sidebar: React.FC<Props> = ({
               onClick={() => onChange('appeal')}
               aria-label="Appeal"
               aria-current={activeTab === 'appeal' ? 'page' : undefined}
-              {...tooltipHandlers('Appeal')}
+
             >
               <span className="n-sidebar__icon" aria-hidden="true">{iconFor('appeal')}</span>
               <span className="n-sidebar__label">Appeal</span>
@@ -350,9 +331,8 @@ export const Sidebar: React.FC<Props> = ({
           aria-expanded={isAccountMenuOpen}
           aria-controls={accountMenuId}
           aria-label={accountTooltip}
-          {...tooltipHandlers(accountTooltip)}
         >
-          <UsernameDisplay username={username} badges={badges} country={country ?? undefined} avatarUrl={avatarUrl} />
+          <UsernameDisplay username={username} badges={badges} country={country ?? undefined} avatarUrl={avatarUrl} avatarSize={24} />
           <span className={`n-sidebar__accountChevron ${isAccountMenuOpen ? 'is-open' : ''}`} aria-hidden="true">
             <IconSelector size={16} strokeWidth={1.5} />
           </span>
@@ -367,7 +347,7 @@ export const Sidebar: React.FC<Props> = ({
           >
             <div className="n-sidebar__accountMenuHeader">
               <span className="n-sidebar__accountAvatar">
-                {avatarUrl ? <img src={avatarUrl} alt="" /> : <span>{username.charAt(0).toUpperCase()}</span>}
+                <Avatar username={username} avatarUrl={avatarUrl} size={28} />
               </span>
               <div className="n-sidebar__accountMenuIdentity">
                 <span className="n-sidebar__accountMenuName">{username}</span>
