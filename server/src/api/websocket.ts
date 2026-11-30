@@ -1108,6 +1108,7 @@ const startStream = async (
       if (typeof value === 'string') {
         return scrubInternalDetails(redactPII(value, [...preserve]), requestId);
       }
+      if (value instanceof Date) return value.toISOString();
       if (Array.isArray(value)) return value.map((item) => scrubForProvider(item, preserve));
       if (isRecord(value)) {
         return Object.fromEntries(

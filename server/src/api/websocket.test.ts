@@ -656,6 +656,36 @@ describe('assistant websocket streaming', () => {
     expect(rounds).toBe(2);
   });
 
+  it('serializes Date fields before replaying tool results', async () => {
+    const observedAt = new Date('2026-11-30T12:34:56.000Z');
+    let replay = '';
+    nextDraft = (request, round) => {
+      if (round === 0) return toolDraft('call-date', 'devices.summary');
+      replay = request.toolResults?.[0]?.content ?? '';
+      return plainDraft('Here is the window.');
+    };
+    toolExecutor = async (_name, _input, toolId) => ({
+      toolId,
+      name: 'devices.summary',
+      status: 'ok',
+      summary: 'Found one reading',
+      data: {
+        window: { since: observedAt, until: observedAt },
+        first: { timestamp: observedAt },
+      },
+    });
+    assistantState = preferencesState('never-ask');
+    const ws = await authedSocket();
+    assistantWebSocket.message!(
+      ws,
+      JSON.stringify({ type: 'stream', requestId: 'req-date', prompt: 'check readings', mode: 'task' }),
+    );
+    await waitFor(() => messagesOf('done').length === 1);
+    expect(rounds).toBe(2);
+    expect(replay).toContain('2026-11-30T12:34:56.000Z');
+    expect(replay).not.toContain('"timestamp":{}');
+  });
+
   it('settles exactly once after repeated cancellation', async () => {
     let release: (() => void) | undefined;
     const gate = new Promise<void>((resolve) => {
