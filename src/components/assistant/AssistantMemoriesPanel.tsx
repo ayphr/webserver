@@ -16,7 +16,11 @@ function formatMemoryDate(value: number): string {
   });
 }
 
-export function AssistantMemoriesPanel() {
+type AssistantMemoriesPanelProps = {
+  onLoadingChange?: (loading: boolean) => void;
+};
+
+export function AssistantMemoriesPanel({ onLoadingChange }: AssistantMemoriesPanelProps) {
   const [memories, setMemories] = useState<AssistantMemory[]>([]);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
@@ -49,6 +53,10 @@ export function AssistantMemoriesPanel() {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void loadMemories(page);
   }, [loadMemories, page]);
+
+  useEffect(() => {
+    onLoadingChange?.(isLoading);
+  }, [isLoading, onLoadingChange]);
 
   const handleDelete = async () => {
     if (!deleteTarget) return;

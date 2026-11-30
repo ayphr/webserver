@@ -2,6 +2,14 @@ import './AssistantMemoriesPanel.css';
 
 const SKELETON_ROWS = [0, 1, 2, 3, 4];
 
+export function AssistantMemoriesLoadingStatus({ loading }: { loading: boolean }) {
+  return (
+    <span role="status" aria-live="polite" aria-atomic="true" className="sr-only">
+      {loading ? 'Loading memories…' : ''}
+    </span>
+  );
+}
+
 export function AssistantMemoriesSkeleton() {
   return (
     <div className="assistant-memories" aria-busy="true">
@@ -13,7 +21,6 @@ export function AssistantMemoriesSkeleton() {
         </div>
 
         <div className="assistant-memories__body assistant-memories__body--centered">
-          <span role="status" className="sr-only">Loading memories…</span>
           <ul className="assistant-memories__skeleton-list" aria-hidden="true">
             {SKELETON_ROWS.map((row) => (
               <li key={row} className="assistant-memories__skeleton-item">

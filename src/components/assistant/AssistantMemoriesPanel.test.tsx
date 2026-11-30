@@ -7,8 +7,8 @@ describe('AssistantMemoriesPanel', () => {
     const html = renderToStaticMarkup(<AssistantMemoriesPanel />);
 
     expect(html).toContain('aria-busy="true"');
-    expect(html).toContain('role="status"');
     expect(html.match(/assistant-memories__skeleton-item/g)).toHaveLength(5);
-    expect(html).not.toContain('Loading memories…</div>');
+    expect(html).not.toContain('Loading memories…');
+    expect(html).not.toContain('role="status"');
   });
 });

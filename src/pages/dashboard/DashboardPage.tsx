@@ -17,7 +17,7 @@ import { ASSISTANT_VARIANTS, getPlanFeaturesForUser, getPlanTier } from '@common
 
 import { ProfileCard, Button, ConfirmDialog, Pagination, ProgressBar, ErrorBoundary } from '../../components/common';
 import { useAssistantState } from '../../components/assistant/useAssistantState';
-import { AssistantMemoriesSkeleton } from '../../components/assistant/AssistantMemoriesSkeleton';
+import { AssistantMemoriesLoadingStatus, AssistantMemoriesSkeleton } from '../../components/assistant/AssistantMemoriesSkeleton';
 import type { AssistantChatAction } from '../../components/assistant/types';
 import { Sidebar } from '../../components/layout';
 import { SessionsModal, ChangePasswordModal, ChangeEmailModal, ChangeUsernameModal } from '../../components/settings';
@@ -51,6 +51,13 @@ const AssistantInput = lazyWithPreload(() => import('../../components/assistant/
 const AssistantSidebar = lazyWithPreload(() => import('../../components/assistant/AssistantSidebar').then((m) => ({ default: m.AssistantSidebar })));
 const AssistantMemoriesPanel = lazyWithPreload(() => import('../../components/assistant/AssistantMemoriesPanel').then((m) => ({ default: m.AssistantMemoriesPanel })));
 import './DashboardPage.css';
+
+function MemoriesSuspenseFallback({ onLoading }: { onLoading: (loading: boolean) => void }) {
+  useEffect(() => {
+    onLoading(true);
+  }, [onLoading]);
+  return <AssistantMemoriesSkeleton />;
+}
 
 function PunishmentCountdown({ endsAt, isPermanent }: Readonly<{ endsAt: Date | null; isPermanent: boolean }>) {
   const [timeLeft, setTimeLeft] = useState('');
@@ -219,6 +226,12 @@ export const DashboardPage = () => {
   const routeChatId = dashboardRoute.assistant?.chatId ?? null;
   const assistantView = dashboardRoute.assistant?.view ?? null;
   const isAssistantMemoriesView = activePage === 'assistant' && assistantView === 'memories';
+  const [isMemoriesLoading, setIsMemoriesLoading] = useState(false);
+
+  useEffect(() => {
+    if (!isAssistantMemoriesView) setIsMemoriesLoading(false);
+  }, [isAssistantMemoriesView]);
+
   const isEditingProfile = dashboardRoute.profileEdit === true;
   const activeGame = dashboardRoute.game ?? null;
   const staffUserRoute = dashboardRoute.staffUser ?? null;
@@ -770,6 +783,7 @@ export const DashboardPage = () => {
         ref={mainRef}
         tabIndex={-1}
       >
+        <AssistantMemoriesLoadingStatus loading={isMemoriesLoading} />
         <ErrorBoundary>
         {inviteToken && inviteError && dismissedInviteError !== inviteError && (
           <DashboardBanner
@@ -891,8 +905,8 @@ export const DashboardPage = () => {
                     />
                   </div>
                   {isAssistantMemoriesView ? (
-                    <Suspense fallback={<AssistantMemoriesSkeleton />}>
-                      <AssistantMemoriesPanel />
+                    <Suspense fallback={<MemoriesSuspenseFallback onLoading={setIsMemoriesLoading} />}>
+                      <AssistantMemoriesPanel onLoadingChange={setIsMemoriesLoading} />
                     </Suspense>
                   ) : (
                     <AssistantInput
