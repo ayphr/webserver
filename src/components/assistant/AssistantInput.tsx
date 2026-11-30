@@ -1265,6 +1265,17 @@ export const AssistantInput = ({
 
   const visiblePromptSuggestion = isChat || !suggestionsEnabled ? null : promptSuggestion;
 
+  const acceptPromptSuggestion = useCallback(() => {
+    if (!visiblePromptSuggestion) return;
+    setValue(visiblePromptSuggestion);
+    requestAnimationFrame(() => {
+      const textarea = textareaRef.current;
+      textarea?.focus();
+      const end = visiblePromptSuggestion.length;
+      textarea?.setSelectionRange(end, end);
+    });
+  }, [visiblePromptSuggestion]);
+
   useEffect(() => {
     if (isChat) return;
     const intro = introRef.current;
@@ -1416,6 +1427,7 @@ export const AssistantInput = ({
                 onAddFiles={handleAddFiles}
                 onRemoveAttachment={handleRemoveAttachment}
                 attachmentError={attachmentError}
+                onAcceptSuggestion={acceptPromptSuggestion}
               />
             </div>
           )}

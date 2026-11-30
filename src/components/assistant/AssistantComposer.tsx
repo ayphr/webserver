@@ -37,6 +37,7 @@ import {
 import { AssistantDropdown } from '../common';
 import { ContextGauge } from './ContextGauge';
 import { applyComposerPaste } from './composerPaste';
+import { shouldAcceptSuggestionOnTab } from './suggestionInput';
 import './AssistantComposer.css';
 
 type SpeechRecognitionResultLike = {
@@ -103,6 +104,7 @@ export interface AssistantComposerProps {
   onAddFiles?: (files: File[]) => void;
   onRemoveAttachment?: (id: string) => void;
   attachmentError?: string | null;
+  onAcceptSuggestion?: () => void;
 }
 
 const ATTACHMENT_ACCEPT = ASSISTANT_ATTACHMENT_ALLOWED_MIME_TYPES.join(',');
@@ -156,6 +158,7 @@ export const AssistantComposer = ({
   onAddFiles,
   onRemoveAttachment,
   attachmentError,
+  onAcceptSuggestion,
 }: AssistantComposerProps) => {
   useEffect(() => {
     const el = textareaRef.current;
@@ -302,6 +305,13 @@ export const AssistantComposer = ({
   };
 
   const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (
+      shouldAcceptSuggestionOnTab(e.key, showSuggestion, e.nativeEvent.isComposing)
+    ) {
+      e.preventDefault();
+      onAcceptSuggestion?.();
+      return;
+    }
     if (e.key === 'Escape' && listeningRef.current) {
       e.preventDefault();
       stopListening();
@@ -427,7 +437,7 @@ export const AssistantComposer = ({
           {showSuggestion && (
             <div className="assistant-input__suggestion" aria-hidden="true">
               <span className="assistant-input__suggestion-text">{suggestion}</span>
-              <span className="assistant-input__suggestion-tab">Tab</span>
+              <span className="assistant-input__suggestion-tab">tab</span>
             </div>
           )}
           <textarea
