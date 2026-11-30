@@ -58,13 +58,11 @@ export const CommandPalette = ({
   const devicesQuery = useDevicesMine();
   const locationsQuery = useLocationsMine();
 
-  const devices = devicesQuery.data ?? [];
-  const locations = locationsQuery.data ?? [];
+  const devices = useMemo(() => devicesQuery.data ?? [], [devicesQuery.data]);
+  const locations = useMemo(() => locationsQuery.data ?? [], [locationsQuery.data]);
 
   useEffect(() => {
     if (!isOpen) return;
-    setQuery('');
-    setActiveIndex(0);
     const frame = requestAnimationFrame(() => inputRef.current?.focus());
     return () => cancelAnimationFrame(frame);
   }, [isOpen]);
@@ -137,10 +135,6 @@ export const CommandPalette = ({
     return items.filter((item) => item.label.toLowerCase().includes(term)).slice(0, 60);
   }, [items, query]);
 
-  useEffect(() => {
-    setActiveIndex(0);
-  }, [query]);
-
   const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
     if (event.key === 'ArrowDown') {
       event.preventDefault();
@@ -166,7 +160,10 @@ export const CommandPalette = ({
           type="search"
           placeholder="Search pages, devices, locations, chats…"
           value={query}
-          onChange={(event) => setQuery(event.target.value)}
+          onChange={(event) => {
+            setQuery(event.target.value);
+            setActiveIndex(0);
+          }}
           onKeyDown={handleKeyDown}
           aria-label="Search"
         />
