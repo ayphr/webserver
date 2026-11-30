@@ -801,10 +801,10 @@ CSS
 }
 
 .n-sidebar__accountAvatar {
-  width: 40px;
-  height: 40px;
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
-  background: var(--bg-input);
+  background: transparent;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -812,6 +812,22 @@ CSS
   flex-shrink: 0;
   color: var(--text-primary);
   font-weight: var(--font-weight-md);
+}
+
+.n-sidebar__accountMenuIdentity {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+}
+
+.n-sidebar__accountMenuName,
+.n-sidebar__accountMenuEmail {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .n-sidebar__accountAvatar img {
