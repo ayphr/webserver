@@ -40,8 +40,8 @@
 }
 
 .command-palette__search:focus-within {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: -2px;
+  outline: none;
+  border-bottom-color: var(--border-focus);
 }
 
 .command-palette__search-icon {
@@ -131,8 +131,8 @@
 }
 
 .command-palette__item:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: -2px;
+  outline: none;
+  border-color: var(--border-focus);
 }
 
 .command-palette__item-icon {

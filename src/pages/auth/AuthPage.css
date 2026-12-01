@@ -269,6 +269,11 @@
   color: var(--text-primary);
 }
 
+.auth-accounts__remove:focus-visible {
+  outline: none;
+  border: 1px solid var(--border-focus);
+}
+
 .auth-accounts__remove:disabled {
   opacity: 0.55;
   cursor: not-allowed;
@@ -299,6 +304,11 @@
 .auth-form__link-button:hover {
   color: var(--text-primary);
   text-decoration: underline;
+}
+
+.auth-form__link-button:focus-visible {
+  outline: none;
+  border-bottom: 1px solid var(--border-focus);
 }
 
 .auth-form__notice {

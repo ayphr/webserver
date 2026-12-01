@@ -112,6 +112,13 @@
   border-color: var(--border);
 }
 
+.user-question-card__answer:focus-visible,
+.user-question-card__back:focus-visible,
+.user-question-card__next:focus-visible {
+  outline: none;
+  border-color: var(--border-focus);
+}
+
 .user-question-card__answer:active:not(:disabled) {
   transform: translateY(1px);
 }
@@ -169,7 +176,6 @@
 .user-question-card__custom input:focus {
   outline: none;
   border-color: var(--border-focus);
-  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.04);
 }
 
 .user-question-card__actions {

@@ -19,9 +19,8 @@
 }
 
 .code-input__box:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
-  border-color: var(--text-primary);
+  outline: none;
+  border-color: var(--border-focus);
 }
 
 .code-input__box:disabled {

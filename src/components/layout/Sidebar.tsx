@@ -1,4 +1,4 @@
-import React, { useId, useRef, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import './Sidebar.css';
 import logo from '../../assets/logo.svg';
 import { IconGauge, IconSettings, IconUser, IconDatabase, IconMapPin, IconPlaceholder, IconBan, IconUsers, IconUsersGroup, IconClipboardList, IconLogout, IconDeviceGamepad2, IconCoin, IconMessage, IconSparkle2, IconBell, IconPlugConnected, IconRadio, IconTerminal2, IconDots, IconSearch, IconChevronDown, IconLetterK, IconCommand, IconArrowsExchange } from '@tabler/icons-react';
@@ -145,6 +145,9 @@ export const Sidebar: React.FC<Props> = ({
   const [isSwitchSubmenuOpen, setIsSwitchSubmenuOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const accountButtonRef = useRef<HTMLButtonElement>(null);
+  const moreButtonRef = useRef<HTMLButtonElement>(null);
+  const moreDialogRef = useRef<HTMLDivElement>(null);
+  const moreCloseButtonRef = useRef<HTMLButtonElement>(null);
   const accountMenuId = useId();
   const accountTooltip = `Account menu for ${username}`;
   const notificationsLabel = unreadNotifications > 0
@@ -154,6 +157,42 @@ export const Sidebar: React.FC<Props> = ({
     enabled: isAccountMenuOpen,
     escape: false,
   });
+
+  useEffect(() => {
+    if (!isMoreOpen) return;
+
+    const trigger = moreButtonRef.current;
+    const frame = requestAnimationFrame(() => moreCloseButtonRef.current?.focus());
+    return () => {
+      cancelAnimationFrame(frame);
+      trigger?.focus();
+    };
+  }, [isMoreOpen]);
+
+  const handleMoreDialogKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      setIsMoreOpen(false);
+      return;
+    }
+
+    if (event.key !== 'Tab') return;
+    const focusable = Array.from(
+      moreDialogRef.current?.querySelectorAll<HTMLElement>('button:not([disabled]):not([tabindex="-1"])') ?? [],
+    );
+    if (focusable.length === 0) return;
+
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  };
 
   const handleConfirmLogout = () => {
     const account = accountToLogout;
@@ -170,7 +209,7 @@ export const Sidebar: React.FC<Props> = ({
     >
       <div className="n-sidebar__top">
         <img src={logo} alt="Ayphr" className="n-sidebar__logo" />
-        <h1 className="n-sidebar__title">Ayphr</h1>
+        <div className="n-sidebar__title">Ayphr</div>
         <button
           type="button"
           className="n-sidebar__search-hint"
@@ -234,6 +273,7 @@ export const Sidebar: React.FC<Props> = ({
           })
         )}
         <button
+          ref={moreButtonRef}
           type="button"
           className="n-sidebar__more"
           aria-label="More tabs"
@@ -245,10 +285,31 @@ export const Sidebar: React.FC<Props> = ({
         </button>
       </nav>
       {isMoreOpen && (
-        <div className="n-sidebar__more-sheet" role="dialog" aria-label="All tabs">
-          <div className="n-sidebar__more-backdrop" onClick={() => setIsMoreOpen(false)} />
+        <div
+          ref={moreDialogRef}
+          className="n-sidebar__more-sheet"
+          role="dialog"
+          aria-modal="true"
+          aria-label="All dashboard tabs"
+          onKeyDown={handleMoreDialogKeyDown}
+        >
+          <button
+            type="button"
+            className="n-sidebar__more-backdrop"
+            aria-label="Close all tabs menu"
+            tabIndex={-1}
+            onClick={() => setIsMoreOpen(false)}
+          />
           <div className="n-sidebar__more-panel">
-            <button type="button" className="n-sidebar__more-close" onClick={() => setIsMoreOpen(false)} aria-label="Close more menu">Close</button>
+            <button
+              ref={moreCloseButtonRef}
+              type="button"
+              className="n-sidebar__more-close"
+              onClick={() => setIsMoreOpen(false)}
+              aria-label="Close more menu"
+            >
+              Close
+            </button>
             {primaryTabs.map((t) => (
               <button
                 key={t.id}

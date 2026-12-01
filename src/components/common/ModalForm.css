@@ -31,9 +31,8 @@
 }
 
 .modal-form__input:focus-visible {
-  border-color: var(--text-primary);
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
+  border-color: var(--border-focus);
+  outline: none;
 }
 
 .modal-form__input::placeholder {

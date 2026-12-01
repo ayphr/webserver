@@ -87,8 +87,8 @@
 
 .assistant-automations__refresh:focus-visible,
 .assistant-automations__action:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
+  outline: none;
+  border: 1px solid var(--border-focus);
 }
 
 .assistant-automations__refresh:disabled,
@@ -133,8 +133,8 @@
 }
 
 .assistant-automations__error button:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
+  outline: none;
+  border-bottom: 1px solid var(--border-focus);
 }
 
 .assistant-automations__empty {
@@ -289,8 +289,8 @@
 .assistant-automations__form input:focus-visible,
 .assistant-automations__form textarea:focus-visible,
 .assistant-automations__form select:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
+  outline: none;
+  border-color: var(--border-focus);
 }
 
 .assistant-automations__delivery-hint {
@@ -311,8 +311,8 @@
 }
 
 .assistant-automations__delivery-hint button:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
+  outline: none;
+  border-bottom: 1px solid var(--border-focus);
 }
 
 @media (max-width: 768px) {

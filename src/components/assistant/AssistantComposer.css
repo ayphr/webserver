@@ -13,6 +13,10 @@
   transition: border-radius 0.3s ease, border-color 0.2s ease;
 }
 
+.assistant-input__box:focus-within {
+  border-color: var(--border-focus);
+}
+
 .assistant-input__box--multiline {
   flex-direction: column;
   align-items: stretch;
@@ -170,6 +174,13 @@
   background-color: hsl(0, 0%, 24%);
 }
 
+.assistant-input__send:focus-visible,
+.assistant-input__mic:focus-visible,
+.assistant-input__stop:focus-visible {
+  outline: none;
+  border: 1px solid var(--border-focus);
+}
+
 .assistant-input__send:disabled {
   opacity: 0.45;
   cursor: not-allowed;
@@ -210,6 +221,11 @@
 .assistant-input__disclaimer a:hover {
   color: var(--text-primary);
 }
+
+.assistant-input__disclaimer a:focus-visible {
+  outline: none;
+  border-bottom: 1px solid var(--border-focus);
+}
 .assistant-input__attach,
 .assistant-input__mic,
 .assistant-input__stop {
@@ -239,8 +255,8 @@
   cursor: not-allowed;
 }
 .assistant-input__attach:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  outline: none;
+  border: 1px solid var(--border-focus);
 }
 .assistant-input__send--listening {
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 35%, transparent);
@@ -382,6 +398,11 @@
 
 .assistant-input__attachment-remove:hover {
   color: var(--text-primary);
+  border-color: var(--border-focus);
+}
+
+.assistant-input__attachment-remove:focus-visible {
+  outline: none;
   border-color: var(--border-focus);
 }
 

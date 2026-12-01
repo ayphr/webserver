@@ -51,7 +51,7 @@
 
 .link-page__code-input:focus {
   outline: none;
-  border-color: var(--text-primary);
+  border-color: var(--border-focus);
 }
 
 .link-page__result {

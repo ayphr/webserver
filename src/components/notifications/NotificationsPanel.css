@@ -140,8 +140,8 @@
 }
 
 .notifications-panel__open:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
+  outline: none;
+  border-bottom: 1px solid var(--border-focus);
 }
 
 .notifications-panel__dot {

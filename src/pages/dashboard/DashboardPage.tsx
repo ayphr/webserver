@@ -131,7 +131,7 @@ type DashboardPanelProps = {
 const DashboardPanel = ({ title, description, className = '', children }: DashboardPanelProps) => (
   <section className={`dashboard-panel ${className}`}>
     <header className="dashboard-panel__header">
-      <h2>{title}</h2>
+      <h1>{title}</h1>
       {description && <p>{description}</p>}
     </header>
     <div className="dashboard-panel__content">{children}</div>
@@ -844,6 +844,17 @@ export const DashboardPage = () => {
         ref={mainRef}
         tabIndex={-1}
       >
+        {(activePage === 'assistant' || activePage === 'queries') && (
+          <h1 className="sr-only">
+            {activePage === 'queries'
+              ? 'Queries'
+              : isAssistantMemoriesView
+                ? 'Memories'
+                : isAssistantAutomationsView
+                  ? 'Automations'
+                  : 'Iris Assistant'}
+          </h1>
+        )}
         <AssistantMemoriesLoadingStatus loading={isMemoriesLoading} />
         <ErrorBoundary>
         {inviteToken && inviteError && dismissedInviteError !== inviteError && (

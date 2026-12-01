@@ -577,6 +577,12 @@
   color: var(--text-primary);
 }
 
+.alerts-tab__remove-condition:focus-visible,
+.alerts-tab__add-condition:focus-visible {
+  outline: none;
+  border-color: var(--border-focus);
+}
+
 .alerts-tab__remove-condition:disabled {
   opacity: 0.4;
   cursor: not-allowed;

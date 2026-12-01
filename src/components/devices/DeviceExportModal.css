@@ -113,12 +113,8 @@
 }
 
 .device-export__format:focus-visible {
-  outline: 2px solid var(--text-muted);
-  outline-offset: 2px;
-}
-
-.device-export .button:focus-visible {
-  outline-color: var(--text-muted);
+  outline: none;
+  border-color: var(--border-focus);
 }
 
 .device-export__format.is-active {

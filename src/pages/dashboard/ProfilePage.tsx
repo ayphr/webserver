@@ -87,7 +87,7 @@ export const ProfilePage = ({ initialEditing = false }: Props) => {
       <main className="profile-main">
         <Card className="profile-page__card" elevated>
           <CardHeader>
-            <h2>Profile</h2>
+            <h1>Profile</h1>
             <p>{isOwnProfile ? 'Your profile' : 'User profile'}</p>
           </CardHeader>
           <CardBody>

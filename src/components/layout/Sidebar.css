@@ -44,6 +44,7 @@
 }
 
 .n-sidebar__title {
+  flex: 0 0 auto;
   font-size: 1.1rem;
   margin: 0;
   color: var(--text-primary);
@@ -70,9 +71,8 @@
 }
 
 .n-sidebar__team-switcher select:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
-  border-color: var(--accent-green-solid);
+  outline: none;
+  border-color: var(--border-focus);
 }
 
 .n-sidebar__tabs {
@@ -407,7 +407,11 @@
 .n-sidebar__more-backdrop {
   position: absolute;
   inset: 0;
+  display: block;
+  padding: 0;
+  border: 0;
   background: var(--backdrop-scrim);
+  cursor: default;
 }
 
 .n-sidebar__more-panel {
@@ -461,6 +465,7 @@
 
 /* Search button */
 .n-sidebar__search-hint {
+  flex-shrink: 0;
   margin-left: auto;
   display: inline-flex;
   align-items: center;
@@ -515,14 +520,6 @@
   color: var(--text-primary);
   background: var(--surface-hover-subtle);
   border-color: var(--surface-overlay-border);
-}
-
-.n-sidebar__search-hint:focus-visible,
-.n-sidebar__tab:focus-visible,
-.n-sidebar__more:focus-visible,
-.n-sidebar__more-item:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
 }
 
 .n-sidebar__search-hint:active,
@@ -1044,6 +1041,21 @@ CSS
 .n-sidebar__recent-item:hover {
   background: var(--surface-hover-subtle);
   color: var(--text-primary);
+}
+
+.n-sidebar__search-hint:focus-visible,
+.n-sidebar__tab:focus-visible,
+.n-sidebar__more:focus-visible,
+.n-sidebar__credits:focus-visible,
+.n-sidebar__more-close:focus-visible,
+.n-sidebar__more-item:focus-visible,
+.n-sidebar__recent-item:focus-visible,
+.n-sidebar__accountButton:focus-visible,
+.n-sidebar__accountMenuItem:focus-visible,
+.n-sidebar__accountSubmenuSwitch:focus-visible,
+.n-sidebar__accountSubmenuLogout:focus-visible {
+  outline: none;
+  border: 1px solid var(--border-focus);
 }
 
 .n-sidebar__recent-label {

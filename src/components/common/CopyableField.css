@@ -29,6 +29,10 @@
   outline: none;
 }
 
+.copyable-field__value:focus-visible {
+  border-bottom: 1px solid var(--border-focus);
+}
+
 .copyable-field__copy {
   position: absolute;
   right: 0.5rem;
@@ -56,4 +60,9 @@
 .copyable-field__copy:hover {
   color: var(--text-primary);
   background: var(--surface-overlay-strong);
+}
+
+.copyable-field__copy:focus-visible {
+  outline: none;
+  border: 1px solid var(--border-focus);
 }

@@ -69,7 +69,7 @@
 }
 
 .punish-modal__duration-input:focus {
-  border-color: var(--text-primary);
+  border-color: var(--border-focus);
   outline: none;
 }
 
@@ -105,7 +105,7 @@
 }
 
 .punish-modal__textarea:focus {
-  border-color: var(--text-primary);
+  border-color: var(--border-focus);
   outline: none;
 }
 

@@ -79,7 +79,7 @@ export const OverviewPanel = ({ user, credits, onNavigate, onDeviceNavigate }: P
   const locationsQuery = useLocationsMine();
   const invitesQuery = useQuery({
     queryKey: ['teams', 'pendingInvites'],
-    queryFn: () => api.teams.pendingInvites().catch(() => []),
+    queryFn: () => api.teams.pendingInvites(),
   });
   const devicesData = devicesQuery.data;
   const locationsData = locationsQuery.data;
@@ -162,7 +162,7 @@ export const OverviewPanel = ({ user, credits, onNavigate, onDeviceNavigate }: P
           <Avatar username={user.username} avatarUrl={user.avatarUrl} size={48} />
           <div className="overview__identity-text">
             <p className="overview__eyebrow">Fleet health, credits, and recent readings.</p>
-            <h2 className="overview__title">{getGreeting()}, {user.username}</h2>
+            <h1 className="overview__title">{getGreeting()}, {user.username}</h1>
             <p className="overview__status" aria-live="polite">{fleetStatus}</p>
           </div>
         </div>
@@ -171,7 +171,7 @@ export const OverviewPanel = ({ user, credits, onNavigate, onDeviceNavigate }: P
         </Button>
       </header>
 
-      {(offlineDevices.length > 0 || pendingInvites.length > 0) && (
+      {(offlineDevices.length > 0 || pendingInvites.length > 0 || invitesQuery.isError) && (
         <div className="overview__attention" role="status">
           {offlineDevices.length > 0 && (
             <div className="overview__attention-row">
@@ -187,6 +187,19 @@ export const OverviewPanel = ({ user, credits, onNavigate, onDeviceNavigate }: P
               <button type="button" className="overview__text-button" onClick={() => onNavigate('devices')}>
                 View all devices
               </button>
+            </div>
+          )}
+          {invitesQuery.isError && (
+            <div className="overview__attention-row">
+              <p className="overview__error" role="alert">Could not load team invitations.</p>
+              <Button
+                variant="secondary"
+                onClick={() => void invitesQuery.refetch()}
+                isLoading={invitesQuery.isFetching}
+                disabled={invitesQuery.isFetching}
+              >
+                Retry
+              </Button>
             </div>
           )}
           {pendingInvites.length > 0 && (
@@ -286,7 +299,7 @@ export const OverviewPanel = ({ user, credits, onNavigate, onDeviceNavigate }: P
                           className="overview__sparkline-bar"
                           style={{ height: `${day.count === 0 ? 0 : Math.max(6, (day.count / uploadPeak) * 100)}%` }}
                         />
-                        <span className="overview__sparkline-label" aria-hidden="true">{day.label}</span>
+                        <span className="overview__sparkline-label" aria-hidden="true">{day.label} · {day.count}</span>
                       </span>
                     ))}
                   </div>
