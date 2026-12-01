@@ -54,6 +54,11 @@
   color: var(--text-muted);
 }
 
+.policy-gate__item a:focus-visible {
+  outline: none;
+  border-bottom: 1px solid var(--border-focus);
+}
+
 .policy-gate__version {
   color: var(--text-dim);
   font-size: 0.8rem;

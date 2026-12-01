@@ -171,3 +171,7 @@
 .assistant-input__safety-lock-actions button:focus-visible {
   border-color: var(--border-focus);
 }
+
+.assistant-input__safety-lock-actions button:focus-visible {
+  outline: none;
+}

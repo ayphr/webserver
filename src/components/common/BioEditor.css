@@ -20,8 +20,7 @@
 }
 
 .bio-editor__wrap:focus-within {
-  border-color: var(--text-primary);
-  box-shadow: 0 0 0 2px var(--surface-overlay-border);
+  border-color: var(--border-focus);
 }
 
 .bio-editor__surface {
@@ -35,8 +34,7 @@
   background: transparent;
   color: var(--text-primary);
   caret-color: var(--text-primary);
-  outline: 2px solid transparent;
-  outline-offset: 2px;
+  outline: none;
   resize: none;
   overflow-y: auto;
   cursor: text;

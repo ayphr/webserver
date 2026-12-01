@@ -91,47 +91,6 @@ function DocumentTitle() {
   return null;
 }
 
-function FocusModeWatcher() {
-  useEffect(() => {
-    const root = document.documentElement;
-    const enable = (event: KeyboardEvent) => {
-      // Keep the visual ring for keyboard navigation only. Text fields match
-      // :focus-visible on pointer clicks too, so track the input modality.
-      const target = event.target;
-      const isTextField =
-        target instanceof HTMLInputElement ||
-        target instanceof HTMLTextAreaElement ||
-        (target instanceof HTMLElement && target.isContentEditable);
-      if (isTextField && event.key !== 'Tab') return;
-
-      if (
-        event.key === 'Tab' ||
-        event.key === 'Enter' ||
-        event.key === ' ' ||
-        event.key.startsWith('Arrow') ||
-        event.key === 'Home' ||
-        event.key === 'End' ||
-        event.key === 'PageUp' ||
-        event.key === 'PageDown'
-      ) {
-        root.classList.add('keyboard-focus');
-      }
-    };
-    const disable = () => root.classList.remove('keyboard-focus');
-
-    document.addEventListener('keydown', enable, true);
-    document.addEventListener('pointerdown', disable, true);
-    document.addEventListener('mousedown', disable, true);
-    return () => {
-      document.removeEventListener('keydown', enable, true);
-      document.removeEventListener('pointerdown', disable, true);
-      document.removeEventListener('mousedown', disable, true);
-    };
-  }, []);
-
-  return null;
-}
-
 function TooltipRouteWatcher() {
   const location = useLocation();
   const { hideTooltip } = useTooltip();
@@ -187,7 +146,6 @@ function App() {
         <RadioProvider>
           <BrowserRouter>
             <TooltipRouteWatcher />
-            <FocusModeWatcher />
             <DocumentTitle />
             <Suspense fallback={<RouteFallback />}>
               <Routes>

@@ -314,6 +314,11 @@
   color: var(--text-primary);
 }
 
+.queries-panel__copy-button:focus-visible {
+  outline: none;
+  border: 1px solid var(--border-focus);
+}
+
 .queries-panel__copy-button.is-copied {
   opacity: 1;
   color: var(--text-primary);
@@ -413,6 +418,10 @@
   background: hsl(0, 0%, 10%);
 }
 
+.queries-panel__editor:focus-within {
+  border-color: var(--border-focus);
+}
+
 .queries-panel__editor .cm-theme,
 .queries-panel__editor .cm-editor,
 .queries-panel__editor .cm-scroller {
@@ -426,6 +435,7 @@
 
 .queries-panel__editor .cm-editor.cm-focused {
   outline: none;
+  border-color: var(--border-focus);
 }
 
 .queries-panel__editor .cm-scroller {
@@ -709,6 +719,11 @@ body .cm-tooltip-lint .cm-diagnostic:first-child {
 .queries-panel__sort-button:hover {
   text-decoration: underline;
   text-underline-offset: 0.2rem;
+}
+
+.queries-panel__sort-button:focus-visible {
+  outline: none;
+  border-bottom: 1px solid var(--border-focus);
 }
 
 .queries-panel__sort-button svg {

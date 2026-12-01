@@ -76,11 +76,25 @@ body:has(.landing-page),
 .landing-page .button:hover svg {
   transform: translateX(3px);
 }
-.landing-page :focus-visible {
-  outline: 2px solid var(--landing-accent);
-  outline-offset: 2px;
+.landing-page .button:focus-visible {
+  outline: none;
+  border-color: var(--border-focus);
+}
+.landing-nav__links a:focus-visible,
+.landing-nav__link:focus-visible,
+.landing-brand:focus-visible,
+.landing-final__signin:focus-visible,
+.landing-footer__links a:focus-visible,
+.landing-footer__bottom a:focus-visible {
+  outline: none;
+  border-bottom: 1px solid var(--border-focus);
+}
+.landing-faq__summary:focus-visible {
+  outline: none;
+  border: 1px solid var(--border-focus);
 }
 .landing-page .skip-link:focus-visible {
+  outline: none;
   position: fixed;
   z-index: 100;
   top: 8px;
@@ -93,7 +107,7 @@ body:has(.landing-page),
   overflow: visible;
   white-space: normal;
   background: var(--bg-surface);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-focus);
   border-radius: var(--radius-md);
   color: var(--text-primary);
 }

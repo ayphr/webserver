@@ -124,7 +124,11 @@
   text-align: center;
 }
 
-.dashboard-panel__header h2 {
+.dashboard-panel--centered .dashboard-panel__header p {
+  margin-inline: auto;
+}
+
+.dashboard-panel__header h1 {
   margin: 0;
   color: var(--text-primary);
   font-size: 1.35rem;
@@ -188,8 +192,7 @@
 
 .dashboard-page__field select:focus-visible {
   border-color: var(--border-focus);
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
+  outline: none;
 }
 
 .dashboard-page__country-hint {
@@ -388,6 +391,11 @@
   color: var(--text-primary);
 }
 
+.dashboard-page__suspension-card__toggle:focus-visible {
+  outline: none;
+  border-bottom: 1px solid var(--border-focus);
+}
+
 .dashboard-page__appeal {
   display: flex;
   flex-direction: column;
@@ -415,9 +423,8 @@
 }
 
 .dashboard-page__appeal-textarea:focus-visible {
-  border-color: var(--text-primary);
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
+  border-color: var(--border-focus);
+  outline: none;
 }
 
 .dashboard-page__appeal-textarea::placeholder {
@@ -702,7 +709,7 @@
   .dashboard-panel__header {
     padding: 0.25rem 0;
   }
-  .dashboard-panel__header h2 {
+  .dashboard-panel__header h1 {
     font-size: 1.15rem;
   }
   .dashboard-panel__header p {
@@ -715,8 +722,15 @@
 
 @media (prefers-reduced-motion: reduce) {
   .dashboard-panel__content,
-  .dashboard-panel--overview > .overview {
+  .dashboard-panel--overview > .overview,
+  .dashboard-skeleton__line,
+  .dashboard-skeleton__block {
     animation: none;
+  }
+
+  .dashboard-skeleton__line,
+  .dashboard-skeleton__block {
+    background: var(--bg-elevated);
   }
 }
 

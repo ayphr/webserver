@@ -121,8 +121,15 @@
 }
 
 .profile-card__social-iconLink:focus-visible {
-  outline: 2px solid var(--text-primary);
-  outline-offset: 2px;
+  outline: none;
+  border: 1px solid var(--border-focus);
+}
+
+.profile-card__socials-clearButton:focus-visible,
+.profile-card__socialRemoveButton:focus-visible,
+.profile-card__socialChip:focus-visible {
+  outline: none;
+  border: 1px solid var(--border-focus);
 }
 
 .profile-card__social-icon {
@@ -186,8 +193,8 @@
 }
 
 .profile-card__form-select:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
+  outline: none;
+  border: 1px solid var(--border-focus);
 }
 
 .profile-card__socials-form {
@@ -270,8 +277,8 @@
 
 .profile-card__socialTypeSelect:focus-visible,
 .profile-card__socialValueInput:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
+  outline: none;
+  border: 1px solid var(--border-focus);
 }
 
 .profile-card__socialValueInput {
@@ -318,6 +325,11 @@
   font-family: var(--font-family-base);
   font-size: 0.9rem;
   cursor: text;
+}
+
+.profile-card__form-input:focus-visible {
+  outline: none;
+  border: 1px solid var(--border-focus);
 }
 
 .profile-card__form-input:disabled {

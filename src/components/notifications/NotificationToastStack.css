@@ -55,8 +55,8 @@
 
 .notification-toast__title:focus-visible,
 .notification-toast__dismiss:focus-visible {
-  outline: 2px solid var(--border-focus);
-  outline-offset: 3px;
+  outline: none;
+  border: 1px solid var(--border-focus);
 }
 
 .notification-toast__dismiss {

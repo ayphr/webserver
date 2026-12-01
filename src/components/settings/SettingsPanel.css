@@ -129,8 +129,7 @@
 
 .settings__option-control select:focus-visible {
   border-color: var(--border-focus);
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
+  outline: none;
 }
 
 .settings__option-control select:disabled {

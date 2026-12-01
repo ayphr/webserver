@@ -264,6 +264,7 @@
 .overview__sparkline-label {
   color: var(--text-dim);
   font-size: 0.625rem;
+  font-variant-numeric: tabular-nums;
   line-height: 1rem;
   white-space: nowrap;
 }
@@ -308,6 +309,11 @@
   border-color: var(--surface-overlay-border);
   background: var(--bg-input);
   transform: translateX(2px);
+}
+
+.overview__device:focus-visible {
+  outline: none;
+  border-color: var(--border-focus);
 }
 
 .overview__device:active {
@@ -396,6 +402,11 @@
 
 .overview__text-button:hover {
   color: var(--text-primary);
+}
+
+.overview__text-button:focus-visible {
+  outline: none;
+  border-bottom: 1px solid var(--border-focus);
 }
 
 .overview__text-button:active {
@@ -491,6 +502,11 @@
   border-color: var(--surface-overlay-border);
   background: var(--bg-elevated);
   transform: translateY(-1px);
+}
+
+.overview__rail-card:focus-visible {
+  outline: none;
+  border-color: var(--border-focus);
 }
 
 .overview__rail-card:active {

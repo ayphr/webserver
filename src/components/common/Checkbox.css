@@ -55,8 +55,7 @@
 }
 
 .checkbox__input:focus-visible + .checkbox__box {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
+  border-color: var(--border-focus);
 }
 
 .checkbox--error .checkbox__box {
@@ -77,6 +76,11 @@
 
 .checkbox__label a:hover {
   color: var(--text-primary);
+}
+
+.checkbox__label a:focus-visible {
+  outline: none;
+  border-bottom: 1px solid var(--border-focus);
 }
 
 .checkbox__error {

@@ -59,8 +59,6 @@
   --radius-md: 0.625rem;
   --radius-lg: 0.875rem;
 
-  --focus-ring: hsl(145, 80%, 65%);
-
   --z-base: 0;
   --z-raised: 10;
   --z-sticky: 50;
@@ -186,7 +184,7 @@ button,
   overflow: visible;
   color: var(--text-primary);
   background: var(--bg-elevated);
-  border: 1px solid var(--border-subtle);
+  border: 1px solid var(--border-focus);
   border-radius: var(--radius-sm);
 }
 
@@ -203,14 +201,6 @@ input,
 textarea,
 select {
   font: inherit;
-}
-
-/* Keyboard-only focus ring. Text fields match :focus-visible on mouse clicks
-   too, so `FocusModeWatcher` adds `.keyboard-focus` only for keyboard input.
-   `!important` is deliberate: several controls reset `outline` on :focus. */
-:where(html.keyboard-focus) :where(a[href], button, input, textarea, select, summary, [tabindex]:not([tabindex='-1'])):focus-visible {
-  outline: 2px solid var(--focus-ring) !important;
-  outline-offset: 2px !important;
 }
 
 /* Keep touch targets finger-sized on small screens, including icon-only

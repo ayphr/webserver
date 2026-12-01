@@ -43,8 +43,7 @@
 .select:focus-visible {
   background-color: var(--bg-input-off);
   border-color: var(--border-focus);
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
+  outline: none;
 }
 
 .select:disabled {

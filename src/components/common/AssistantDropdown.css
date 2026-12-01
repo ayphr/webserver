@@ -42,8 +42,8 @@
 }
 
 .assistant-dropdown__toggle:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
+  outline: none;
+  border: 1px solid var(--border-focus);
 }
 
 .assistant-dropdown__toggle:disabled {
@@ -187,8 +187,8 @@
 }
 
 .assistant-dropdown__menu .assistant-dropdown__item:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: -1px;
+  outline: none;
+  border: 1px solid var(--border-focus);
 }
 
 .assistant-input--chat .assistant-dropdown__menu {

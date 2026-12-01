@@ -191,6 +191,6 @@
 .sidebar-list__main:focus-visible,
 .sidebar-list__action:focus-visible,
 .sidebar-list__drag-handle:focus-visible {
-  outline: 1px solid var(--border-focus);
-  outline-offset: -2px;
+  outline: none;
+  border: 1px solid var(--border-focus);
 }

@@ -35,6 +35,10 @@
   outline: none;
 }
 
+.command-palette__input:focus-visible {
+  border-bottom-color: var(--border-focus);
+}
+
 .command-palette__group-header {
   padding: 0.5rem 0.6rem 0.25rem;
   font-size: 0.7rem;

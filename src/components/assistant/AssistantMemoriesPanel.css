@@ -73,8 +73,8 @@
 }
 
 .assistant-memories__help:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
+  outline: none;
+  border: 1px solid var(--border-focus);
 }
 
 .assistant-memories__error {
@@ -225,8 +225,8 @@
 }
 
 .assistant-memories__remove:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
+  outline: none;
+  border: 1px solid var(--border-focus);
 }
 
 .assistant-memories__help-copy {

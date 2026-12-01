@@ -250,8 +250,8 @@
 }
 
 .locations__location-card:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
+  outline: none;
+  border-color: var(--border-focus);
 }
 
 .locations__location-card__content {
@@ -314,8 +314,8 @@
 }
 
 .locations__location-card:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
+  outline: none;
+  border-color: var(--border-focus);
 }
 
 .locations__location-card__content {
