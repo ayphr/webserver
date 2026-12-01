@@ -81,6 +81,28 @@ test('server absence clears stale compaction metadata on dirty chat', () => {
   expect(merged.chats[0]?.compactions).toBeUndefined();
 });
 
+test('dirty local chat keeps server checklist data', () => {
+  const local: AssistantState = {
+    ...baseState,
+    chats: [{ ...baseState.chats[0]!, checklist: { title: 'Old', items: [], updatedAt: 1 } }],
+  };
+  const server: AssistantState = {
+    ...baseState,
+    chats: [{
+      ...baseState.chats[0]!,
+      checklist: {
+        title: 'Current plan',
+        items: [{ id: 'item-1', text: 'Verify the release', completed: false }],
+        updatedAt: 2,
+      },
+    }],
+  };
+
+  expect(mergeAssistantState(local, server, { dirtyChatIds: ['c1'] }).chats[0]?.checklist).toEqual(
+    server.chats[0]?.checklist,
+  );
+});
+
 test('dirty local-only chat drops stale compaction metadata but keeps local content', () => {
   const local: AssistantState = {
     ...baseState,

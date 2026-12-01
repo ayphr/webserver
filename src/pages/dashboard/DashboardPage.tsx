@@ -2,6 +2,7 @@ import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { IconAlertCircle, IconCheck, IconClock, IconX, IconSend, IconChevronDown, IconChevronUp, IconGavel } from '@tabler/icons-react';
 import { api } from '../../lib/api';
+import { NotificationStreamClient } from '../../lib/notificationStream';
 import { getStoredAccounts, removeStoredAccount, setActiveToken, updateStoredAccount } from '../../lib/accounts';
 import { formatDisplayDate, toDate } from '../../lib/date';
 import {
@@ -12,13 +13,14 @@ import {
   type DashboardTarget,
   type TeamSection,
 } from '../../lib/dashboardRoutes';
-import type { Appeal, AssistantVariant, AssistantSendShortcut } from '@common';
+import type { Appeal, AssistantVariant, AssistantSendShortcut, RealtimeNotification } from '@common';
 import { ASSISTANT_VARIANTS, getPlanFeaturesForUser, getPlanTier } from '@common';
 
 import { ProfileCard, Button, ConfirmDialog, Pagination, ProgressBar, ErrorBoundary, CommandPalette } from '../../components/common';
 import { useAssistantState } from '../../components/assistant/useAssistantState';
+import { NotificationToastStack } from '../../components/notifications';
 import { AssistantMemoriesLoadingStatus, AssistantMemoriesSkeleton } from '../../components/assistant/AssistantMemoriesSkeleton';
-import type { AssistantChatAction } from '../../components/assistant/types';
+import type { AssistantChatAction, AssistantRunActivity } from '../../components/assistant/types';
 import { Sidebar } from '../../components/layout';
 import { SessionsModal, ChangePasswordModal, ChangeEmailModal, ChangeUsernameModal } from '../../components/settings';
 import { SettingsPanel } from '../../components/settings';
@@ -205,6 +207,7 @@ export const DashboardPage = () => {
   const safeAppealsPage = Math.min(appealsPage, appealsTotalPages);
   const [isAppealsLoading, setIsAppealsLoading] = useState(false);
   const location = useLocation();
+  const navigate = useNavigate();
   const mainRef = useRef<HTMLElement>(null);
   const [searchParams, setSearchParams] = useSearchParams();
   const legacyTab = searchParams.get('tab');
@@ -251,11 +254,26 @@ export const DashboardPage = () => {
   });
   const assistant = useAssistantState();
   const [chatAction, setChatAction] = useState<AssistantChatAction | null>(null);
+  const [assistantActivities, setAssistantActivities] = useState<Map<string, AssistantRunActivity>>(
+    () => new Map(),
+  );
+  const handleAssistantActivityChange = useCallback(
+    (chatId: string, activity: AssistantRunActivity | null) => {
+      setAssistantActivities((current) => {
+        const next = new Map(current);
+        if (activity) next.set(chatId, activity);
+        else next.delete(chatId);
+        return next;
+      });
+    },
+    [],
+  );
   const [isAssistantSidebarOpen, setIsAssistantSidebarOpen] = useState(
     () => typeof window !== 'undefined' && !window.matchMedia('(max-width: 768px)').matches,
   );
   const chatActionTokenRef = useRef(0);
   const [unreadNotifications, setUnreadNotifications] = useState(0);
+  const [notificationToasts, setNotificationToasts] = useState<RealtimeNotification[]>([]);
   const [inviteError, setInviteError] = useState<string | null>(null);
   const [dismissedInviteError, setDismissedInviteError] = useState<string | null>(null);
   const [inviteRetry, setInviteRetry] = useState(0);
@@ -263,6 +281,24 @@ export const DashboardPage = () => {
   const acceptedInviteRef = useRef<string | null>(null);
   const [dismissedAssistantSyncError, setDismissedAssistantSyncError] = useState<string | null>(null);
   const [punishmentToRemove, setPunishmentToRemove] = useState<{ id: string; label: string } | null>(null);
+
+  const dismissNotificationToast = useCallback((id: string) => {
+    setNotificationToasts((current) => current.filter((notification) => notification.id !== id));
+  }, []);
+
+  const openNotificationToast = useCallback(
+    (notification: RealtimeNotification) => {
+      const link =
+        notification.link?.startsWith('/') &&
+        !notification.link.startsWith('//') &&
+        !notification.link.includes('\\')
+          ? notification.link
+          : '/dashboard/notifications';
+      dismissNotificationToast(notification.id);
+      navigate(link);
+    },
+    [dismissNotificationToast, navigate],
+  );
 
   useEffect(() => {
     void load();
@@ -297,6 +333,22 @@ export const DashboardPage = () => {
   }, []);
 
   const unreadPollUserId = user?.uuid;
+  useEffect(() => {
+    if (!unreadPollUserId) {
+      setNotificationToasts([]);
+      return;
+    }
+
+    const stream = new NotificationStreamClient((notification) => {
+      setUnreadNotifications((count) => count + 1);
+      setNotificationToasts((current) =>
+        [notification, ...current.filter((item) => item.id !== notification.id)].slice(0, 4),
+      );
+    });
+    stream.connect();
+    return () => stream.close();
+  }, [unreadPollUserId]);
+
   useEffect(() => {
     if (!unreadPollUserId) return;
 
@@ -538,8 +590,6 @@ export const DashboardPage = () => {
       }
     }
   };
-
-  const navigate = useNavigate();
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -906,6 +956,7 @@ export const DashboardPage = () => {
                     <AssistantSidebar
                       folders={assistant.state.folders}
                       chats={assistant.state.chats}
+                      activities={assistantActivities}
                       activeChatId={assistant.state.activeChatId}
                       isAssistantView
                       isMemoriesView={isAssistantMemoriesView}
@@ -947,6 +998,12 @@ export const DashboardPage = () => {
                       dataShared={getPlanFeaturesForUser(user).dataShared}
                       sendShortcut={assistantSendShortcut}
                       assistant={assistant}
+                      activity={
+                        assistant.state.activeChatId
+                          ? assistantActivities.get(assistant.state.activeChatId)
+                          : undefined
+                      }
+                      onRunActivityChange={handleAssistantActivityChange}
                       chatAction={chatAction}
                       onChatCreated={handleChatCreated}
                       onToggleSidebar={() => setIsAssistantSidebarOpen((open) => !open)}
@@ -1331,6 +1388,11 @@ export const DashboardPage = () => {
         onOpenLocation={(id) => navigateToDashboard({ tab: 'locations', location: { id } })}
         onOpenChat={handleSidebarOpenChat}
         chats={assistant.state.chats.map((chat) => ({ id: chat.id, title: chat.title }))}
+      />
+      <NotificationToastStack
+        notifications={notificationToasts}
+        onDismiss={dismissNotificationToast}
+        onOpen={openNotificationToast}
       />
     </div>
   );

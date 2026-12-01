@@ -6,6 +6,7 @@ import {
   getPlanFeatures,
   type DeviceAlert,
   type DeviceLogEvent,
+  type AssistantChecklist,
   type NormalizedAssistantToolInput,
 } from '@common';
 import {
@@ -22,6 +23,7 @@ import {
   listAssistantMemories,
   updateAssistantMemory,
 } from './db';
+import { updateAssistantChatChecklist } from './db/assistant';
 import {
   getDataPointRangeSummary,
   getDataPointStats,
@@ -567,6 +569,25 @@ export const extendedAssistantToolData = {
       messageCount: chat.messages.length,
     }));
     return { chats, folders: state?.folders ?? [] };
+  },
+
+  async getAssistantChecklist(userUuid: string, chatId: string | undefined) {
+    if (!chatId) throw new Error('A chat or task is required for a checklist');
+    const state = await getAssistantState(userUuid);
+    const chat = state?.chats.find((item) => item.id === chatId);
+    if (!chat) throw new Error('Assistant chat not found');
+    return { checklist: chat.checklist ?? null };
+  },
+
+  async setAssistantChecklist(
+    userUuid: string,
+    chatId: string | undefined,
+    checklist: Omit<AssistantChecklist, 'updatedAt'>,
+  ) {
+    if (!chatId) throw new Error('A chat or task is required for a checklist');
+    const value: AssistantChecklist = { ...checklist, updatedAt: Date.now() };
+    await updateAssistantChatChecklist(userUuid, chatId, value);
+    return { checklist: value };
   },
 
   /** Curated, offline guidance for using the app. */

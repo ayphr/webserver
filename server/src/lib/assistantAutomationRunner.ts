@@ -16,7 +16,13 @@ import {
   type ClaimedAssistantAutomation,
 } from './db/assistantAutomations';
 import { executeAssistantTool } from './assistantTools';
-import { getAssistantModelAdapter, type AssistantModelToolResult } from './assistantModel';
+import {
+  getAssistantModelAdapter,
+  type AssistantModelAdapter,
+  type AssistantModelDraft,
+  type AssistantModelRequest,
+  type AssistantModelToolResult,
+} from './assistantModel';
 import { buildAssistantSystemPrompt } from './geminiAdapter';
 import { getCreditBalanceFromUuid, holdCredits, settleCreditHold } from './credits';
 import { createLogger } from './logger';
@@ -28,6 +34,39 @@ const MAX_TOOL_RESULT_CHARS = 2_000;
 const MAX_OUTPUT_TOKENS = 1_000;
 const MAX_AUTOMATIONS_PER_TICK = 3;
 const log = createLogger('assistant-automation');
+
+type AutomationSummaryRequest = Pick<
+  AssistantModelRequest,
+  'mode' | 'variant' | 'modelId' | 'messages' | 'usage'
+>;
+
+export async function recoverEmptyAutomationSummary(
+  adapter: Pick<AssistantModelAdapter, 'generate'>,
+  request: AutomationSummaryRequest,
+  draft: AssistantModelDraft,
+): Promise<{ draft: AssistantModelDraft; summary: string; retried: boolean }> {
+  let finalDraft = draft;
+  const retried = !finalDraft.content.trim();
+  if (retried) {
+    finalDraft = await adapter.generate({
+      ...request,
+      messages: [
+        ...request.messages,
+        {
+          role: 'system',
+          content: 'Your previous response was empty. Provide the requested concise summary now, without calling tools. If the available information is insufficient, say so.',
+        },
+      ],
+      continuation: finalDraft.continuation,
+      disableTools: true,
+      maxOutputTokens: MAX_OUTPUT_TOKENS,
+    });
+  }
+
+  const summary = finalDraft.content.trim().slice(0, 1_000);
+  if (!summary) throw new Error('The assistant returned no summary.');
+  return { draft: finalDraft, summary, retried };
+}
 
 const automationInstructions = [
   'This is an unattended scheduled task explicitly requested by the account owner.',
@@ -67,7 +106,7 @@ async function runAssistantAutomation(automation: ClaimedAssistantAutomation): P
   const systemMessage: AssistantContextMessage = { role: 'system', content: automationInstructions };
   const messages = [systemMessage, ...context.contextMessages];
   const modelId: AssistantModelId = context.usage.modelId;
-  const reservedRounds = MAX_TOOL_ROUNDS + 1;
+  const reservedRounds = MAX_TOOL_ROUNDS + 2;
   const inputReserve =
     context.usage.usedTokens +
     estimateTokens(buildAssistantSystemPrompt()) +
@@ -182,8 +221,18 @@ async function runAssistantAutomation(automation: ClaimedAssistantAutomation): P
       outputTokens += draft.usage?.outputTokens ?? estimateTokens(draft.content);
     }
 
-    const summary = draft.content.trim().slice(0, 1_000);
-    if (!summary) throw new Error('The assistant returned no summary.');
+    const result = await recoverEmptyAutomationSummary(adapter, {
+      mode: 'task',
+      variant,
+      modelId,
+      messages,
+      usage: context.usage,
+    }, draft);
+    const { summary } = result;
+    if (result.retried) {
+      inputTokens += result.draft.usage?.inputTokens ?? inputReserve;
+      outputTokens += result.draft.usage?.outputTokens ?? estimateTokens(result.draft.content);
+    }
 
     const notification = await executeAssistantTool('notifications.send', {
       userUuid: automation.userUuid,

@@ -76,6 +76,7 @@ import {
   assistantContextCompactionsTotal,
 } from '../lib/metrics';
 import { notifyUser } from '../lib/notifications';
+import { subscribeToNotifications } from '../lib/notificationRealtime';
 import { getUserFromToken } from './auth';
 import {
   getCreditBalanceFromUuid,
@@ -171,6 +172,7 @@ const messageQueues = new Map<AssistantWebSocket, Promise<void>>();
 // approve or answer a tool call made on another connection.
 const toolPermissionHandlers: HandlerMap<ToolPermissionHandler> = new Map();
 const toolResponseHandlers: HandlerMap<ToolResponseHandler> = new Map();
+const notificationUnsubscribers = new WeakMap<AssistantWebSocket, () => void>();
 
 const isOneOf = <T extends string>(values: readonly T[], value: unknown): value is T =>
   typeof value === 'string' && values.includes(value as T);
@@ -1867,7 +1869,14 @@ const handleMessage = async (ws: AssistantWebSocket, raw: string | Buffer<ArrayB
       rejectUnauthenticated(ws, 'Unauthorized');
       return;
     }
+    if (ws.readyState !== 1) return;
     ws.data.userUuid = user.uuid;
+    notificationUnsubscribers.set(
+      ws,
+      subscribeToNotifications(user.uuid, (notification) =>
+        send(ws, { type: 'notification', notification }),
+      ),
+    );
     return;
   }
 
@@ -1990,5 +1999,7 @@ export const assistantWebSocket: WebSocketHandler<AssistantSocketData> = {
     }
     toolPermissionHandlers.delete(ws);
     toolResponseHandlers.delete(ws);
+    notificationUnsubscribers.get(ws)?.();
+    notificationUnsubscribers.delete(ws);
   },
 };

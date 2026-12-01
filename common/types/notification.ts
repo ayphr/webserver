@@ -88,6 +88,10 @@ export type UserNotification = {
   readAt?: Date;
 };
 
+export type RealtimeNotification = Pick<UserNotification, 'id' | 'type' | 'title' | 'message' | 'link'> & {
+  createdAt: string;
+};
+
 export type NotificationListQuery = PaginationQuery & {
   filter?: NotificationFilter;
 };

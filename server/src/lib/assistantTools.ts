@@ -1,5 +1,7 @@
+import { randomUUID } from 'node:crypto';
 import {
   normalizeAssistantToolInput,
+  type AssistantChecklist,
   type AssistantAutomationDelivery,
   type AssistantAutomationInterval,
   type AssistantToolInput,
@@ -503,6 +505,27 @@ const executors: Record<AssistantToolName, AssistantToolExecutor> = {
     const input = normalizeAssistantToolInput('assistant.chats', context.input);
     return readProvider(context, 'assistant.chats', (source) =>
       source.listAssistantChats(context.userUuid, input.limit),
+    );
+  },
+  'assistant.checklist.get': (context) =>
+    readProvider(context, 'assistant.checklist.get', (source) =>
+      source.getAssistantChecklist(context.userUuid, context.chatId),
+    ),
+  'assistant.checklist.set': (context) => {
+    const input = normalizeAssistantToolInput('assistant.checklist.set', context.input);
+    if (!input.checklistTitle || !input.checklistItems) {
+      throw new Error('Invalid checklist update');
+    }
+    const checklist: Omit<AssistantChecklist, 'updatedAt'> = {
+      title: input.checklistTitle,
+      items: input.checklistItems.map((item) => ({
+        id: item.id ?? randomUUID(),
+        text: item.text,
+        completed: item.completed,
+      })),
+    };
+    return writeProvider(context, 'assistant.checklist.set', (source) =>
+      source.setAssistantChecklist(context.userUuid, context.chatId, checklist),
     );
   },
   'memories.list': (context) => {

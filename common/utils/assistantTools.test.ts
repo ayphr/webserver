@@ -128,6 +128,34 @@ describe('assistant tool input normalization', () => {
     ).toThrow('delivery channel');
   });
 
+  it('normalizes bounded checklist updates and rejects malformed items', () => {
+    const input = normalizeAssistantToolInput('assistant.checklist.set', {
+      title: 'Release plan',
+      items: [
+        { id: 'build', text: 'Build the release', completed: true },
+        { text: 'Verify the deployment' },
+      ],
+    });
+
+    expect(input.checklistTitle).toBe('Release plan');
+    expect(input.checklistItems).toEqual([
+      { id: 'build', text: 'Build the release', completed: true },
+      { text: 'Verify the deployment', completed: false },
+    ]);
+    expect(() =>
+      normalizeAssistantToolInput('assistant.checklist.set', {
+        title: 'Release plan',
+        items: [{ text: '' }],
+      }),
+    ).toThrow('checklist item needs text');
+    expect(() =>
+      normalizeAssistantToolInput('assistant.checklist.set', {
+        title: 'Release plan',
+        items: Array.from({ length: 31 }, (_, index) => ({ text: `Item ${index}` })),
+      }),
+    ).toThrow('at most 30 items');
+  });
+
   it('allows 500 points only for devices.data', () => {
     expect(normalizeAssistantToolInput('devices.data', { limit: 999 }).limit).toBe(500);
     expect(normalizeAssistantToolInput('devices.summary', { limit: 999 }).limit).toBe(100);

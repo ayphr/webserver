@@ -93,6 +93,16 @@ export const formatDuration = (ms?: number) => {
   return ms < 1000 ? `${ms}ms` : `${(ms / 1000).toFixed(1)}s`;
 };
 
+export const formatElapsedTime = (startedAt: number, now = Date.now()) => {
+  const totalSeconds = Math.max(0, Math.floor((now - startedAt) / 1000));
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+  if (hours > 0) return `${hours}h ${minutes}m ${String(seconds).padStart(2, '0')}s`;
+  if (minutes > 0) return `${minutes}m ${String(seconds).padStart(2, '0')}s`;
+  return `${seconds}s`;
+};
+
 export const TOOL_SLOT_PREFIX = 'assistant-tool-slot:';
 export const TOOL_SLOT_PATTERN = /^\[\[assistant-tool-slot:([^\]]+)\]\]$/;
 const FENCE_PATTERN = /^\s*(```+|~~~+)/;

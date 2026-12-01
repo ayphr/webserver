@@ -6,7 +6,7 @@ export type AssistantDirtyMeta = {
   dirtyFolders?: boolean;
 };
 
-export function mergeServerCompactionFields(
+export function mergeServerOwnedChatFields(
   localChat: AssistantChat,
   serverChat: AssistantChat | undefined,
 ): AssistantChat {
@@ -17,6 +17,8 @@ export function mergeServerCompactionFields(
   else next.compactedThroughMessageId = serverChat.compactedThroughMessageId;
   if (serverChat?.compactions === undefined) delete next.compactions;
   else next.compactions = serverChat.compactions;
+  if (serverChat?.checklist === undefined) delete next.checklist;
+  else next.checklist = serverChat.checklist;
   return next;
 }
 
@@ -31,12 +33,12 @@ export function mergeAssistantState(
 
   const mergedChats = server.chats.map((serverChat) => {
     if (!dirtyChatIds.has(serverChat.id)) return serverChat;
-    return mergeServerCompactionFields(localChatsById.get(serverChat.id) ?? serverChat, serverChat);
+    return mergeServerOwnedChatFields(localChatsById.get(serverChat.id) ?? serverChat, serverChat);
   });
 
   for (const localChat of local.chats) {
     if (dirtyChatIds.has(localChat.id) && !serverChatsById.has(localChat.id)) {
-      mergedChats.unshift(mergeServerCompactionFields(localChat, undefined));
+      mergedChats.unshift(mergeServerOwnedChatFields(localChat, undefined));
     }
   }
 

@@ -24,6 +24,7 @@ import {
 import { buildNotificationEmail, sendEmail } from './email';
 import { parseUserAgent, resolveLocationFromClient } from './session';
 import { createLogger } from './logger';
+import { publishRealtimeNotification } from './notificationRealtime';
 
 const log = createLogger('notifications');
 
@@ -277,7 +278,18 @@ export async function notifyUser(input: CreateNotificationInput): Promise<void> 
 
   if (isNotificationEnabled(preferences, 'inApp', input.type)) {
     try {
-      await createNotification(input);
+      const notification = await createNotification(input);
+      publishRealtimeNotification(
+        {
+          id: notification.id,
+          type: notification.type,
+          title: notification.title,
+          message: notification.message,
+          link: notification.link,
+          createdAt: notification.createdAt.toISOString(),
+        },
+        input.userUuid,
+      );
     } catch (error) {
       log.warn({ error, userUuid: input.userUuid, type: input.type }, 'failed to create notification');
     }

@@ -14,6 +14,27 @@ export type QueuedAssistantMessage = {
   attachments: AssistantMessageAttachment[];
 };
 
+export type AssistantRunStatus =
+  | 'working'
+  | 'waiting_tool'
+  | 'needs_approval'
+  | 'needs_answer'
+  | 'recovering';
+
+export type AssistantRunActivity = {
+  chatId: string;
+  startedAt: number;
+  status: AssistantRunStatus;
+  waitingStartedAt?: number;
+};
+
+export type AssistantStreamRecovery = {
+  chatId: string;
+  messageId: number;
+  retryAvailable: boolean;
+  detail?: string;
+};
+
 export type AssistantChatAction =
   | { type: 'new'; token: number }
   | { type: 'open'; token: number; chatId: string };

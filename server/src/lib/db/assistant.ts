@@ -64,10 +64,10 @@ const normalizePreferences = (
 };
 
 /**
- * Copy server-owned compaction metadata onto a client chat. Fields absent
- * from the stored chat are removed so a client cannot reintroduce stale values.
+ * Copy server-owned metadata onto a client chat. Fields absent from the stored
+ * chat are removed so a client cannot reintroduce stale values.
  */
-export const serverCompactionFields = (
+export const serverOwnedChatFields = (
   serverChat: AssistantChat | undefined,
   clientChat: AssistantChat,
 ): AssistantChat => {
@@ -78,6 +78,8 @@ export const serverCompactionFields = (
   else next.compactedThroughMessageId = serverChat.compactedThroughMessageId;
   if (serverChat?.compactions === undefined) delete next.compactions;
   else next.compactions = serverChat.compactions;
+  if (serverChat?.checklist === undefined) delete next.checklist;
+  else next.checklist = serverChat.checklist;
   return next;
 };
 
@@ -148,6 +150,7 @@ export const mergeStreamResults = (
         ? {}
         : { compactedThroughMessageId: existingChat.compactedThroughMessageId }),
       ...(existingChat?.compactions === undefined ? {} : { compactions: existingChat.compactions }),
+      ...(existingChat?.checklist === undefined ? {} : { checklist: existingChat.checklist }),
     };
 
     if (existingChatIndex >= 0) chats[existingChatIndex] = chat;
@@ -193,18 +196,19 @@ export async function saveAssistantState(
   // Compaction metadata is server-owned. A client state save may echo an old
   // summary or invent a `compactedThroughMessageId`; neither may move the
   // server-owned marker backwards.
-  const serverCompaction = new Map(
+  const serverOwnedFields = new Map(
     ((existing as AssistantStateDocument | null)?.chats ?? [])
       .filter(
         (chat) =>
           chat.contextSummary !== undefined ||
           chat.compactedThroughMessageId !== undefined ||
-          chat.compactions !== undefined,
+          chat.compactions !== undefined ||
+          chat.checklist !== undefined,
       )
       .map((chat) => [chat.id, chat] as const),
   );
   const chats = state.chats.map((chat) =>
-    serverCompactionFields(serverCompaction.get(chat.id), chat),
+    serverOwnedChatFields(serverOwnedFields.get(chat.id), chat),
   );
   trackMongoOperation('updateOne', ASSISTANT_STATES_COLLECTION);
   const document: AssistantStateDocument = {
@@ -352,4 +356,26 @@ export async function updateAssistantChatContext(
     buildAssistantContextUpdate(context, event),
     { arrayFilters: [{ 'chat.id': chatId }] },
   );
+}
+
+export async function updateAssistantChatChecklist(
+  userUuid: string,
+  chatId: string,
+  checklist: AssistantChat['checklist'],
+): Promise<void> {
+  const assistantStates = await getCollection('assistantStates');
+  trackMongoOperation('updateOne', ASSISTANT_STATES_COLLECTION);
+  const updatedAt = Date.now();
+  const result = await assistantStates.updateOne(
+    { userUuid, 'chats.id': chatId },
+    {
+      $set: {
+        'chats.$[chat].checklist': checklist,
+        'chats.$[chat].updatedAt': updatedAt,
+        updatedAt: new Date(updatedAt),
+      },
+    },
+    { arrayFilters: [{ 'chat.id': chatId }] },
+  );
+  if (result.matchedCount === 0) throw new Error('Assistant chat not found');
 }

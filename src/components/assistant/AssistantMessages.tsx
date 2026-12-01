@@ -49,6 +49,7 @@ import {
   ASSISTANT_DATA,
   formatCreditCost,
   formatTokenCount,
+  type AssistantChecklist,
   type AssistantCompaction,
   type AssistantThinkingStep,
   type AssistantToolCall,
@@ -57,9 +58,15 @@ import {
   type AssistantUserQuestion,
   type AssistantVariant,
 } from '@common';
-import type { LiveAssistantMessage, QueuedAssistantMessage } from './types';
+import type {
+  AssistantRunActivity,
+  AssistantStreamRecovery,
+  LiveAssistantMessage,
+  QueuedAssistantMessage,
+} from './types';
+import { AssistantActivityDots } from './AssistantActivityDots';
 import { UserQuestionCard } from './UserQuestionCard';
-import { formatDuration, formatMessageTime, placeCompactionEvents } from './utils';
+import { formatDuration, formatElapsedTime, formatMessageTime, placeCompactionEvents } from './utils';
 import { useDismiss } from '../../hooks/useDismiss';
 import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion';
 import { AssistantMarkdown, type AssistantToolSlot } from './AssistantMarkdown';
@@ -69,6 +76,10 @@ export interface AssistantMessagesProps {
   messages: LiveAssistantMessage[];
   compactions?: AssistantCompaction[];
   queuedMessages: QueuedAssistantMessage[];
+  checklist?: AssistantChecklist;
+  activity?: AssistantRunActivity;
+  recovery?: AssistantStreamRecovery;
+  onRetryRecovery?: () => void;
   streamingMessageId: number | null;
   followSignal: number;
   openMenuId: number | null;
@@ -89,7 +100,6 @@ export interface AssistantMessagesProps {
   onCopy: (messageId: number, content: string) => void;
   onRemoveQueued: (index: number) => void;
   onMoveQueued: (index: number, direction: -1 | 1) => void;
-  onEditQueued: (index: number, text: string) => void;
   onJumpVisibilityChange: (visible: boolean) => void;
 }
 
@@ -102,6 +112,85 @@ const latestReachedIndex = <T extends { status: string }>(items: T[]) => {
     if (items[index]?.status !== 'pending') return index;
   }
   return -1;
+};
+
+const ActivityStatusRow = ({
+  activity,
+  recovery,
+  now,
+  onRetry,
+}: {
+  activity: AssistantRunActivity;
+  recovery?: AssistantStreamRecovery;
+  now: number;
+  onRetry?: () => void;
+}) => {
+  const isAttention = activity.status === 'needs_approval' || activity.status === 'needs_answer';
+  const elapsedFrom =
+    activity.status === 'waiting_tool' ? activity.waitingStartedAt ?? activity.startedAt : activity.startedAt;
+  const elapsed = formatElapsedTime(elapsedFrom, now);
+  const label =
+    activity.status === 'waiting_tool'
+      ? `Waiting for ${elapsed}`
+      : activity.status === 'needs_approval'
+        ? 'Waiting for your approval'
+        : activity.status === 'needs_answer'
+          ? 'Waiting for your answer'
+          : activity.status === 'recovering'
+            ? `Checking for the saved response · ${elapsed}`
+            : `Working for ${elapsed}`;
+
+  return (
+    <div className="assistant-chat__activity" role="status" aria-live="off">
+      {isAttention ? (
+        <IconHelpCircle aria-hidden="true" size={16} strokeWidth={1.75} />
+      ) : (
+        <AssistantActivityDots size={16} />
+      )}
+      <span>{label}</span>
+      {activity.status === 'recovering' && recovery?.detail && (
+        <span className="assistant-chat__activity-detail">{recovery.detail}</span>
+      )}
+      {activity.status === 'recovering' && recovery?.retryAvailable && onRetry && (
+        <button
+          type="button"
+          className="assistant-chat__activity-retry"
+          onClick={onRetry}
+        >
+          Check again
+        </button>
+      )}
+    </div>
+  );
+};
+
+const ChecklistPanel = ({ checklist }: { checklist: AssistantChecklist }) => {
+  const completed = checklist.items.filter((item) => item.completed).length;
+  return (
+    <section className="assistant-chat__checklist" aria-label="Session checklist">
+      <div className="assistant-chat__checklist-heading">
+        <strong>{checklist.title}</strong>
+        <span>{completed}/{checklist.items.length}</span>
+      </div>
+      {checklist.items.length > 0 ? (
+        <ul>
+          {checklist.items.map((item) => (
+            <li
+              key={item.id}
+              className={item.completed ? 'assistant-chat__checklist-item--completed' : undefined}
+            >
+              <span className="assistant-chat__checklist-mark" aria-hidden="true">
+                {item.completed && <IconCheck size={12} strokeWidth={2.25} />}
+              </span>
+              <span>{item.text}</span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p>No checklist items yet.</p>
+      )}
+    </section>
+  );
 };
 
 const ThinkingPanel = ({
@@ -600,6 +689,10 @@ export const AssistantMessages = forwardRef<AssistantMessagesHandle, AssistantMe
       messages,
       compactions = [],
       queuedMessages,
+      checklist,
+      activity,
+      recovery,
+      onRetryRecovery,
       streamingMessageId,
       followSignal,
       openMenuId,
@@ -616,14 +709,18 @@ export const AssistantMessages = forwardRef<AssistantMessagesHandle, AssistantMe
       onCopy,
       onRemoveQueued,
       onMoveQueued,
-      onEditQueued,
       onJumpVisibilityChange,
     },
     ref,
   ) {
   const prefersReducedMotion = usePrefersReducedMotion();
-  const [editingQueuedIndex, setEditingQueuedIndex] = useState<number | null>(null);
-  const [editingQueuedText, setEditingQueuedText] = useState('');
+  const [now, setNow] = useState(Date.now);
+  const hasActivity = Boolean(activity);
+  useEffect(() => {
+    if (!hasActivity) return;
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [hasActivity]);
   const containerRef = useRef<HTMLDivElement>(null);
   const innerRef = useRef<HTMLDivElement>(null);
   const compactionGroups = placeCompactionEvents(messages, compactions);
@@ -688,7 +785,7 @@ export const AssistantMessages = forwardRef<AssistantMessagesHandle, AssistantMe
 
   useLayoutEffect(() => {
     scheduleScrollToBottom();
-  }, [messages, queuedMessages, streamingMessageId, scheduleScrollToBottom]);
+  }, [messages, queuedMessages, streamingMessageId, activity, recovery, checklist, scheduleScrollToBottom]);
 
   // Markdown, thinking panels and tool groups can change height after a token
   // lands. Keep following as the inner content grows.
@@ -799,9 +896,10 @@ export const AssistantMessages = forwardRef<AssistantMessagesHandle, AssistantMe
         onScroll={handleScroll}
         role="log"
         aria-live="off"
-        aria-busy={streamingMessageId !== null}
+        aria-busy={streamingMessageId !== null || hasActivity}
       >
         <div className="assistant-chat__messages-inner" ref={innerRef}>
+        {checklist && <ChecklistPanel checklist={checklist} />}
         {messages.length === 0 && (
           <div className="assistant-chat__empty-state" role="status">
             <h3>Start a conversation</h3>
@@ -1013,79 +1111,46 @@ export const AssistantMessages = forwardRef<AssistantMessagesHandle, AssistantMe
                     })}
                   </div>
                 )}
-                {editingQueuedIndex === index ? (
-                  <div className="assistant-chat__queued-edit">
-                    <textarea
-                      className="assistant-chat__queued-input"
-                      value={editingQueuedText}
-                      onChange={(event) => setEditingQueuedText(event.target.value)}
-                      rows={2}
-                    />
-                    <div className="assistant-chat__queued-edit-actions">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const trimmed = editingQueuedText.trim();
-                          if (trimmed || queued.attachments.length > 0) onEditQueued(index, trimmed);
-                          setEditingQueuedIndex(null);
-                        }}
-                        aria-label="Save queued message"
-                      >
-                        <IconCheck aria-hidden="true" size={12} strokeWidth={2} />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setEditingQueuedIndex(null)}
-                        aria-label="Cancel editing queued message"
-                      >
-                        <IconX aria-hidden="true" size={12} strokeWidth={2} />
-                      </button>
-                    </div>
-                  </div>
-                ) : (
-                  queued.text && <div className="assistant-chat__bubble">{queued.text}</div>
-                )}
-                <div className="assistant-chat__queued-row">
-                  <span className="assistant-chat__queued-label">Queued</span>
-                  <div className="assistant-chat__queued-actions">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setEditingQueuedIndex(index);
-                        setEditingQueuedText(queued.text);
-                      }}
-                      aria-label="Edit queued message"
-                    >
-                      <IconTool aria-hidden="true" size={12} strokeWidth={2} />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onMoveQueued(index, -1)}
-                      disabled={index === 0}
-                      aria-label="Move queued message earlier"
-                    >
-                      <IconArrowUp aria-hidden="true" size={12} strokeWidth={2} />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onMoveQueued(index, 1)}
-                      disabled={index === queuedMessages.length - 1}
-                      aria-label="Move queued message later"
-                    >
-                      <IconArrowDown aria-hidden="true" size={12} strokeWidth={2} />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onRemoveQueued(index)}
-                      aria-label="Remove queued message"
-                    >
-                      <IconX aria-hidden="true" size={12} strokeWidth={2} />
-                    </button>
-                  </div>
+                {queued.text && <div className="assistant-chat__bubble">{queued.text}</div>}
+              </div>
+              <div className="assistant-chat__queued-row">
+                <span className="assistant-chat__queued-label">Queued</span>
+                <div className="assistant-chat__queued-actions">
+                  <button
+                    type="button"
+                    onClick={() => onMoveQueued(index, -1)}
+                    disabled={index === 0}
+                    aria-label="Move queued message earlier"
+                  >
+                    <IconArrowUp aria-hidden="true" size={12} strokeWidth={2} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onMoveQueued(index, 1)}
+                    disabled={index === queuedMessages.length - 1}
+                    aria-label="Move queued message later"
+                  >
+                    <IconArrowDown aria-hidden="true" size={12} strokeWidth={2} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onRemoveQueued(index)}
+                    aria-label="Remove queued message"
+                  >
+                    <IconX aria-hidden="true" size={12} strokeWidth={2} />
+                  </button>
                 </div>
               </div>
             </div>
           ))}
+          {activity && (
+            <ActivityStatusRow
+              activity={activity}
+              recovery={recovery}
+              now={now}
+              onRetry={onRetryRecovery}
+            />
+          )}
         </div>
       </div>
       {openMenuId !== null &&
