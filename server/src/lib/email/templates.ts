@@ -1,4 +1,5 @@
 import { EMAIL_CODE_LENGTH } from '@common';
+import MarkdownIt from 'markdown-it';
 import { CLIENT_URL } from '../../env';
 
 const LOGO_URL = `${CLIENT_URL}/logo.png`;
@@ -18,6 +19,54 @@ const COLORS = {
 
 const FONT_BASE = "'DM Sans', -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
 const FONT_MONO = "'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace";
+const emailMarkdown = new MarkdownIt({ html: false, breaks: true });
+
+emailMarkdown.renderer.rules.paragraph_open = () =>
+  `<p style="margin:0 0 12px;font-family:${FONT_BASE};font-size:14px;line-height:1.6;color:${COLORS.textMuted};text-align:left;">`;
+emailMarkdown.renderer.rules.heading_open = (tokens, index) => {
+  const tag = tokens[index]?.tag ?? 'h2';
+  return `<${tag} style="margin:0 0 10px;font-family:${FONT_BASE};font-size:18px;line-height:1.4;font-weight:700;color:${COLORS.textPrimary};text-align:left;">`;
+};
+emailMarkdown.renderer.rules.bullet_list_open = () =>
+  `<ul style="margin:0 0 12px;padding-left:22px;font-family:${FONT_BASE};font-size:14px;line-height:1.6;color:${COLORS.textMuted};">`;
+emailMarkdown.renderer.rules.ordered_list_open = () =>
+  `<ol style="margin:0 0 12px;padding-left:22px;font-family:${FONT_BASE};font-size:14px;line-height:1.6;color:${COLORS.textMuted};">`;
+emailMarkdown.renderer.rules.list_item_open = () =>
+  '<li style="padding:0 0 4px;text-align:left;">';
+emailMarkdown.renderer.rules.blockquote_open = () =>
+  `<blockquote style="margin:0 0 12px;padding-left:12px;border-left:3px solid ${COLORS.border};font-family:${FONT_BASE};font-size:14px;line-height:1.6;color:${COLORS.textMuted};">`;
+emailMarkdown.renderer.rules.link_open = (tokens, index, options, _env, renderer) => {
+  tokens[index]?.attrJoin('style', `color:${COLORS.accentGreen};text-decoration:underline;`);
+  return renderer.renderToken(tokens, index, options);
+};
+emailMarkdown.renderer.rules.code_inline = (tokens, index) =>
+  `<code style="padding:2px 4px;border-radius:4px;background-color:${COLORS.elevated};font-family:${FONT_MONO};font-size:13px;color:${COLORS.textPrimary};">${escapeHtml(tokens[index]?.content ?? '')}</code>`;
+emailMarkdown.renderer.rules.fence = (tokens, index) =>
+  `<pre style="margin:0 0 12px;padding:12px;border-radius:6px;background-color:${COLORS.elevated};white-space:pre-wrap;overflow-wrap:anywhere;"><code style="font-family:${FONT_MONO};font-size:13px;line-height:1.5;color:${COLORS.textPrimary};">${escapeHtml(tokens[index]?.content ?? '')}</code></pre>`;
+emailMarkdown.renderer.rules.code_block = (tokens, index) =>
+  `<pre style="margin:0 0 12px;padding:12px;border-radius:6px;background-color:${COLORS.elevated};white-space:pre-wrap;overflow-wrap:anywhere;"><code style="font-family:${FONT_MONO};font-size:13px;line-height:1.5;color:${COLORS.textPrimary};">${escapeHtml(tokens[index]?.content ?? '')}</code></pre>`;
+
+function renderNotificationMarkdown(markdown: string): { html: string; text: string } {
+  const html = emailMarkdown.render(markdown);
+  const text = html
+    .replace(/<a\b[^>]*href="([^"]*)"[^>]*>([\s\S]*?)<\/a>/gi, '$2 ($1)')
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<li\b[^>]*>/gi, '- ')
+    .replace(/<\/(p|h[1-6]|li|pre|blockquote|ul|ol|table|tr)>/gi, '\n')
+    .replace(/<\/t[hd]>/gi, '\t')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&#x([0-9a-f]+);/gi, (_match, code: string) => String.fromCodePoint(Number.parseInt(code, 16)))
+    .replace(/&#(\d+);/g, (_match, code: string) => String.fromCodePoint(Number.parseInt(code, 10)))
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+  return { html, text };
+}
 
 const TITLE_BY_PURPOSE: Record<EmailCodePurpose, { subject: string; heading: string; intro: string }> = {
   register: {
@@ -109,6 +158,7 @@ export type NotificationEmailParams = {
 
 export function buildNotificationEmail(params: NotificationEmailParams): { subject: string; html: string; text: string } {
   const lines = params.lines ?? [];
+  const intro = renderNotificationMarkdown(params.intro);
   const bodyRows = lines
     .map(
       (line) => `
@@ -122,9 +172,9 @@ export function buildNotificationEmail(params: NotificationEmailParams): { subje
 
   const bodyHtml = `
     <tr>
-      <td style="padding:8px 32px 0;text-align:center;">
-        <h1 style="margin:0 0 8px;font-family:${FONT_BASE};font-size:22px;font-weight:700;letter-spacing:-0.01em;color:${COLORS.textPrimary};">${escapeHtml(params.heading)}</h1>
-        <p style="margin:0 0 4px;font-family:${FONT_BASE};font-size:15px;line-height:1.5;color:${COLORS.textMuted};">${escapeHtml(params.intro)}</p>
+      <td style="padding:8px 32px 0;text-align:left;">
+        <h1 style="margin:0 0 8px;font-family:${FONT_BASE};font-size:22px;font-weight:700;letter-spacing:-0.01em;color:${COLORS.textPrimary};text-align:center;">${escapeHtml(params.heading)}</h1>
+        <div>${intro.html}</div>
       </td>
     </tr>
     ${bodyRows}
@@ -135,11 +185,11 @@ export function buildNotificationEmail(params: NotificationEmailParams): { subje
     </tr>
   `;
 
-  const html = renderLayout({ heading: params.heading, bodyHtml, preview: params.intro });
+  const html = renderLayout({ heading: params.heading, bodyHtml, preview: intro.text });
 
   const text = `${params.heading}
 
-${params.intro}
+${intro.text}
 
 ${lines.join('\n')}
 

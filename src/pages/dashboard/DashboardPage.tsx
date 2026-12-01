@@ -288,14 +288,8 @@ export const DashboardPage = () => {
 
   const openNotificationToast = useCallback(
     (notification: RealtimeNotification) => {
-      const link =
-        notification.link?.startsWith('/') &&
-        !notification.link.startsWith('//') &&
-        !notification.link.includes('\\')
-          ? notification.link
-          : '/dashboard/notifications';
       dismissNotificationToast(notification.id);
-      navigate(link);
+      navigate('/dashboard/notifications');
     },
     [dismissNotificationToast, navigate],
   );

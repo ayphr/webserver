@@ -1,0 +1,20 @@
+.assistant-activity-spinner {
+  display: inline-block;
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  border: 1.5px solid currentColor;
+  border-top-color: transparent;
+  border-radius: 50%;
+  vertical-align: middle;
+  animation: assistant-activity-spin 0.8s linear infinite;
+}
+
+.assistant-activity-spinner--reduced {
+  animation: none;
+}
+
+@keyframes assistant-activity-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

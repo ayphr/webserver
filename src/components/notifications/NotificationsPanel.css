@@ -89,18 +89,6 @@
   background: var(--bg-surface);
   color: var(--text-primary);
   text-align: left;
-  cursor: pointer;
-  transition: background 0.16s ease, border-color 0.16s ease;
-}
-
-.notifications-panel__item:hover {
-  background: var(--bg-elevated);
-  border-color: var(--bg-input);
-}
-
-.notifications-panel__item:disabled {
-  cursor: progress;
-  opacity: 0.7;
 }
 
 .notifications-panel__item--unread {
@@ -136,6 +124,26 @@
   color: var(--text-primary);
 }
 
+.notifications-panel__open {
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.notifications-panel__open:hover {
+  color: var(--status-success);
+}
+
+.notifications-panel__open:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
 .notifications-panel__dot {
   width: 6px;
   height: 6px;
@@ -145,6 +153,7 @@
 }
 
 .notifications-panel__message {
+  display: block;
   font-size: 0.84rem;
   line-height: 1.45;
   color: var(--text-muted);

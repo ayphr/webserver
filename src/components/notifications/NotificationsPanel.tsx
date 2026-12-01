@@ -23,6 +23,7 @@ import {
 import { api } from '../../lib/api';
 import { getRelativeTime } from '../../lib/date';
 import { Button, createTabKeyDownHandler, Pagination } from '../common';
+import { NotificationMarkdown } from './NotificationMarkdown';
 import '../common/Tabs.css';
 import './NotificationsPanel.css';
 
@@ -78,7 +79,6 @@ export function NotificationsPanel({ onNavigate, onUnreadChange }: Readonly<Noti
   const isLoading = !listQuery.data && listQuery.isPending;
   const [error, setError] = useState<string | null>(null);
   const [isMarkingAll, setIsMarkingAll] = useState(false);
-  const [pendingId, setPendingId] = useState<string | null>(null);
   const tabIdPrefix = useId();
 
   useEffect(() => {
@@ -98,23 +98,12 @@ export function NotificationsPanel({ onNavigate, onUnreadChange }: Readonly<Noti
 
   const handleTabsKeyDown = createTabKeyDownHandler<NotificationFilter>(handleTabChange);
 
-  const handleSelect = async (notification: UserNotification) => {
-    if (!notification.read) {
-      setPendingId(notification.id);
-      try {
-        const unreadCount = await api.notifications.markRead(notification.id);
-        onUnreadChange?.(unreadCount);
-        await queryClient.invalidateQueries({ queryKey: ['notifications'] });
-      } finally {
-        setPendingId(null);
-      }
-    }
-
-    if (!notification.link) return;
-    const target = new URL(notification.link, globalThis.location.origin);
+  const handleSelect = (notification: UserNotification) => {
+    const link = notification.link ?? '/dashboard/notifications';
+    const target = new URL(link, globalThis.location.origin);
     const tab = target.searchParams.get('tab');
     if (tab && onNavigate) onNavigate(tab);
-    else navigate(notification.link);
+    else navigate(link);
   };
 
   const handleMarkAllRead = async () => {
@@ -201,24 +190,36 @@ export function NotificationsPanel({ onNavigate, onUnreadChange }: Readonly<Noti
           <ul className="notifications-panel__list">
             {data.notifications.map((notification) => (
               <li key={notification.id}>
-                <button
-                  type="button"
+                <article
                   className={`notifications-panel__item ${notification.read ? '' : 'notifications-panel__item--unread'}`}
-                  onClick={() => void handleSelect(notification)}
-                  disabled={pendingId === notification.id}
                 >
                   <span className="notifications-panel__icon">
                     <NotificationIcon type={notification.type} />
                   </span>
-                  <span className="notifications-panel__body">
+                  <div className="notifications-panel__body">
                     <span className="notifications-panel__title">
-                      {notification.title}
+                      <button
+                        type="button"
+                        className="notifications-panel__open"
+                        onClick={() => handleSelect(notification)}
+                        aria-label={`Open notification: ${notification.title}`}
+                      >
+                        {notification.title}
+                      </button>
                       {!notification.read && <span className="notifications-panel__dot" aria-label="Unread" />}
                     </span>
-                    <span className="notifications-panel__message">{notification.message}</span>
-                    <span className="notifications-panel__time">{getRelativeTime(notification.createdAt)}</span>
-                  </span>
-                </button>
+                    <NotificationMarkdown
+                      content={notification.message}
+                      className="notifications-panel__message"
+                    />
+                    <time
+                      className="notifications-panel__time"
+                      dateTime={notification.createdAt.toISOString()}
+                    >
+                      {getRelativeTime(notification.createdAt)}
+                    </time>
+                  </div>
+                </article>
               </li>
             ))}
           </ul>

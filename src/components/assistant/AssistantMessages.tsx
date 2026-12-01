@@ -64,7 +64,7 @@ import type {
   LiveAssistantMessage,
   QueuedAssistantMessage,
 } from './types';
-import { AssistantActivityDots } from './AssistantActivityDots';
+import { AssistantActivitySpinner } from './AssistantActivitySpinner';
 import { UserQuestionCard } from './UserQuestionCard';
 import { formatDuration, formatElapsedTime, formatMessageTime, placeCompactionEvents } from './utils';
 import { useDismiss } from '../../hooks/useDismiss';
@@ -145,7 +145,7 @@ const ActivityStatusRow = ({
       {isAttention ? (
         <IconHelpCircle aria-hidden="true" size={16} strokeWidth={1.75} />
       ) : (
-        <AssistantActivityDots size={16} />
+        <AssistantActivitySpinner size={16} />
       )}
       <span>{label}</span>
       {activity.status === 'recovering' && recovery?.detail && (

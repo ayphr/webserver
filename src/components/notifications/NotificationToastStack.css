@@ -28,27 +28,32 @@
   flex: 1;
   gap: 0.25rem;
   min-width: 0;
+}
+
+.notification-toast__title {
+  justify-self: start;
   padding: 0;
   border: 0;
   background: transparent;
-  color: inherit;
+  color: var(--text-primary);
   font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
   text-align: left;
   cursor: pointer;
 }
 
-.notification-toast__content strong {
-  font-size: 0.9rem;
-  font-weight: 600;
+.notification-toast__title:hover {
+  color: var(--status-success);
 }
 
-.notification-toast__content span {
+.notification-toast__message {
   color: var(--text-muted);
   font-size: 0.82rem;
   line-height: 1.4;
 }
 
-.notification-toast__content:focus-visible,
+.notification-toast__title:focus-visible,
 .notification-toast__dismiss:focus-visible {
   outline: 2px solid var(--border-focus);
   outline-offset: 3px;

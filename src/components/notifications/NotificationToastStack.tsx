@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { IconX } from '@tabler/icons-react';
 import type { RealtimeNotification } from '@common';
+import { NotificationMarkdown } from './NotificationMarkdown';
 import './NotificationToastStack.css';
 
 type NotificationToastStackProps = {
@@ -25,14 +26,20 @@ const NotificationToast = ({
 
   return (
     <article className="notification-toast">
-      <button
-        type="button"
-        className="notification-toast__content"
-        onClick={() => onOpen(notification)}
-      >
-        <strong>{notification.title}</strong>
-        <span>{notification.message}</span>
-      </button>
+      <div className="notification-toast__content">
+        <button
+          type="button"
+          className="notification-toast__title"
+          onClick={() => onOpen(notification)}
+          aria-label={`Open notifications: ${notification.title}`}
+        >
+          {notification.title}
+        </button>
+        <NotificationMarkdown
+          content={notification.message}
+          className="notification-toast__message"
+        />
+      </div>
       <button
         type="button"
         className="notification-toast__dismiss"

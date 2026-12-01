@@ -65,7 +65,7 @@ import {
   type SidebarRowProps,
 } from '../common';
 import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion';
-import { AssistantActivityDots } from './AssistantActivityDots';
+import { AssistantActivitySpinner } from './AssistantActivitySpinner';
 import type { AssistantRunActivity } from './types';
 import './AssistantSidebar.css';
 
@@ -163,7 +163,7 @@ const chatIcon = (isActive: boolean, activity?: AssistantRunActivity) => {
       <IconHelpCircle aria-hidden="true" size={15} strokeWidth={1.75} />
     );
   }
-  if (activity) return <AssistantActivityDots size={15} />;
+  if (activity) return <AssistantActivitySpinner size={15} />;
   return isActive ? (
     <IconMessageCircleFilled aria-hidden="true" size={15} strokeWidth={1.75} />
   ) : (

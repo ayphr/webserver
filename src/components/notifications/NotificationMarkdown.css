@@ -1,0 +1,75 @@
+.notification-markdown {
+  min-width: 0;
+  color: inherit;
+  font: inherit;
+  line-height: inherit;
+  overflow-wrap: anywhere;
+}
+
+.notification-markdown > :first-child {
+  margin-top: 0;
+}
+
+.notification-markdown > :last-child {
+  margin-bottom: 0;
+}
+
+.notification-markdown p,
+.notification-markdown ul,
+.notification-markdown ol,
+.notification-markdown blockquote,
+.notification-markdown pre,
+.notification-markdown table {
+  margin: 0.4em 0;
+}
+
+.notification-markdown ul,
+.notification-markdown ol {
+  padding-left: 1.25em;
+}
+
+.notification-markdown li + li {
+  margin-top: 0.2em;
+}
+
+.notification-markdown strong {
+  color: var(--text-primary);
+}
+
+.notification-markdown a {
+  color: var(--status-success);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.notification-markdown code {
+  border-radius: var(--radius-sm);
+  background: var(--bg-input-off);
+  padding: 0.1em 0.3em;
+}
+
+.notification-markdown pre {
+  max-width: 100%;
+  overflow-x: auto;
+  border-radius: var(--radius-sm);
+  background: var(--bg-input-off);
+  padding: 0.6em 0.75em;
+}
+
+.notification-markdown pre code {
+  padding: 0;
+  background: transparent;
+}
+
+.notification-markdown table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+  border-collapse: collapse;
+}
+
+.notification-markdown th,
+.notification-markdown td {
+  padding: 0.25em 0.5em;
+  border: 1px solid var(--border-subtle);
+}
