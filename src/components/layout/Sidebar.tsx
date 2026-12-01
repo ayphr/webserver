@@ -175,12 +175,14 @@ export const Sidebar: React.FC<Props> = ({
           type="button"
           className="n-sidebar__search-hint"
           onClick={onOpenCommandPalette}
-          aria-label="Open command palette"
+          aria-label={`Search dashboard, ${IS_MAC ? 'Command' : 'Control'} K`}
+          title={`Search dashboard, ${IS_MAC ? 'Command' : 'Control'} K`}
         >
-          <IconSearch size={14} strokeWidth={1.75} />
+          <IconSearch size={16} strokeWidth={1.75} />
+          <span className="n-sidebar__search-label">Search</span>
           <span className="n-sidebar__search-shortcut" aria-hidden="true">
-            {IS_MAC ? <IconCommand size={12} strokeWidth={1.75} /> : <span className="n-sidebar__search-key">Ctrl</span>}
-            <IconLetterK size={12} strokeWidth={1.75} />
+            <kbd>{IS_MAC ? <IconCommand size={14} strokeWidth={1.75} /> : 'Ctrl'}</kbd>
+            <kbd><IconLetterK size={14} strokeWidth={1.75} /></kbd>
           </span>
         </button>
       </div>
@@ -220,6 +222,7 @@ export const Sidebar: React.FC<Props> = ({
                 onClick={() => onChange(t.id)}
                 type="button"
                 aria-label={t.name}
+                title={t.name}
                 aria-current={activeTab === t.id ? 'page' : undefined}
                 onMouseEnter={() => preloadDashboardTab(t.id)}
                 onFocus={() => preloadDashboardTab(t.id)}
@@ -252,6 +255,7 @@ export const Sidebar: React.FC<Props> = ({
                 type="button"
                 className={`n-sidebar__more-item ${activeTab === t.id ? 'is-active' : ''}`}
                 onClick={() => { onChange(t.id); setIsMoreOpen(false); }}
+                aria-current={activeTab === t.id ? 'page' : undefined}
               >
                 <span className="n-sidebar__icon" aria-hidden="true">{iconFor(t.id)}</span>
                 <span>{t.name}</span>
@@ -268,6 +272,7 @@ export const Sidebar: React.FC<Props> = ({
                 type="button"
                 className={`n-sidebar__more-item ${activeTab === t.id ? 'is-active' : ''}`}
                 onClick={() => { onChange(t.id); setIsMoreOpen(false); }}
+                aria-current={activeTab === t.id ? 'page' : undefined}
               >
                 <span className="n-sidebar__icon" aria-hidden="true">{iconFor(t.id)}</span>
                 <span>{t.name}</span>
