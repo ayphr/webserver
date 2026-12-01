@@ -154,6 +154,26 @@ export const API_ROUTES = [
     operationId: 'deleteAssistantMemoriesId',
   },
   {
+    method: 'GET',
+    path: '/api/v1/assistant/automations',
+    operationId: 'getAssistantAutomations',
+  },
+  {
+    method: 'POST',
+    path: '/api/v1/assistant/automations',
+    operationId: 'postAssistantAutomations',
+  },
+  {
+    method: 'PATCH',
+    path: '/api/v1/assistant/automations/:id',
+    operationId: 'patchAssistantAutomationsId',
+  },
+  {
+    method: 'DELETE',
+    path: '/api/v1/assistant/automations/:id',
+    operationId: 'deleteAssistantAutomationsId',
+  },
+  {
     method: 'DELETE',
     path: '/api/v1/assistant/chats/:id',
     operationId: 'deleteAssistantChatsId',
@@ -827,6 +847,10 @@ export const API_PATHS = {
   postAssistantMemories: '/api/v1/assistant/memories',
   patchAssistantMemoriesId: '/api/v1/assistant/memories/:id',
   deleteAssistantMemoriesId: '/api/v1/assistant/memories/:id',
+  getAssistantAutomations: '/api/v1/assistant/automations',
+  postAssistantAutomations: '/api/v1/assistant/automations',
+  patchAssistantAutomationsId: '/api/v1/assistant/automations/:id',
+  deleteAssistantAutomationsId: '/api/v1/assistant/automations/:id',
   deleteAssistantChatsId: '/api/v1/assistant/chats/:id',
   getUsersUuid: '/api/v1/users/:uuid',
   patchUsersMeUsername: '/api/v1/users/me/username',

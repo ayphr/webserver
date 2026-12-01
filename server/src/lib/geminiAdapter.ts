@@ -479,6 +479,7 @@ export function buildGeminiRequestBody(
   continuation?: AssistantModelContinuation,
   toolResults?: AssistantModelToolResult[],
   disableTools = false,
+  maxOutputTokens?: number,
 ): GeminiRequestBody {
   const systemInstruction = toSystemInstruction(messages);
   return {
@@ -492,7 +493,12 @@ export function buildGeminiRequestBody(
     ...(disableTools ? {} : { tools: GEMINI_TOOLS }),
     store: false,
     stream: true,
-    generation_config: { max_output_tokens: getAssistantModel(modelId).maxOutputTokens },
+    generation_config: {
+      max_output_tokens: Math.min(
+        getAssistantModel(modelId).maxOutputTokens,
+        Math.max(1, Math.floor(maxOutputTokens ?? getAssistantModel(modelId).maxOutputTokens)),
+      ),
+    },
   };
 }
 
@@ -517,7 +523,14 @@ async function requestGemini(
         'Api-Revision': API_REVISION,
       },
       body: JSON.stringify(
-        buildGeminiRequestBody(modelId, messages, continuation, toolResults, disableTools),
+        buildGeminiRequestBody(
+          modelId,
+          messages,
+          continuation,
+          toolResults,
+          disableTools,
+          request.maxOutputTokens,
+        ),
       ),
       signal: timeoutController.signal,
     });

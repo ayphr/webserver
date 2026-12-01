@@ -50,6 +50,7 @@ const RadioPanel = lazyWithPreload(() => import('../../components/radio/RadioPan
 const AssistantInput = lazyWithPreload(() => import('../../components/assistant/AssistantInput').then((m) => ({ default: m.AssistantInput })));
 const AssistantSidebar = lazyWithPreload(() => import('../../components/assistant/AssistantSidebar').then((m) => ({ default: m.AssistantSidebar })));
 const AssistantMemoriesPanel = lazyWithPreload(() => import('../../components/assistant/AssistantMemoriesPanel').then((m) => ({ default: m.AssistantMemoriesPanel })));
+const AssistantAutomationsPanel = lazyWithPreload(() => import('../../components/assistant/AssistantAutomationsPanel').then((m) => ({ default: m.AssistantAutomationsPanel })));
 import './DashboardPage.css';
 
 function MemoriesSuspenseFallback({ onLoading }: { onLoading: (loading: boolean) => void }) {
@@ -226,6 +227,7 @@ export const DashboardPage = () => {
   const routeChatId = dashboardRoute.assistant?.chatId ?? null;
   const assistantView = dashboardRoute.assistant?.view ?? null;
   const isAssistantMemoriesView = activePage === 'assistant' && assistantView === 'memories';
+  const isAssistantAutomationsView = activePage === 'assistant' && assistantView === 'automations';
   const [isMemoriesLoading, setIsMemoriesLoading] = useState(false);
 
   useEffect(() => {
@@ -907,8 +909,10 @@ export const DashboardPage = () => {
                       activeChatId={assistant.state.activeChatId}
                       isAssistantView
                       isMemoriesView={isAssistantMemoriesView}
+                      isAutomationsView={isAssistantAutomationsView}
                       onNewChat={handleSidebarNewChat}
                       onOpenMemories={() => navigateToDashboard({ tab: 'assistant', assistant: { view: 'memories' } })}
+                      onOpenAutomations={() => navigateToDashboard({ tab: 'assistant', assistant: { view: 'automations' } })}
                       onOpenChat={handleSidebarOpenChat}
                       onRenameFolder={assistant.renameFolder}
                       onDeleteFolder={assistant.deleteFolder}
@@ -922,6 +926,10 @@ export const DashboardPage = () => {
                   {isAssistantMemoriesView ? (
                     <Suspense fallback={<MemoriesSuspenseFallback onLoading={setIsMemoriesLoading} />}>
                       <AssistantMemoriesPanel onLoadingChange={setIsMemoriesLoading} />
+                    </Suspense>
+                  ) : isAssistantAutomationsView ? (
+                    <Suspense fallback={<DashboardContentSkeleton />}>
+                      <AssistantAutomationsPanel />
                     </Suspense>
                   ) : (
                     <AssistantInput

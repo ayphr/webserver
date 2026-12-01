@@ -1,4 +1,13 @@
-import type { AssistantAttachment, AssistantMemoriesPayload, AssistantState, AssistantStatePayload } from '@common';
+import type {
+  AssistantAttachment,
+  AssistantAutomation,
+  AssistantAutomationDelivery,
+  AssistantAutomationInterval,
+  AssistantAutomationPayload,
+  AssistantMemoriesPayload,
+  AssistantState,
+  AssistantStatePayload,
+} from '@common';
 import type { RequestClient } from './client';
 import { API_PATHS, apiPath } from './generated/routes';
 
@@ -42,6 +51,36 @@ export function createAssistantApi(client: RequestClient) {
     },
     async deleteMemory(id: string): Promise<void> {
       await client.requestJson(`/api/v1/assistant/memories/${encodeURIComponent(id)}`, { method: 'DELETE' });
+    },
+    async getAutomations(): Promise<AssistantAutomationPayload> {
+      return client.requestJson<AssistantAutomationPayload>(API_PATHS.getAssistantAutomations);
+    },
+    async createAutomation(input: {
+      title?: string;
+      prompt: string;
+      intervalMinutes: AssistantAutomationInterval;
+      delivery: AssistantAutomationDelivery;
+    }): Promise<AssistantAutomation> {
+      const response = await client.requestJson<{ automation: AssistantAutomation }>(
+        API_PATHS.postAssistantAutomations,
+        { method: 'POST', body: input },
+      );
+      return response.automation;
+    },
+    async updateAutomation(id: string, changes: Partial<Pick<
+      AssistantAutomation,
+      'title' | 'prompt' | 'intervalMinutes' | 'delivery' | 'enabled'
+    >>): Promise<AssistantAutomation> {
+      const response = await client.requestJson<{ automation: AssistantAutomation }>(
+        apiPath(API_PATHS.patchAssistantAutomationsId, { id }),
+        { method: 'PATCH', body: changes },
+      );
+      return response.automation;
+    },
+    async deleteAutomation(id: string): Promise<void> {
+      await client.requestJson(apiPath(API_PATHS.deleteAssistantAutomationsId, { id }), {
+        method: 'DELETE',
+      });
     },
     async getSuggestion(): Promise<string | null> {
       const response = await client.requestJson<{ suggestion: string | null }>('/api/v1/assistant/suggestion');

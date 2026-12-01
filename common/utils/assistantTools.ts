@@ -5,6 +5,8 @@ import {
   ALERT_METRICS,
   ALERT_MIN_REPEAT_MINUTES,
   ALERT_OPERATORS,
+  ASSISTANT_AUTOMATION_DELIVERIES,
+  ASSISTANT_AUTOMATION_INTERVALS,
   ASSISTANT_PERIODS,
   isAssistantToolName,
   type AlertCondition,
@@ -12,6 +14,8 @@ import {
   type AssistantQuestionStep,
   type AssistantToolInput,
   type AssistantToolName,
+  type AssistantAutomationDelivery,
+  type AssistantAutomationInterval,
 } from '../types';
 
 export type NormalizedAssistantToolInput = {
@@ -40,6 +44,13 @@ export type NormalizedAssistantToolInput = {
   repeatIntervalMinutes?: number;
   enabled?: boolean;
   content?: string;
+  automationTitle?: string;
+  automationPrompt?: string;
+  notificationTitle?: string;
+  intervalMinutes?: AssistantAutomationInterval;
+  delivery?: AssistantAutomationDelivery;
+  channel?: AssistantAutomationDelivery;
+  body?: string;
   question?: {
     prompt: string;
     steps: AssistantQuestionStep[];
@@ -216,6 +227,58 @@ export function normalizeAssistantToolInput(
   if (name === 'notifications.read' && !normalized.all && !normalized.id) {
     throw new Error('notifications.read needs a notification or all');
   }
+  if (
+    (name === 'automations.update' || name === 'automations.delete') &&
+    !normalized.id
+  ) {
+    throw new Error(`${name} needs an automation id`);
+  }
+  if (name === 'automations.create' || name === 'automations.update') {
+    const rawTitle = raw.title;
+    if (rawTitle !== undefined) {
+      const title = text(rawTitle, 100);
+      if (!title) throw new Error(`${name} needs a title of at most 100 characters`);
+      normalized.automationTitle = title;
+    }
+    if (raw.prompt !== undefined || name === 'automations.create') {
+      const prompt = text(raw.prompt, 2_000);
+      if (!prompt) throw new Error(`${name} needs a prompt of at most 2000 characters`);
+      normalized.automationPrompt = prompt;
+    }
+    if (raw.intervalMinutes !== undefined || name === 'automations.create') {
+      if (
+        typeof raw.intervalMinutes !== 'number' ||
+        !ASSISTANT_AUTOMATION_INTERVALS.includes(raw.intervalMinutes as AssistantAutomationInterval)
+      ) {
+        throw new Error(`${name} needs a supported interval`);
+      }
+      normalized.intervalMinutes = raw.intervalMinutes as AssistantAutomationInterval;
+    }
+    if (raw.delivery !== undefined || name === 'automations.create') {
+      if (
+        raw.delivery !== undefined &&
+        !ASSISTANT_AUTOMATION_DELIVERIES.includes(raw.delivery as AssistantAutomationDelivery)
+      ) {
+        throw new Error(`${name} needs a supported delivery channel`);
+      }
+      normalized.delivery = (raw.delivery ?? 'push') as AssistantAutomationDelivery;
+    }
+    if (raw.enabled !== undefined) {
+      if (typeof raw.enabled !== 'boolean') throw new Error(`${name} enabled must be a boolean`);
+      normalized.enabled = raw.enabled;
+    }
+  }
+  if (name === 'notifications.send') {
+    if (!ASSISTANT_AUTOMATION_DELIVERIES.includes(raw.channel as AssistantAutomationDelivery)) {
+      throw new Error('notifications.send needs a supported delivery channel');
+    }
+    const title = text(raw.title, 100);
+    const body = text(raw.body, 1_000);
+    if (!title || !body) throw new Error('notifications.send needs a title and body');
+    normalized.channel = raw.channel as AssistantAutomationDelivery;
+    normalized.notificationTitle = title.replace(/[\r\n]+/g, ' ');
+    normalized.body = body;
+  }
 
   if (name === 'alerts.create' || name === 'alerts.update') {
     if (name === 'alerts.create' && !normalized.displayName) {
@@ -267,9 +330,13 @@ const MUTATION_TOOL_NAMES = new Set<AssistantToolName>([
   'location.create',
   'device.rename',
   'notifications.read',
+  'notifications.send',
   'memories.create',
   'memories.update',
   'memories.delete',
+  'automations.create',
+  'automations.update',
+  'automations.delete',
 ]);
 
 /** True for tools that change workspace state and should be audited. */
@@ -319,12 +386,20 @@ export function describeAssistantToolChange(
       return input.all === true
         ? 'Mark all notifications as read.'
         : `Mark notification ${previewText(input.id, 'the selected notification')} as read.`;
+    case 'notifications.send':
+      return `Send a ${previewText(input.channel, 'push')} notification to your own account.`;
     case 'memories.create':
       return 'Create a persistent memory.';
     case 'memories.update':
       return `Update memory ${previewText(input.id, 'the selected memory')}.`;
     case 'memories.delete':
       return `Delete memory ${previewText(input.id, 'the selected memory')}.`;
+    case 'automations.create':
+      return `Create “${previewText(input.automationTitle, 'a scheduled task')}” to run every ${Number(input.intervalMinutes) || 60} minutes.`;
+    case 'automations.update':
+      return `Update scheduled task ${previewText(input.id, 'the selected automation')}.`;
+    case 'automations.delete':
+      return `Delete scheduled task ${previewText(input.id, 'the selected automation')}.`;
     default:
       return undefined;
   }

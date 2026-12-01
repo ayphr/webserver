@@ -9,6 +9,7 @@ import {
   setTotalUsers,
 } from './metrics';
 import { runBackgroundTask, scheduleBackgroundTask } from './backgroundTasks';
+import { runDueAssistantAutomations } from './assistantAutomationRunner';
 import { createLogger } from './logger';
 
 const ACTIVE_DEVICE_WINDOW_MS = 24 * 60 * 60 * 1000;
@@ -51,12 +52,14 @@ export function startServerLifecycle(): () => void {
   void runBackgroundTask('entity-count-refresh', refreshEntityCounts);
   void runBackgroundTask('process-metrics-refresh', refreshProcessMetrics);
   void runBackgroundTask('domain-reverification', reverifyAllDomains);
+  void runBackgroundTask('assistant-automations', runDueAssistantAutomations);
 
   const timers = [
     scheduleBackgroundTask('active-device-refresh', ACTIVE_DEVICE_REFRESH_MS, refreshActiveDevices),
     scheduleBackgroundTask('entity-count-refresh', ENTITY_COUNT_REFRESH_MS, refreshEntityCounts),
     scheduleBackgroundTask('process-metrics-refresh', PROCESS_METRICS_REFRESH_MS, refreshProcessMetrics),
     scheduleBackgroundTask('domain-reverification', DOMAIN_REVERIFY_REFRESH_MS, reverifyAllDomains),
+    scheduleBackgroundTask('assistant-automations', 60_000, runDueAssistantAutomations),
   ];
 
   return () => {

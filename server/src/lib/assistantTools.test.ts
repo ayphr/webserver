@@ -162,6 +162,66 @@ describe('assistant tool execution', () => {
     expect(calls).toEqual(['summary', 'overview', 'range', 'compare', 'anomalies', 'gaps']);
   });
 
+  it('executes assistant automation and owner-notification tools through providers', async () => {
+    const calls: unknown[] = [];
+    registerAssistantDataProviders({
+      async listAssistantAutomations() {
+        return { automations: [{ id: 'automation-1' }] };
+      },
+      async createAssistantAutomation(_userUuid, input) {
+        calls.push(['create', input]);
+        return { automation: { id: 'automation-1', ...input } };
+      },
+      async updateAssistantAutomation(_userUuid, input) {
+        calls.push(['update', input]);
+        return { automation: { id: input.id, enabled: input.enabled } };
+      },
+      async deleteAssistantAutomation(_userUuid, id) {
+        calls.push(['delete', id]);
+        return { deleted: true };
+      },
+      async sendAssistantNotification(_userUuid, input) {
+        calls.push(['notify', input]);
+        return { sent: [input.channel] };
+      },
+    });
+
+    const listed = await executeAssistantTool('automations.list', { ...baseContext, input: {} });
+    const created = await executeAssistantTool('automations.create', {
+      ...baseContext,
+      input: { prompt: 'Summarize device readings', intervalMinutes: 360, delivery: 'push' },
+    });
+    const updated = await executeAssistantTool('automations.update', {
+      ...baseContext,
+      input: { id: 'automation-1', enabled: false },
+    });
+    const deleted = await executeAssistantTool('automations.delete', {
+      ...baseContext,
+      input: { id: 'automation-1' },
+    });
+    const notified = await executeAssistantTool('notifications.send', {
+      ...baseContext,
+      input: { channel: 'email', title: 'Daily report', body: 'No issues found.' },
+    });
+
+    expect(listed.status).toBe('ok');
+    expect(created.status).toBe('ok');
+    expect(updated.status).toBe('ok');
+    expect(deleted.status).toBe('ok');
+    expect(notified.status).toBe('ok');
+    expect(calls).toEqual([
+      ['create', {
+        title: undefined,
+        prompt: 'Summarize device readings',
+        intervalMinutes: 360,
+        delivery: 'push',
+      }],
+      ['update', { id: 'automation-1', enabled: false }],
+      ['delete', 'automation-1'],
+      ['notify', { channel: 'email', title: 'Daily report', body: 'No issues found.' }],
+    ]);
+  });
+
   it('passes an explicit window and exact read flags through devices.data', async () => {
     let received: Record<string, unknown> | undefined;
     registerAssistantDataProviders({

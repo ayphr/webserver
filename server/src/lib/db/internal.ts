@@ -27,6 +27,7 @@ import {
   ASSISTANT_STATES_COLLECTION,
   ASSISTANT_ATTACHMENTS_COLLECTION,
   ASSISTANT_MEMORIES_COLLECTION,
+  ASSISTANT_AUTOMATIONS_COLLECTION,
   TEAMS_COLLECTION,
   TEAM_INVITES_COLLECTION,
   TEAM_AUDIT_LOGS_COLLECTION,
@@ -127,6 +128,7 @@ export interface Collections {
   assistantStates: Collection<AssistantStateDocument>;
   assistantAttachments: Collection<AssistantAttachmentDocument>;
   assistantMemories: Collection<AssistantMemoryDocument>;
+  assistantAutomations: Collection<AssistantAutomationDocument>;
   rateLimits: Collection<RateLimitBucket>;
 }
 
@@ -200,6 +202,33 @@ export type AssistantMemoryDocument = {
   updatedAt: Date;
   lastAccessedAt: Date;
   expiresAt: Date;
+};
+
+export type AssistantAutomationDocument = {
+  id: string;
+  userUuid: string;
+  title: string;
+  prompt: string;
+  intervalMinutes: number;
+  delivery: 'push' | 'email' | 'both';
+  enabled: boolean;
+  nextRunAt: Date;
+  leaseUntil?: Date | null;
+  leaseToken?: string;
+  lastRunAt?: Date;
+  lastRunStatus?: 'running' | 'success' | 'error';
+  lastRunSummary?: string;
+  lastRunError?: string;
+  runs?: Array<{
+    id: string;
+    startedAt: Date;
+    finishedAt: Date;
+    status: 'success' | 'error';
+    summary?: string;
+    error?: string;
+  }>;
+  createdAt: Date;
+  updatedAt: Date;
 };
 
 export interface StoredAvatar {
@@ -347,6 +376,7 @@ export async function setupCollections(db: Db): Promise<Collections> {
     assistantStates: db.collection<AssistantStateDocument>(ASSISTANT_STATES_COLLECTION),
     assistantAttachments: db.collection<AssistantAttachmentDocument>(ASSISTANT_ATTACHMENTS_COLLECTION),
     assistantMemories: db.collection<AssistantMemoryDocument>(ASSISTANT_MEMORIES_COLLECTION),
+    assistantAutomations: db.collection<AssistantAutomationDocument>(ASSISTANT_AUTOMATIONS_COLLECTION),
     rateLimits: db.collection<RateLimitBucket>(RATE_LIMITS_COLLECTION),
   };
 
@@ -399,6 +429,9 @@ export async function setupCollections(db: Db): Promise<Collections> {
     [ASSISTANT_MEMORIES_COLLECTION, () => cols.assistantMemories.createIndex({ userUuid: 1, updatedAt: -1 })],
     [ASSISTANT_MEMORIES_COLLECTION, () => cols.assistantMemories.createIndex({ userUuid: 1, expiresAt: 1 })],
     [ASSISTANT_MEMORIES_COLLECTION, () => cols.assistantMemories.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 })],
+    [ASSISTANT_AUTOMATIONS_COLLECTION, () => cols.assistantAutomations.createIndex({ id: 1 }, { unique: true })],
+    [ASSISTANT_AUTOMATIONS_COLLECTION, () => cols.assistantAutomations.createIndex({ userUuid: 1, updatedAt: -1 })],
+    [ASSISTANT_AUTOMATIONS_COLLECTION, () => cols.assistantAutomations.createIndex({ enabled: 1, nextRunAt: 1, leaseUntil: 1 })],
     [ALERTS_COLLECTION, () => cols.alerts.createIndex({ id: 1 }, { unique: true })],
     [ALERTS_COLLECTION, () => cols.alerts.createIndex({ serial: 1, teamId: 1, createdAt: -1 })],
     [ALERTS_COLLECTION, () => cols.alerts.createIndex({ teamId: 1, createdAt: -1 })],

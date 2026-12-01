@@ -1,5 +1,7 @@
 import {
   normalizeAssistantToolInput,
+  type AssistantAutomationDelivery,
+  type AssistantAutomationInterval,
   type AssistantToolInput,
   type AssistantToolName,
   type AssistantToolResult,
@@ -23,6 +25,20 @@ import {
   resolveAssistantScope,
 } from './assistantToolData';
 import { resolveAssistantWindow, windowHours } from './assistantAnalysis';
+import {
+  createAssistantAutomation,
+  deleteAssistantAutomation,
+  listAssistantAutomations,
+  updateAssistantAutomation,
+  type CreateAssistantAutomationInput,
+} from './db/assistantAutomations';
+import { getNotificationPreferences, isNotificationEnabled, notifyUser, getPushPublicKey } from './notifications';
+import { buildNotificationEmail } from './email/templates';
+import { isEmailSendingConfigured, sendEmail } from './email/sender';
+import { createRateLimiter } from './rateLimit';
+
+const ASSISTANT_EMAIL_DAILY_LIMIT = 3;
+const assistantEmailLimiter = createRateLimiter(24 * 60 * 60_000, ASSISTANT_EMAIL_DAILY_LIMIT, 'assistant-email');
 
 export type AssistantDataProviders = {
   listDevices(userUuid: string, limit: number): Promise<unknown>;
@@ -36,6 +52,22 @@ export type AssistantDataProviders = {
   listLocations(userUuid: string, limit: number): Promise<unknown>;
   getTeamSettings(userUuid: string): Promise<unknown>;
   listTeamMembers(userUuid: string, limit: number): Promise<unknown>;
+  listAssistantAutomations(userUuid: string, limit: number): Promise<unknown>;
+  createAssistantAutomation(userUuid: string, input: CreateAssistantAutomationInput): Promise<unknown>;
+  updateAssistantAutomation(userUuid: string, input: {
+    id: string;
+    title?: string;
+    prompt?: string;
+    intervalMinutes?: AssistantAutomationInterval;
+    delivery?: AssistantAutomationDelivery;
+    enabled?: boolean;
+  }): Promise<unknown>;
+  deleteAssistantAutomation(userUuid: string, id: string): Promise<unknown>;
+  sendAssistantNotification(userUuid: string, input: {
+    channel: AssistantAutomationDelivery;
+    title: string;
+    body: string;
+  }): Promise<unknown>;
 } & typeof extendedAssistantToolData;
 
 export type AssistantToolExecutionContext = {
@@ -156,6 +188,91 @@ const defaultProviders: AssistantDataProviders = {
       };
     }
     return { members: toTeamMembers(await getTeamMembers(team.id), team).slice(0, limit) };
+  },
+
+  async listAssistantAutomations(userUuid, limit) {
+    return { automations: (await listAssistantAutomations(userUuid)).slice(0, limit) };
+  },
+
+  async createAssistantAutomation(userUuid, input) {
+    const user = await requireUser(userUuid);
+    if (
+      (input.delivery === 'email' || input.delivery === 'both') &&
+      (!user.email || !user.emailVerifiedAt)
+    ) {
+      throw new Error('A verified account email is required for email delivery.');
+    }
+    return { automation: await createAssistantAutomation(userUuid, input) };
+  },
+
+  async updateAssistantAutomation(userUuid, input) {
+    const user = await requireUser(userUuid);
+    if (
+      input.delivery &&
+      (input.delivery === 'email' || input.delivery === 'both') &&
+      (!user.email || !user.emailVerifiedAt)
+    ) {
+      throw new Error('A verified account email is required for email delivery.');
+    }
+    const { id, ...changes } = input;
+    const automation = await updateAssistantAutomation(userUuid, id, changes);
+    if (!automation) throw new Error('Automation not found.');
+    return { automation };
+  },
+
+  async deleteAssistantAutomation(userUuid, id) {
+    if (!(await deleteAssistantAutomation(userUuid, id))) throw new Error('Automation not found.');
+    return { deleted: true };
+  },
+
+  async sendAssistantNotification(userUuid, input) {
+    const user = await requireUser(userUuid);
+    const preferences = await getNotificationPreferences(userUuid);
+    const sendPush = input.channel === 'push' || input.channel === 'both';
+    const sendMail = input.channel === 'email' || input.channel === 'both';
+    const results: string[] = [];
+
+    if (sendPush) {
+      if (!getPushPublicKey()) throw new Error('Push notifications are not configured.');
+      if (!isNotificationEnabled(preferences, 'push', 'assistant_task')) {
+        throw new Error('Push notifications are disabled in your preferences.');
+      }
+      await notifyUser({
+        userUuid,
+        type: 'assistant_task',
+        title: input.title,
+        message: input.body,
+        link: '/dashboard/notifications',
+      });
+      results.push('push');
+    }
+
+    if (sendMail) {
+      if (!user.email || !user.emailVerifiedAt) {
+        throw new Error('A verified account email is required.');
+      }
+      if (!isEmailSendingConfigured()) throw new Error('Email delivery is not configured.');
+      if (!isNotificationEnabled(preferences, 'email', 'assistant_task')) {
+        throw new Error('Assistant emails are disabled in your preferences.');
+      }
+      const limit = await assistantEmailLimiter.check(userUuid);
+      if (!limit.allowed) throw new Error('Daily assistant email limit reached (3 per day).');
+      const template = buildNotificationEmail({
+        subject: input.title,
+        heading: input.title,
+        intro: input.body,
+      });
+      const result = await sendEmail({
+        to: user.email,
+        subject: template.subject,
+        html: template.html,
+        text: template.text,
+      });
+      if (!result.sent) throw new Error('Could not send the email.');
+      results.push('email');
+    }
+
+    return { sent: results };
   },
 };
 
@@ -364,6 +481,16 @@ const executors: Record<AssistantToolName, AssistantToolExecutor> = {
       source.markNotificationRead(context.userUuid, input),
     );
   },
+  'notifications.send': (context) => {
+    const input = normalizeAssistantToolInput('notifications.send', context.input);
+    return writeProvider(context, 'notifications.send', (source) =>
+      source.sendAssistantNotification(context.userUuid, {
+        channel: input.channel!,
+        title: input.notificationTitle!,
+        body: input.body!,
+      }),
+    );
+  },
   'sessions.list': (context) => {
     const input = normalizeAssistantToolInput('sessions.list', context.input);
     return readProvider(context, 'sessions.list', (source) =>
@@ -400,6 +527,40 @@ const executors: Record<AssistantToolName, AssistantToolExecutor> = {
     const input = normalizeAssistantToolInput('memories.delete', context.input);
     return writeProvider(context, 'memories.delete', (source) =>
       source.deleteMemory(context.userUuid, input.id as string),
+    );
+  },
+  'automations.list': (context) =>
+    readProvider(context, 'automations.list', (source) =>
+      source.listAssistantAutomations(context.userUuid, 20),
+    ),
+  'automations.create': (context) => {
+    const input = normalizeAssistantToolInput('automations.create', context.input);
+    return writeProvider(context, 'automations.create', (source) =>
+      source.createAssistantAutomation(context.userUuid, {
+        title: input.automationTitle,
+        prompt: input.automationPrompt!,
+        intervalMinutes: input.intervalMinutes!,
+        delivery: input.delivery!,
+      }),
+    );
+  },
+  'automations.update': (context) => {
+    const input = normalizeAssistantToolInput('automations.update', context.input);
+    return writeProvider(context, 'automations.update', (source) =>
+      source.updateAssistantAutomation(context.userUuid, {
+        id: input.id!,
+        ...(input.automationTitle === undefined ? {} : { title: input.automationTitle }),
+        ...(input.automationPrompt === undefined ? {} : { prompt: input.automationPrompt }),
+        ...(input.intervalMinutes === undefined ? {} : { intervalMinutes: input.intervalMinutes }),
+        ...(input.delivery === undefined ? {} : { delivery: input.delivery }),
+        ...(input.enabled === undefined ? {} : { enabled: input.enabled }),
+      }),
+    );
+  },
+  'automations.delete': (context) => {
+    const input = normalizeAssistantToolInput('automations.delete', context.input);
+    return writeProvider(context, 'automations.delete', (source) =>
+      source.deleteAssistantAutomation(context.userUuid, input.id!),
     );
   },
   'help.search': (context) => {

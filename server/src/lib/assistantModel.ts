@@ -49,6 +49,8 @@ export type AssistantModelRequest = {
    * already has. Used for the final round of a long tool loop.
    */
   disableTools?: boolean;
+  /** Bounds background requests without changing interactive assistant limits. */
+  maxOutputTokens?: number;
   /** Cancels the in-flight provider request when the client stream is cancelled. */
   signal?: AbortSignal;
 };

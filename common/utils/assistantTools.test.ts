@@ -92,6 +92,42 @@ describe('assistant tool input normalization', () => {
     ).toThrow();
   });
 
+  it('validates automation schedules and notification deliveries', () => {
+    const automation = normalizeAssistantToolInput('automations.create', {
+      prompt: 'Summarize yesterday’s device readings.',
+      intervalMinutes: 1_440,
+    });
+    expect(automation).toMatchObject({
+      automationPrompt: 'Summarize yesterday’s device readings.',
+      intervalMinutes: 1_440,
+      delivery: 'push',
+    });
+    expect(() =>
+      normalizeAssistantToolInput('automations.create', {
+        prompt: 'Run too often',
+        intervalMinutes: 5,
+      }),
+    ).toThrow('supported interval');
+    expect(() =>
+      normalizeAssistantToolInput('automations.update', { enabled: false }),
+    ).toThrow('automation id');
+
+    const notification = normalizeAssistantToolInput('notifications.send', {
+      channel: 'email',
+      title: '  Daily\nsummary ',
+      body: '  Everything is normal. ',
+    });
+    expect(notification.notificationTitle).toBe('Daily summary');
+    expect(notification.body).toBe('Everything is normal.');
+    expect(() =>
+      normalizeAssistantToolInput('notifications.send', {
+        channel: 'sms',
+        title: 'Summary',
+        body: 'Text',
+      }),
+    ).toThrow('delivery channel');
+  });
+
   it('allows 500 points only for devices.data', () => {
     expect(normalizeAssistantToolInput('devices.data', { limit: 999 }).limit).toBe(500);
     expect(normalizeAssistantToolInput('devices.summary', { limit: 999 }).limit).toBe(100);

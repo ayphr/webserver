@@ -18,4 +18,5 @@ export * from './pushSubscriptions';
 export * from './assistant';
 export * from './assistantAttachments';
 export * from './assistantMemories';
+export * from './assistantAutomations';
 export * from './rateLimits';

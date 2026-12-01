@@ -9,6 +9,7 @@ export * from './badges';
 export * from './subscription';
 
 export * from './assistant';
+export * from './assistantAutomations';
 export * from './assistantModels';
 export * from './assistantTools';
 export * from './location';
