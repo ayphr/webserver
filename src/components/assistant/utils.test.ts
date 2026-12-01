@@ -1,6 +1,21 @@
 import { describe, expect, it } from 'bun:test';
 import type { AssistantCompaction } from '@common';
-import { buildToolSlotMarkdown, placeCompactionEvents, TOOL_SLOT_PREFIX } from './utils';
+import {
+  buildToolSlotMarkdown,
+  formatElapsedTime,
+  placeCompactionEvents,
+  TOOL_SLOT_PREFIX,
+} from './utils';
+
+describe('formatElapsedTime', () => {
+  it('formats working time in minutes and seconds', () => {
+    expect(formatElapsedTime(0, 872_000)).toBe('14m 32s');
+  });
+
+  it('uses hours when the elapsed time reaches an hour', () => {
+    expect(formatElapsedTime(0, 3_661_000)).toBe('1h 1m 01s');
+  });
+});
 
 const slot = (id: string) => `[[${TOOL_SLOT_PREFIX}${id}]]`;
 

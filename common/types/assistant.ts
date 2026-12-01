@@ -4,6 +4,7 @@ import type {
   AssistantToolResult,
   AssistantUserQuestion,
 } from './assistantTools';
+import type { RealtimeNotification } from './notification';
 
 export const ASSISTANT_VARIANTS: AssistantVariant[] = ['nano', 'lite', 'standard', 'plus', 'turbo'];
 export type AssistantVariant = 'nano' | 'lite' | 'standard' | 'plus' | 'turbo';
@@ -146,6 +147,7 @@ export type AssistantStreamClientMessage =
 
 export type AssistantStreamServerMessage =
   | { type: 'auth_error'; error: string }
+  | { type: 'notification'; notification: RealtimeNotification }
   | { type: 'thinking'; requestId: string; step: AssistantThinkingStep }
   | { type: 'tool'; requestId: string; tool: AssistantToolCall }
   | { type: 'tool_permission_request'; requestId: string; tool: AssistantToolCall }
@@ -243,6 +245,18 @@ export type AssistantCompaction = {
   afterTokens: number;
 };
 
+export type AssistantChecklistItem = {
+  id: string;
+  text: string;
+  completed: boolean;
+};
+
+export type AssistantChecklist = {
+  title: string;
+  items: AssistantChecklistItem[];
+  updatedAt: number;
+};
+
 export type AssistantChat = {
   id: string;
   title: string;
@@ -259,6 +273,8 @@ export type AssistantChat = {
   compactedThroughMessageId?: number;
   /** Server-owned history of context compactions. */
   compactions?: AssistantCompaction[];
+  /** Server-owned checklist for this chat or task. */
+  checklist?: AssistantChecklist;
 };
 
 export type AssistantPreferences = {

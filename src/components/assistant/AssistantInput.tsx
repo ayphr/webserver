@@ -27,7 +27,14 @@ import { ContextGauge } from './ContextGauge';
 import { Link } from 'react-router-dom';
 import { AssistantMessages, type AssistantMessagesHandle } from './AssistantMessages';
 import { AssistantToolbar } from './AssistantToolbar';
-import type { AssistantChatAction, LiveAssistantMessage, QueuedAssistantMessage } from './types';
+import type {
+  AssistantChatAction,
+  AssistantRunActivity,
+  AssistantRunStatus,
+  AssistantStreamRecovery,
+  LiveAssistantMessage,
+  QueuedAssistantMessage,
+} from './types';
 import type { AssistantController } from './useAssistantState';
 import { createChatTitle, createId, mergeById, toPersistableMessage } from './utils';
 import './AssistantInput.css';
@@ -42,6 +49,8 @@ export interface AssistantInputProps {
   dataShared?: boolean;
   sendShortcut?: 'enter' | 'shift-enter';
   assistant: AssistantController;
+  activity?: AssistantRunActivity;
+  onRunActivityChange?: (chatId: string, activity: AssistantRunActivity | null) => void;
   chatAction?: AssistantChatAction | null;
   onChatCreated?: (chatId: string) => void;
   onToggleSidebar?: () => void;
@@ -145,6 +154,8 @@ export const AssistantInput = ({
   dataShared = true,
   sendShortcut = 'enter',
   assistant,
+  activity,
+  onRunActivityChange,
   chatAction = null,
   onChatCreated,
   onToggleSidebar,
@@ -181,6 +192,7 @@ export const AssistantInput = ({
         ? 'Iris paused the answer to protect child safety.'
         : 'Iris could not answer this request safely (violence, threats, abuse, sexual harm, or anything involving children).';
   const [isGenerating, setIsGenerating] = useState(false);
+  const [recovery, setRecovery] = useState<AssistantStreamRecovery | undefined>(undefined);
   const [streamingMessageId, setStreamingMessageId] = useState<number | null>(null);
   const [subtitleSequence, setSubtitleSequence] = useState(() => ({
     mode: state.activeMode,
@@ -218,11 +230,15 @@ export const AssistantInput = ({
   const queuedMessagesRef = useRef<QueuedAssistantMessage[]>([]);
   const copyTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const serverRefreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const recoveryRef = useRef<AssistantStreamRecovery | undefined>(undefined);
   const streamClientRef = useRef<AssistantStreamClient | null>(null);
   const streamRequestIdRef = useRef<string | null>(null);
   const streamGenerationRef = useRef(0);
   const streamMessageIdRef = useRef<number | null>(null);
   const streamStartRef = useRef<number | null>(null);
+  const runStartedAtRef = useRef<number | null>(null);
+  const runChatIdRef = useRef<string | null>(null);
+  const activeToolStartRef = useRef<{ id: string; startedAt: number } | null>(null);
   const streamLastEventWasToolRef = useRef(false);
   const safetyTerminatedRequestRef = useRef<string | null>(null);
   const safetyLockedRef = useRef(safetyLocked);
@@ -233,6 +249,27 @@ export const AssistantInput = ({
   const questionRequestIdRef = useRef<string | null>(null);
   const processQueueRef = useRef<() => void>(() => {});
   const nextIdRef = useRef(messages.reduce((max, message) => Math.max(max, message.id), 0) + 1);
+
+  const reportRunActivity = (
+    status: AssistantRunStatus,
+    details: Partial<AssistantRunActivity> = {},
+  ) => {
+    const chatId = currentChatIdRef.current;
+    if (!chatId) return;
+    const startedAt = runStartedAtRef.current ?? Date.now();
+    runStartedAtRef.current = startedAt;
+    runChatIdRef.current = chatId;
+    onRunActivityChange?.(chatId, { chatId, startedAt, status, ...details });
+  };
+
+  const clearRunActivity = (chatId = runChatIdRef.current) => {
+    if (!chatId) return;
+    onRunActivityChange?.(chatId, null);
+    if (runChatIdRef.current === chatId) {
+      runStartedAtRef.current = null;
+      runChatIdRef.current = null;
+    }
+  };
 
   const isChat = messages.length > 0;
   const activeChat = state.chats.find((item) => item.id === state.activeChatId);
@@ -406,13 +443,6 @@ export const AssistantInput = ({
     setQueue(queuedMessagesRef.current.filter((_, itemIndex) => itemIndex !== index));
   };
 
-  const editQueuedMessage = (index: number, text: string) => {
-    const next = [...queuedMessagesRef.current];
-    if (index < 0 || index >= next.length) return;
-    next[index] = { ...next[index]!, text };
-    setQueue(next);
-  };
-
   const moveQueuedMessage = (index: number, direction: -1 | 1) => {
     const next = [...queuedMessagesRef.current];
     const target = index + direction;
@@ -429,6 +459,9 @@ export const AssistantInput = ({
 
   const cancelStream = () => {
     clearServerRefresh();
+    clearRunActivity();
+    recoveryRef.current = undefined;
+    setRecovery(undefined);
     streamGenerationRef.current += 1;
     streamLastEventWasToolRef.current = false;
     tokenBufferRef.current.reset();
@@ -551,6 +584,20 @@ export const AssistantInput = ({
     if (requestId !== streamRequestIdRef.current) return;
     const messageId = streamMessageIdRef.current;
     if (messageId === null) return;
+    if (tool.status === 'awaiting_permission') {
+      activeToolStartRef.current = null;
+      reportRunActivity('needs_approval');
+    } else if (tool.status === 'running') {
+      if (activeToolStartRef.current?.id !== tool.id) {
+        activeToolStartRef.current = { id: tool.id, startedAt: Date.now() };
+      }
+      reportRunActivity('waiting_tool', {
+        waitingStartedAt: activeToolStartRef.current.startedAt,
+      });
+    } else {
+      activeToolStartRef.current = null;
+      reportRunActivity('working');
+    }
     const consecutive = streamLastEventWasToolRef.current;
     streamLastEventWasToolRef.current = true;
     commitMessages((previous) =>
@@ -596,6 +643,7 @@ export const AssistantInput = ({
       assistant.allowTool(activeTool.name);
     }
 
+    reportRunActivity('working');
     getStreamClient().respondToToolPermission(requestId, toolId, decision);
   };
 
@@ -610,6 +658,8 @@ export const AssistantInput = ({
 
     setActiveQuestion((current) => (current?.toolId === toolId ? null : current));
     questionRequestIdRef.current = null;
+    activeToolStartRef.current = null;
+    reportRunActivity('working');
     commitMessages((previous) =>
       previous.map((message) => {
         if (message.id !== messageId || message.role !== 'assistant') return message;
@@ -642,6 +692,7 @@ export const AssistantInput = ({
     if (messageId === null) return;
     questionRequestIdRef.current = requestId;
     setActiveQuestion({ messageId, toolId, question });
+    reportRunActivity('needs_answer');
   };
 
   const handleToolAnswer = (
@@ -653,6 +704,7 @@ export const AssistantInput = ({
     if (requestId) {
       getStreamClient().respondToTool(requestId, toolId, answers, customAnswer);
     }
+    reportRunActivity('working');
     questionRequestIdRef.current = null;
     setActiveQuestion(null);
   };
@@ -714,24 +766,59 @@ export const AssistantInput = ({
     const delay = delays[Math.min(attempt, delays.length - 1)] ?? 12000;
     serverRefreshTimerRef.current = setTimeout(async () => {
       serverRefreshTimerRef.current = null;
+      const currentRecovery = recoveryRef.current;
       if (
+        !currentRecovery ||
         generation !== streamGenerationRef.current ||
         streamRequestIdRef.current !== null ||
-        currentChatIdRef.current !== chatId
+        currentRecovery.chatId !== chatId ||
+        currentRecovery.messageId !== messageId
       ) {
         return;
       }
-      const latest = await assistant.refresh();
-      if (generation !== streamGenerationRef.current || streamRequestIdRef.current !== null) return;
+      let latest: AssistantState;
+      try {
+        latest = await assistant.refresh();
+      } catch {
+        if (recoveryRef.current?.messageId !== messageId) return;
+        const nextRecovery = {
+          ...currentRecovery,
+          detail: 'Could not reach the server. Still checking for the saved response.',
+          retryAvailable: true,
+        };
+        recoveryRef.current = nextRecovery;
+        setRecovery(nextRecovery);
+        waitForServerResult(chatId, messageId, attempt + 1);
+        return;
+      }
+      if (
+        generation !== streamGenerationRef.current ||
+        streamRequestIdRef.current !== null ||
+        recoveryRef.current?.messageId !== messageId
+      ) {
+        return;
+      }
       const chat = latest.chats.find((item) => item.id === chatId);
       const result = chat?.messages.find(
         (item) => item.id === messageId && item.role === 'assistant' && Boolean(item.content),
       );
       if (result) {
-        reconcileMessages(latest, chatId, [messageId]);
-        announce('Iris finished responding.');
+        if (currentChatIdRef.current === chatId) {
+          reconcileMessages(latest, chatId, [messageId]);
+          announce('Iris finished responding.');
+        }
+        recoveryRef.current = undefined;
+        setRecovery(undefined);
+        clearRunActivity(chatId);
         return;
       }
+      const nextRecovery = {
+        ...currentRecovery,
+        retryAvailable: attempt >= 4,
+        detail: attempt >= 4 ? 'The response is still being saved. You can check again.' : undefined,
+      };
+      recoveryRef.current = nextRecovery;
+      setRecovery(nextRecovery);
       waitForServerResult(chatId, messageId, attempt + 1);
     }, delay);
   };
@@ -791,9 +878,24 @@ export const AssistantInput = ({
 
     if (!error) {
       void refreshAndReconcile(currentChatIdRef.current, messageId === null ? undefined : [messageId], generation);
+      clearRunActivity();
       if (!safetyTerminated) announce('Iris finished responding.');
     } else if (isDisconnect && currentChatIdRef.current && messageId !== null) {
-      waitForServerResult(currentChatIdRef.current, messageId);
+      const chatId = currentChatIdRef.current;
+      const startedAt = runStartedAtRef.current ?? Date.now();
+      const nextRecovery: AssistantStreamRecovery = {
+        chatId,
+        messageId,
+        retryAvailable: false,
+      };
+      recoveryRef.current = nextRecovery;
+      setRecovery(nextRecovery);
+      runStartedAtRef.current = startedAt;
+      runChatIdRef.current = chatId;
+      onRunActivityChange?.(chatId, { chatId, startedAt, status: 'recovering' });
+      waitForServerResult(chatId, messageId);
+    } else {
+      clearRunActivity();
     }
 
     // Queued work and explicit interruptions are the only reasons to keep going.
@@ -1021,6 +1123,11 @@ export const AssistantInput = ({
 
   const startStreaming = (messageId: number, prompt?: string, attachmentIds?: string[]) => {
     clearServerRefresh();
+    if (recoveryRef.current) {
+      clearRunActivity(recoveryRef.current.chatId);
+      recoveryRef.current = undefined;
+      setRecovery(undefined);
+    }
     streamGenerationRef.current += 1;
     tokenBufferRef.current.reset();
     safetyTerminatedRequestRef.current = null;
@@ -1028,6 +1135,10 @@ export const AssistantInput = ({
     streamRequestIdRef.current = requestId;
     streamMessageIdRef.current = messageId;
     streamStartRef.current = Date.now();
+    runStartedAtRef.current = Date.now();
+    runChatIdRef.current = currentChatIdRef.current;
+    activeToolStartRef.current = null;
+    reportRunActivity('working');
     streamLastEventWasToolRef.current = false;
     setStreamingMessageId(messageId);
     setIsGenerating(true);
@@ -1299,9 +1410,10 @@ export const AssistantInput = ({
     () => () => {
       if (serverRefreshTimerRef.current) clearTimeout(serverRefreshTimerRef.current);
       if (copyTimeoutRef.current) clearTimeout(copyTimeoutRef.current);
+      if (runChatIdRef.current) onRunActivityChange?.(runChatIdRef.current, null);
       streamClientRef.current?.close();
     },
-    [],
+    [onRunActivityChange],
   );
 
   return (
@@ -1336,6 +1448,15 @@ export const AssistantInput = ({
             ref={assistantMessagesRef}
             messages={messages}
             compactions={activeChat?.compactions ?? []}
+            checklist={activeChat?.checklist}
+            activity={activity}
+            recovery={recovery?.chatId === state.activeChatId ? recovery : undefined}
+            onRetryRecovery={() => {
+              const currentRecovery = recoveryRef.current;
+              if (currentRecovery) {
+                waitForServerResult(currentRecovery.chatId, currentRecovery.messageId);
+              }
+            }}
             queuedMessages={queuedMessages}
             streamingMessageId={streamingMessageId}
             followSignal={followSignal}
@@ -1353,7 +1474,6 @@ export const AssistantInput = ({
             onCopy={copyMessage}
             onRemoveQueued={removeQueuedMessage}
             onMoveQueued={moveQueuedMessage}
-            onEditQueued={editQueuedMessage}
             onJumpVisibilityChange={setShowJumpToLatest}
           />
         )}

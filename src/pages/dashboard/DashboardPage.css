@@ -77,7 +77,8 @@
 }
 
 .dashboard-assistant > .assistant-input,
-.dashboard-assistant > .assistant-memories {
+.dashboard-assistant > .assistant-memories,
+.dashboard-assistant > .assistant-automations {
   flex: 1;
   max-width: 768px;
   min-width: 0;

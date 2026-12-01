@@ -51,6 +51,8 @@ export type NormalizedAssistantToolInput = {
   delivery?: AssistantAutomationDelivery;
   channel?: AssistantAutomationDelivery;
   body?: string;
+  checklistTitle?: string;
+  checklistItems?: Array<{ id?: string; text: string; completed: boolean }>;
   question?: {
     prompt: string;
     steps: AssistantQuestionStep[];
@@ -143,6 +145,35 @@ const parseSteps = (value: unknown): AssistantQuestionStep[] => {
         ? step.recommendedAnswer
         : answers[0];
     return { id, prompt, suggestedAnswers: answers, recommendedAnswer };
+  });
+};
+
+const parseChecklistItems = (
+  value: unknown,
+): Array<{ id?: string; text: string; completed: boolean }> => {
+  if (!Array.isArray(value) || value.length > 30) {
+    throw new Error('checklist needs at most 30 items');
+  }
+  return value.map((raw) => {
+    if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
+      throw new Error('invalid checklist item');
+    }
+    const item = raw as Record<string, unknown>;
+    const itemText = text(item.text, 240);
+    if (!itemText) throw new Error('checklist item needs text of at most 240 characters');
+    if (item.id !== undefined && typeof item.id !== 'string') {
+      throw new Error('checklist item id must be text');
+    }
+    const id = item.id === undefined ? undefined : text(item.id, 120);
+    if (item.id !== undefined && !id) throw new Error('checklist item id is invalid');
+    if (item.completed !== undefined && typeof item.completed !== 'boolean') {
+      throw new Error('checklist item completed must be a boolean');
+    }
+    return {
+      ...(id ? { id } : {}),
+      text: itemText,
+      completed: item.completed === true,
+    };
   });
 };
 
@@ -280,6 +311,13 @@ export function normalizeAssistantToolInput(
     normalized.body = body;
   }
 
+  if (name === 'assistant.checklist.set') {
+    const title = text(raw.title, 120);
+    if (!title) throw new Error('checklist needs a title of at most 120 characters');
+    normalized.checklistTitle = title;
+    normalized.checklistItems = parseChecklistItems(raw.items);
+  }
+
   if (name === 'alerts.create' || name === 'alerts.update') {
     if (name === 'alerts.create' && !normalized.displayName) {
       throw new Error('alerts.create needs a name');
@@ -337,6 +375,7 @@ const MUTATION_TOOL_NAMES = new Set<AssistantToolName>([
   'automations.create',
   'automations.update',
   'automations.delete',
+  'assistant.checklist.set',
 ]);
 
 /** True for tools that change workspace state and should be audited. */
@@ -400,6 +439,8 @@ export function describeAssistantToolChange(
       return `Update scheduled task ${previewText(input.id, 'the selected automation')}.`;
     case 'automations.delete':
       return `Delete scheduled task ${previewText(input.id, 'the selected automation')}.`;
+    case 'assistant.checklist.set':
+      return `Update the session checklist with ${Array.isArray(input.items) ? input.items.length : 0} items.`;
     default:
       return undefined;
   }

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { createDefaultAssistantState, type AssistantMessage, type AssistantState } from '@common';
-import { buildAssistantContextUpdate, mergeStreamResults, serverCompactionFields } from './assistant';
+import { buildAssistantContextUpdate, mergeStreamResults, serverOwnedChatFields } from './assistant';
 import type { StreamResultRecord } from './internal';
 
 const assistantMessage = (id: number, content: string, createdAt = 2): AssistantMessage => ({
@@ -160,6 +160,11 @@ test('server compaction metadata overrides client values', () => {
     contextSummary: 'Server summary',
     compactedThroughMessageId: 4,
     compactions: [{ createdAt: 3, compactedThroughMessageId: 4, beforeTokens: 344_000, afterTokens: 12_000 }],
+    checklist: {
+      title: 'Server checklist',
+      items: [{ id: 'one', text: 'Server item', completed: false }],
+      updatedAt: 3,
+    },
   };
   const clientChat = {
     ...serverChat,
@@ -168,12 +173,14 @@ test('server compaction metadata overrides client values', () => {
     compactions: [{ createdAt: 9, compactedThroughMessageId: 2, beforeTokens: 1, afterTokens: 1 }],
   };
 
-  expect(serverCompactionFields(serverChat, clientChat)).toMatchObject({
+  expect(serverOwnedChatFields(serverChat, clientChat)).toMatchObject({
     contextSummary: 'Server summary',
     compactedThroughMessageId: 4,
     compactions: serverChat.compactions,
+    checklist: serverChat.checklist,
   });
-  expect(serverCompactionFields(undefined, clientChat).compactions).toBeUndefined();
+  expect(serverOwnedChatFields(undefined, clientChat).compactions).toBeUndefined();
+  expect(serverOwnedChatFields(undefined, clientChat).checklist).toBeUndefined();
 });
 
 test('builds one atomic update for summary, marker, and event', () => {

@@ -36,12 +36,12 @@ import {
   IconBrain,
   IconCheck,
   IconClock,
-  IconClipboardList,
-  IconClipboardListFilled,
   IconFolder,
   IconFolderOpen,
   IconFolders,
   IconGripVertical,
+  IconHelpCircle,
+  IconAlertTriangle,
   IconMessageCircle,
   IconMessageCircleFilled,
   IconPencil,
@@ -65,6 +65,8 @@ import {
   type SidebarRowProps,
 } from '../common';
 import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion';
+import { AssistantActivityDots } from './AssistantActivityDots';
+import type { AssistantRunActivity } from './types';
 import './AssistantSidebar.css';
 
 const PREFIX = 'assistant-sidebar' as const;
@@ -76,6 +78,7 @@ const Row = (props: AssistantRowProps) => <SidebarRow prefix={PREFIX} {...props}
 export interface AssistantSidebarProps {
   folders: AssistantFolder[];
   chats: AssistantChat[];
+  activities?: ReadonlyMap<string, AssistantRunActivity>;
   activeChatId: string | null;
   isAssistantView: boolean;
   isMemoriesView?: boolean;
@@ -152,14 +155,15 @@ const resolveDropRowId = (event: DragOverEvent | DragEndEvent) => {
   return event.over ? String(event.over.id) : rowId;
 };
 
-const chatIcon = (chat: AssistantChat, isActive: boolean) => {
-  if (chat.mode === 'task') {
-    return isActive ? (
-      <IconClipboardListFilled aria-hidden="true" size={15} strokeWidth={1.75} />
+const chatIcon = (isActive: boolean, activity?: AssistantRunActivity) => {
+  if (activity?.status === 'needs_approval' || activity?.status === 'needs_answer') {
+    return activity.status === 'needs_approval' ? (
+      <IconAlertTriangle aria-hidden="true" size={15} strokeWidth={1.75} />
     ) : (
-      <IconClipboardList aria-hidden="true" size={15} strokeWidth={1.75} />
+      <IconHelpCircle aria-hidden="true" size={15} strokeWidth={1.75} />
     );
   }
+  if (activity) return <AssistantActivityDots size={15} />;
   return isActive ? (
     <IconMessageCircleFilled aria-hidden="true" size={15} strokeWidth={1.75} />
   ) : (
@@ -278,6 +282,7 @@ const SortableFolderSection = ({
 export const AssistantSidebar = ({
   folders,
   chats,
+  activities,
   activeChatId,
   isAssistantView,
   isMemoriesView = false,
@@ -698,7 +703,7 @@ export const AssistantSidebar = ({
         itemType="chat"
         data={{ chatId: chat.id, folderId: chat.folderId }}
         disabled={isSearching || dragState?.kind === 'folder'}
-        icon={chatIcon(chat, isActive)}
+        icon={chatIcon(isActive, activities?.get(chat.id))}
         active={isActive}
         indented
         onClick={() => onOpenChat(chat.id)}
@@ -732,7 +737,7 @@ export const AssistantSidebar = ({
     if (id.startsWith('chat:')) {
       const chat = chats.find((item) => item.id === id.slice('chat:'.length));
       if (chat) {
-        setDragState({ kind: 'chat', id: chat.id, label: chat.title, icon: chatIcon(chat, false) });
+        setDragState({ kind: 'chat', id: chat.id, label: chat.title, icon: chatIcon(false) });
       }
     } else if (id.startsWith('folder:')) {
       const folder = folders.find((item) => item.id === id.slice('folder:'.length));

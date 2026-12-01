@@ -41,6 +41,8 @@ export const ASSISTANT_TOOL_NAMES = [
   'automations.create',
   'automations.update',
   'automations.delete',
+  'assistant.checklist.get',
+  'assistant.checklist.set',
   'help.search',
   'location.create',
   'device.rename',
@@ -660,6 +662,41 @@ export const ASSISTANT_TOOL_DEFINITIONS: Record<AssistantToolName, AssistantTool
         additionalProperties: false,
       },
     },
+  'assistant.checklist.get': {
+    name: 'assistant.checklist.get',
+    label: 'Read the session checklist',
+    description: 'Use when starting or updating the checklist for the current chat or task. Returns its current title and items, or an empty checklist if none exists. Limits: one checklist per chat or task.',
+    permissionLabel: 'read the session checklist',
+    parameters: { type: 'object', properties: {}, additionalProperties: false },
+  },
+  'assistant.checklist.set': {
+    name: 'assistant.checklist.set',
+    label: 'Update the session checklist',
+    description: 'Use when creating or replacing the checklist for the current chat or task. Returns the saved checklist with stable item identifiers. Limits: at most 30 items, titles 120 characters, item text 240 characters; read first and preserve ids when keeping items.',
+    permissionLabel: 'update the session checklist',
+    parameters: {
+      type: 'object',
+      properties: {
+        title: { type: 'string', minLength: 1, maxLength: 120 },
+        items: {
+          type: 'array',
+          maxItems: 30,
+          items: {
+            type: 'object',
+            properties: {
+              id: { type: 'string', maxLength: 120 },
+              text: { type: 'string', minLength: 1, maxLength: 240 },
+              completed: { type: 'boolean' },
+            },
+            required: ['text'],
+            additionalProperties: false,
+          },
+        },
+      },
+      required: ['title', 'items'],
+      additionalProperties: false,
+    },
+  },
   'help.search': {
     name: 'help.search',
     label: 'Look up app help',

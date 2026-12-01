@@ -1,5 +1,6 @@
 import {
   ASSISTANT_NOTIFICATION_LEVELS,
+  NOTIFICATION_TYPES,
   ASSISTANT_PERMISSION_LEVELS,
   ASSISTANT_STREAM_PATH,
   ASSISTANT_THINKING_STATUSES,
@@ -16,6 +17,7 @@ import {
   type AssistantPermissionLevel,
   type AssistantStreamClientMessage,
   type AssistantStreamServerMessage,
+  type RealtimeNotification,
   type AssistantThinkingStep,
   type AssistantThinkingStatus,
   type AssistantToolCall,
@@ -78,6 +80,7 @@ export type AssistantStreamHandlers = {
   onContext?: (requestId: string, usage: AssistantContextUsage, summary?: string) => void;
   onToolResult?: (requestId: string, toolId: string, result: AssistantToolResult) => void;
   onUserQuestion?: (requestId: string, toolId: string, question: AssistantUserQuestion) => void;
+  onNotification?: (notification: RealtimeNotification) => void;
   onDone: (requestId: string, durationMs?: number, creditCost?: number) => void;
   onError?: (requestId: string, error: string) => void;
 };
@@ -179,9 +182,20 @@ const isToolResult = (value: unknown): value is AssistantToolResult => {
   return value.question === undefined || isUserQuestion(value.question);
 };
 
+const isRealtimeNotification = (value: unknown): value is RealtimeNotification =>
+  isRecord(value) &&
+  typeof value.id === 'string' &&
+  typeof value.type === 'string' &&
+  NOTIFICATION_TYPES.includes(value.type as never) &&
+  typeof value.title === 'string' &&
+  typeof value.message === 'string' &&
+  (value.link === undefined || typeof value.link === 'string') &&
+  typeof value.createdAt === 'string';
+
 const isServerMessage = (value: unknown): value is AssistantStreamServerMessage => {
   if (!isRecord(value)) return false;
   if (value.type === 'auth_error') return typeof value.error === 'string';
+  if (value.type === 'notification') return isRealtimeNotification(value.notification);
 
   if (typeof value.requestId !== 'string') return false;
   if (value.type === 'thinking') return isThinkingStep(value.step);
@@ -267,6 +281,11 @@ export class AssistantStreamClient {
         for (const requestId of requestIds) {
           this.handlers.onError?.(requestId, parsed.error);
         }
+        return;
+      }
+
+      if (parsed.type === 'notification') {
+        this.handlers.onNotification?.(parsed.notification);
         return;
       }
 

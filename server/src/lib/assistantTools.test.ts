@@ -222,6 +222,49 @@ describe('assistant tool execution', () => {
     ]);
   });
 
+  it('reads and updates the checklist scoped to the current chat', async () => {
+    const saved: unknown[] = [];
+    registerAssistantDataProviders({
+      async getAssistantChecklist(userUuid, chatId) {
+        expect(userUuid).toBe('user-1');
+        expect(chatId).toBe('chat-1');
+        return { checklist: { title: 'Plan', items: [], updatedAt: 123 } };
+      },
+      async setAssistantChecklist(userUuid, chatId, checklist) {
+        saved.push({ userUuid, chatId, checklist });
+        return { checklist: { ...checklist, updatedAt: 123 } };
+      },
+    });
+
+    const read = await executeAssistantTool('assistant.checklist.get', {
+      ...baseContext,
+      input: {},
+    });
+    const update = await executeAssistantTool('assistant.checklist.set', {
+      ...baseContext,
+      input: {
+        title: 'Plan',
+        items: [{ text: 'Ship it', completed: true }],
+      },
+    });
+
+    expect(read.status).toBe('ok');
+    expect(read.data).toEqual({
+      checklist: { title: 'Plan', items: [], updatedAt: 123 },
+    });
+    expect(update.status).toBe('ok');
+    expect(saved).toEqual([
+      {
+        userUuid: 'user-1',
+        chatId: 'chat-1',
+        checklist: {
+          title: 'Plan',
+          items: [{ id: expect.any(String), text: 'Ship it', completed: true }],
+        },
+      },
+    ]);
+  });
+
   it('passes an explicit window and exact read flags through devices.data', async () => {
     let received: Record<string, unknown> | undefined;
     registerAssistantDataProviders({
@@ -283,6 +326,12 @@ describe('assistant tool execution', () => {
       },
       async sendAssistantNotification() {
         return { sent: ['push'] };
+      },
+      async getAssistantChecklist() {
+        return { checklist: null };
+      },
+      async setAssistantChecklist(_userUuid, _chatId, checklist) {
+        return { checklist: { ...checklist, updatedAt: 1 } };
       },
     });
     for (const name of ASSISTANT_TOOL_NAMES) {
