@@ -929,7 +929,14 @@ export const DashboardPage = () => {
                     </Suspense>
                   ) : isAssistantAutomationsView ? (
                     <Suspense fallback={<DashboardContentSkeleton />}>
-                      <AssistantAutomationsPanel />
+                      <AssistantAutomationsPanel
+                        onNewChat={handleSidebarNewChat}
+                        onOpenNotificationSettings={() => navigateToDashboard({
+                          tab: 'settings',
+                          section: 'notifications',
+                        })}
+                        onOpenProfile={() => navigateToDashboard({ tab: 'profile' })}
+                      />
                     </Suspense>
                   ) : (
                     <AssistantInput

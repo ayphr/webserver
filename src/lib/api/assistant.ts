@@ -82,6 +82,11 @@ export function createAssistantApi(client: RequestClient) {
         method: 'DELETE',
       });
     },
+    async runAutomationNow(id: string): Promise<void> {
+      await client.requestJson(apiPath(API_PATHS.postAssistantAutomationsIdRun, { id }), {
+        method: 'POST',
+      });
+    },
     async getSuggestion(): Promise<string | null> {
       const response = await client.requestJson<{ suggestion: string | null }>('/api/v1/assistant/suggestion');
       return response.suggestion;

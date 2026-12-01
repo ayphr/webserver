@@ -10,7 +10,9 @@ import {
 import { getAssistantState, listAssistantMemories } from './db';
 import {
   claimDueAssistantAutomation,
+  claimAssistantAutomationById,
   finishAssistantAutomationRun,
+  getAssistantAutomation,
   type ClaimedAssistantAutomation,
 } from './db/assistantAutomations';
 import { executeAssistantTool } from './assistantTools';
@@ -214,6 +216,20 @@ async function runClaimedAutomation(automation: ClaimedAssistantAutomation): Pro
     log.warn({ error, automationId: automation.id, userUuid: automation.userUuid }, 'automation run failed');
     await finishAssistantAutomationRun(automation, { status: 'error', error: message });
   }
+}
+
+export async function startAssistantAutomationNow(
+  userUuid: string,
+  automationId: string,
+): Promise<'started' | 'already_running' | 'not_found'> {
+  const automation = await claimAssistantAutomationById(userUuid, automationId);
+  if (!automation) {
+    return await getAssistantAutomation(userUuid, automationId) ? 'already_running' : 'not_found';
+  }
+  void runClaimedAutomation(automation).catch((error: unknown) => {
+    log.error({ error, automationId, userUuid }, 'could not finish manually started automation');
+  });
+  return 'started';
 }
 
 export async function runDueAssistantAutomations(): Promise<void> {

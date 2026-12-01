@@ -99,6 +99,7 @@ import {
   handleAssistantAutomationCreate,
   handleAssistantAutomationDelete,
   handleAssistantAutomationsGet,
+  handleAssistantAutomationRunNow,
   handleAssistantAutomationUpdate,
 } from './routes/assistantAutomations';
 import { handleAssistantSuggestionGet } from './routes/assistantSuggestion';
@@ -202,6 +203,7 @@ const ROUTES: readonly RouteDefinition[] = [
   { method: 'POST', path: '/api/assistant/automations', handle: handleAssistantAutomationCreate },
   { method: 'PATCH', path: '/api/assistant/automations/:id', handle: handleAssistantAutomationUpdate },
   { method: 'DELETE', path: '/api/assistant/automations/:id', handle: handleAssistantAutomationDelete },
+  { method: 'POST', path: '/api/assistant/automations/:id/run', handle: handleAssistantAutomationRunNow },
   { method: 'DELETE', path: '/api/assistant/chats/:id', handle: handleAssistantDeleteChat },
   { method: 'GET', path: '/api/users/:uuid', handle: handleUserByUuid },
   { method: 'PATCH', path: '/api/users/me/username', handle: handleUsernameChange },

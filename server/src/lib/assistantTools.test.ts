@@ -269,6 +269,21 @@ describe('assistant tool execution', () => {
       async getUserProfile() {
         throw new Error('not used');
       },
+      async listAssistantAutomations() {
+        return { automations: [] };
+      },
+      async createAssistantAutomation(_userUuid, input) {
+        return { automation: input };
+      },
+      async updateAssistantAutomation(_userUuid, input) {
+        return { automation: input };
+      },
+      async deleteAssistantAutomation() {
+        return { deleted: true };
+      },
+      async sendAssistantNotification() {
+        return { sent: ['push'] };
+      },
     });
     for (const name of ASSISTANT_TOOL_NAMES) {
       const result = await executeAssistantTool(name, {

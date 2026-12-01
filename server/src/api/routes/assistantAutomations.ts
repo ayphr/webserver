@@ -1,6 +1,7 @@
 import { json, readJsonBody } from '../../lib/http';
 import { requireAuth } from '../auth';
 import { getUserFromUuid } from '../../lib/db';
+import { startAssistantAutomationNow } from '../../lib/assistantAutomationRunner';
 import {
   createAssistantAutomation,
   deleteAssistantAutomation,
@@ -99,4 +100,15 @@ export const handleAssistantAutomationDelete = requireAuth(async (_request, user
   if (!id) return json({ error: 'Invalid automation id.' }, 400);
   const deleted = await deleteAssistantAutomation(user.uuid, id);
   return deleted ? json({ deleted: true }) : json({ error: 'Automation not found.' }, 404);
+});
+
+export const handleAssistantAutomationRunNow = requireAuth(async (_request, user, params) => {
+  const id = typeof params.id === 'string' ? params.id : '';
+  if (!id) return json({ error: 'Invalid automation id.' }, 400);
+  const result = await startAssistantAutomationNow(user.uuid, id);
+  if (result === 'not_found') return json({ error: 'Automation not found.' }, 404);
+  if (result === 'already_running') {
+    return json({ error: 'This automation is already running.' }, 409);
+  }
+  return json({ started: true }, 202);
 });

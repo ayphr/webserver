@@ -23,7 +23,8 @@
 .assistant-automations__header,
 .assistant-automations__item-header,
 .assistant-automations__item-title,
-.assistant-automations__actions {
+.assistant-automations__actions,
+.assistant-automations__header-actions {
   display: flex;
   align-items: center;
 }
@@ -32,6 +33,11 @@
 .assistant-automations__item-header {
   justify-content: space-between;
   gap: 1rem;
+}
+
+.assistant-automations__header-actions {
+  flex-shrink: 0;
+  gap: 0.5rem;
 }
 
 .assistant-automations__title {
@@ -91,7 +97,8 @@
 }
 
 .assistant-automations__error,
-.assistant-automations__state {
+.assistant-automations__state,
+.assistant-automations__notice {
   padding: 0.85rem 1rem;
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
@@ -100,10 +107,55 @@
   text-align: center;
 }
 
+.assistant-automations__notice {
+  background: var(--bg-surface);
+}
+
 .assistant-automations__error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
   border-color: color-mix(in srgb, var(--status-error) 35%, transparent);
   background: color-mix(in srgb, var(--status-error) 10%, transparent);
   color: var(--status-error);
+}
+
+.assistant-automations__error button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.assistant-automations__error button:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.assistant-automations__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 2rem 1rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  text-align: center;
+}
+
+.assistant-automations__empty p {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+.assistant-automations__limit {
+  margin: -0.5rem 0 0;
+  color: var(--text-muted);
+  font-size: 0.8rem;
 }
 
 .assistant-automations__list {
@@ -202,8 +254,77 @@
   border-top: 1px solid var(--border-subtle);
 }
 
+.assistant-automations__form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.assistant-automations__form label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  color: var(--text-secondary, var(--text-muted));
+  font-size: 0.88rem;
+}
+
+.assistant-automations__form input,
+.assistant-automations__form textarea,
+.assistant-automations__form select {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--bg-input-off);
+  color: var(--text-primary);
+  font: inherit;
+}
+
+.assistant-automations__form textarea {
+  resize: vertical;
+}
+
+.assistant-automations__form input:focus-visible,
+.assistant-automations__form textarea:focus-visible,
+.assistant-automations__form select:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.assistant-automations__delivery-hint {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
+.assistant-automations__delivery-hint button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-primary);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.assistant-automations__delivery-hint button:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
 @media (max-width: 768px) {
   .assistant-automations {
     padding: 1.5rem 1rem;
+  }
+
+  .assistant-automations__header {
+    align-items: flex-start;
+  }
+
+  .assistant-automations__header-actions {
+    flex-direction: column-reverse;
+    align-items: flex-end;
   }
 }

@@ -94,6 +94,16 @@ export async function listAssistantAutomations(userUuid: string): Promise<Assist
   return documents.map(toAutomation);
 }
 
+export async function getAssistantAutomation(
+  userUuid: string,
+  id: string,
+): Promise<AssistantAutomation | null> {
+  const automations = await getCollection('assistantAutomations');
+  trackMongoOperation('findOne', ASSISTANT_AUTOMATIONS_COLLECTION);
+  const document = await automations.findOne({ userUuid, id });
+  return document ? toAutomation(document) : null;
+}
+
 export async function createAssistantAutomation(
   userUuid: string,
   input: CreateAssistantAutomationInput,
@@ -201,6 +211,36 @@ export async function claimDueAssistantAutomation(
       },
     },
     { sort: { nextRunAt: 1 }, returnDocument: 'after' },
+  );
+  return claimed ? { ...claimed, leaseToken } as ClaimedAssistantAutomation : null;
+}
+
+export async function claimAssistantAutomationById(
+  userUuid: string,
+  id: string,
+  now = new Date(),
+): Promise<ClaimedAssistantAutomation | null> {
+  const automations = await getCollection('assistantAutomations');
+  const leaseToken = randomUUID();
+  trackMongoOperation('findOneAndUpdate', ASSISTANT_AUTOMATIONS_COLLECTION);
+  const claimed = await automations.findOneAndUpdate(
+    {
+      userUuid,
+      id,
+      $or: [{ leaseUntil: null }, { leaseUntil: { $lte: now } }],
+    },
+    {
+      $set: {
+        leaseToken,
+        leaseUntil: new Date(now.getTime() + ASSISTANT_AUTOMATION_LEASE_MS),
+        lastRunAt: now,
+        lastRunStatus: 'running',
+        lastRunSummary: '',
+        lastRunError: '',
+        updatedAt: now,
+      },
+    },
+    { returnDocument: 'after' },
   );
   return claimed ? { ...claimed, leaseToken } as ClaimedAssistantAutomation : null;
 }

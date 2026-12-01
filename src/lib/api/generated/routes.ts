@@ -174,6 +174,11 @@ export const API_ROUTES = [
     operationId: 'deleteAssistantAutomationsId',
   },
   {
+    method: 'POST',
+    path: '/api/v1/assistant/automations/:id/run',
+    operationId: 'postAssistantAutomationsIdRun',
+  },
+  {
     method: 'DELETE',
     path: '/api/v1/assistant/chats/:id',
     operationId: 'deleteAssistantChatsId',
@@ -851,6 +856,7 @@ export const API_PATHS = {
   postAssistantAutomations: '/api/v1/assistant/automations',
   patchAssistantAutomationsId: '/api/v1/assistant/automations/:id',
   deleteAssistantAutomationsId: '/api/v1/assistant/automations/:id',
+  postAssistantAutomationsIdRun: '/api/v1/assistant/automations/:id/run',
   deleteAssistantChatsId: '/api/v1/assistant/chats/:id',
   getUsersUuid: '/api/v1/users/:uuid',
   patchUsersMeUsername: '/api/v1/users/me/username',
