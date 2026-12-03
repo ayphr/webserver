@@ -23,15 +23,30 @@ function readStoredVolume(): number {
  */
 export const RadioProvider = ({ children }: { children: ReactNode }) => {
   const engineRef = useRef<GentleLofiEngine | null>(null);
+  const toggleInProgressRef = useRef(false);
   const [isPlaying, setIsPlaying] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [volume, setVolumeState] = useState(readStoredVolume);
 
   const toggle = useCallback(async () => {
-    if (!engineRef.current) {
-      engineRef.current = new GentleLofiEngine(volume);
+    if (toggleInProgressRef.current) return;
+    toggleInProgressRef.current = true;
+    setIsLoading(true);
+    setError(null);
+    try {
+      if (!engineRef.current) {
+        engineRef.current = new GentleLofiEngine(volume);
+      }
+      const playing = await engineRef.current.toggle();
+      setIsPlaying(playing);
+    } catch {
+      setIsPlaying(false);
+      setError('Radio audio could not be loaded. Try again.');
+    } finally {
+      setIsLoading(false);
+      toggleInProgressRef.current = false;
     }
-    const playing = await engineRef.current.toggle();
-    setIsPlaying(playing);
   }, [volume]);
 
   const setVolume = useCallback((value: number) => {
@@ -45,13 +60,23 @@ export const RadioProvider = ({ children }: { children: ReactNode }) => {
     engineRef.current?.setVolume(clamped);
   }, []);
 
+  const getAnalyserNode = useCallback(() => engineRef.current?.analyser ?? null, []);
+
   useEffect(() => () => {
     engineRef.current?.dispose();
     engineRef.current = null;
   }, []);
 
   return (
-    <RadioContext.Provider value={{ isPlaying, volume, toggle, setVolume }}>
+    <RadioContext.Provider value={{
+      isPlaying,
+      isLoading,
+      error,
+      volume,
+      getAnalyserNode,
+      toggle,
+      setVolume,
+    }}>
       {children}
     </RadioContext.Provider>
   );

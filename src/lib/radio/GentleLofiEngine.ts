@@ -1,13 +1,43 @@
 /**
- * Warm, quiet procedural lofi background engine.
+ * A warm, generative lofi station with sampled piano and nylon guitar.
  *
- * Everything is synthesised locally with the Web Audio API — no network requests,
- * no media files, and no extra CSP permissions. The engine is owned by a provider
- * that lives above the router, so it keeps playing while the dashboard changes tabs.
+ * Instrument and rain samples are bundled with the app; the synth and rhythm
+ * are generated locally. The provider owns this engine above the router.
  */
+import { SampleLoader, Sampler, Scheduler } from 'smplr';
+// CC0 "Rain on Window Loop" by alxl, bundled from OpenGameArt.
+import rainLoop from '../../assets/radio/rain_on_window_loop.mp3?url';
+import guitarA3 from '../../assets/radio/meta-nylon-guitar/INSGuitarNylon_StringLowE_Vel01Finger_A3_01.ogg?url';
+import guitarAs3 from '../../assets/radio/meta-nylon-guitar/INSGuitarNylon_StringLowE_Vel01Finger_As3_01.ogg?url';
+import guitarB3 from '../../assets/radio/meta-nylon-guitar/INSGuitarNylon_StringLowE_Vel01Finger_B3_01.ogg?url';
+import guitarC3 from '../../assets/radio/meta-nylon-guitar/INSGuitarNylon_StringLowE_Vel01Finger_C3_01.ogg?url';
+import guitarC4 from '../../assets/radio/meta-nylon-guitar/INSGuitarNylon_StringA_Vel01Finger_C4_01.ogg?url';
+import guitarD3 from '../../assets/radio/meta-nylon-guitar/INSGuitarNylon_StringLowE_Vel01Finger_D3_01.ogg?url';
+import guitarD4 from '../../assets/radio/meta-nylon-guitar/INSGuitarNylon_StringA_Vel01Finger_D4_01.ogg?url';
+import guitarDs3 from '../../assets/radio/meta-nylon-guitar/INSGuitarNylon_StringLowE_Vel01Finger_Ds3_01.ogg?url';
+import guitarDs4 from '../../assets/radio/meta-nylon-guitar/INSGuitarNylon_StringA_Vel01Finger_Ds4_01.ogg?url';
+import guitarE3 from '../../assets/radio/meta-nylon-guitar/INSGuitarNylon_StringLowE_Vel01Finger_E3_01.ogg?url';
+import guitarE4 from '../../assets/radio/meta-nylon-guitar/INSGuitarNylon_StringD_Vel01Finger_E4_01.ogg?url';
+import guitarF3 from '../../assets/radio/meta-nylon-guitar/INSGuitarNylon_StringLowE_Vel01Finger_F3_01.ogg?url';
+import guitarF4 from '../../assets/radio/meta-nylon-guitar/INSGuitarNylon_StringD_Vel01Finger_F4_01.ogg?url';
+import guitarG3 from '../../assets/radio/meta-nylon-guitar/INSGuitarNylon_StringLowE_Vel01Finger_G3_01.ogg?url';
+import guitarG4 from '../../assets/radio/meta-nylon-guitar/INSGuitarNylon_StringD_Vel01Finger_G4_01.ogg?url';
+import guitarGs3 from '../../assets/radio/meta-nylon-guitar/INSGuitarNylon_StringLowE_Vel01Finger_Gs3_01.ogg?url';
+import guitarA4 from '../../assets/radio/meta-nylon-guitar/INSGuitarNylon_StringG_Vel01Finger_A4_01.ogg?url';
+import pianoA4 from '../../assets/radio/meta-piano/INSPiano_Vel02_A4_01.ogg?url';
+import pianoC5 from '../../assets/radio/meta-piano/INSPiano_Vel02_C5_01.ogg?url';
+import pianoD5 from '../../assets/radio/meta-piano/INSPiano_Vel02_D5_01.ogg?url';
+import pianoE4 from '../../assets/radio/meta-piano/INSPiano_Vel02_E4_01.ogg?url';
+import pianoE5 from '../../assets/radio/meta-piano/INSPiano_Vel02_E5_01.ogg?url';
+import pianoG4 from '../../assets/radio/meta-piano/INSPiano_Vel02_G4_01.ogg?url';
 
 function midiToFreq(midi: number): number {
   return 440 * Math.pow(2, (midi - 69) / 12);
+}
+
+function midiToNoteName(midi: number): string {
+  const noteNames = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+  return `${noteNames[midi % 12]}${Math.floor(midi / 12) - 1}`;
 }
 
 function clampVolume(value: number): number {
@@ -16,20 +46,50 @@ function clampVolume(value: number): number {
 }
 
 type Chord = { root: number; notes: number[] };
+type SampleMap = Record<string, string>;
+
+const PIANO_SAMPLES: SampleMap = {
+  E4: pianoE4,
+  G4: pianoG4,
+  A4: pianoA4,
+  C5: pianoC5,
+  D5: pianoD5,
+  E5: pianoE5,
+};
+
+const GUITAR_SAMPLES: SampleMap = {
+  C3: guitarC3,
+  D3: guitarD3,
+  'D#3': guitarDs3,
+  E3: guitarE3,
+  F3: guitarF3,
+  G3: guitarG3,
+  'G#3': guitarGs3,
+  A3: guitarA3,
+  'A#3': guitarAs3,
+  B3: guitarB3,
+  C4: guitarC4,
+  D4: guitarD4,
+  'D#4': guitarDs4,
+  E4: guitarE4,
+  F4: guitarF4,
+  G4: guitarG4,
+  A4: guitarA4,
+};
 
 type EngineConfig = {
   bpm: number;
   swing: number;
   progressions: Chord[][];
   melodyPool: number[];
-  melodyChance: number;
-  melodyToneHz: number;
+  pianoSteps: number[];
   brushVelocity: number;
   brushHz: number;
   percussionLevel: number;
   kickSteps: number[];
   brushSteps: number[];
   ghostBrushSteps: number[];
+  guitarSteps: number[];
   bassAccentSteps: number[];
   chordStabSteps: number[];
   chordAttack: number;
@@ -39,8 +99,6 @@ type EngineConfig = {
   reverbWet: number;
   delayFeedback: number;
   delayToneHz: number;
-  ambienceLevel: number;
-  ambienceFilterHz: number;
 };
 
 // Curated warm Neo-Soul / lofi progressions in a low-mid register.
@@ -65,31 +123,29 @@ const GENTLE_PROGRESSIONS: Chord[][] = [
   ],
 ];
 
-// Soft, spacious, and sparse: slow pads, a heartbeat kick, and a distant bed.
+// A slow, guitar-led pocket with felt piano, a restrained pad, and rain.
 const GENTLE_CONFIG: EngineConfig = {
   bpm: 64,
   swing: 0.2,
   progressions: GENTLE_PROGRESSIONS,
   melodyPool: [64, 67, 69, 72, 74, 76],
-  melodyChance: 0.18,
-  melodyToneHz: 1250,
+  pianoSteps: [4, 12],
   brushVelocity: 0.55,
   brushHz: 720,
   percussionLevel: 0.7,
   kickSteps: [0, 10],
   brushSteps: [4, 12],
   ghostBrushSteps: [2, 6, 8, 14],
+  guitarSteps: [2, 6, 10, 14],
   bassAccentSteps: [10],
   chordStabSteps: [],
   chordAttack: 0.6,
-  chordToneHz: 820,
+  chordToneHz: 1400,
   tapeDrift: 0.0035,
-  filterHz: 1700,
-  reverbWet: 0.5,
+  filterHz: 7200,
+  reverbWet: 0.32,
   delayFeedback: 0.2,
-  delayToneHz: 850,
-  ambienceLevel: 0.1,
-  ambienceFilterHz: 850,
+  delayToneHz: 1900,
 };
 
 const MASTER_PEAK = 0.24;
@@ -112,6 +168,7 @@ export class GentleLofiEngine {
   delayFeedback!: GainNode;
   delayTone!: BiquadFilterNode;
   instrumentBus!: GainNode;
+  analyser: AnalyserNode | null = null;
 
   private isInitialized = false;
   private isPlaying = false;
@@ -122,6 +179,13 @@ export class GentleLofiEngine {
   private progressionIndex = 0;
   private barCounter = 0;
   private ambienceSource: AudioBufferSourceNode | null = null;
+  private rainBuffer: AudioBuffer | null = null;
+  private sampleLoadPromise: Promise<void> | null = null;
+  private sampleScheduler: ReturnType<typeof Scheduler> | null = null;
+  private sampleBus!: GainNode;
+  private pianoSampler: ReturnType<typeof Sampler> | null = null;
+  private guitarSamplerLeft: ReturnType<typeof Sampler> | null = null;
+  private guitarSamplerRight: ReturnType<typeof Sampler> | null = null;
 
   constructor(volume: number) {
     this.volume = clampVolume(volume);
@@ -180,17 +244,26 @@ export class GentleLofiEngine {
     merger.connect(this.masterFilter);
 
     this.instrumentBus = this.ctx.createGain();
-    this.instrumentBus.gain.value = 0.85;
+    this.instrumentBus.gain.value = 0.48;
     this.instrumentBus.connect(this.masterFilter);
     this.instrumentBus.connect(this.reverb);
+    this.sampleBus = this.ctx.createGain();
+    this.sampleBus.gain.value = 1.8;
+    this.sampleBus.connect(this.masterFilter);
+    this.sampleBus.connect(this.reverb);
     this.reverb.connect(this.reverbWet);
     this.reverbWet.connect(this.masterFilter);
 
     this.masterFilter.connect(this.compressor);
     this.compressor.connect(this.masterGain);
-    this.masterGain.connect(this.ctx.destination);
+    this.analyser = this.ctx.createAnalyser();
+    this.analyser.fftSize = 2048;
+    this.analyser.minDecibels = -85;
+    this.analyser.maxDecibels = -22;
+    this.analyser.smoothingTimeConstant = 0.78;
+    this.masterGain.connect(this.analyser);
+    this.analyser.connect(this.ctx.destination);
 
-    this.startWhisperAmbience();
     this.isInitialized = true;
   }
 
@@ -212,52 +285,81 @@ export class GentleLofiEngine {
     return buffer;
   }
 
-  /** Very faint warm rain / vinyl texture bed. */
-  private startWhisperAmbience(): void {
-    const sr = this.ctx.sampleRate;
-    const len = sr * 10;
-    const buf = this.ctx.createBuffer(2, len, sr);
-
-    for (let ch = 0; ch < 2; ch++) {
-      const out = buf.getChannelData(ch);
-      let b0 = 0;
-      let b1 = 0;
-      let b2 = 0;
-
-      for (let i = 0; i < len; i++) {
-        const white = Math.random() * 2 - 1;
-        b0 = 0.997 * b0 + white * 0.029;
-        b1 = 0.985 * b1 + white * 0.032;
-        b2 = 0.95 * b2 + white * 0.048;
-        const sample = (b0 + b1 + b2) * 0.16;
-
-        if (Math.random() < 0.00022) {
-          const pop = (0.12 + Math.random() * 0.22) * (Math.random() > 0.5 ? 1 : -1);
-          for (let p = 0; p < 14 && i + p < len; p++) {
-            out[i + p] += pop * Math.exp(-p * 0.4);
-          }
-        }
-
-        out[i] += sample;
-      }
+  private async loadRainLoop(): Promise<AudioBuffer> {
+    if (this.rainBuffer) return this.rainBuffer;
+    const response = await fetch(rainLoop);
+    if (!response.ok) {
+      throw new Error(`Could not load the bundled radio rain loop (${response.status}).`);
     }
+    this.rainBuffer = await this.ctx.decodeAudioData(await response.arrayBuffer());
+    return this.rainBuffer;
+  }
 
+  /** Play the licensed rain recording quietly beneath the instruments. */
+  private startRainLoop(): void {
+    if (!this.rainBuffer || this.ambienceSource) return;
     const src = this.ctx.createBufferSource();
-    src.buffer = buf;
+    src.buffer = this.rainBuffer;
     src.loop = true;
-
-    const lp = this.ctx.createBiquadFilter();
-    lp.type = 'lowpass';
-    lp.frequency.value = GENTLE_CONFIG.ambienceFilterHz;
-
     const bedGain = this.ctx.createGain();
-    bedGain.gain.value = GENTLE_CONFIG.ambienceLevel;
-
-    src.connect(lp);
-    lp.connect(bedGain);
+    bedGain.gain.value = 0.075;
+    src.connect(bedGain);
     bedGain.connect(this.masterFilter);
     src.start();
     this.ambienceSource = src;
+  }
+
+  private loadInstrumentSamples(): Promise<void> {
+    if (this.sampleLoadPromise) return this.sampleLoadPromise;
+
+    const loader = SampleLoader(this.ctx);
+    const scheduler = Scheduler(this.ctx, {
+      lookaheadMs: SCHEDULER_LOOKAHEAD_SECONDS * 1000,
+      intervalMs: SCHEDULER_INTERVAL_MS,
+    });
+    this.sampleScheduler = scheduler;
+    const shared = {
+      loader,
+      scheduler,
+      destination: this.sampleBus,
+      volume: 127,
+      maxVoices: 16,
+      decayTime: 1.3,
+      lpfCutoffHz: 8500,
+    };
+    this.pianoSampler = Sampler(this.ctx, { ...shared, buffers: PIANO_SAMPLES });
+    this.guitarSamplerLeft = Sampler(this.ctx, {
+      ...shared,
+      buffers: GUITAR_SAMPLES,
+      pan: -0.16,
+      volumeToGain: (volume) => Math.min(1.8, volume / 70),
+    });
+    this.guitarSamplerRight = Sampler(this.ctx, {
+      ...shared,
+      buffers: GUITAR_SAMPLES,
+      pan: 0.16,
+      volumeToGain: (volume) => Math.min(1.8, volume / 70),
+    });
+
+    this.sampleLoadPromise = Promise.all([
+      this.pianoSampler.ready,
+      this.guitarSamplerLeft.ready,
+      this.guitarSamplerRight.ready,
+      this.loadRainLoop(),
+    ]).then(() => undefined).catch((error: unknown) => {
+      this.pianoSampler?.dispose();
+      this.guitarSamplerLeft?.dispose();
+      this.guitarSamplerRight?.dispose();
+      this.sampleScheduler?.stop();
+      this.sampleScheduler = null;
+      this.pianoSampler = null;
+      this.guitarSamplerLeft = null;
+      this.guitarSamplerRight = null;
+      this.sampleLoadPromise = null;
+      throw error;
+    });
+
+    return this.sampleLoadPromise;
   }
 
   /** Gentle tape pitch drift. */
@@ -267,7 +369,7 @@ export class GentleLofiEngine {
     return 1 + wow + flutter;
   }
 
-  /** Lush pad chord, or a short bright stab when the chord calls for one. */
+  /** Warm, restrained synth pad, or a short chord stab. */
   private playChord(
     notes: number[],
     time: number,
@@ -287,7 +389,7 @@ export class GentleLofiEngine {
     );
 
     const env = this.ctx.createGain();
-    const level = (0.16 * levelScale) / Math.sqrt(notes.length);
+    const level = (0.04 * levelScale) / Math.sqrt(notes.length);
     const attackEnd = time + Math.max(0.02, attack);
     const sustainAt = time + Math.max(attack + 0.05, duration * 0.55);
     const releaseAt = Math.max(sustainAt + 0.05, time + duration);
@@ -339,8 +441,8 @@ export class GentleLofiEngine {
 
     const env = this.ctx.createGain();
     env.gain.setValueAtTime(MIN_GAIN, time);
-    env.gain.linearRampToValueAtTime(0.24, time + 0.14);
-    env.gain.setValueAtTime(0.2, time + duration * 0.7);
+    env.gain.linearRampToValueAtTime(0.12, time + 0.14);
+    env.gain.setValueAtTime(0.1, time + duration * 0.7);
     env.gain.exponentialRampToValueAtTime(MIN_GAIN, time + duration + 0.4);
 
     osc.connect(lp);
@@ -351,44 +453,29 @@ export class GentleLofiEngine {
     osc.stop(time + duration + 0.5);
   }
 
-  /** Sparse, delicate felt-piano / soft bell note. */
-  private playFeltNote(midi: number, time: number, duration: number, velocity = 0.6): void {
-    const freq = midiToFreq(midi) * this.getTapeDrift(time);
+  /** A real, softly struck upright piano note. */
+  private playFeltPianoNote(midi: number, time: number, duration: number, velocity = 0.6): void {
+    if (!this.pianoSampler) throw new Error('The radio piano is not ready.');
+    this.pianoSampler.start({
+      note: midiToNoteName(midi),
+      time,
+      duration,
+      velocity: Math.round(velocity * 127),
+      detune: 1200 * Math.log2(this.getTapeDrift(time)),
+    });
+  }
 
-    const osc = this.ctx.createOscillator();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(freq, time);
-
-    const overtone = this.ctx.createOscillator();
-    overtone.type = 'triangle';
-    overtone.frequency.setValueAtTime(freq * 2, time);
-
-    const overGain = this.ctx.createGain();
-    overGain.gain.setValueAtTime(0.06 * velocity, time);
-    overGain.gain.exponentialRampToValueAtTime(MIN_GAIN, time + 0.35);
-
-    const lp = this.ctx.createBiquadFilter();
-    lp.type = 'lowpass';
-    lp.frequency.value = GENTLE_CONFIG.melodyToneHz;
-
-    const env = this.ctx.createGain();
-    const peak = 0.11 * velocity;
-    env.gain.setValueAtTime(MIN_GAIN, time);
-    env.gain.linearRampToValueAtTime(peak, time + 0.045);
-    env.gain.exponentialRampToValueAtTime(MIN_GAIN, time + duration + 1.2);
-
-    osc.connect(lp);
-    overtone.connect(overGain);
-    overGain.connect(lp);
-    lp.connect(env);
-    env.connect(this.instrumentBus);
-    env.connect(this.delayL);
-
-    const end = time + duration + 1.3;
-    osc.start(time);
-    overtone.start(time);
-    osc.stop(end);
-    overtone.stop(end);
+  /** Fingerpicked nylon guitar sampled from a real instrument. */
+  private playGuitarNote(midi: number, time: number, velocity: number, pan: number): void {
+    const sampler = pan < 0 ? this.guitarSamplerLeft : this.guitarSamplerRight;
+    if (!sampler) throw new Error('The radio guitar is not ready.');
+    sampler.start({
+      note: midiToNoteName(midi),
+      time,
+      duration: 0.9,
+      velocity: Math.round(velocity * 127),
+      detune: 1200 * Math.log2(this.getTapeDrift(time)),
+    });
   }
 
   /** Ultra-soft, muted heartbeat-like kick (zero click). */
@@ -404,7 +491,7 @@ export class GentleLofiEngine {
 
     const env = this.ctx.createGain();
     env.gain.setValueAtTime(MIN_GAIN, time);
-    env.gain.linearRampToValueAtTime(0.26 * GENTLE_CONFIG.percussionLevel, time + 0.018);
+    env.gain.linearRampToValueAtTime(0.16 * GENTLE_CONFIG.percussionLevel, time + 0.018);
     env.gain.exponentialRampToValueAtTime(MIN_GAIN, time + 0.36);
 
     osc.connect(lp);
@@ -436,7 +523,7 @@ export class GentleLofiEngine {
 
     const env = this.ctx.createGain();
     env.gain.setValueAtTime(MIN_GAIN, time);
-    env.gain.linearRampToValueAtTime(0.065 * velocity * GENTLE_CONFIG.percussionLevel, time + 0.015);
+    env.gain.linearRampToValueAtTime(0.04 * velocity * GENTLE_CONFIG.percussionLevel, time + 0.015);
     env.gain.exponentialRampToValueAtTime(MIN_GAIN, time + dur);
 
     src.connect(bp);
@@ -468,6 +555,12 @@ export class GentleLofiEngine {
       this.playBass(chord.root, t, sixteenth * 11);
     }
 
+    if (config.guitarSteps.includes(stepInBar)) {
+      const chordTone = chord.notes[(Math.floor(stepInBar / 4) + barInProg) % chord.notes.length];
+      const pan = stepInBar < 8 ? -0.16 : 0.16;
+      this.playGuitarNote(chordTone, t, 0.72 + Math.random() * 0.24, pan);
+    }
+
     if (config.kickSteps.includes(stepInBar)) {
       this.playSoftKick(t);
     }
@@ -486,10 +579,9 @@ export class GentleLofiEngine {
       this.playSoftBrush(t, config.brushVelocity * 0.3);
     }
 
-    if (stepInBar % 2 === 0 && Math.random() < config.melodyChance) {
-      const note = config.melodyPool[Math.floor(Math.random() * config.melodyPool.length)];
-      const dur = sixteenth * (4 + Math.floor(Math.random() * 5));
-      this.playFeltNote(note, t, dur, 0.45 + Math.random() * 0.35);
+    if (config.pianoSteps.includes(stepInBar)) {
+      const poolIndex = (barInProg + Math.floor(stepInBar / 8)) % config.melodyPool.length;
+      this.playFeltPianoNote(config.melodyPool[poolIndex], t, sixteenth * 6, 0.82);
     }
   }
 
@@ -524,9 +616,14 @@ export class GentleLofiEngine {
       await this.ctx.resume();
     }
 
+    if (!this.isPlaying) {
+      await this.loadInstrumentSamples();
+    }
+
     const now = this.ctx.currentTime;
 
     if (!this.isPlaying) {
+      this.startRainLoop();
       this.isPlaying = true;
       this.rampGain(this.targetGain(), FADE_IN_SECONDS, now);
 
@@ -555,6 +652,10 @@ export class GentleLofiEngine {
 
     if (!this.isInitialized) return;
 
+    this.pianoSampler?.dispose();
+    this.guitarSamplerLeft?.dispose();
+    this.guitarSamplerRight?.dispose();
+    this.sampleScheduler?.stop();
     try {
       this.ambienceSource?.stop();
     } catch {

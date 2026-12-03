@@ -178,7 +178,7 @@ export const AssistantToolbar = ({
   showJumpToLatest = false,
   onJumpToLatest,
 }: AssistantToolbarProps) => {
-  const { isPlaying: isRadioPlaying, toggle: toggleRadio } = useRadio();
+  const { isPlaying: isRadioPlaying, isLoading: isRadioLoading, toggle: toggleRadio } = useRadio();
   const [openMenu, setOpenMenu] = useState<MenuName | null>(null);
   const [creatingFolder, setCreatingFolder] = useState(false);
   const [newFolderName, setNewFolderName] = useState('');
@@ -374,13 +374,14 @@ export const AssistantToolbar = ({
         </button>
       )}
       <div className="assistant-toolbar__radio">
-        <Tooltip content={isRadioPlaying ? 'Pause radio' : 'Play radio'}>
+        <Tooltip content={isRadioLoading ? 'Loading radio' : isRadioPlaying ? 'Pause radio' : 'Play radio'}>
           <button
             type="button"
             className={`assistant-toolbar__mode-button ${isRadioPlaying ? 'assistant-toolbar__mode-button--active' : ''}`}
             onClick={() => { void toggleRadio(); }}
-            aria-label={isRadioPlaying ? 'Pause radio' : 'Play radio'}
+            aria-label={isRadioLoading ? 'Loading radio' : isRadioPlaying ? 'Pause radio' : 'Play radio'}
             aria-pressed={isRadioPlaying}
+            disabled={isRadioLoading}
           >
             {isRadioPlaying
               ? <IconPlayerPause size={16} strokeWidth={1.75} />
