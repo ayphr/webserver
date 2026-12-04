@@ -5,6 +5,8 @@ import {
   ASSISTANT_VARIANTS,
   DEFAULT_ASSISTANT_PREFERENCES,
   createDefaultAssistantState,
+  createDefaultOverviewLayout,
+  parseOverviewLayout,
   type AssistantChat,
   type AssistantCompaction,
   type AssistantMessage,
@@ -49,6 +51,12 @@ const normalizePreferences = (
     typeof value?.piiRedactionEnabled === 'boolean'
       ? value.piiRedactionEnabled
       : (DEFAULT_ASSISTANT_PREFERENCES.piiRedactionEnabled ?? true);
+  let overviewLayout = createDefaultOverviewLayout();
+  try {
+    if (value?.overviewLayout !== undefined) overviewLayout = parseOverviewLayout(value.overviewLayout);
+  } catch {
+    overviewLayout = createDefaultOverviewLayout();
+  }
 
   return {
     defaultVariant: defaultVariant as AssistantVariant,
@@ -60,6 +68,7 @@ const normalizePreferences = (
       : [],
     chatRetentionDays,
     piiRedactionEnabled,
+    overviewLayout,
   };
 };
 
@@ -191,7 +200,7 @@ export async function saveAssistantState(
   trackMongoOperation('findOne', ASSISTANT_STATES_COLLECTION);
   const existing = await assistantStates.findOne(
     { userUuid },
-    { projection: { _id: 0, chats: 1 } },
+    { projection: { _id: 0, chats: 1, preferences: 1 } },
   );
   // Compaction metadata is server-owned. A client state save may echo an old
   // summary or invent a `compactedThroughMessageId`; neither may move the
@@ -213,6 +222,13 @@ export async function saveAssistantState(
   trackMongoOperation('updateOne', ASSISTANT_STATES_COLLECTION);
   const document: AssistantStateDocument = {
     ...state,
+    preferences: {
+      ...state.preferences,
+      // The assistant mutation is the canonical writer; stale chat saves must not undo it.
+      ...((existing as AssistantStateDocument | null)?.preferences?.overviewLayout !== undefined
+        ? { overviewLayout: (existing as AssistantStateDocument).preferences?.overviewLayout }
+        : {}),
+    },
     chats,
     userUuid,
     updatedAt: new Date(),
@@ -222,7 +238,22 @@ export async function saveAssistantState(
     { $set: document },
     { upsert: true },
   );
-  return { ...state, chats };
+  return { ...state, preferences: document.preferences, chats };
+}
+
+/** Updates only the persisted dashboard layout, avoiding races with chat saves. */
+export async function saveAssistantOverviewLayout(
+  userUuid: string,
+  layout: NonNullable<AssistantPreferences['overviewLayout']>,
+): Promise<void> {
+  const validatedLayout = parseOverviewLayout(layout);
+  const assistantStates = await getCollection('assistantStates');
+  trackMongoOperation('updateOne', ASSISTANT_STATES_COLLECTION);
+  await assistantStates.updateOne(
+    { userUuid },
+    { $set: { 'preferences.overviewLayout': validatedLayout, updatedAt: new Date() } },
+    { upsert: true },
+  );
 }
 
 /**

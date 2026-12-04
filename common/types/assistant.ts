@@ -4,6 +4,7 @@ import type {
   AssistantToolResult,
   AssistantUserQuestion,
 } from './assistantTools';
+import type { OverviewLayout } from './overview';
 import type { RealtimeNotification } from './notification';
 
 export const ASSISTANT_VARIANTS: AssistantVariant[] = ['nano', 'lite', 'standard', 'plus', 'turbo'];
@@ -289,6 +290,8 @@ export type AssistantPreferences = {
   chatRetentionDays?: number;
   /** Redact PII from stored assistant messages and logs. */
   piiRedactionEnabled?: boolean;
+  /** User's validated dashboard overview layout. */
+  overviewLayout?: OverviewLayout;
 };
 
 export type AssistantState = {

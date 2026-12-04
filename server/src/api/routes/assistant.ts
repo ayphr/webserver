@@ -9,6 +9,7 @@ import {
   ASSISTANT_VARIANTS,
   DEFAULT_ASSISTANT_PREFERENCES,
   createDefaultAssistantState,
+  parseOverviewLayout,
   type AssistantChat,
   type AssistantCompaction,
   type AssistantFolder,
@@ -507,6 +508,9 @@ function parseAssistantPreferences(value: unknown): AssistantPreferences {
     allowedTools,
     chatRetentionDays,
     piiRedactionEnabled,
+    ...(value.overviewLayout === undefined
+      ? {}
+      : { overviewLayout: parseOverviewLayout(value.overviewLayout) }),
   };
 }
 

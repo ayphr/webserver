@@ -156,6 +156,26 @@ describe('assistant tool input normalization', () => {
     ).toThrow('at most 30 items');
   });
 
+  it('validates dashboard overview edits before they can be executed', () => {
+    const normalized = normalizeAssistantToolInput('dashboard.overview.set', {
+      layout: {
+        version: 1,
+        components: [{ id: 'fleet', type: 'fleet', title: 'Fleet health', width: 'wide' }],
+      },
+    });
+    expect(normalized.overviewLayout?.components[0]).toEqual({
+      id: 'fleet',
+      type: 'fleet',
+      title: 'Fleet health',
+      width: 'wide',
+    });
+    expect(() =>
+      normalizeAssistantToolInput('dashboard.overview.set', {
+        layout: { version: 1, components: [{ id: 'unknown', type: 'custom' }] },
+      }),
+    ).toThrow('unsupported component type');
+  });
+
   it('allows 500 points only for devices.data', () => {
     expect(normalizeAssistantToolInput('devices.data', { limit: 999 }).limit).toBe(500);
     expect(normalizeAssistantToolInput('devices.summary', { limit: 999 }).limit).toBe(100);

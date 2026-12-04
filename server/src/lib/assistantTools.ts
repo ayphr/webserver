@@ -9,12 +9,16 @@ import {
   type AssistantToolResult,
   type AssistantUserQuestion,
   type NormalizedAssistantToolInput,
+  createDefaultOverviewLayout,
+  type OverviewLayout,
 } from '@common';
 import {
   getMostRecentDataPoints,
   getDataPointStats,
   getLocationsForTeamId,
   getUserFromUuid,
+  getAssistantState,
+  saveAssistantOverviewLayout,
   ensureDefaultLocation,
   toPublicDevice,
 } from './db';
@@ -70,6 +74,8 @@ export type AssistantDataProviders = {
     title: string;
     body: string;
   }): Promise<unknown>;
+  getOverviewLayout(userUuid: string): Promise<OverviewLayout>;
+  saveOverviewLayout(userUuid: string, layout: OverviewLayout): Promise<unknown>;
 } & typeof extendedAssistantToolData;
 
 export type AssistantToolExecutionContext = {
@@ -275,6 +281,16 @@ const defaultProviders: AssistantDataProviders = {
     }
 
     return { sent: results };
+  },
+
+  async getOverviewLayout(userUuid) {
+    const state = await getAssistantState(userUuid);
+    return state?.preferences.overviewLayout ?? createDefaultOverviewLayout();
+  },
+
+  async saveOverviewLayout(userUuid, layout) {
+    await saveAssistantOverviewLayout(userUuid, layout);
+    return { layout };
   },
 };
 
@@ -526,6 +542,17 @@ const executors: Record<AssistantToolName, AssistantToolExecutor> = {
     };
     return writeProvider(context, 'assistant.checklist.set', (source) =>
       source.setAssistantChecklist(context.userUuid, context.chatId, checklist),
+    );
+  },
+  'dashboard.overview.get': (context) =>
+    readProvider(context, 'dashboard.overview.get', (source) =>
+      source.getOverviewLayout(context.userUuid),
+    ),
+  'dashboard.overview.set': (context) => {
+    const input = normalizeAssistantToolInput('dashboard.overview.set', context.input);
+    if (!input.overviewLayout) throw new Error('Invalid overview layout');
+    return writeProvider(context, 'dashboard.overview.set', (source) =>
+      source.saveOverviewLayout(context.userUuid, input.overviewLayout!),
     );
   },
   'memories.list': (context) => {

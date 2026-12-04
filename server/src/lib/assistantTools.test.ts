@@ -265,6 +265,36 @@ describe('assistant tool execution', () => {
     ]);
   });
 
+  it('reads and persists the requested overview layout through the user provider', async () => {
+    const saved: unknown[] = [];
+    registerAssistantDataProviders({
+      async getOverviewLayout() {
+        return { version: 1, components: [{ id: 'summary', type: 'summary' }] };
+      },
+      async saveOverviewLayout(_userUuid, layout) {
+        saved.push(layout);
+        return { layout };
+      },
+    });
+
+    const layout = {
+      version: 1,
+      components: [{ id: 'fleet', type: 'fleet', width: 'wide' }],
+    };
+    const read = await executeAssistantTool('dashboard.overview.get', {
+      ...baseContext,
+      input: {},
+    });
+    const update = await executeAssistantTool('dashboard.overview.set', {
+      ...baseContext,
+      input: { layout },
+    });
+
+    expect(read.status).toBe('ok');
+    expect(update.status).toBe('ok');
+    expect(saved).toEqual([layout]);
+  });
+
   it('passes an explicit window and exact read flags through devices.data', async () => {
     let received: Record<string, unknown> | undefined;
     registerAssistantDataProviders({
@@ -332,6 +362,12 @@ describe('assistant tool execution', () => {
       },
       async setAssistantChecklist(_userUuid, _chatId, checklist) {
         return { checklist: { ...checklist, updatedAt: 1 } };
+      },
+      async getOverviewLayout() {
+        return { version: 1, components: [{ id: 'summary', type: 'summary' }] };
+      },
+      async saveOverviewLayout(_userUuid, layout) {
+        return { layout };
       },
     });
     for (const name of ASSISTANT_TOOL_NAMES) {

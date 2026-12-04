@@ -1025,6 +1025,7 @@ export const DashboardPage = () => {
                 <OverviewPanel
                   user={user}
                   credits={credits}
+                  layout={assistant.state.preferences.overviewLayout}
                   onNavigate={changeTab}
                   onDeviceNavigate={openDevice}
                 />
