@@ -66,8 +66,6 @@ export const ASSISTANT_STATES_COLLECTION = 'assistant_states';
 export const ASSISTANT_ATTACHMENTS_COLLECTION = 'assistant_attachments';
 export const ASSISTANT_MEMORIES_COLLECTION = 'assistant_memories';
 export const ASSISTANT_AUTOMATIONS_COLLECTION = 'assistant_automations';
-export const CHILL_SAVES_COLLECTION = 'chill_saves';
-export const CHILL_OAUTH_GRANTS_COLLECTION = 'chill_oauth_grants';
 export const TEAMS_COLLECTION = 'teams';
 export const TEAM_INVITES_COLLECTION = 'team_invites';
 export const TEAM_AUDIT_LOGS_COLLECTION = 'team_audit_logs';
@@ -108,8 +106,6 @@ export const EMAIL_CODE_TTL_MS = EMAIL_CODE_TTL_MINUTES * 60 * 1000;
 export const STRIPE_TRIAL_DAYS = envNumber('STRIPE_TRIAL_DAYS', 7);
 
 export const CLIENT_URL = (Bun.env.CLIENT_URL || 'https://ayphr.com').replace(/\/+$/, '');
-/** Exact OAuth callback URI registered for the public Chill client. Empty disables Chill OAuth. */
-export const CHILL_OAUTH_REDIRECT_URI = Bun.env.CHILL_OAUTH_REDIRECT_URI?.trim() || '';
 
 export type StripePriceTierConfig = { tier: SubscriptionTier; interval: BillingInterval };
 
@@ -226,28 +222,6 @@ export function validateEnvironment(source: EnvSource = Bun.env): EnvironmentVal
   for (const origin of origins) {
     if (!isHttpUrl(origin)) {
       errors.push(`Invalid env CORS_ALLOWED_ORIGINS entry: ${origin} (expected an absolute http(s) origin)`);
-    }
-  }
-
-  const chillRedirectUri = source.CHILL_OAUTH_REDIRECT_URI?.trim();
-  if (chillRedirectUri) {
-    try {
-      const redirect = new URL(chillRedirectUri);
-      if (
-        (redirect.protocol !== 'https:' && !(source.NODE_ENV !== 'production' && redirect.protocol === 'http:')) ||
-        redirect.username ||
-        redirect.password ||
-        redirect.search ||
-        redirect.hash ||
-        `${redirect.origin}${redirect.pathname}` !== chillRedirectUri
-      ) {
-        errors.push('Invalid env CHILL_OAUTH_REDIRECT_URI (expected an exact HTTPS callback URI without query or fragment)');
-      }
-      if (!origins.includes(redirect.origin)) {
-        errors.push(`CHILL_OAUTH_REDIRECT_URI origin must be included in CORS_ALLOWED_ORIGINS: ${redirect.origin}`);
-      }
-    } catch {
-      errors.push('Invalid env CHILL_OAUTH_REDIRECT_URI (expected an absolute callback URI)');
     }
   }
 

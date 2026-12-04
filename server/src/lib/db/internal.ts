@@ -28,8 +28,6 @@ import {
   ASSISTANT_ATTACHMENTS_COLLECTION,
   ASSISTANT_MEMORIES_COLLECTION,
   ASSISTANT_AUTOMATIONS_COLLECTION,
-  CHILL_SAVES_COLLECTION,
-  CHILL_OAUTH_GRANTS_COLLECTION,
   TEAMS_COLLECTION,
   TEAM_INVITES_COLLECTION,
   TEAM_AUDIT_LOGS_COLLECTION,
@@ -131,8 +129,6 @@ export interface Collections {
   assistantAttachments: Collection<AssistantAttachmentDocument>;
   assistantMemories: Collection<AssistantMemoryDocument>;
   assistantAutomations: Collection<AssistantAutomationDocument>;
-  chillSaves: Collection<ChillSaveDocument>;
-  chillOAuthGrants: Collection<ChillOAuthGrantDocument>;
   rateLimits: Collection<RateLimitBucket>;
 }
 
@@ -205,44 +201,6 @@ export type AssistantMemoryDocument = {
   createdAt: Date;
   updatedAt: Date;
   lastAccessedAt: Date;
-  expiresAt: Date;
-};
-
-export type ChillSave = {
-  schemaVersion: 1;
-  droplets: number;
-  runEarned: number;
-  lifetimeEarned: number;
-  upgrades: {
-    gutters: number;
-    cisterns: number;
-    moonwells: number;
-  };
-  moonseeds: number;
-  lastSimulatedAt: string;
-};
-
-export type ChillSaveDocument = {
-  userUuid: string;
-  revision: number;
-  save: ChillSave;
-  updatedAt: Date;
-};
-
-export type ChillOAuthScope = 'chill.save.read' | 'chill.save.write';
-
-export type ChillOAuthGrantDocument = {
-  requestIdHash: string;
-  codeHash?: string;
-  accessTokenHash?: string;
-  clientId: 'chill';
-  redirectUri: string;
-  state: string;
-  codeChallenge: string;
-  scopes: ChillOAuthScope[];
-  status: 'pending' | 'approved' | 'active' | 'denied';
-  userUuid?: string;
-  createdAt: Date;
   expiresAt: Date;
 };
 
@@ -419,8 +377,6 @@ export async function setupCollections(db: Db): Promise<Collections> {
     assistantAttachments: db.collection<AssistantAttachmentDocument>(ASSISTANT_ATTACHMENTS_COLLECTION),
     assistantMemories: db.collection<AssistantMemoryDocument>(ASSISTANT_MEMORIES_COLLECTION),
     assistantAutomations: db.collection<AssistantAutomationDocument>(ASSISTANT_AUTOMATIONS_COLLECTION),
-    chillSaves: db.collection<ChillSaveDocument>(CHILL_SAVES_COLLECTION),
-    chillOAuthGrants: db.collection<ChillOAuthGrantDocument>(CHILL_OAUTH_GRANTS_COLLECTION),
     rateLimits: db.collection<RateLimitBucket>(RATE_LIMITS_COLLECTION),
   };
 
@@ -476,17 +432,6 @@ export async function setupCollections(db: Db): Promise<Collections> {
     [ASSISTANT_AUTOMATIONS_COLLECTION, () => cols.assistantAutomations.createIndex({ id: 1 }, { unique: true })],
     [ASSISTANT_AUTOMATIONS_COLLECTION, () => cols.assistantAutomations.createIndex({ userUuid: 1, updatedAt: -1 })],
     [ASSISTANT_AUTOMATIONS_COLLECTION, () => cols.assistantAutomations.createIndex({ enabled: 1, nextRunAt: 1, leaseUntil: 1 })],
-    [CHILL_SAVES_COLLECTION, () => cols.chillSaves.createIndex({ userUuid: 1 }, { unique: true })],
-    [CHILL_OAUTH_GRANTS_COLLECTION, () => cols.chillOAuthGrants.createIndex({ requestIdHash: 1 }, { unique: true })],
-    [CHILL_OAUTH_GRANTS_COLLECTION, () => cols.chillOAuthGrants.createIndex(
-      { codeHash: 1 },
-      { unique: true, partialFilterExpression: { codeHash: { $type: 'string' } } },
-    )],
-    [CHILL_OAUTH_GRANTS_COLLECTION, () => cols.chillOAuthGrants.createIndex(
-      { accessTokenHash: 1 },
-      { unique: true, partialFilterExpression: { accessTokenHash: { $type: 'string' } } },
-    )],
-    [CHILL_OAUTH_GRANTS_COLLECTION, () => cols.chillOAuthGrants.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 })],
     [ALERTS_COLLECTION, () => cols.alerts.createIndex({ id: 1 }, { unique: true })],
     [ALERTS_COLLECTION, () => cols.alerts.createIndex({ serial: 1, teamId: 1, createdAt: -1 })],
     [ALERTS_COLLECTION, () => cols.alerts.createIndex({ teamId: 1, createdAt: -1 })],

@@ -69,21 +69,6 @@ export const API_ROUTES = [
     operationId: 'deleteAuthAccount',
   },
   {
-    method: 'GET',
-    path: '/api/v1/oauth/authorize',
-    operationId: 'getOauthAuthorize',
-  },
-  {
-    method: 'POST',
-    path: '/api/v1/oauth/authorize',
-    operationId: 'postOauthAuthorize',
-  },
-  {
-    method: 'POST',
-    path: '/api/v1/oauth/token',
-    operationId: 'postOauthToken',
-  },
-  {
     method: 'POST',
     path: '/api/v1/auth/email/code',
     operationId: 'postAuthEmailCode',
@@ -127,16 +112,6 @@ export const API_ROUTES = [
     method: 'POST',
     path: '/api/v1/games/bests',
     operationId: 'postGamesBests',
-  },
-  {
-    method: 'GET',
-    path: '/api/v1/games/chill/save',
-    operationId: 'getGamesChillSave',
-  },
-  {
-    method: 'PUT',
-    path: '/api/v1/games/chill/save',
-    operationId: 'putGamesChillSave',
   },
   {
     method: 'GET',
@@ -860,9 +835,6 @@ export const API_PATHS = {
   postAuthPoliciesAccept: '/api/v1/auth/policies/accept',
   postAuthPassword: '/api/v1/auth/password',
   deleteAuthAccount: '/api/v1/auth/account',
-  getOauthAuthorize: '/api/v1/oauth/authorize',
-  postOauthAuthorize: '/api/v1/oauth/authorize',
-  postOauthToken: '/api/v1/oauth/token',
   postAuthEmailCode: '/api/v1/auth/email/code',
   postAuthPasswordForgot: '/api/v1/auth/password/forgot',
   postAuthPasswordReset: '/api/v1/auth/password/reset',
@@ -872,8 +844,6 @@ export const API_PATHS = {
   getCreditsMe: '/api/v1/credits/me',
   getGamesBests: '/api/v1/games/bests',
   postGamesBests: '/api/v1/games/bests',
-  getGamesChillSave: '/api/v1/games/chill/save',
-  putGamesChillSave: '/api/v1/games/chill/save',
   getAssistant: '/api/v1/assistant',
   putAssistant: '/api/v1/assistant',
   postAssistantAttachments: '/api/v1/assistant/attachments',

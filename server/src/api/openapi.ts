@@ -27,7 +27,6 @@ const PUBLIC_ROUTES = new Set([
   '/api/auth/email/code',
   '/api/auth/password/forgot',
   '/api/auth/password/reset',
-  '/api/oauth/token',
   '/api/devices/pair',
   '/api/devices/pair/:code',
   '/api/devices/link',
@@ -103,8 +102,7 @@ export function buildOpenApiDocument(routes: readonly RouteDefinition[]): OpenAp
         content: { 'application/json': { schema: { type: 'object', additionalProperties: true } } },
       };
     }
-    const publicAuthorizationStart = route.method.toUpperCase() === 'GET' && route.path === '/api/oauth/authorize';
-    if (!PUBLIC_ROUTES.has(route.path) && !publicAuthorizationStart && route.path !== '/api/avatars/:uuid') {
+    if (!PUBLIC_ROUTES.has(route.path) && route.path !== '/api/avatars/:uuid') {
       operation.security = [{ bearerAuth: [] }];
     }
 
