@@ -148,7 +148,7 @@ export function NotificationsPanel({ onNavigate, onUnreadChange }: Readonly<Noti
 
       <div className="notifications-panel__toolbar">
         <span className="notifications-panel__summary" aria-live="polite">
-          {data.unreadCount > 0 ? `${data.unreadCount}` : 'All caught up'}
+          {data.unreadCount > 0 ? `${data.unreadCount} unread` : 'All caught up'}
         </span>
         <div className="notifications-panel__actions">
           <Button

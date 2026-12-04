@@ -1,7 +1,7 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import './Sidebar.css';
 import logo from '../../assets/logo.svg';
-import { IconGauge, IconSettings, IconUser, IconDatabase, IconMapPin, IconPlaceholder, IconBan, IconUsers, IconUsersGroup, IconClipboardList, IconLogout, IconDeviceGamepad2, IconCoin, IconMessage, IconSparkle2, IconBell, IconPlugConnected, IconRadio, IconTerminal2, IconDots, IconSearch, IconChevronDown, IconLetterK, IconCommand, IconArrowsExchange } from '@tabler/icons-react';
+import { IconGauge, IconSettings, IconUser, IconDatabase, IconMapPin, IconPlaceholder, IconBan, IconUsers, IconUsersGroup, IconClipboardList, IconLogout, IconDeviceGamepad2, IconCoin, IconMessage, IconSparkle2, IconBell, IconPlugConnected, IconRadio, IconTerminal2, IconDots, IconKeyboard, IconChevronDown, IconArrowsExchange } from '@tabler/icons-react';
 import { UsernameDisplay, Avatar } from '../common';
 import { ConfirmDialog } from '../common/Dialog';
 
@@ -14,8 +14,6 @@ import type { BadgeId, CreditBalance } from '@common/types';
 import { preloadDashboardTab } from '../../lib/query/prefetch';
 
 type Tab = { id: string; name: string };
-
-const IS_MAC = typeof navigator !== 'undefined' && /Mac|iPod|iPhone|iPad/.test(navigator.platform);
 
 const tabs: Tab[] = [
   { id: 'overview', name: 'Overview' },
@@ -86,7 +84,7 @@ type Props = {
   onLogoutAccount?: (token: string) => void;
   unreadNotifications?: number;
   pinned?: boolean;
-  onOpenCommandPalette?: () => void;
+  onOpenKeyboardShortcuts?: () => void;
   onOpenDevice?: (serial: number) => void;
   onOpenChat?: (id: string) => void;
   onOpenLocation?: (id: string) => void;
@@ -112,7 +110,7 @@ export const Sidebar: React.FC<Props> = ({
   onLogoutAccount,
   unreadNotifications = 0,
   pinned = false,
-  onOpenCommandPalette,
+  onOpenKeyboardShortcuts,
   onOpenDevice,
   onOpenChat,
   chats = [],
@@ -210,20 +208,6 @@ export const Sidebar: React.FC<Props> = ({
       <div className="n-sidebar__top">
         <img src={logo} alt="Ayphr" className="n-sidebar__logo" />
         <div className="n-sidebar__title">Ayphr</div>
-        <button
-          type="button"
-          className="n-sidebar__search-hint"
-          onClick={onOpenCommandPalette}
-          aria-label={`Search dashboard, ${IS_MAC ? 'Command' : 'Control'} K`}
-          title={`Search dashboard, ${IS_MAC ? 'Command' : 'Control'} K`}
-        >
-          <IconSearch size={16} strokeWidth={1.75} />
-          <span className="n-sidebar__search-label">Search</span>
-          <span className="n-sidebar__search-shortcut" aria-hidden="true">
-            <kbd>{IS_MAC ? <IconCommand size={14} strokeWidth={1.75} /> : 'Ctrl'}</kbd>
-            <kbd><IconLetterK size={14} strokeWidth={1.75} /></kbd>
-          </span>
-        </button>
       </div>
 
       <nav className="n-sidebar__tabs" aria-label="Primary">
@@ -439,6 +423,17 @@ export const Sidebar: React.FC<Props> = ({
                 <IconCoin size={16} strokeWidth={1.5} />
                 <span>Credits{credits ? ` · ${formatCredits(credits.available)}` : ''}</span>
               </button>
+              {onOpenKeyboardShortcuts && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="n-sidebar__accountMenuItem"
+                  onClick={onOpenKeyboardShortcuts}
+                >
+                  <IconKeyboard size={16} strokeWidth={1.5} />
+                  <span>Keyboard shortcuts</span>
+                </button>
+              )}
             </div>
 
             {accounts.filter((account) => !isStoredAccountExpired(account) && account.token !== activeToken).length > 0 && (

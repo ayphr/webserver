@@ -463,66 +463,6 @@
   margin: 0.4rem 0;
 }
 
-/* Search button */
-.n-sidebar__search-hint {
-  flex-shrink: 0;
-  margin-left: auto;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 4px 8px;
-  background: transparent;
-  border: 1px solid transparent;
-  border-radius: var(--radius-sm);
-  color: var(--text-muted);
-  cursor: pointer;
-  font-size: 14px;
-  line-height: 1;
-  transition:
-    background-color 300ms cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 300ms cubic-bezier(0.22, 1, 0.36, 1),
-    color 300ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.n-sidebar__search-hint svg {
-  display: block;
-  flex-shrink: 0;
-}
-
-.n-sidebar__search-shortcut {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  line-height: 1;
-}
-
-.n-sidebar__search-shortcut kbd {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 24px;
-  height: 24px;
-  padding: 0 4px;
-  border: 1px solid var(--surface-overlay-border);
-  border-radius: var(--radius-sm);
-  background: var(--bg-elevated);
-  color: var(--text-muted);
-  font-family: var(--font-family-mono);
-  font-size: 12px;
-  line-height: 16px;
-}
-
-.n-sidebar__search-shortcut svg {
-  display: block;
-}
-
-.n-sidebar__search-hint:hover {
-  color: var(--text-primary);
-  background: var(--surface-hover-subtle);
-  border-color: var(--surface-overlay-border);
-}
-
-.n-sidebar__search-hint:active,
 .n-sidebar__tab:active,
 .n-sidebar__more:active {
   transform: translateY(1px);
@@ -553,27 +493,6 @@
   margin-top: 0.5rem;
   padding-top: 0.5rem;
   border-top: 1px solid var(--border-subtle);
-}
-
-.n-sidebar__search-label {
-  white-space: nowrap;
-}
-
-.n-sidebar--collapsed:not(:hover):not(:focus-within):not(.n-sidebar--menu-open) .n-sidebar__top {
-  flex-direction: column;
-  gap: 4px;
-}
-
-.n-sidebar--collapsed:not(:hover):not(:focus-within):not(.n-sidebar--menu-open) .n-sidebar__search-label,
-.n-sidebar--collapsed:not(:hover):not(:focus-within):not(.n-sidebar--menu-open) .n-sidebar__search-shortcut {
-  display: none;
-}
-
-.n-sidebar--collapsed:not(:hover):not(:focus-within):not(.n-sidebar--menu-open) .n-sidebar__search-hint {
-  justify-content: center;
-  width: 32px;
-  margin-left: 0;
-  padding: 4px;
 }
 
 .n-sidebar--collapsed:not(:hover):not(:focus-within):not(.n-sidebar--menu-open) .n-sidebar__section-toggle {
@@ -1046,7 +965,6 @@ CSS
   color: var(--text-primary);
 }
 
-.n-sidebar__search-hint:focus-visible,
 .n-sidebar__tab:focus-visible,
 .n-sidebar__more:focus-visible,
 .n-sidebar__credits:focus-visible,

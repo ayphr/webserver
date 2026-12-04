@@ -16,7 +16,7 @@ import {
 import type { Appeal, AssistantVariant, AssistantSendShortcut, RealtimeNotification } from '@common';
 import { ASSISTANT_VARIANTS, getPlanFeaturesForUser, getPlanTier } from '@common';
 
-import { ProfileCard, Button, ConfirmDialog, Pagination, ProgressBar, ErrorBoundary, CommandPalette } from '../../components/common';
+import { ProfileCard, Button, ConfirmDialog, Pagination, ProgressBar, ErrorBoundary, CommandPalette, KeyboardShortcutsDialog } from '../../components/common';
 import { useAssistantState } from '../../components/assistant/useAssistantState';
 import { NotificationToastStack } from '../../components/notifications';
 import { AssistantMemoriesLoadingStatus, AssistantMemoriesSkeleton } from '../../components/assistant/AssistantMemoriesSkeleton';
@@ -31,6 +31,7 @@ import { buildSettingsSections } from './dashboardSettings';
 import { useDashboardUser } from './useDashboardUser';
 import { STORAGE_KEYS, readStorage, writeStorage, removeStorage } from '../../lib/storage';
 import { preloadDashboardTab, registerDashboardPanelPreloads } from '../../lib/query/prefetch';
+import { DASHBOARD_NAVIGATION_SHORTCUTS } from '../../components/common/keyboardShortcuts';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- preload wrapper must accept any component props
 function lazyWithPreload<T extends React.ComponentType<any>>(factory: () => Promise<{ default: T }>) {
@@ -246,6 +247,7 @@ export const DashboardPage = () => {
   const [isChangeEmailOpen, setIsChangeEmailOpen] = useState(false);
   const [isChangeUsernameOpen, setIsChangeUsernameOpen] = useState(false);
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
+  const [isKeyboardShortcutsOpen, setIsKeyboardShortcutsOpen] = useState(false);
   const [sidebarPinned, setSidebarPinned] = useState<boolean>(() => {
     const stored = readStorage(STORAGE_KEYS.sidebarPinned, 'local');
     if (stored === '1' || stored === '0') return stored === '1';
@@ -585,17 +587,6 @@ export const DashboardPage = () => {
     }
   };
 
-  useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
-        event.preventDefault();
-        setIsCommandPaletteOpen(true);
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
-
   const navigateToDashboard = useCallback((value: string | DashboardTarget, options?: { replace?: boolean }) => {
     const target: DashboardTarget = typeof value === 'string'
       ? (() => {
@@ -620,6 +611,64 @@ export const DashboardPage = () => {
   }, [navigate, searchParams]);
 
   const changeTab = navigateToDashboard;
+
+  useEffect(() => {
+    let awaitingNavigationKey = false;
+    let sequenceTimeout: ReturnType<typeof setTimeout> | undefined;
+    const clearNavigationSequence = () => {
+      awaitingNavigationKey = false;
+      if (sequenceTimeout) clearTimeout(sequenceTimeout);
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.repeat || event.isComposing) return;
+
+      const target = event.target;
+      const isEditable = target instanceof HTMLElement
+        && (target.isContentEditable
+          || target.matches('input, textarea, select, [role="textbox"], [role="combobox"]'));
+      const hasOverlay = document.querySelector('[role="dialog"], [role="menu"], [aria-modal="true"]') !== null;
+      if (isEditable || hasOverlay) {
+        clearNavigationSequence();
+        return;
+      }
+
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        setIsCommandPaletteOpen(true);
+        return;
+      }
+
+      if (event.key === '?' && !event.metaKey && !event.ctrlKey && !event.altKey) {
+        event.preventDefault();
+        setIsKeyboardShortcutsOpen(true);
+        return;
+      }
+
+      if (awaitingNavigationKey) {
+        clearNavigationSequence();
+        const shortcut = DASHBOARD_NAVIGATION_SHORTCUTS.find(
+          (item) => item.key === event.key.toLowerCase(),
+        );
+        if (shortcut) {
+          event.preventDefault();
+          changeTab(shortcut.tab);
+        }
+        return;
+      }
+
+      if (event.key.toLowerCase() === 'g' && !event.metaKey && !event.ctrlKey && !event.altKey) {
+        event.preventDefault();
+        awaitingNavigationKey = true;
+        sequenceTimeout = setTimeout(clearNavigationSequence, 1000);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      clearNavigationSequence();
+    };
+  }, [changeTab]);
 
   const handleSidebarNewChat = () => {
     assistant.update((current) => ({ ...current, activeChatId: null }));
@@ -820,7 +869,16 @@ export const DashboardPage = () => {
     return (
       <div className={`dashboard-layout`}>
         <a className="sr-only skip-link" href="#main-content">Skip to content</a>
-        <Sidebar activeTab={activePage} onChange={changeTab} username={'guest'} isTeamMember={isTeamMember} canUseAlertsAndWebhooks={canUseAlertsAndWebhooks} pinned={sidebarPinned} credits={credits} onOpenCommandPalette={() => setIsCommandPaletteOpen(true)} />
+        <Sidebar
+          activeTab={activePage}
+          onChange={changeTab}
+          username="guest"
+          isTeamMember={isTeamMember}
+          canUseAlertsAndWebhooks={canUseAlertsAndWebhooks}
+          pinned={sidebarPinned}
+          credits={credits}
+          onOpenKeyboardShortcuts={() => setIsKeyboardShortcutsOpen(true)}
+        />
         <main className="dashboard-main" id="main-content" ref={mainRef} tabIndex={-1}>
           <ErrorBoundary>
             <DashboardPanel title="Dashboard">
@@ -830,6 +888,11 @@ export const DashboardPage = () => {
             </DashboardPanel>
           </ErrorBoundary>
         </main>
+        <KeyboardShortcutsDialog
+          isOpen={isKeyboardShortcutsOpen}
+          onClose={() => setIsKeyboardShortcutsOpen(false)}
+          sendShortcut={assistantSendShortcut}
+        />
       </div>
     );
   }
@@ -837,7 +900,7 @@ export const DashboardPage = () => {
   return (
     <div className={`dashboard-layout`}>
       <a className="sr-only skip-link" href="#main-content">Skip to content</a>
-      <Sidebar activeTab={activePage} onChange={changeTab} username={user.username} email={user.email} badges={user.badges} country={user.country} avatarUrl={user.avatarUrl} isSuspended={isSuspended} isStaff={isStaff} isTeamMember={isTeamMember} canUseAlertsAndWebhooks={canUseAlertsAndWebhooks} pinned={sidebarPinned} credits={credits} accounts={accounts} activeToken={api.getAuthToken()} onSwitchAccount={handleSwitchAccount} onLogoutAccount={handleLogoutAccount} unreadNotifications={unreadNotifications} onOpenCommandPalette={() => setIsCommandPaletteOpen(true)} onOpenDevice={openDevice} onOpenChat={handleSidebarOpenChat} chats={assistant.state.chats.map((chat) => ({ id: chat.id, title: chat.title, updatedAt: chat.updatedAt }))} />
+      <Sidebar activeTab={activePage} onChange={changeTab} username={user.username} email={user.email} badges={user.badges} country={user.country} avatarUrl={user.avatarUrl} isSuspended={isSuspended} isStaff={isStaff} isTeamMember={isTeamMember} canUseAlertsAndWebhooks={canUseAlertsAndWebhooks} pinned={sidebarPinned} credits={credits} accounts={accounts} activeToken={api.getAuthToken()} onSwitchAccount={handleSwitchAccount} onLogoutAccount={handleLogoutAccount} unreadNotifications={unreadNotifications} onOpenKeyboardShortcuts={() => setIsKeyboardShortcutsOpen(true)} onOpenDevice={openDevice} onOpenChat={handleSidebarOpenChat} chats={assistant.state.chats.map((chat) => ({ id: chat.id, title: chat.title, updatedAt: chat.updatedAt }))} />
       <main
         className={`dashboard-main${activePage === 'assistant' ? ' dashboard-main--assistant' : ''}`}
         id="main-content"
@@ -1394,6 +1457,11 @@ export const DashboardPage = () => {
         onOpenLocation={(id) => navigateToDashboard({ tab: 'locations', location: { id } })}
         onOpenChat={handleSidebarOpenChat}
         chats={assistant.state.chats.map((chat) => ({ id: chat.id, title: chat.title }))}
+      />
+      <KeyboardShortcutsDialog
+        isOpen={isKeyboardShortcutsOpen}
+        onClose={() => setIsKeyboardShortcutsOpen(false)}
+        sendShortcut={assistantSendShortcut}
       />
       <NotificationToastStack
         notifications={notificationToasts}
