@@ -87,6 +87,13 @@ import { handleAvatarDelete, handleAvatarGet, handleAvatarUpload } from './route
 import { handleUserByUuid, handleMe as handleUsersMe, handleUsernameChange } from './routes/users';
 import { handleCreditsMe } from './routes/credits';
 import { handleGetBests as handleGamesBestsGet, handleUpdateBest as handleGamesBestsUpdate } from './routes/games';
+import {
+  handleChillAuthorization,
+  handleChillConsent,
+  handleChillToken,
+  handleChillSaveGet,
+  handleChillSavePut,
+} from './routes/chill';
 import { handleAssistantDeleteChat, handleGetState as handleAssistantGetState, handleSaveState as handleAssistantSaveState } from './routes/assistant';
 import { handleAssistantAttachmentUpload } from './routes/assistantAttachments';
 import {
@@ -181,6 +188,10 @@ const ROUTES: readonly RouteDefinition[] = [
   { method: 'POST', path: '/api/auth/password', handle: handleChangePassword },
   { method: 'DELETE', path: '/api/auth/account', handle: handleDeleteAccount },
 
+  { method: 'GET', path: '/api/oauth/authorize', handle: handleChillAuthorization },
+  { method: 'POST', path: '/api/oauth/authorize', handle: handleChillConsent },
+  { method: 'POST', path: '/api/oauth/token', handle: handleChillToken },
+
   { method: 'POST', path: '/api/auth/email/code', handle: handleRequestEmailCode },
   { method: 'POST', path: '/api/auth/password/forgot', handle: handleForgotPassword },
   { method: 'POST', path: '/api/auth/password/reset', handle: handleResetPassword },
@@ -191,6 +202,8 @@ const ROUTES: readonly RouteDefinition[] = [
   { method: 'GET', path: '/api/credits/me', handle: handleCreditsMe },
   { method: 'GET', path: '/api/games/bests', handle: handleGamesBestsGet },
   { method: 'POST', path: '/api/games/bests', handle: handleGamesBestsUpdate },
+  { method: 'GET', path: '/api/games/chill/save', handle: handleChillSaveGet },
+  { method: 'PUT', path: '/api/games/chill/save', handle: handleChillSavePut },
   { method: 'GET', path: '/api/assistant', handle: handleAssistantGetState },
   { method: 'PUT', path: '/api/assistant', handle: handleAssistantSaveState },
   { method: 'POST', path: '/api/assistant/attachments', handle: handleAssistantAttachmentUpload },

@@ -6,6 +6,7 @@ describe('getSafeRedirect', () => {
     expect(getSafeRedirect('/dashboard')).toBe('/dashboard');
     expect(getSafeRedirect('/dashboard/devices/42?tab=logs')).toBe('/dashboard/devices/42?tab=logs');
     expect(getSafeRedirect('/link')).toBe('/link');
+    expect(getSafeRedirect('/oauth/chill?request_id=abc_123')).toBe('/oauth/chill?request_id=abc_123');
     expect(getSafeRedirect('/policies')).toBe('/policies');
   });
 

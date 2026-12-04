@@ -40,6 +40,29 @@ describe('validateEnvironment', () => {
     expect(errors.some((error) => error.includes('STRIPE_TRIAL_DAYS'))).toBe(true);
   });
 
+  test('validates the exact Chill callback and its CORS origin', () => {
+    const valid = validateEnvironment({
+      NODE_ENV: 'production',
+      CHILL_OAUTH_REDIRECT_URI: 'https://chill-game.netlify.app/oauth/callback',
+      CORS_ALLOWED_ORIGINS: 'https://ayphr.com,https://chill-game.netlify.app',
+    });
+    expect(valid.errors.some((error) => error.includes('CHILL_OAUTH_REDIRECT_URI'))).toBe(false);
+
+    const missingOrigin = validateEnvironment({
+      NODE_ENV: 'production',
+      CHILL_OAUTH_REDIRECT_URI: 'https://chill-game.netlify.app/oauth/callback',
+      CORS_ALLOWED_ORIGINS: 'https://ayphr.com',
+    });
+    expect(missingOrigin.errors.some((error) => error.includes('must be included in CORS_ALLOWED_ORIGINS'))).toBe(true);
+
+    const insecureProductionRedirect = validateEnvironment({
+      NODE_ENV: 'production',
+      CHILL_OAUTH_REDIRECT_URI: 'http://localhost:5173/oauth/callback',
+      CORS_ALLOWED_ORIGINS: 'http://localhost:5173',
+    });
+    expect(insecureProductionRedirect.errors.some((error) => error.includes('CHILL_OAUTH_REDIRECT_URI'))).toBe(true);
+  });
+
   test('validates Stripe price tier entries', () => {
     const { errors } = validateEnvironment({
       STRIPE_PRICE_TIERS: 'price_1:lite:month,price_2:unknown:year,price_1:plus:weekly,bad-entry',

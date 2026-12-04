@@ -1,4 +1,5 @@
 import { createAuthApi } from './auth';
+import { createOAuthApi } from './oauth';
 import { createDevicesApi } from './devices';
 import { createAlertsApi } from './alerts';
 import { createLocationsApi } from './locations';
@@ -27,6 +28,7 @@ export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? (import.meta.en
 export type AyphrApiClient = RequestClient & {
   getStatus: () => Promise<string>;
   auth: ReturnType<typeof createAuthApi>;
+  oauth: ReturnType<typeof createOAuthApi>;
   games: ReturnType<typeof createGamesApi>;
   users: ReturnType<typeof createUsersApi>;
   profile: ReturnType<typeof createProfileApi>;
@@ -73,6 +75,7 @@ export function createApiClient(config: ApiClientConfig = {}): AyphrApiClient {
       return client.requestText(apiPath(API_PATHS.getStatus), { auth: false });
     },
     auth: createAuthApi(client, () => users.invalidateMe()),
+    oauth: createOAuthApi(client),
     users,
     profile: createProfileApi(client),
     punishments: createPunishmentsApi(client),

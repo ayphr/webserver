@@ -1,5 +1,5 @@
 /** Paths the web app is allowed to redirect back to after authentication. */
-const SAFE_PREFIXES = ['/dashboard', '/link', '/policies'];
+const SAFE_PREFIXES = ['/dashboard', '/link', '/oauth', '/policies'];
 
 /**
  * Decodes a path a couple of times so encoded protocol-relative paths

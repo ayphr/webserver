@@ -22,6 +22,7 @@ const PrivacyPage = lazyWithPreload(() => import('./pages/policies/PrivacyPage')
 const RefundPage = lazyWithPreload(() => import('./pages/policies/RefundPage').then((m) => ({ default: m.RefundPage })));
 const LandingPage = lazyWithPreload(() => import('./pages/landing/LandingPage').then((m) => ({ default: m.LandingPage })));
 const LinkPage = lazyWithPreload(() => import('./pages/link/LinkPage').then((m) => ({ default: m.LinkPage })));
+const ChillConsentPage = lazyWithPreload(() => import('./pages/oauth/ChillConsentPage').then((m) => ({ default: m.ChillConsentPage })));
 const NotFoundPage = lazyWithPreload(() => import('./pages/notFound/NotFoundPage').then((m) => ({ default: m.NotFoundPage })));
 
 // eslint-disable-next-line react-refresh/only-export-components -- route preload registry used by dashboard prefetch
@@ -73,6 +74,7 @@ function DocumentTitle() {
     else if (path.startsWith('/policies/refund')) title = 'Refund Policy — Ayphr';
     else if (path.startsWith('/policies')) title = 'Policies — Ayphr';
     else if (path.startsWith('/link')) title = 'Connect a device — Ayphr';
+    else if (path.startsWith('/oauth/chill')) title = 'Connect Chill to Ayphr';
     else if (path.startsWith('/dashboard')) {
       const route = parseDashboardPath(path, legacyTab);
       const label = route.profileEdit
@@ -154,6 +156,7 @@ function App() {
                 <Route path="/auth/login" element={<AuthPage initialMode="login" />} />
                 <Route path="/auth/register" element={<AuthPage initialMode="signup" />} />
                 <Route path="/link" element={<LinkPage />} />
+                <Route path="/oauth/chill" element={<ChillConsentPage />} />
                 <Route path="/policies" element={<PoliciesPage />} />
                 <Route path="/policies/terms" element={<TermsPage />} />
                 <Route path="/policies/privacy" element={<PrivacyPage />} />
