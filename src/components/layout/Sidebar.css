@@ -561,7 +561,7 @@
 
 .n-sidebar--collapsed:not(:hover):not(:focus-within):not(.n-sidebar--menu-open) .n-sidebar__top {
   flex-direction: column;
-  gap: 8px;
+  gap: 4px;
 }
 
 .n-sidebar--collapsed:not(:hover):not(:focus-within):not(.n-sidebar--menu-open) .n-sidebar__search-label,
@@ -598,7 +598,10 @@
   gap: 0;
 }
 
-.n-sidebar--collapsed:not(:hover):not(:focus-within):not(.n-sidebar--menu-open) .n-sidebar__title,
+.n-sidebar--collapsed:not(:hover):not(:focus-within):not(.n-sidebar--menu-open) .n-sidebar__title {
+  display: none;
+}
+
 .n-sidebar--collapsed:not(:hover):not(:focus-within):not(.n-sidebar--menu-open) .n-sidebar__team-switcher,
 .n-sidebar--collapsed:not(:hover):not(:focus-within):not(.n-sidebar--menu-open) .n-sidebar__label,
 .n-sidebar--collapsed:not(:hover):not(:focus-within):not(.n-sidebar--menu-open) .n-sidebar__menuLabel,
