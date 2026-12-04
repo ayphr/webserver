@@ -147,7 +147,7 @@
 
 .overview__metrics {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.75rem;
 }
 
@@ -183,10 +183,6 @@
 
 .overview__metric-detail {
   text-wrap: pretty;
-}
-
-.overview__metric--action {
-  justify-content: center;
 }
 
 .overview__text-button {

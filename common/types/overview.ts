@@ -28,13 +28,8 @@ export const createDefaultOverviewLayout = (): OverviewLayout => ({
   version: 1,
   components: [
     { id: 'summary', type: 'summary', width: 'wide' },
-    { id: 'fleet', type: 'fleet', width: 'wide' },
     { id: 'activity', type: 'activity' },
     { id: 'devices', type: 'devices', width: 'wide' },
-    { id: 'credits', type: 'credits' },
-    { id: 'plan', type: 'plan' },
-    { id: 'locations', type: 'locations' },
-    { id: 'invites', type: 'invites', width: 'wide' },
   ],
 });
 

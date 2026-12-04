@@ -83,17 +83,6 @@ const summary: WidgetRenderer = (data) => {
         <strong>{credits}</strong>
         <span className="overview__metric-detail">in your account</span>
       </div>
-      <div className="overview__metric overview__metric--action">
-        <span className="overview__metric-label">Fleet snapshot</span>
-        <span className="overview__metric-detail">
-          {data.devices.length
-            ? `${data.onlineCount} of ${data.devices.length} devices reporting`
-            : 'Connect a device to get started'}
-        </span>
-        <button type="button" className="overview__text-button" onClick={() => data.onNavigate('devices')}>
-          Open devices <IconArrowRight size={14} aria-hidden="true" />
-        </button>
-      </div>
     </div>
   );
 };
