@@ -10,6 +10,7 @@ import {
   ASSISTANT_VARIANTS,
   DEFAULT_ASSISTANT_PREFERENCES,
   describeAssistantToolChange,
+  groupAssistantTools,
   isAssistantMutationTool,
   isAssistantToolName,
   estimateTokens,
@@ -1509,15 +1510,7 @@ const startStream = async (
         // Never claim an unexecuted tool succeeded.
         return { ...base, status: 'pending' as const, detail: 'Not run', contentOffset };
       });
-      const toolGroups = finalTools.reduce<NonNullable<AssistantMessage['toolGroups']>>(
-        (groups, tool) => {
-          const last = groups.at(-1);
-          if (last && last[0]?.contentOffset === tool.contentOffset) last.push(tool);
-          else groups.push([tool]);
-          return groups;
-        },
-        [],
-      );
+      const toolGroups = groupAssistantTools(finalTools);
 
       assistantStreamsTotal.labels(mode, variant, settlementFailed ? 'error' : 'success').inc();
       if (!settlementFailed) {

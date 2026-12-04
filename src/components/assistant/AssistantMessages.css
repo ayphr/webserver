@@ -997,9 +997,22 @@
 
 .assistant-chat__tool-group {
   width: 100%;
+  margin: 0.4rem 0;
   color: var(--text-muted);
   font-size: 0.78rem;
   animation: assistant-details-in 0.22s ease both;
+}
+
+.assistant-markdown > p:has(+ .assistant-chat__tool-group) {
+  margin-bottom: 0.4rem;
+}
+
+.assistant-markdown > .assistant-chat__tool-group:first-child {
+  margin-top: 0.4rem;
+}
+
+.assistant-markdown > .assistant-chat__tool-group:last-child {
+  margin-bottom: 0.4rem;
 }
 
 .assistant-chat__tool-group-items {

@@ -145,7 +145,7 @@ const ActivityStatusRow = ({
       {isAttention ? (
         <IconHelpCircle aria-hidden="true" size={16} strokeWidth={1.75} />
       ) : (
-        <AssistantActivitySpinner size={16} />
+        <AssistantActivitySpinner size={12} />
       )}
       <span>{label}</span>
       {activity.status === 'recovering' && recovery?.detail && (
@@ -989,6 +989,14 @@ export const AssistantMessages = forwardRef<AssistantMessagesHandle, AssistantMe
                     {message.interrupted && (
                       <p className="assistant-chat__interrupted">You interrupted this response.</p>
                     )}
+                    {activity && isLatestAssistant && (
+                      <ActivityStatusRow
+                        activity={activity}
+                        recovery={recovery}
+                        now={now}
+                        onRetry={onRetryRecovery}
+                      />
+                    )}
                     {!message.safetyNotice && !(!message.content && !(message.tools && message.tools.length) && !isStreaming) && (
                       <div className="assistant-chat__toolbar">
                       <button
@@ -1143,7 +1151,7 @@ export const AssistantMessages = forwardRef<AssistantMessagesHandle, AssistantMe
               </div>
             </div>
           ))}
-          {activity && (
+          {activity && messages[messages.length - 1]?.role !== 'assistant' && (
             <ActivityStatusRow
               activity={activity}
               recovery={recovery}

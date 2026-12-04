@@ -5,7 +5,7 @@ export type LiveAssistantMessage = AssistantMessage & {
   liveTokensPerSecond?: number;
   /** Running estimate of the credits this response will cost. */
   liveCreditCost?: number;
-  /** Client-only grouping of tool calls by consecutive runs in the stream. */
+  /** Live grouping of tool calls from this assistant response. */
   toolGroups?: AssistantToolCall[][];
 };
 

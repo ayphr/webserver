@@ -71,6 +71,7 @@ export {
   type AssistantUsageTokens,
 } from './assistantPricing';
 export {
+  groupAssistantTools,
   normalizeAssistantToolInput,
   describeAssistantToolChange,
   isAssistantMutationTool,

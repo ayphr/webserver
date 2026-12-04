@@ -12,6 +12,7 @@ import {
   isAssistantToolName,
   type AlertCondition,
   type AlertLogic,
+  type AssistantToolCall,
   type AssistantQuestionStep,
   type AssistantToolInput,
   type AssistantToolName,
@@ -19,6 +20,11 @@ import {
   type AssistantAutomationInterval,
   type OverviewLayout,
 } from '../types';
+
+/** Keeps all tool calls from one assistant response together in call order. */
+export function groupAssistantTools(tools: AssistantToolCall[]): AssistantToolCall[][] {
+  return tools.length > 0 ? [[...tools]] : [];
+}
 
 export type NormalizedAssistantToolInput = {
   name: AssistantToolName;

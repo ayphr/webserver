@@ -5,6 +5,7 @@ import {
   ASSISTANT_ATTACHMENT_MAX_TOTAL_BYTES,
   ASSISTANT_VARIANTS,
   estimateStreamingCredits,
+  groupAssistantTools,
   type AssistantChat,
   type AssistantContextUsage,
   type AssistantMessageAttachment,
@@ -239,7 +240,6 @@ export const AssistantInput = ({
   const runStartedAtRef = useRef<number | null>(null);
   const runChatIdRef = useRef<string | null>(null);
   const activeToolStartRef = useRef<{ id: string; startedAt: number } | null>(null);
-  const streamLastEventWasToolRef = useRef(false);
   const safetyTerminatedRequestRef = useRef<string | null>(null);
   const safetyLockedRef = useRef(safetyLocked);
   const tokenBufferRef = useRef(new OrderedTokenBuffer());
@@ -463,7 +463,6 @@ export const AssistantInput = ({
     recoveryRef.current = undefined;
     setRecovery(undefined);
     streamGenerationRef.current += 1;
-    streamLastEventWasToolRef.current = false;
     tokenBufferRef.current.reset();
     setActiveQuestion(null);
     questionRequestIdRef.current = null;
@@ -497,7 +496,6 @@ export const AssistantInput = ({
     const messageId = streamMessageIdRef.current;
     if (messageId === null) return;
 
-    streamLastEventWasToolRef.current = false;
     const elapsedMs = Math.max(1, Date.now() - (streamStartRef.current ?? Date.now()));
     commitMessages((previous) =>
       previous.map((m) => {
@@ -530,7 +528,6 @@ export const AssistantInput = ({
     if (requestId !== streamRequestIdRef.current) return;
     const messageId = streamMessageIdRef.current;
     if (messageId === null) return;
-    streamLastEventWasToolRef.current = false;
     commitMessages((previous) =>
       previous.map((m) =>
         m.id === messageId && m.role === 'assistant'
@@ -598,32 +595,13 @@ export const AssistantInput = ({
       activeToolStartRef.current = null;
       reportRunActivity('working');
     }
-    const consecutive = streamLastEventWasToolRef.current;
-    streamLastEventWasToolRef.current = true;
     commitMessages((previous) =>
       previous.map((m) => {
         if (m.id !== messageId || m.role !== 'assistant') return m;
         const offset = m.content.length;
         const toolWithOffset = { ...tool, contentOffset: offset };
         const tools = mergeById(m.tools, toolWithOffset);
-        const groups = (m.toolGroups ?? []).map((group) => [...group]);
-        let placed = false;
-        for (const group of groups) {
-          const index = group.findIndex((item) => item.id === tool.id);
-          if (index !== -1) {
-            group[index] = toolWithOffset;
-            placed = true;
-            break;
-          }
-        }
-        if (!placed) {
-          if (consecutive && groups.length > 0) {
-            groups[groups.length - 1] = [...groups[groups.length - 1], toolWithOffset];
-          } else {
-            groups.push([toolWithOffset]);
-          }
-        }
-        return { ...m, tools, toolGroups: groups };
+        return { ...m, tools, toolGroups: groupAssistantTools(tools) };
       }),
     );
   };
@@ -1139,7 +1117,6 @@ export const AssistantInput = ({
     runChatIdRef.current = currentChatIdRef.current;
     activeToolStartRef.current = null;
     reportRunActivity('working');
-    streamLastEventWasToolRef.current = false;
     setStreamingMessageId(messageId);
     setIsGenerating(true);
     commitMessages((previous) =>

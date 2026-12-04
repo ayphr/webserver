@@ -224,7 +224,7 @@ export type AssistantMessage = {
   creditCost?: number;
   thinking?: AssistantThinkingStep[];
   tools?: AssistantToolCall[];
-  /** Persisted grouping of tool calls by consecutive runs in the stream. */
+  /** Tool calls from this assistant response, kept together in call order. */
   toolGroups?: AssistantToolCall[][];
 };
 

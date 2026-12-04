@@ -879,6 +879,33 @@ describe('assistant websocket streaming', () => {
     expect(assistant.toolGroups?.[0]?.[0]?.contentOffset).toBe(firstText.length);
   });
 
+  it('keeps sequential tool calls in one group', async () => {
+    nextDraft = (_request, round) => {
+      if (round === 0) return { ...toolDraft('call-first'), content: 'Checking device status. ' };
+      if (round === 1) return { ...toolDraft('call-second'), content: 'Checking locations. ' };
+      return plainDraft('Done.');
+    };
+    assistantState = preferencesState('never-ask');
+    const ws = await authedSocket();
+    assistantWebSocket.message!(
+      ws,
+      JSON.stringify({
+        type: 'stream',
+        requestId: 'req-sequential-tools',
+        prompt: 'check my device and locations',
+        mode: 'task',
+        chatId: 'chat-tools',
+        messageId: 2,
+      }),
+    );
+    await waitFor(() => messagesOf('done').length === 1);
+
+    const assistant = persistedAssistant(savedResults.filter((result) => result.assistantMessage).at(-1));
+    expect(assistant.toolGroups?.map((group) => group.map((tool) => tool.id))).toEqual([
+      ['call-first', 'call-second'],
+    ]);
+  });
+
   it('settles and stops when the socket closes during a permission wait', async () => {
     nextDraft = (_request, round) =>
       round === 0 ? toolDraft('call-orphan', 'alerts.create') : plainDraft('Done.');

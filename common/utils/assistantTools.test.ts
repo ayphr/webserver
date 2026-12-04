@@ -1,8 +1,17 @@
 import { describe, expect, it } from 'bun:test';
 import { ASSISTANT_TOOL_DEFINITIONS, ASSISTANT_TOOL_NAMES } from '../types';
-import { normalizeAssistantToolInput } from './assistantTools';
+import { groupAssistantTools, normalizeAssistantToolInput } from './assistantTools';
 
 describe('assistant tool input normalization', () => {
+  it('groups sequential calls together even when their text offsets differ', () => {
+    const tools = [
+      { id: 'first', name: 'devices.list', status: 'done' as const, contentOffset: 12 },
+      { id: 'second', name: 'locations.list', status: 'done' as const, contentOffset: 42 },
+    ];
+
+    expect(groupAssistantTools(tools)).toEqual([tools]);
+  });
+
   it('applies safe defaults to read tools', () => {
     const input = normalizeAssistantToolInput('devices.data', {});
     expect(input.name).toBe('devices.data');
