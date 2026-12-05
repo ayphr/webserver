@@ -76,7 +76,6 @@ const speechErrorMessage = (code?: string) => {
 type SpeechWindow = Window & {
   SpeechRecognition?: SpeechRecognitionConstructor;
   webkitSpeechRecognition?: SpeechRecognitionConstructor;
-  webkitAudioContext?: typeof AudioContext;
 };
 
 export interface AssistantComposerProps {
@@ -105,6 +104,7 @@ export interface AssistantComposerProps {
   onAddFiles?: (files: File[]) => void;
   onRemoveAttachment?: (id: string) => void;
   attachmentError?: string | null;
+  onClearAttachmentError?: () => void;
   onAcceptSuggestion?: () => void;
 }
 
@@ -160,6 +160,7 @@ export const AssistantComposer = ({
   onAddFiles,
   onRemoveAttachment,
   attachmentError,
+  onClearAttachmentError,
   onAcceptSuggestion,
 }: AssistantComposerProps) => {
   useEffect(() => {
@@ -203,19 +204,10 @@ export const AssistantComposer = ({
     setListening(next);
   };
 
-  const startAudio = async () => {
-    // No-op: mic state now shown by combined action button.
-  };
-
-  const stopAudio = () => {
-    // No-op: mic state now shown by combined action button.
-  };
-
   /** Drop any dictated text from the draft so it cannot leak into the next send. */
   const resetSpeechDraft = () => {
     recognitionRef.current?.stop();
     recognitionRef.current = null;
-    stopAudio();
     baseValueRef.current = '';
     transcriptRef.current = '';
     lastDictatedValueRef.current = null;
@@ -234,6 +226,7 @@ export const AssistantComposer = ({
     transcriptRef.current = '';
     lastDictatedValueRef.current = null;
     setSpeechError(null);
+    onClearAttachmentError?.();
     rec.onresult = (event) => {
       let final = transcriptRef.current;
       let interim = '';
@@ -247,24 +240,21 @@ export const AssistantComposer = ({
       const base = baseValueRef.current.trimEnd();
       const next = dictated ? (base ? `${base} ${dictated}` : dictated) : base;
       lastDictatedValueRef.current = next;
-      onValueChange(next);
+      handleValueChange(next);
     };
     rec.onend = () => {
       setListeningState(false);
-      stopAudio();
     };
     rec.onerror = (event) => {
       setSpeechError(speechErrorMessage(event?.error));
       baseValueRef.current = '';
       transcriptRef.current = '';
       setListeningState(false);
-      stopAudio();
     };
     recognitionRef.current = rec;
     try {
       rec.start();
       setListeningState(true);
-      void startAudio();
     } catch {
       setSpeechError(speechErrorMessage());
       setListeningState(false);
@@ -291,7 +281,6 @@ export const AssistantComposer = ({
   useEffect(() => {
     return () => {
       recognitionRef.current?.stop();
-      stopAudio();
       listeningRef.current = false;
     };
   }, []);
@@ -299,6 +288,17 @@ export const AssistantComposer = ({
   const handleSendClick = () => {
     resetSpeechDraft();
     onSend();
+  };
+
+  const handleValueChange = (next: string) => {
+    if (speechError) setSpeechError(null);
+    if (attachmentError) onClearAttachmentError?.();
+    onValueChange(next);
+  };
+
+  const dismissError = () => {
+    setSpeechError(null);
+    onClearAttachmentError?.();
   };
 
   const handleQueueClick = () => {
@@ -437,9 +437,26 @@ export const AssistantComposer = ({
         )}
         <div className="assistant-input__textarea-wrap">
           {showSuggestion && (
-            <div className="assistant-input__suggestion" aria-hidden="true">
-              <span className="assistant-input__suggestion-text">{suggestion}</span>
-              <span className="assistant-input__suggestion-tab">tab</span>
+            <div className="assistant-input__suggestion">
+              <span
+                className="assistant-input__suggestion-text"
+                aria-hidden="true"
+                onClick={onAcceptSuggestion}
+              >
+                {suggestion}
+              </span>
+              <button
+                type="button"
+                className="assistant-input__suggestion-tab"
+                aria-label="Accept suggestion"
+                title="Accept suggestion (Tab)"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  onAcceptSuggestion?.();
+                }}
+              >
+                tab
+              </button>
             </div>
           )}
           <textarea
@@ -448,7 +465,7 @@ export const AssistantComposer = ({
             placeholder={showSuggestion ? '' : placeholder}
             aria-label="Message Iris"
             value={value}
-            onChange={(e) => onValueChange(e.target.value)}
+            onChange={(e) => handleValueChange(e.target.value)}
             onKeyDown={handleKeyDown}
             onPaste={handlePaste}
             rows={1}
@@ -473,9 +490,12 @@ export const AssistantComposer = ({
           </div>
           <div className="assistant-input__footer-right">
             {isChat && isGenerating && value.trim() && (
-              <span
+              <button
+                type="button"
                 className="assistant-input__queue-hint"
                 title={isMac ? 'Queue with ⌘ + Enter' : 'Queue with Ctrl + Enter'}
+                aria-label={isMac ? 'Queue message with Command Enter' : 'Queue message with Control Enter'}
+                onClick={handleQueueClick}
               >
                 <span className="sr-only">
                   {isMac ? 'Queue with Command Enter' : 'Queue with Control Enter'}
@@ -486,7 +506,7 @@ export const AssistantComposer = ({
                   <IconKey aria-hidden="true" size={13} strokeWidth={1.75} />
                 )}
                 <IconCornerDownLeft aria-hidden="true" size={13} strokeWidth={1.75} />
-              </span>
+              </button>
             )}
             {showContextGauge && onCompact && (
               <ContextGauge
@@ -497,7 +517,6 @@ export const AssistantComposer = ({
               />
             )}
             {(() => {
-              const hasText = value.trim().length > 0;
               const canDictate = supported && !hasUploading;
 
               if (isGenerating) {
@@ -513,73 +532,38 @@ export const AssistantComposer = ({
                 );
               }
 
-              if (listening) {
-                return (
-                  <>
-                    {hasText && (
-                      <button
-                        type="button"
-                        className="assistant-input__mic assistant-input__mic--listening"
-                        aria-label="Stop dictation"
-                        title="Stop dictation"
-                        onClick={stopListening}
-                      >
-                        <IconPlayerStop aria-hidden="true" size={16} strokeWidth={2} />
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      className={`assistant-input__send${hasText ? '' : ' assistant-input__send--stop assistant-input__send--listening'}`}
-                      aria-label={hasText ? 'Send message' : 'Stop listening'}
-                      title={hasText ? (!canSend ? 'Type a message to send' : undefined) : 'Stop listening'}
-                      disabled={hasText ? !canSend : false}
-                      onClick={hasText ? handleSendClick : stopListening}
-                    >
-                      {hasText ? (
-                        <IconArrowUp aria-hidden="true" size={18} strokeWidth={2} />
-                      ) : (
-                        <IconPlayerStop aria-hidden="true" size={16} strokeWidth={2} />
-                      )}
-                    </button>
-                  </>
-                );
-              }
-
               return (
                 <>
-                  {hasText && (
-                    <button
-                      type="button"
-                      className="assistant-input__mic"
-                      aria-label="Start dictation"
-                      title={!supported ? 'Speech input is not supported in this browser' : 'Start dictation'}
-                      disabled={!canDictate}
-                      onClick={startListening}
-                    >
-                      <IconMicrophone aria-hidden="true" size={16} strokeWidth={2} />
-                    </button>
-                  )}
                   <button
                     type="button"
-                    className="assistant-input__send"
-                    aria-label={hasText ? 'Send message' : 'Start dictation'}
+                    className={`assistant-input__mic${listening ? ' assistant-input__mic--listening' : ''}`}
+                    aria-label={listening ? 'Stop dictation' : 'Start dictation'}
                     title={
-                      hasText
-                        ? !canSend
-                          ? 'Type a message to send'
-                          : undefined
+                      listening
+                        ? 'Stop dictation'
                         : !supported
                           ? 'Speech input is not supported in this browser'
                           : 'Start dictation'
                     }
-                    disabled={hasText ? !canSend : !canDictate}
-                    onClick={hasText ? handleSendClick : startListening}
+                    disabled={!listening && !canDictate}
+                    onClick={listening ? stopListening : startListening}
                   >
-                    {hasText ? (
-                      <IconArrowUp aria-hidden="true" size={18} strokeWidth={2} />
+                    {listening ? (
+                      <IconPlayerStop aria-hidden="true" size={16} strokeWidth={2} />
                     ) : (
                       <IconMicrophone aria-hidden="true" size={16} strokeWidth={2} />
                     )}
+                  </button>
+                  <button
+                    type="button"
+                    className="assistant-input__send"
+                    aria-label="Send message"
+                    aria-keyshortcuts={sendShortcut === 'enter' ? 'Enter' : 'Shift+Enter'}
+                    title={!canSend ? 'Type a message to send' : undefined}
+                    disabled={!canSend}
+                    onClick={handleSendClick}
+                  >
+                    <IconArrowUp aria-hidden="true" size={18} strokeWidth={2} />
                   </button>
                 </>
               );
@@ -588,13 +572,24 @@ export const AssistantComposer = ({
         </div>
       </div>
       {(attachmentError || speechError) && (
-        <p
-          className={`assistant-input__speech-error${attachmentError ? ' assistant-input__attachment-error' : ''}`}
-          role="status"
-          aria-live="polite"
-        >
-          {attachmentError ?? speechError}
-        </p>
+        <div className="assistant-input__error">
+          <p
+            className={`assistant-input__speech-error${attachmentError ? ' assistant-input__attachment-error' : ''}`}
+            role="status"
+            aria-live="polite"
+          >
+            {attachmentError ?? speechError}
+          </p>
+          <button
+            type="button"
+            className="assistant-input__error-dismiss"
+            aria-label="Dismiss error"
+            title="Dismiss error"
+            onClick={dismissError}
+          >
+            <IconX aria-hidden="true" size={12} strokeWidth={2} />
+          </button>
+        </div>
       )}
       <p className="assistant-input__disclaimer">
         Iris is AI. By using it, you agree to our{' '}

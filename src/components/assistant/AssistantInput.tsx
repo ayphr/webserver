@@ -145,6 +145,35 @@ const createShuffledOrder = (length: number, excludeFirst?: number): number[] =>
   return order;
 };
 
+const NEW_CHAT_DRAFT_KEY = '__new_chat__';
+const DRAFT_STORAGE_KEY = 'ayphr.assistant.drafts.v1';
+
+const loadChatDrafts = (): Map<string, string> => {
+  if (typeof window === 'undefined') return new Map();
+  try {
+    const raw = window.sessionStorage.getItem(DRAFT_STORAGE_KEY);
+    if (!raw) return new Map();
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return new Map();
+    const drafts = new Map<string, string>();
+    for (const [key, draft] of Object.entries(parsed as Record<string, unknown>)) {
+      if (typeof draft === 'string' && draft) drafts.set(key, draft);
+    }
+    return drafts;
+  } catch {
+    return new Map();
+  }
+};
+
+const persistChatDrafts = (drafts: Map<string, string>) => {
+  if (typeof window === 'undefined') return;
+  try {
+    window.sessionStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(Object.fromEntries(drafts)));
+  } catch {
+    // Storage can be unavailable or full; drafts simply stop persisting.
+  }
+};
+
 export const AssistantInput = ({
   placeholder = 'Ask Iris',
   className = '',
@@ -172,7 +201,12 @@ export const AssistantInput = ({
       : CHAT_SUBTITLE_TEXTS(displayName);
   const updateAssistant = assistant.update;
 
-  const [value, setValue] = useState('');
+  const [chatDrafts] = useState<Map<string, string>>(loadChatDrafts);
+  const chatDraftsRef = useRef(chatDrafts);
+
+  const [value, setValue] = useState(
+    () => chatDrafts.get(state.activeChatId ?? NEW_CHAT_DRAFT_KEY) ?? '',
+  );
   const fallbackVariant = availableVariants.includes('standard')
     ? 'standard'
     : (availableVariants[0] ?? 'nano');
@@ -249,6 +283,29 @@ export const AssistantInput = ({
   const questionRequestIdRef = useRef<string | null>(null);
   const processQueueRef = useRef<() => void>(() => {});
   const nextIdRef = useRef(messages.reduce((max, message) => Math.max(max, message.id), 0) + 1);
+
+  useEffect(() => {
+    const drafts = chatDraftsRef.current;
+    const key = currentChatIdRef.current ?? NEW_CHAT_DRAFT_KEY;
+    if (value) drafts.set(key, value);
+    else drafts.delete(key);
+    persistChatDrafts(drafts);
+  }, [value]);
+
+  // Catch active-chat changes that bypass the open/new handlers (deletion,
+  // memories route, legacy URL sync) so drafts stay with the right chat.
+  useEffect(() => {
+    if (state.activeChatId === currentChatIdRef.current) return;
+    const drafts = chatDraftsRef.current;
+    const previousKey = currentChatIdRef.current ?? NEW_CHAT_DRAFT_KEY;
+    const previousChatExists =
+      previousKey === NEW_CHAT_DRAFT_KEY || state.chats.some((chat) => chat.id === previousKey);
+    if (value && previousChatExists) drafts.set(previousKey, value);
+    else drafts.delete(previousKey);
+    currentChatIdRef.current = state.activeChatId;
+    persistChatDrafts(drafts);
+    setValue(drafts.get(state.activeChatId ?? NEW_CHAT_DRAFT_KEY) ?? '');
+  }, [state.activeChatId, state.chats, value]);
 
   const reportRunActivity = (
     status: AssistantRunStatus,
@@ -944,6 +1001,14 @@ export const AssistantInput = ({
     else setIsGenerating(false);
   };
 
+  const stashDraft = () => {
+    const drafts = chatDraftsRef.current;
+    const key = currentChatIdRef.current ?? NEW_CHAT_DRAFT_KEY;
+    if (value) drafts.set(key, value);
+    else drafts.delete(key);
+    persistChatDrafts(drafts);
+  };
+
   const createChat = (folderId: string | null, mode: AssistantChat['mode']) => {
     const chat = assistant.createChat(folderId, mode);
     onChatCreated?.(chat.id);
@@ -951,12 +1016,13 @@ export const AssistantInput = ({
   };
 
   const handleNewChat = () => {
+    stashDraft();
     stopGeneration();
     setQueue([]);
     commitMessages(() => []);
     currentChatIdRef.current = null;
     safetyLockedRef.current = false;
-    setValue('');
+    setValue(chatDraftsRef.current.get(NEW_CHAT_DRAFT_KEY) ?? '');
     setDraftAttachments([]);
     setAttachmentError(null);
     setConfirmUndoSafety(false);
@@ -968,10 +1034,12 @@ export const AssistantInput = ({
   const handleOpenChat = (id: string) => {
     const chat = state.chats.find((item) => item.id === id);
     if (!chat) return;
+    stashDraft();
     stopGeneration();
     setQueue([]);
     commitMessages(() => chat.messages);
     currentChatIdRef.current = chat.id;
+    setValue(chatDraftsRef.current.get(chat.id) ?? '');
     safetyLockedRef.current = chat.messages.some((message) => Boolean(message.safetyNotice));
     nextIdRef.current = chat.messages.reduce((max, message) => Math.max(max, message.id), 0) + 1;
     setDraftAttachments([]);
@@ -1197,6 +1265,7 @@ export const AssistantInput = ({
         tools: [],
       },
     ]);
+    chatDraftsRef.current.delete(NEW_CHAT_DRAFT_KEY);
     setValue('');
     setDraftAttachments([]);
     setAttachmentError(null);
@@ -1328,6 +1397,7 @@ export const AssistantInput = ({
     const trimmed = currentValue.trim();
     if (!trimmed) return;
     enqueueMessage({ text: trimmed, attachments: uploadedAttachments });
+    chatDraftsRef.current.delete(NEW_CHAT_DRAFT_KEY);
     setValue('');
     setDraftAttachments([]);
     setAttachmentError(null);
@@ -1364,6 +1434,18 @@ export const AssistantInput = ({
       textarea?.setSelectionRange(end, end);
     });
   }, [visiblePromptSuggestion]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (window.matchMedia?.('(pointer: coarse)')?.matches) return;
+    // Defer one frame so dialogs/overlays that mount with autofocus win.
+    const frame = window.requestAnimationFrame(() => {
+      const active = document.activeElement;
+      if (active && active !== document.body) return;
+      textareaRef.current?.focus({ preventScroll: true });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, []);
 
   useEffect(() => {
     if (isChat) return;
@@ -1527,6 +1609,7 @@ export const AssistantInput = ({
                 onAddFiles={handleAddFiles}
                 onRemoveAttachment={handleRemoveAttachment}
                 attachmentError={attachmentError}
+                onClearAttachmentError={() => setAttachmentError(null)}
                 onAcceptSuggestion={acceptPromptSuggestion}
               />
             </div>
