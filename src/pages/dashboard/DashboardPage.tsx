@@ -22,7 +22,7 @@ import { NotificationToastStack } from '../../components/notifications';
 import { AssistantMemoriesLoadingStatus, AssistantMemoriesSkeleton } from '../../components/assistant/AssistantMemoriesSkeleton';
 import type { AssistantChatAction, AssistantRunActivity } from '../../components/assistant/types';
 import { Sidebar } from '../../components/layout';
-import { SessionsModal, ChangePasswordModal, ChangeEmailModal, ChangeUsernameModal } from '../../components/settings';
+import { SessionsModal, PasskeysModal, ChangePasswordModal, ChangeEmailModal, ChangeUsernameModal } from '../../components/settings';
 import { SettingsPanel } from '../../components/settings';
 import { OverviewPanel } from '../../components/overview/OverviewPanel';
 import { DashboardContentSkeleton, DashboardLoadingSkeleton } from './DashboardLoadingSkeleton';
@@ -243,6 +243,7 @@ export const DashboardPage = () => {
   const staffUserRoute = dashboardRoute.staffUser ?? null;
   const [isLiftingPunishment, setIsLiftingPunishment] = useState(false);
   const [isSessionsOpen, setIsSessionsOpen] = useState(false);
+  const [isPasskeysOpen, setIsPasskeysOpen] = useState(false);
   const [isChangePasswordOpen, setIsChangePasswordOpen] = useState(false);
   const [isChangeEmailOpen, setIsChangeEmailOpen] = useState(false);
   const [isChangeUsernameOpen, setIsChangeUsernameOpen] = useState(false);
@@ -854,6 +855,7 @@ export const DashboardPage = () => {
         now,
         navigate,
         setIsSessionsOpen,
+        setIsPasskeysOpen,
         setIsChangePasswordOpen,
         setIsChangeEmailOpen,
         setIsChangeUsernameOpen,
@@ -1391,6 +1393,7 @@ export const DashboardPage = () => {
         </ErrorBoundary>
       </main>
       <SessionsModal isOpen={isSessionsOpen} onClose={() => setIsSessionsOpen(false)} />
+      <PasskeysModal isOpen={isPasskeysOpen} onClose={() => setIsPasskeysOpen(false)} />
       {isChangePasswordOpen && (
         <ChangePasswordModal
           isOpen={isChangePasswordOpen}
