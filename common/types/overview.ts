@@ -61,18 +61,20 @@ export function parseOverviewLayout(value: unknown): OverviewLayout {
       throw new Error(`components[${index}] has an unsupported component type`);
     }
 
-    if (raw.title !== undefined && (typeof raw.title !== 'string' || raw.title.trim().length === 0 || raw.title.trim().length > 60)) {
+    const title = raw.title;
+    if (title !== undefined && (typeof title !== 'string' || title.trim().length === 0 || title.trim().length > 60)) {
       throw new Error(`components[${index}] title must be between 1 and 60 characters`);
     }
-    if (raw.width !== undefined && raw.width !== 'standard' && raw.width !== 'wide') {
+    const width = raw.width;
+    if (width !== undefined && width !== 'standard' && width !== 'wide') {
       throw new Error(`components[${index}] width must be standard or wide`);
     }
 
     return {
       id,
       type: raw.type as OverviewComponentType,
-      ...(raw.title === undefined ? {} : { title: raw.title.trim() }),
-      ...(raw.width === undefined ? {} : { width: raw.width }),
+      ...(typeof title === 'string' ? { title: title.trim() } : {}),
+      ...(width === 'standard' || width === 'wide' ? { width } : {}),
     };
   });
 
