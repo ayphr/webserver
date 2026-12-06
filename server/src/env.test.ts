@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { validateEnvironment } from './env';
+import { resolveWebAuthnConfig, validateEnvironment } from './env';
 
 describe('validateEnvironment', () => {
   test('accepts defaults', () => {
@@ -58,5 +58,78 @@ describe('validateEnvironment', () => {
   test('flags optional integrations as warnings', () => {
     const { warnings } = validateEnvironment({ STRIPE_SECRET_KEY: '' });
     expect(warnings.some((warning) => warning.includes('STRIPE_SECRET_KEY'))).toBe(true);
+  });
+});
+
+describe('resolveWebAuthnConfig', () => {
+  test('derives the production RP ID and origins from the client URL', () => {
+    expect(resolveWebAuthnConfig({
+      NODE_ENV: 'production',
+      CLIENT_URL: 'https://ayphr.com',
+      CORS_ALLOWED_ORIGINS: 'https://www.ayphr.com',
+    })).toEqual({
+      rpName: 'Ayphr',
+      rpId: 'ayphr.com',
+      origins: ['https://ayphr.com', 'https://www.ayphr.com'],
+    });
+  });
+
+  test('strips paths from production-derived WebAuthn origins', () => {
+    expect(resolveWebAuthnConfig({
+      NODE_ENV: 'production',
+      CLIENT_URL: 'https://ayphr.com/app',
+      CORS_ALLOWED_ORIGINS: 'https://www.ayphr.com/sign-in/',
+    })).toEqual({
+      rpName: 'Ayphr',
+      rpId: 'ayphr.com',
+      origins: ['https://ayphr.com', 'https://www.ayphr.com'],
+    });
+  });
+
+  test('falls back to localhost in development', () => {
+    expect(resolveWebAuthnConfig({ NODE_ENV: 'development' })).toEqual({
+      rpName: 'Ayphr',
+      rpId: 'localhost',
+      origins: ['http://localhost:5173', 'http://127.0.0.1:5173'],
+    });
+  });
+
+  test('explicit WebAuthn env wins', () => {
+    expect(resolveWebAuthnConfig({
+      NODE_ENV: 'production',
+      WEBAUTHN_RP_NAME: 'Example',
+      WEBAUTHN_RP_ID: 'auth.example.com',
+      WEBAUTHN_ORIGIN: 'https://auth.example.com',
+    })).toEqual({
+      rpName: 'Example',
+      rpId: 'auth.example.com',
+      origins: ['https://auth.example.com'],
+    });
+  });
+});
+
+describe('validateEnvironment WebAuthn', () => {
+  test('rejects an RP ID with a scheme or port', () => {
+    const { errors } = validateEnvironment({ WEBAUTHN_RP_ID: 'https://ayphr.com:443' });
+    expect(errors.some((error) => error.includes('WEBAUTHN_RP_ID'))).toBe(true);
+  });
+
+  test('rejects an origin outside the RP ID', () => {
+    const { errors } = validateEnvironment({
+      WEBAUTHN_RP_ID: 'ayphr.com',
+      WEBAUTHN_ORIGIN: 'https://evil.example',
+    });
+    expect(errors.some((error) => error.includes('WEBAUTHN_ORIGIN'))).toBe(true);
+  });
+
+  test('accepts a subdomain origin', () => {
+    const { errors } = validateEnvironment({
+      NODE_ENV: 'production',
+      CLIENT_URL: 'https://ayphr.com',
+      CORS_ALLOWED_ORIGINS: 'https://www.ayphr.com',
+      WEBAUTHN_RP_ID: 'ayphr.com',
+      WEBAUTHN_ORIGIN: 'https://www.ayphr.com',
+    });
+    expect(errors.some((error) => error.includes('WEBAUTHN'))).toBe(false);
   });
 });

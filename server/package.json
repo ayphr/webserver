@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@google-cloud/storage": "^7.22.0",
+    "@simplewebauthn/server": "^14.1.0",
     "ioredis": "^6.0.0",
     "markdown-it": "^15.0.3",
     "mongodb": "^7.2.0",
