@@ -45,3 +45,23 @@ Changed service imports to route runtime dependencies through unique `server/src
 - `bun run --cwd server typecheck` — only known `server/src/api/routes/assistant.test.ts(122,55)` error remains; no passkey-related errors.
 
 Fix commit subject: `test(auth): isolate passkey test dependencies`.
+
+## Fix round 1: atomic passkey cap
+
+Root cause: service checked passkey count before insertion. Separate requests could both observe nine and insert, exceeding ten. Enforced capacity inside persistence with per-user numeric slots and a Mongo unique partial index on `{ userUuid, slot }`. Slot assignment uses atomic inserts; duplicate slot conflicts retry. Legacy credentials without slots receive slots before new inserts. Service maps an atomic capacity rejection to HTTP 409. Slot metadata remains internal and summaries still expose no credential material.
+
+### RED
+
+- `bun test server/src/lib/passkeyService.test.ts` — 13 passed, 1 failed. Concurrent registration accepted 2 results; expected 1.
+- `bun test server/src/lib/db/passkeys.test.ts` — 4 passed, 1 failed. Concurrent insert result was `[undefined, undefined]`; expected `[false, true]`.
+
+### GREEN
+
+- `bun test server/src/lib/passkeyService.test.ts` — 14 passed, 26 assertions.
+- `bun test server/src/lib/db/passkeys.test.ts` — 6 passed, 14 assertions, including concurrent persistence race and legacy slot backfill.
+- `bun test server/src/lib/db/internal.test.ts` — 8 passed, 20 assertions, including unique partial index definition.
+- `bun test` — 580 passed across 111 files under default parallel execution.
+- `bunx eslint server/src/lib/passkeyService.ts server/src/lib/passkeyService.test.ts server/src/lib/passkeyServiceDependencies.ts server/src/lib/db/passkeys.ts server/src/lib/db/passkeys.test.ts server/src/lib/db/internal.ts server/src/lib/db/internal.test.ts` — passed.
+- `bun run --cwd server typecheck` — only known unrelated `server/src/api/routes/assistant.test.ts(122,55)` error remains; no new errors.
+
+Fix commit subject: `fix(auth): enforce passkey cap atomically`.

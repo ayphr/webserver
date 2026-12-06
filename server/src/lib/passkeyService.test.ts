@@ -18,7 +18,7 @@ const findUserByLoginIdentifier = mock(async (identifier: string) => identifier 
 const listPasskeysForUser = mock(async () => [] as Array<{ id: string; transports?: string[] }>);
 const countPasskeysForUser = mock(async () => 0);
 const getPasskeyById = mock(async (): Promise<PasskeyCredential | null> => null);
-const createPasskey = mock(async (_credential: PasskeyCredential) => {});
+const createPasskey = mock(async (_credential: PasskeyCredential): Promise<boolean> => true);
 const updatePasskeyAfterUse = mock(async (_id: string, _counter: number, _lastUsedAt: Date) => {});
 const createWebAuthnChallenge = mock(async (_challenge: WebAuthnChallenge) => {});
 const consumeWebAuthnChallenge = mock(async (): Promise<WebAuthnChallenge | null> => null);
@@ -37,6 +37,7 @@ const registrationInfo = {
 };
 
 const generateAuthenticationOptions = mock(async () => ({ challenge: 'auth-challenge' }));
+const verifyRegistrationResponse = mock(async () => ({ verified: true, registrationInfo }));
 
 mock.module('./passkeyServiceDependencies', () => ({
   verifyPassword,
@@ -53,7 +54,7 @@ mock.module('./passkeyServiceDependencies', () => ({
   consumeWebAuthnChallenge,
   deletePasskey,
   generateRegistrationOptions: mock(async () => ({ challenge: 'reg-challenge', rp: { id: 'localhost' } })),
-  verifyRegistrationResponse: mock(async () => ({ verified: true, registrationInfo })),
+  verifyRegistrationResponse,
   generateAuthenticationOptions,
   verifyAuthenticationResponse: mock(async () => ({
     verified: true,
@@ -67,6 +68,9 @@ beforeAll(async () => {
 });
 
 beforeEach(() => {
+  countPasskeysForUser.mockImplementation(async () => 0);
+  createPasskey.mockImplementation(async () => true);
+  verifyRegistrationResponse.mockImplementation(async () => ({ verified: true, registrationInfo }));
   verifyPassword.mockClear();
   findUserByLoginIdentifier.mockClear();
   listPasskeysForUser.mockClear();
@@ -141,6 +145,47 @@ describe('verifyRegistration', () => {
 
     await expect(service.verifyRegistration(alice, { challengeId: 'challenge-1', response: {} }))
       .rejects.toMatchObject({ status: 409 });
+  });
+
+  test('accepts only one concurrent registration when one slot remains', async () => {
+    const registrationChallenge = (id: string): WebAuthnChallenge => ({
+      id,
+      challenge: 'reg-challenge',
+      kind: 'registration',
+      userUuid: 'user-1',
+      createdAt: new Date(),
+      expiresAt: new Date(Date.now() + 60_000),
+    });
+    let storedCount = 9;
+    countPasskeysForUser.mockResolvedValue(9);
+    createPasskey.mockImplementation(async () => {
+      if (storedCount >= 10) return false;
+      storedCount += 1;
+      return true;
+    });
+    consumeWebAuthnChallenge
+      .mockResolvedValueOnce(registrationChallenge('challenge-1'))
+      .mockResolvedValueOnce(registrationChallenge('challenge-2'));
+    verifyRegistrationResponse
+      .mockResolvedValueOnce({
+        verified: true,
+        registrationInfo: { ...registrationInfo, credential: { ...registrationInfo.credential, id: 'cred-10' } },
+      })
+      .mockResolvedValueOnce({
+        verified: true,
+        registrationInfo: { ...registrationInfo, credential: { ...registrationInfo.credential, id: 'cred-11' } },
+      });
+
+    const results = await Promise.allSettled([
+      service.verifyRegistration(alice, { challengeId: 'challenge-1', response: {} }),
+      service.verifyRegistration(alice, { challengeId: 'challenge-2', response: {} }),
+    ]);
+    const rejected = results.find((result): result is PromiseRejectedResult => result.status === 'rejected');
+
+    expect(results.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
+    expect(rejected?.reason).toMatchObject({ status: 409 });
+    expect(storedCount).toBe(10);
+    expect(createPasskey).toHaveBeenCalledTimes(2);
   });
 
   test('rejects a credential id that is already registered', async () => {

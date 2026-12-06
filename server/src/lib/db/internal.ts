@@ -103,6 +103,7 @@ export type PasskeyCredential = {
   name: string;
   createdAt: Date;
   lastUsedAt?: Date;
+  slot?: number;
 };
 
 export type EmailCode = {
@@ -362,6 +363,14 @@ export async function ensureDefaultLocationIndex(collection: Collection<Location
   await collection.createIndex({ teamId: 1, isDefault: 1 }, { unique: true, partialFilterExpression });
 }
 
+export async function ensurePasskeySlotIndex(collection: Collection<PasskeyCredential>): Promise<void> {
+  trackMongoOperation('createIndex', PASSKEYS_COLLECTION);
+  await collection.createIndex(
+    { userUuid: 1, slot: 1 },
+    { unique: true, partialFilterExpression: { slot: { $type: 'number' } } },
+  );
+}
+
 export async function setupCollections(db: Db): Promise<Collections> {
   trackMongoOperation('listCollections', '*');
   const existingCollections = await db.collections();
@@ -507,6 +516,7 @@ export async function setupCollections(db: Db): Promise<Collections> {
     [CREDIT_TRANSACTIONS_COLLECTION, () => cols.creditTransactions.createIndex({ teamId: 1, createdAt: -1 })],
     [RATE_LIMITS_COLLECTION, () => cols.rateLimits.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 })],
     [PASSKEYS_COLLECTION, () => cols.passkeys.createIndex({ id: 1 }, { unique: true })],
+    [PASSKEYS_COLLECTION, () => ensurePasskeySlotIndex(cols.passkeys)],
     [PASSKEYS_COLLECTION, () => cols.passkeys.createIndex({ userUuid: 1, createdAt: 1 })],
     [WEBAUTHN_CHALLENGES_COLLECTION, () => cols.webauthnChallenges.createIndex({ id: 1 }, { unique: true })],
     [WEBAUTHN_CHALLENGES_COLLECTION, () => cols.webauthnChallenges.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 })],

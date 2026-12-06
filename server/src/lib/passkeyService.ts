@@ -158,12 +158,14 @@ export async function verifyRegistration(user: User, body: PasskeyRegistrationRe
     createdAt: new Date(),
   };
 
+  let created: boolean;
   try {
-    await createPasskey(passkey);
+    created = await createPasskey(passkey);
   } catch (error) {
     if (isDuplicateKeyError(error)) throw new PasskeyError('this passkey is already registered', 409);
     throw error;
   }
+  if (!created) throw new PasskeyError(`you can add up to ${MAX_PASSKEYS_PER_USER} passkeys`, 409);
 
   return toPasskeySummary(passkey);
 }

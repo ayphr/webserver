@@ -1,3 +1,6 @@
+import { MAX_PASSKEYS_PER_USER } from '@common';
+import type { Collection } from 'mongodb';
+import { isDuplicateKeyError } from '../http';
 import {
   getCollection,
   normalizeDateValues,
@@ -28,10 +31,63 @@ export async function getPasskeyById(id: string): Promise<PasskeyCredential | nu
   return passkeys.findOne({ id }, { projection: { _id: 0 } });
 }
 
-export async function createPasskey(credential: PasskeyCredential): Promise<void> {
+async function assignLegacyPasskeySlots(
+  passkeys: Collection<PasskeyCredential>,
+  userUuid: string,
+): Promise<void> {
+  trackMongoOperation('countDocuments', PASSKEYS_COLLECTION);
+  const unassignedCount = await passkeys.countDocuments({ userUuid, slot: { $exists: false } });
+  if (unassignedCount === 0) return;
+
+  for (let slot = 0; slot < MAX_PASSKEYS_PER_USER; slot += 1) {
+    try {
+      trackMongoOperation('findOneAndUpdate', PASSKEYS_COLLECTION);
+      const assigned = await passkeys.findOneAndUpdate(
+        { userUuid, slot: { $exists: false } },
+        { $set: { slot } },
+        { returnDocument: 'after' },
+      );
+      if (!assigned) return;
+    } catch (error) {
+      if (!isDuplicateKeyError(error)) throw error;
+    }
+  }
+}
+
+export async function createPasskey(credential: PasskeyCredential): Promise<boolean> {
   const passkeys = await getCollection('passkeys');
-  trackMongoOperation('insertOne', PASSKEYS_COLLECTION);
-  await passkeys.insertOne(normalizeDateValues(credential));
+  trackMongoOperation('countDocuments', PASSKEYS_COLLECTION);
+  if ((await passkeys.countDocuments({ userUuid: credential.userUuid })) >= MAX_PASSKEYS_PER_USER) {
+    return false;
+  }
+
+  await assignLegacyPasskeySlots(passkeys, credential.userUuid);
+
+  trackMongoOperation('countDocuments', PASSKEYS_COLLECTION);
+  if ((await passkeys.countDocuments({ userUuid: credential.userUuid })) >= MAX_PASSKEYS_PER_USER) {
+    return false;
+  }
+
+  for (let slot = 0; slot < MAX_PASSKEYS_PER_USER; slot += 1) {
+    try {
+      trackMongoOperation('insertOne', PASSKEYS_COLLECTION);
+      await passkeys.insertOne(normalizeDateValues({ ...credential, slot }));
+      return true;
+    } catch (error) {
+      if (!isDuplicateKeyError(error)) throw error;
+
+      trackMongoOperation('findOne', PASSKEYS_COLLECTION);
+      const existing = await passkeys.findOne({ id: credential.id }, { projection: { _id: 0 } });
+      if (existing) throw error;
+
+      trackMongoOperation('countDocuments', PASSKEYS_COLLECTION);
+      if ((await passkeys.countDocuments({ userUuid: credential.userUuid })) >= MAX_PASSKEYS_PER_USER) {
+        return false;
+      }
+    }
+  }
+
+  return false;
 }
 
 export async function updatePasskeyAfterUse(id: string, counter: number, lastUsedAt: Date): Promise<void> {

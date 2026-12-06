@@ -1,8 +1,10 @@
 import { describe, expect, test } from 'bun:test';
 import type { Collection } from 'mongodb';
 import type { Location } from '@common';
+import type { PasskeyCredential } from './internal';
 import {
   ensureDefaultLocationIndex,
+  ensurePasskeySlotIndex,
   ISO_8601_REGEX,
   isPlainObject,
   normalizeDateValues,
@@ -46,6 +48,22 @@ describe('db internal helpers', () => {
     const out = normalizeDateValues([{ t: '2026-01-02T03:04:05.000Z' }]) as unknown as { t: Date }[];
     expect(Array.isArray(out)).toBe(true);
     expect(out[0]!.t).toBeInstanceOf(Date);
+  });
+});
+
+describe('passkey slot index', () => {
+  test('uniquely reserves numeric slots per account and leaves legacy records unindexed', async () => {
+    const calls: Array<{ key: unknown; options: unknown }> = [];
+    const collection = {
+      createIndex: async (key: unknown, options: unknown) => calls.push({ key, options }),
+    } as unknown as Collection<PasskeyCredential>;
+
+    await ensurePasskeySlotIndex(collection);
+
+    expect(calls).toEqual([{
+      key: { userUuid: 1, slot: 1 },
+      options: { unique: true, partialFilterExpression: { slot: { $type: 'number' } } },
+    }]);
   });
 });
 
