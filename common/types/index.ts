@@ -1,4 +1,5 @@
 export * from './api';
+export * from './passkey';
 export * from './device';
 export * from './alert';
 export * from './punishment';

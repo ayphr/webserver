@@ -74,6 +74,8 @@ export const TEAM_AUDIT_LOG_MAX_AGE_SECONDS = 90 * 24 * 60 * 60;
 export const CREDIT_TRANSACTIONS_COLLECTION = 'credit_transactions';
 export const APPEALS_COLLECTION = 'appeals';
 export const RATE_LIMITS_COLLECTION = 'rate_limits';
+export const PASSKEYS_COLLECTION = 'passkeys';
+export const WEBAUTHN_CHALLENGES_COLLECTION = 'webauthn_challenges';
 
 export const API_PORT = envNumber('API_PORT', 7233);
 export const METRICS_PORT = envNumber('METRICS_PORT', 7234);
@@ -106,6 +108,70 @@ export const EMAIL_CODE_TTL_MS = EMAIL_CODE_TTL_MINUTES * 60 * 1000;
 export const STRIPE_TRIAL_DAYS = envNumber('STRIPE_TRIAL_DAYS', 7);
 
 export const CLIENT_URL = (Bun.env.CLIENT_URL || 'https://ayphr.com').replace(/\/+$/, '');
+
+export type WebAuthnConfig = {
+  rpName: string;
+  rpId: string;
+  origins: string[];
+};
+
+function urlHostname(value: string | undefined): string | null {
+  if (!value) return null;
+  try {
+    return new URL(value).hostname || null;
+  } catch {
+    return null;
+  }
+}
+
+function urlOrigin(value: string | undefined): string | null {
+  if (!value) return null;
+  try {
+    const url = new URL(value);
+    return url.protocol === 'http:' || url.protocol === 'https:' ? url.origin : null;
+  } catch {
+    return null;
+  }
+}
+
+function splitOrigins(value: string | undefined): string[] {
+  return (value || '')
+    .split(',')
+    .map((origin) => origin.trim().replace(/\/+$/, ''))
+    .filter(Boolean);
+}
+
+export function resolveWebAuthnConfig(source: EnvSource = Bun.env): WebAuthnConfig {
+  let nodeEnv: NodeEnvironment = 'development';
+  try {
+    nodeEnv = parseNodeEnvironment(source.NODE_ENV);
+  } catch {
+    // validateEnvironment reports the invalid NODE_ENV separately.
+  }
+
+  const rpName = source.WEBAUTHN_RP_NAME?.trim() || 'Ayphr';
+  const explicitRpId = source.WEBAUTHN_RP_ID?.trim() || '';
+  const clientUrl = (source.CLIENT_URL || '').trim().replace(/\/+$/, '');
+  const explicitOrigins = splitOrigins(source.WEBAUTHN_ORIGIN);
+
+  const rpId = explicitRpId
+    || (nodeEnv === 'production' ? (urlHostname(clientUrl) || '') : 'localhost');
+
+  const origins = explicitOrigins.length > 0
+    ? explicitOrigins
+    : nodeEnv === 'production'
+      ? [...new Set([clientUrl, ...splitOrigins(source.CORS_ALLOWED_ORIGINS)]
+        .map(urlOrigin)
+        .filter((origin): origin is string => origin !== null))]
+      : ['http://localhost:5173', 'http://127.0.0.1:5173'];
+
+  return { rpName, rpId, origins };
+}
+
+const WEBAUTHN_CONFIG = resolveWebAuthnConfig();
+export const WEBAUTHN_RP_NAME = WEBAUTHN_CONFIG.rpName;
+export const WEBAUTHN_RP_ID = WEBAUTHN_CONFIG.rpId;
+export const WEBAUTHN_ORIGINS = WEBAUTHN_CONFIG.origins;
 
 export type StripePriceTierConfig = { tier: SubscriptionTier; interval: BillingInterval };
 
@@ -271,6 +337,47 @@ export function validateEnvironment(source: EnvSource = Bun.env): EnvironmentVal
     const message = `GCS object storage env missing: ${missingGcs.join(', ')}; avatars/attachments require GCS`;
     if (envNodeEnv === 'production') errors.push(message);
     else warnings.push(message);
+  }
+
+  const webAuthn = resolveWebAuthnConfig(source);
+  if (source.WEBAUTHN_RP_ID) {
+    const rpId = source.WEBAUTHN_RP_ID.trim();
+    const validHostname = /^(?=.{1,253}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)(\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*$/i.test(rpId);
+    if (!validHostname || /[/:?#\s]/.test(rpId)) {
+      errors.push(`Invalid env WEBAUTHN_RP_ID: ${source.WEBAUTHN_RP_ID} (expected a hostname without scheme, port, or path)`);
+    }
+  }
+
+  if (source.WEBAUTHN_ORIGIN) {
+    for (const origin of splitOrigins(source.WEBAUTHN_ORIGIN)) {
+      let url: URL | null;
+      try {
+        url = new URL(origin);
+      } catch {
+        url = null;
+      }
+      if (!url || (url.protocol !== 'http:' && url.protocol !== 'https:') || url.origin !== origin) {
+        errors.push(`Invalid env WEBAUTHN_ORIGIN entry: ${origin} (expected an absolute http(s) origin)`);
+      }
+    }
+  }
+
+  for (const origin of webAuthn.origins) {
+    const host = urlHostname(origin);
+    if (!host) continue;
+    // Local development uses the localhost RP ID with loopback IP origins.
+    const loopbackDev = webAuthn.rpId === 'localhost' && (host === '127.0.0.1' || host === '[::1]');
+    if (loopbackDev) continue;
+    if (host !== webAuthn.rpId && !host.endsWith(`.${webAuthn.rpId}`)) {
+      errors.push(`Invalid env WEBAUTHN_ORIGIN origin ${origin}: host ${host} is not ${webAuthn.rpId} or a subdomain`);
+    }
+  }
+
+  if (!webAuthn.rpId) {
+    warnings.push('WEBAUTHN_RP_ID is not set and CLIENT_URL has no hostname; passkeys are disabled');
+  }
+  if (webAuthn.origins.length === 0) {
+    warnings.push('No WebAuthn origins resolved; passkeys are disabled');
   }
 
   for (const [name, value] of Object.entries({

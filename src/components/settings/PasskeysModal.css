@@ -1,0 +1,136 @@
+.passkeys-modal__status {
+  color: var(--text-muted);
+  font-size: 0.95rem;
+  padding: 0.5rem 0;
+}
+
+.passkeys-modal__error {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--status-error);
+  background-color: var(--status-error-bg);
+  color: var(--status-error);
+  font-size: 0.9rem;
+}
+
+.passkeys-modal__notice {
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-elevated);
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.passkeys-modal__note {
+  margin-top: 0.75rem;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+.passkeys-modal__bulk {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.passkeys-modal__count {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+.passkeys-modal__list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.passkeys-modal__item {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  padding: 1rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+}
+
+.passkeys-modal__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--radius-md);
+  background: var(--bg-elevated);
+  color: var(--text-muted);
+}
+
+.passkeys-modal__details {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  min-width: 0;
+  flex: 1;
+}
+
+.passkeys-modal__title-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.passkeys-modal__title {
+  color: var(--text-primary);
+  font-weight: var(--font-weight-md);
+  font-size: 0.95rem;
+}
+
+.passkeys-modal__badge {
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  background: var(--accent-green);
+  color: var(--text-primary);
+  font-size: 0.7rem;
+  font-weight: var(--font-weight-md);
+}
+
+.passkeys-modal__meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+.passkeys-modal__actions {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  align-self: center;
+  gap: 0.5rem;
+}
+
+.passkeys-modal__actions .button {
+  padding: 0.45rem 0.9rem;
+  font-size: 0.85rem;
+}
+
+@media (max-width: 520px) {
+  .passkeys-modal__item {
+    flex-wrap: wrap;
+  }
+
+  .passkeys-modal__actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+}

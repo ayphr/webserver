@@ -56,6 +56,15 @@ export async function deleteUser(uuid: string) {
   } catch {
     // best-effort cleanup
   }
+  try {
+    const { deletePasskeysForUser, deleteWebAuthnChallengesForUser } = await import('./passkeys');
+    await Promise.all([
+      deletePasskeysForUser(uuid),
+      deleteWebAuthnChallengesForUser(uuid),
+    ]);
+  } catch {
+    // best-effort cleanup
+  }
 
   await invalidateUserCache(uuid);
   await invalidateAuthEntries();

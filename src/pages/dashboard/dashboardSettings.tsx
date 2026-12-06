@@ -1,4 +1,4 @@
-import { IconKeyboard, IconLayoutDashboard, IconLayoutSidebar, IconLock, IconLogout, IconLogout2, IconMail, IconShieldLock, IconSparkle2, IconTrash, IconUser } from '@tabler/icons-react';
+import { IconFingerprint, IconKeyboard, IconLayoutDashboard, IconLayoutSidebar, IconLock, IconLogout, IconLogout2, IconMail, IconShieldLock, IconSparkle2, IconTrash, IconUser } from '@tabler/icons-react';
 import type { AssistantSendShortcut } from '../../components/common';
 import type { SettingsSection } from '../../lib/settings';
 import type { DashboardTab } from '../../lib/dashboardRoutes';
@@ -41,6 +41,7 @@ export interface SettingsSectionsParams {
   now: number;
   navigate: NavigateFunction;
   setIsSessionsOpen: (open: boolean) => void;
+  setIsPasskeysOpen: (open: boolean) => void;
   setIsChangePasswordOpen: (open: boolean) => void;
   setIsChangeEmailOpen: (open: boolean) => void;
   setIsChangeUsernameOpen: (open: boolean) => void;
@@ -68,6 +69,7 @@ export function buildSettingsSections(params: SettingsSectionsParams): SettingsS
     now,
     navigate,
     setIsSessionsOpen,
+    setIsPasskeysOpen,
     setIsChangePasswordOpen,
     setIsChangeEmailOpen,
     setIsChangeUsernameOpen,
@@ -188,6 +190,16 @@ export function buildSettingsSections(params: SettingsSectionsParams): SettingsS
           label: 'Change password',
           variant: 'secondary',
           action: () => setIsChangePasswordOpen(true),
+        },
+        {
+          id: 'passkeys',
+          optionType: 'button',
+          icon: <IconFingerprint size={18} strokeWidth={1.75} />,
+          title: 'Passkeys',
+          description: 'Sign in without a password using your fingerprint, face, or security key.',
+          label: 'Manage passkeys',
+          variant: 'secondary',
+          action: () => setIsPasskeysOpen(true),
         },
         {
           id: 'sessions',
