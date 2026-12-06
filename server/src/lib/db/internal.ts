@@ -34,7 +34,9 @@ import {
   TEAM_AUDIT_LOG_MAX_AGE_SECONDS,
   CREDIT_TRANSACTIONS_COLLECTION,
   APPEALS_COLLECTION,
-  RATE_LIMITS_COLLECTION
+  RATE_LIMITS_COLLECTION,
+  PASSKEYS_COLLECTION,
+  WEBAUTHN_CHALLENGES_COLLECTION
 } from '../../env';
 export * from './serialization';
 export * from './cacheKeys';
@@ -78,6 +80,30 @@ export type DevicePairing = {
 };
 
 export type EmailCodePurpose = 'register' | 'reset' | 'change' | 'login';
+
+export type WebAuthnChallengeKind = 'registration' | 'authentication';
+
+export type WebAuthnChallenge = {
+  id: string;
+  challenge: string;
+  kind: WebAuthnChallengeKind;
+  userUuid?: string;
+  createdAt: Date;
+  expiresAt: Date;
+};
+
+export type PasskeyCredential = {
+  id: string;
+  userUuid: string;
+  publicKey: string;
+  counter: number;
+  transports?: string[];
+  deviceType: 'singleDevice' | 'multiDevice';
+  backedUp: boolean;
+  name: string;
+  createdAt: Date;
+  lastUsedAt?: Date;
+};
 
 export type EmailCode = {
   codeHash: string;
@@ -130,6 +156,8 @@ export interface Collections {
   assistantMemories: Collection<AssistantMemoryDocument>;
   assistantAutomations: Collection<AssistantAutomationDocument>;
   rateLimits: Collection<RateLimitBucket>;
+  passkeys: Collection<PasskeyCredential>;
+  webauthnChallenges: Collection<WebAuthnChallenge>;
 }
 
 /** Shared fixed-window bucket used when Redis is unavailable. */
@@ -378,6 +406,8 @@ export async function setupCollections(db: Db): Promise<Collections> {
     assistantMemories: db.collection<AssistantMemoryDocument>(ASSISTANT_MEMORIES_COLLECTION),
     assistantAutomations: db.collection<AssistantAutomationDocument>(ASSISTANT_AUTOMATIONS_COLLECTION),
     rateLimits: db.collection<RateLimitBucket>(RATE_LIMITS_COLLECTION),
+    passkeys: db.collection<PasskeyCredential>(PASSKEYS_COLLECTION),
+    webauthnChallenges: db.collection<WebAuthnChallenge>(WEBAUTHN_CHALLENGES_COLLECTION),
   };
 
   const indexSpecs: Array<[string, () => Promise<unknown>]> = [
@@ -476,6 +506,10 @@ export async function setupCollections(db: Db): Promise<Collections> {
     [CREDIT_TRANSACTIONS_COLLECTION, () => cols.creditTransactions.createIndex({ id: 1 }, { unique: true })],
     [CREDIT_TRANSACTIONS_COLLECTION, () => cols.creditTransactions.createIndex({ teamId: 1, createdAt: -1 })],
     [RATE_LIMITS_COLLECTION, () => cols.rateLimits.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 })],
+    [PASSKEYS_COLLECTION, () => cols.passkeys.createIndex({ id: 1 }, { unique: true })],
+    [PASSKEYS_COLLECTION, () => cols.passkeys.createIndex({ userUuid: 1, createdAt: 1 })],
+    [WEBAUTHN_CHALLENGES_COLLECTION, () => cols.webauthnChallenges.createIndex({ id: 1 }, { unique: true })],
+    [WEBAUTHN_CHALLENGES_COLLECTION, () => cols.webauthnChallenges.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 })],
   ];
 
   await ensureRequiredIndexes(indexSpecs.map(([collection, create], index) => ({

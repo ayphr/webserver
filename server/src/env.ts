@@ -74,6 +74,8 @@ export const TEAM_AUDIT_LOG_MAX_AGE_SECONDS = 90 * 24 * 60 * 60;
 export const CREDIT_TRANSACTIONS_COLLECTION = 'credit_transactions';
 export const APPEALS_COLLECTION = 'appeals';
 export const RATE_LIMITS_COLLECTION = 'rate_limits';
+export const PASSKEYS_COLLECTION = 'passkeys';
+export const WEBAUTHN_CHALLENGES_COLLECTION = 'webauthn_challenges';
 
 export const API_PORT = envNumber('API_PORT', 7233);
 export const METRICS_PORT = envNumber('METRICS_PORT', 7234);

@@ -4,6 +4,7 @@ import {
   deleteDevicesForTeamId,
   deleteDomainVerificationsForUser,
   deleteNotificationsForUserUuid,
+  deletePasskeysForUser,
   deletePushSubscriptionsForUserUuid,
   deletePunishmentsForUserUuid,
   deleteSessionsForUserUuid,
@@ -33,6 +34,7 @@ export async function deleteUserAccount(user: User): Promise<void> {
     deleteDomainVerificationsForUser(user.uuid),
     deleteNotificationsForUserUuid(user.uuid),
     deleteNotificationPreferencesForUserUuid(user.uuid),
+    deletePasskeysForUser(user.uuid),
     deletePushSubscriptionsForUserUuid(user.uuid),
   ]);
 

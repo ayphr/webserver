@@ -20,3 +20,4 @@ export * from './assistantAttachments';
 export * from './assistantMemories';
 export * from './assistantAutomations';
 export * from './rateLimits';
+export * from './passkeys';
