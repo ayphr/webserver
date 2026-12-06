@@ -25,20 +25,6 @@ const consumeWebAuthnChallenge = mock(async (): Promise<WebAuthnChallenge | null
 const getUserFromUuid = mock(async (): Promise<User | null> => alice);
 const deletePasskey = mock(async (_id: string, _userUuid: string) => true);
 
-mock.module('../api/auth', () => ({ verifyPassword }));
-mock.module('./authIdentityService', () => ({ findUserByLoginIdentifier }));
-mock.module('./db', () => ({ getUserFromUuid }));
-mock.module('./db/passkeys', () => ({
-  listPasskeysForUser,
-  countPasskeysForUser,
-  getPasskeyById,
-  createPasskey,
-  updatePasskeyAfterUse,
-  createWebAuthnChallenge,
-  consumeWebAuthnChallenge,
-  deletePasskey,
-}));
-
 const registrationInfo = {
   credential: {
     id: 'cred-1',
@@ -52,7 +38,20 @@ const registrationInfo = {
 
 const generateAuthenticationOptions = mock(async () => ({ challenge: 'auth-challenge' }));
 
-mock.module('@simplewebauthn/server', () => ({
+mock.module('./passkeyServiceDependencies', () => ({
+  verifyPassword,
+  isDuplicateKeyError: (error: unknown) =>
+    typeof error === 'object' && error !== null && (error as { code?: number }).code === 11000,
+  findUserByLoginIdentifier,
+  getUserFromUuid,
+  listPasskeysForUser,
+  countPasskeysForUser,
+  getPasskeyById,
+  createPasskey,
+  updatePasskeyAfterUse,
+  createWebAuthnChallenge,
+  consumeWebAuthnChallenge,
+  deletePasskey,
   generateRegistrationOptions: mock(async () => ({ challenge: 'reg-challenge', rp: { id: 'localhost' } })),
   verifyRegistrationResponse: mock(async () => ({ verified: true, registrationInfo })),
   generateAuthenticationOptions,

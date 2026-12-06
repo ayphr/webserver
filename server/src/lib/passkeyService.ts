@@ -1,11 +1,7 @@
-import {
-  generateAuthenticationOptions,
-  generateRegistrationOptions,
-  verifyAuthenticationResponse,
-  verifyRegistrationResponse,
-  type AuthenticationResponseJSON,
-  type AuthenticatorTransport,
-  type RegistrationResponseJSON,
+import type {
+  AuthenticationResponseJSON,
+  AuthenticatorTransport,
+  RegistrationResponseJSON,
 } from '@simplewebauthn/server';
 import {
   MAX_PASSKEYS_PER_USER,
@@ -16,21 +12,25 @@ import {
   type PasskeySummary,
   type User,
 } from '@common';
-import { verifyPassword } from '../api/auth';
 import { WEBAUTHN_ORIGINS, WEBAUTHN_RP_ID, WEBAUTHN_RP_NAME } from '../env';
-import { isDuplicateKeyError } from './http';
-import { findUserByLoginIdentifier } from './authIdentityService';
-import { getUserFromUuid } from './db';
 import {
+  consumeWebAuthnChallenge,
   countPasskeysForUser,
   createPasskey,
   createWebAuthnChallenge,
   deletePasskey,
+  findUserByLoginIdentifier,
+  generateAuthenticationOptions,
+  generateRegistrationOptions,
   getPasskeyById,
+  getUserFromUuid,
+  isDuplicateKeyError,
   listPasskeysForUser,
   updatePasskeyAfterUse,
-  consumeWebAuthnChallenge,
-} from './db/passkeys';
+  verifyAuthenticationResponse,
+  verifyPassword,
+  verifyRegistrationResponse,
+} from './passkeyServiceDependencies';
 import type { PasskeyCredential } from './db/internal';
 
 export const WEBAUTHN_CHALLENGE_TTL_MS = 5 * 60 * 1000;
