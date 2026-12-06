@@ -1,4 +1,4 @@
-import type { AcceptPoliciesPayload, AuthMePayload, AuthResponsePayload, AuthSession, ChangePasswordRequest, DeviceVerificationRequiredPayload, EmailChangeRequest, EmailCodeSentPayload, EmailConfirmPayload, EmailConfirmRequest, PasswordForgotRequest, PasswordResetRequest, SessionDeviceType } from '@common';
+import type { AcceptPoliciesPayload, AuthMePayload, AuthResponsePayload, AuthSession, ChangePasswordRequest, DeviceVerificationRequiredPayload, EmailChangeRequest, EmailCodeSentPayload, EmailConfirmPayload, EmailConfirmRequest, PasskeyAuthenticationRequest, PasskeyListPayload, PasskeyOptionsPayload, PasskeyRegistrationPayload, PasskeyRegistrationRequest, PasswordForgotRequest, PasswordResetRequest, SessionDeviceType } from '@common';
 import type { RequestClient } from './client';
 import { addStoredAccount, removeStoredAccount } from '../accounts';
 import { API_PATHS, apiPath } from './generated/routes';
@@ -46,6 +46,7 @@ function persistSession(client: RequestClient, response: AuthResponsePayload): A
     token: response.token,
     ...(response.suspension ? { suspension: response.suspension } : {}),
     policyStatus: response.policyStatus,
+    ...(response.hasPasskeys !== undefined ? { hasPasskeys: response.hasPasskeys } : {}),
   };
 }
 
@@ -58,6 +59,49 @@ function clearLocalSession(client: RequestClient): void {
 
 export function createAuthApi(client: RequestClient, onPoliciesAccepted?: () => void) {
   return {
+    passkeys: {
+      async list() {
+        const response = await client.requestJson<PasskeyListPayload>(apiPath(API_PATHS.getAuthPasskeys));
+        return response.passkeys;
+      },
+      async registrationOptions(password: string) {
+        return client.requestJson<PasskeyOptionsPayload>(apiPath(API_PATHS.postAuthPasskeysRegisterOptions), {
+          method: 'POST',
+          body: { password },
+        });
+      },
+      async register(input: PasskeyRegistrationRequest) {
+        const response = await client.requestJson<PasskeyRegistrationPayload>(apiPath(API_PATHS.postAuthPasskeysRegisterVerify), {
+          method: 'POST',
+          body: input,
+        });
+        return response.passkey;
+      },
+      async authenticationOptions(identifier?: string) {
+        return client.requestJson<PasskeyOptionsPayload>(apiPath(API_PATHS.postAuthPasskeysLoginOptions), {
+          method: 'POST',
+          auth: false,
+          body: identifier ? { identifier } : {},
+        });
+      },
+      async login(input: PasskeyAuthenticationRequest) {
+        const response = await client.requestJson<AuthResponsePayload>(apiPath(API_PATHS.postAuthPasskeysLoginVerify), {
+          method: 'POST',
+          auth: false,
+          body: { ...input, ...getClientSessionMeta() },
+        });
+        return persistSession(client, response);
+      },
+      async rename(id: string, name: string) {
+        await client.requestJson<null>(apiPath(API_PATHS.patchAuthPasskeysId, { id }), {
+          method: 'PATCH',
+          body: { name },
+        });
+      },
+      async remove(id: string) {
+        await client.requestJson<null>(apiPath(API_PATHS.deleteAuthPasskeysId, { id }), { method: 'DELETE' });
+      },
+    },
     async register(input: { username: string; password: string; email: string; code: string; country?: string; acceptPolicies: boolean }) {
       const response = await client.requestJson<AuthResponsePayload>(apiPath(API_PATHS.postAuthRegister), {
         method: 'POST',
