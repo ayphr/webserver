@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, mock, test } from 'bun:test';
 
-const registrationOptions = mock(async (password: string) => ({
+const registrationOptions = mock(async (_password: string) => ({
   challengeId: 'reg-challenge',
   options: { challenge: 'reg-challenge' },
 }));
