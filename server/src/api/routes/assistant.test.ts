@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import type { AssistantState } from '@common';
+import type { AssistantState, OverviewLayout } from '@common';
 import * as assistantRoutes from './assistant';
 
 const tool = {
@@ -111,10 +111,10 @@ describe('assistant state parsing', () => {
     expect(parse).toBeDefined();
     if (!parse) return;
 
-    const overviewLayout = {
+    const overviewLayout: OverviewLayout = {
       version: 1,
       components: [{ id: 'fleet', type: 'fleet', width: 'wide' }],
-    } as const;
+    };
     const parsed = parse({
       ...stateWithPlacedTool,
       preferences: { ...stateWithPlacedTool.preferences, overviewLayout },
