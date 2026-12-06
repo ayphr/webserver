@@ -26,6 +26,7 @@ export type AuthSession = {
   token: string;
   suspension?: Punishment | null;
   policyStatus: PolicyStatus | null;
+  hasPasskeys?: boolean;
 };
 
 export type StaffSummary = {
@@ -46,6 +47,7 @@ export type AuthResponsePayload = {
   suspension?: Punishment | null;
   policyStatus: PolicyStatus | null;
   expiresAt?: Date;
+  hasPasskeys?: boolean;
 };
 
 export type AuthMePayload = {
