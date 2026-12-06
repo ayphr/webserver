@@ -1,4 +1,13 @@
 import {
+  handlePasskeyDelete,
+  handlePasskeyLoginOptions,
+  handlePasskeyLoginVerify,
+  handlePasskeyRegistrationOptions,
+  handlePasskeyRegistrationVerify,
+  handlePasskeyRename,
+  handlePasskeysList,
+} from './routes/passkeys';
+import {
   handleAcceptPolicies,
   handleChangePassword,
   handleDeleteAccount,
@@ -180,6 +189,13 @@ const ROUTES: readonly RouteDefinition[] = [
   { method: 'POST', path: '/api/auth/policies/accept', handle: handleAcceptPolicies },
   { method: 'POST', path: '/api/auth/password', handle: handleChangePassword },
   { method: 'DELETE', path: '/api/auth/account', handle: handleDeleteAccount },
+  { method: 'GET', path: '/api/auth/passkeys', handle: handlePasskeysList },
+  { method: 'POST', path: '/api/auth/passkeys/register/options', handle: handlePasskeyRegistrationOptions },
+  { method: 'POST', path: '/api/auth/passkeys/register/verify', handle: handlePasskeyRegistrationVerify },
+  { method: 'PATCH', path: '/api/auth/passkeys/:id', handle: handlePasskeyRename },
+  { method: 'DELETE', path: '/api/auth/passkeys/:id', handle: handlePasskeyDelete },
+  { method: 'POST', path: '/api/auth/passkeys/login/options', handle: handlePasskeyLoginOptions },
+  { method: 'POST', path: '/api/auth/passkeys/login/verify', handle: handlePasskeyLoginVerify },
 
   { method: 'POST', path: '/api/auth/email/code', handle: handleRequestEmailCode },
   { method: 'POST', path: '/api/auth/password/forgot', handle: handleForgotPassword },

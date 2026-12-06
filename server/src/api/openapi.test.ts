@@ -33,4 +33,16 @@ describe('buildOpenApiDocument', () => {
     });
     expect(doc.components.securitySchemes).not.toHaveProperty('sessionCookie');
   });
+
+  test('marks passkey login routes public and passkey management routes authenticated', () => {
+    const passkeyDoc = buildOpenApiDocument([
+      { method: 'POST', path: '/api/auth/passkeys/login/options', handle: () => new Response() },
+      { method: 'POST', path: '/api/auth/passkeys/login/verify', handle: () => new Response() },
+      { method: 'GET', path: '/api/auth/passkeys', handle: () => new Response() },
+    ]);
+
+    expect(passkeyDoc.paths['/auth/passkeys/login/options']?.post).not.toHaveProperty('security');
+    expect(passkeyDoc.paths['/auth/passkeys/login/verify']?.post).not.toHaveProperty('security');
+    expect(passkeyDoc.paths['/auth/passkeys']?.get).toHaveProperty('security');
+  });
 });

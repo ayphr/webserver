@@ -11,10 +11,12 @@ import {
   verifyPassword,
 } from '../auth';
 import {
+  countPasskeysForUser,
   getActiveSuspensionForUserUuid,
   getUserFromUsername,
   updateUser,
- getUserByEmail } from '../../lib/db';
+  getUserByEmail,
+} from '../../lib/db';
 import { type User, normalizeCountryCode } from '@common';
 import { toSelfUser } from '../../lib/user';
 import { DEFAULT_BIO } from '@common/utils/bio';
@@ -39,7 +41,7 @@ const POLICY_FETCH_ERROR = 'Unable to load the latest policies, please try again
 
 const registerLimiter = createRateLimiter(60 * 60 * 1000, 10, 'register');
 
-function deviceFingerprint(request: Request): string | null {
+export function deviceFingerprint(request: Request): string | null {
   const userAgent = request.headers.get('user-agent');
   if (!userAgent) return null;
   return hashToken(userAgent);
@@ -281,6 +283,7 @@ async function handleLogin(request: Request) {
     suspension: activeSuspension,
     policyStatus,
     expiresAt: getExpiryDate(now),
+    hasPasskeys: (await countPasskeysForUser(user.uuid)) > 0,
   });
 }
 
@@ -348,6 +351,7 @@ async function handleVerifyLogin(request: Request) {
     suspension: activeSuspension,
     policyStatus,
     expiresAt: getExpiryDate(now),
+    hasPasskeys: (await countPasskeysForUser(user.uuid)) > 0,
   });
 }
 

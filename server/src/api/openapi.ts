@@ -24,6 +24,8 @@ const PUBLIC_ROUTES = new Set([
   '/api/auth/register',
   '/api/auth/login',
   '/api/auth/login/verify',
+  '/api/auth/passkeys/login/options',
+  '/api/auth/passkeys/login/verify',
   '/api/auth/email/code',
   '/api/auth/password/forgot',
   '/api/auth/password/reset',

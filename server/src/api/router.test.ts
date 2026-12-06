@@ -83,4 +83,14 @@ describe('router', () => {
     expect(readMatch?.template).toBe('/api/notifications/:id/read');
     expect(readMatch?.params.id).toBe('abc');
   });
+
+  test('matches passkey routes', () => {
+    expect(matchRoute('GET', `${V1}/auth/passkeys`)?.template).toBe('/api/auth/passkeys');
+    expect(matchRoute('POST', `${V1}/auth/passkeys/register/options`)?.template).toBe('/api/auth/passkeys/register/options');
+    expect(matchRoute('POST', `${V1}/auth/passkeys/register/verify`)?.template).toBe('/api/auth/passkeys/register/verify');
+    expect(matchRoute('PATCH', `${V1}/auth/passkeys/cred-1`)?.template).toBe('/api/auth/passkeys/:id');
+    expect(matchRoute('DELETE', `${V1}/auth/passkeys/cred-1`)?.template).toBe('/api/auth/passkeys/:id');
+    expect(matchRoute('POST', `${V1}/auth/passkeys/login/options`)?.template).toBe('/api/auth/passkeys/login/options');
+    expect(matchRoute('POST', `${V1}/auth/passkeys/login/verify`)?.template).toBe('/api/auth/passkeys/login/verify');
+  });
 });
