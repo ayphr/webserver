@@ -10,7 +10,9 @@ import { ApiError } from '../../lib/api/client';
 import { PASSWORD_RULES, getPasswordValidationChecks, getPasswordValidationErrors, type PasswordValidationChecks } from '@common/utils/password';
 import { getUsernameValidationError } from '@common/utils/username';
 import { getEmailValidationError } from '@common/utils/email';
-import { EMAIL_CODE_LENGTH } from '@common';
+import { EMAIL_CODE_LENGTH, type AuthSession } from '@common';
+import { browserSupportsPasskeys, registerPasskey, shouldOfferPasskeyPrompt, signInWithPasskey } from '../../lib/passkeys';
+import { PasskeyPromptModal } from '../../components/auth/PasskeyPromptModal';
 
 type AuthMode = 'login' | 'signup';
 type AuthStep = 'form' | 'email-code' | 'forgot' | 'forgot-code' | 'device-code';
@@ -124,6 +126,10 @@ export const AuthPage = ({ initialMode }: AuthPageProps = {}) => {
   const [acceptedPolicies, setAcceptedPolicies] = useState(false);
   const [policyError, setPolicyError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [isPasskeyLoading, setIsPasskeyLoading] = useState(false);
+  const [passkeyPrompt, setPasskeyPrompt] = useState<{ password: string } | null>(null);
+  const [isPasskeyPromptBusy, setIsPasskeyPromptBusy] = useState(false);
+  const [passkeyPromptError, setPasskeyPromptError] = useState<string | null>(null);
   const [authError, setAuthError] = useState<AuthErrorState | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [storedAccounts, setStoredAccounts] = useState<StoredAccount[]>(() => getStoredAccounts());
@@ -188,6 +194,59 @@ export const AuthPage = ({ initialMode }: AuthPageProps = {}) => {
     const expiry = createCodeExpiry(value);
     setNow(expiry.now);
     setCodeExpiresAt(expiry.expiresAt);
+  };
+
+  const handlePasskeyLogin = async () => {
+    setAuthError(null);
+    setIsPasskeyLoading(true);
+    try {
+      await signInWithPasskey(formData.username.trim() || undefined);
+      navigate(redirectTo);
+    } catch (error) {
+      applyAuthError(error, 'Passkey sign-in failed. Please try again.');
+    } finally {
+      setIsPasskeyLoading(false);
+    }
+  };
+
+  const handlePasskeyPromptSetup = async () => {
+    if (!passkeyPrompt) return false;
+    setIsPasskeyPromptBusy(true);
+    setPasskeyPromptError(null);
+    try {
+      await registerPasskey(passkeyPrompt.password);
+      return true;
+    } catch (error) {
+      setPasskeyPromptError(error instanceof Error ? error.message : 'Could not create a passkey.');
+      return false;
+    } finally {
+      setIsPasskeyPromptBusy(false);
+    }
+  };
+
+  const handlePasskeyPromptDismiss = () => {
+    setPasskeyPrompt(null);
+    setPasskeyPromptError(null);
+    navigate(redirectTo);
+  };
+
+  type PasswordLoginResult = Awaited<ReturnType<typeof api.auth.login>> | AuthSession;
+
+  const handlePasswordLoginResult = (result: PasswordLoginResult) => {
+    if ('requiresDeviceVerification' in result && result.requiresDeviceVerification) {
+      setCode('');
+      setCodeExpiry(result.expiresAt);
+      setResendCooldown(RESEND_COOLDOWN_SECONDS);
+      setStep('device-code');
+      return;
+    }
+    const hasPasskeys = 'hasPasskeys' in result ? result.hasPasskeys : undefined;
+    if (shouldOfferPasskeyPrompt(hasPasskeys, browserSupportsPasskeys())) {
+      setPasskeyPromptError(null);
+      setPasskeyPrompt({ password: formData.password });
+      return;
+    }
+    navigate(redirectTo);
   };
 
   const renderCodeExpiry = () => {
@@ -404,8 +463,8 @@ export const AuthPage = ({ initialMode }: AuthPageProps = {}) => {
       }
       setIsLoading(true);
       try {
-        await api.auth.verifyDeviceLogin({ username: formData.username, code });
-        navigate(redirectTo);
+        const session = await api.auth.verifyDeviceLogin({ username: formData.username, code });
+        handlePasswordLoginResult(session);
       } catch (error) {
         applyAuthError(error, 'Failed to verify code. Please try again.');
       } finally {
@@ -420,14 +479,7 @@ export const AuthPage = ({ initialMode }: AuthPageProps = {}) => {
     try {
       if (mode === 'login') {
         const result = await api.auth.login({ username: formData.username, password: formData.password });
-        if ('requiresDeviceVerification' in result && result.requiresDeviceVerification) {
-          setCode('');
-          setCodeExpiry(result.expiresAt);
-          setResendCooldown(RESEND_COOLDOWN_SECONDS);
-          setStep('device-code');
-        } else {
-          navigate(redirectTo);
-        }
+        handlePasswordLoginResult(result);
       } else {
         const result = await api.auth.requestEmailCode({ email: formData.email!.trim() });
         setCode('');
@@ -469,13 +521,7 @@ export const AuthPage = ({ initialMode }: AuthPageProps = {}) => {
     setAuthError(null);
     try {
       const result = await api.auth.login({ username: formData.username, password: formData.password });
-      if ('requiresDeviceVerification' in result && result.requiresDeviceVerification) {
-        setCode('');
-        setCodeExpiry(result.expiresAt);
-        setResendCooldown(RESEND_COOLDOWN_SECONDS);
-      } else {
-        navigate(redirectTo);
-      }
+      handlePasswordLoginResult(result);
     } catch (error) {
       applyAuthError(error, 'Failed to resend code.');
     } finally {
@@ -799,6 +845,21 @@ export const AuthPage = ({ initialMode }: AuthPageProps = {}) => {
                 >
                   {isSignup ? 'Create Account' : 'Sign In'}
                 </Button>
+                {mode === 'login' && step === 'form' && browserSupportsPasskeys() && (
+                  <>
+                    <div className="auth-form__divider"><span>or</span></div>
+                    <Button
+                      variant="secondary"
+                      fullWidth
+                      type="button"
+                      isLoading={isPasskeyLoading}
+                      disabled={isLoading || isRateLimited}
+                      onClick={() => void handlePasskeyLogin()}
+                    >
+                      Sign in with a passkey
+                    </Button>
+                  </>
+                )}
               </form>
             )}
           </CardBody>
@@ -832,6 +893,14 @@ export const AuthPage = ({ initialMode }: AuthPageProps = {}) => {
             sign in again with its credentials.
           </p>
         </Modal>
+
+        <PasskeyPromptModal
+          isOpen={passkeyPrompt !== null}
+          isBusy={isPasskeyPromptBusy}
+          error={passkeyPromptError}
+          onSetup={handlePasskeyPromptSetup}
+          onDismiss={handlePasskeyPromptDismiss}
+        />
 
         <div className="auth-page__footer">
           <p className="auth-page__links">
