@@ -36,7 +36,7 @@ const registrationInfo = {
   credentialBackedUp: true,
 };
 
-const generateAuthenticationOptions = mock(async () => ({ challenge: 'auth-challenge' }));
+const generateAuthenticationOptions = mock(async (_options: Record<string, unknown>) => ({ challenge: 'auth-challenge' }));
 const verifyRegistrationResponse = mock(async () => ({ verified: true, registrationInfo }));
 
 mock.module('./passkeyServiceDependencies', () => ({
@@ -249,28 +249,34 @@ describe('verifyRegistration', () => {
 });
 
 describe('buildAuthenticationOptions', () => {
-  test('scopes the challenge and allowed credentials to the identifier', async () => {
-    listPasskeysForUser.mockResolvedValueOnce([{ id: 'old-cred', transports: ['internal'] }]);
+  test('keeps known identifier options discoverable and binds the challenge to the user', async () => {
+    const result = await service.buildAuthenticationOptions('alice');
 
-    await service.buildAuthenticationOptions('alice');
-
-    expect(generateAuthenticationOptions).toHaveBeenCalledWith(expect.objectContaining({
-      allowCredentials: [{ id: 'old-cred', transports: ['internal'] }],
+    expect(generateAuthenticationOptions).toHaveBeenCalledWith(expect.not.objectContaining({
+      allowCredentials: expect.anything(),
     }));
+    expect(listPasskeysForUser).not.toHaveBeenCalled();
     expect(createWebAuthnChallenge).toHaveBeenCalledWith(expect.objectContaining({
       kind: 'authentication',
       userUuid: 'user-1',
     }));
+    expect(result.options).not.toHaveProperty('allowCredentials');
   });
 
-  test('does not fall back to the discoverable picker for an unknown identifier', async () => {
+  test('returns discoverable options for an unknown identifier without a user binding', async () => {
     findUserByLoginIdentifier.mockResolvedValueOnce(null);
+    const discoverableResult = await service.buildAuthenticationOptions();
+    const discoverableOptions = generateAuthenticationOptions.mock.calls[0]?.[0];
 
-    await service.buildAuthenticationOptions('nobody');
+    generateAuthenticationOptions.mockClear();
+    createWebAuthnChallenge.mockClear();
+    const unknownResult = await service.buildAuthenticationOptions('nobody');
 
-    expect(generateAuthenticationOptions).toHaveBeenCalledWith(expect.objectContaining({
-      allowCredentials: [expect.objectContaining({ id: expect.any(String) })],
-    }));
+    expect(unknownResult.options).toEqual(discoverableResult.options);
+    expect(generateAuthenticationOptions).toHaveBeenCalledWith(discoverableOptions);
+    expect(generateAuthenticationOptions.mock.calls[0]?.[0]).not.toHaveProperty('allowCredentials');
+    expect(createWebAuthnChallenge).toHaveBeenCalledWith(expect.not.objectContaining({ userUuid: expect.anything() }));
+    expect(listPasskeysForUser).not.toHaveBeenCalled();
   });
 });
 

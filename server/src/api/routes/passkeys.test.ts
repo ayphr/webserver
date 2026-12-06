@@ -3,6 +3,22 @@ import { beforeAll, beforeEach, describe, expect, mock, test } from 'bun:test';
 const startSession = mock(async () => 'token-1');
 const notifyLogin = mock(async () => {});
 const updateUser = mock(async () => {});
+const testUser = {
+  uuid: 'user-1',
+  username: 'alice',
+  email: 'alice@example.com',
+  emailVerifiedAt: new Date(),
+  role: 'user' as const,
+  auth: {},
+  trustedDevices: ['known-device'],
+  createdAt: new Date(),
+  lastActive: new Date(),
+};
+const authGuardRegistrations: unknown[] = [];
+const buildRegistrationOptions = mock(async () => ({ challengeId: 'challenge-1', options: {} }));
+const listPasskeysForUser = mock(async () => []);
+const renamePasskey = mock(async () => false);
+const deletePasskey = mock(async () => false);
 const activeSuspension = { id: 'suspension-1' };
 const verifyAuthentication = mock(async () => ({
   uuid: 'user-1',
@@ -24,7 +40,13 @@ class PasskeyError extends Error {
 }
 
 mock.module('../auth', () => ({
-  requireAuth: (handler: unknown) => handler,
+  requireAuth: (
+    handler: (request: Request, user: typeof testUser, params: { id?: string }) => Response | Promise<Response>,
+    options: unknown,
+  ) => {
+    authGuardRegistrations.push(options);
+    return async (request: Request, params: { id?: string } = {}) => handler(request, testUser, params);
+  },
   startSession,
   getExpiryDate: (date: Date) => new Date(date.getTime() + 48 * 60 * 60 * 1000),
   getBearerToken: () => null,
@@ -35,7 +57,7 @@ mock.module('./auth', () => ({
 mock.module('../../lib/passkeyService', () => ({
   isPasskeyConfigured: () => true,
   buildAuthenticationOptions: mock(async () => ({ challengeId: 'challenge-1', options: {} })),
-  buildRegistrationOptions: mock(async () => ({ challengeId: 'challenge-1', options: {} })),
+  buildRegistrationOptions,
   verifyAuthentication,
   verifyRegistration: mock(async () => ({ id: 'cred-1', name: 'Key' })),
   sanitizePasskeyName: (name: string) => name,
@@ -43,9 +65,9 @@ mock.module('../../lib/passkeyService', () => ({
   PasskeyError,
 }));
 mock.module('../../lib/db/passkeys', () => ({
-  listPasskeysForUser: async () => [],
-  renamePasskey: async () => true,
-  deletePasskey: async () => true,
+  listPasskeysForUser,
+  renamePasskey,
+  deletePasskey,
 }));
 mock.module('../../lib/db', () => ({
   getActiveSuspensionForUserUuid: async () => activeSuspension,
@@ -62,14 +84,19 @@ mock.module('../../lib/rateLimit', () => ({
 }));
 
 let handlers: typeof import('./passkeys');
+const routeModulePath = './passkeys?route-test';
 beforeAll(async () => {
-  handlers = await import('./passkeys');
+  handlers = (await import(routeModulePath)) as typeof import('./passkeys');
 });
 
 beforeEach(() => {
   startSession.mockClear();
   notifyLogin.mockClear();
   updateUser.mockClear();
+  buildRegistrationOptions.mockClear();
+  listPasskeysForUser.mockClear();
+  renamePasskey.mockClear();
+  deletePasskey.mockClear();
   verifyAuthentication.mockReset();
   verifyAuthentication.mockImplementation(async () => ({
     uuid: 'user-1',
@@ -82,6 +109,55 @@ beforeEach(() => {
     createdAt: new Date(),
     lastActive: new Date(),
   }));
+});
+
+describe('passkey management routes', () => {
+  test('registers every management handler behind the authenticated guard', () => {
+    expect(authGuardRegistrations).toHaveLength(5);
+    expect(authGuardRegistrations).toEqual(Array(5).fill({
+      allowSuspended: true,
+      allowPolicyPending: true,
+      allowEmailMissing: true,
+    }));
+  });
+
+  test('builds registration options for the authenticated user', async () => {
+    const response = await handlers.handlePasskeyRegistrationOptions(new Request('http://localhost/api/auth/passkeys/register/options', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ password: 'correct-password' }),
+    }), {});
+
+    expect(response.status).toBe(200);
+    expect(buildRegistrationOptions).toHaveBeenCalledWith(testUser, 'correct-password');
+  });
+
+  test('lists only the authenticated user’s passkeys', async () => {
+    const response = await handlers.handlePasskeysList(new Request('http://localhost/api/auth/passkeys'), {});
+
+    expect(response.status).toBe(200);
+    expect(listPasskeysForUser).toHaveBeenCalledWith('user-1');
+  });
+
+  test('renames only passkeys owned by the authenticated user', async () => {
+    const response = await handlers.handlePasskeyRename(new Request('http://localhost/api/auth/passkeys/cred-2', {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ name: 'Work key' }),
+    }), { id: 'cred-2' });
+
+    expect(response.status).toBe(404);
+    expect(renamePasskey).toHaveBeenCalledWith('cred-2', 'user-1', 'Work key');
+  });
+
+  test('deletes only passkeys owned by the authenticated user', async () => {
+    const response = await handlers.handlePasskeyDelete(new Request('http://localhost/api/auth/passkeys/cred-2', {
+      method: 'DELETE',
+    }), { id: 'cred-2' });
+
+    expect(response.status).toBe(404);
+    expect(deletePasskey).toHaveBeenCalledWith('cred-2', 'user-1');
+  });
 });
 
 describe('passkey login route', () => {

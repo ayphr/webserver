@@ -173,31 +173,11 @@ export async function verifyRegistration(user: User, body: PasskeyRegistrationRe
 export async function buildAuthenticationOptions(identifier?: string): Promise<PasskeyOptionsPayload> {
   assertConfigured();
   const trimmed = identifier?.trim();
-  let userUuid: string | undefined;
-  let allowCredentials: Array<{ id: string; transports?: AuthenticatorTransport[] }> = [];
-
-  if (trimmed) {
-    const user = await findUserByLoginIdentifier(trimmed);
-    if (user) {
-      userUuid = user.uuid;
-      allowCredentials = (await listPasskeysForUser(user.uuid)).map((credential) => ({
-        id: credential.id,
-        transports: transportList(credential.transports),
-      }));
-    }
-
-    // A supplied identifier must never fall back to the discoverable picker,
-    // which could sign in as a different account. If the account is unknown or
-    // has no passkeys, restrict the ceremony to an unusable credential id.
-    if (allowCredentials.length === 0) {
-      allowCredentials = [{ id: crypto.randomUUID(), transports: [] }];
-    }
-  }
+  const user = trimmed ? await findUserByLoginIdentifier(trimmed) : null;
 
   const options = await generateAuthenticationOptions({
     rpID: WEBAUTHN_RP_ID,
     userVerification: 'preferred',
-    ...(allowCredentials.length > 0 ? { allowCredentials } : {}),
   });
   const challengeId = crypto.randomUUID();
   const now = new Date();
@@ -205,7 +185,7 @@ export async function buildAuthenticationOptions(identifier?: string): Promise<P
     id: challengeId,
     challenge: options.challenge,
     kind: 'authentication',
-    ...(userUuid ? { userUuid } : {}),
+    ...(user ? { userUuid: user.uuid } : {}),
     createdAt: now,
     expiresAt: new Date(now.getTime() + WEBAUTHN_CHALLENGE_TTL_MS),
   });
