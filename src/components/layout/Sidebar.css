@@ -743,7 +743,6 @@
   gap: 0.5rem;
   box-shadow: var(--modal-shadow);
 }
-CSS
 
 .n-sidebar__accountMenuHeader {
   display: flex;
@@ -753,6 +752,7 @@ CSS
   border-bottom: 1px solid var(--border-subtle);
   min-width: 0;
   overflow: hidden;
+  flex-wrap: nowrap;
 }
 
 .n-sidebar__accountAvatar {
@@ -764,7 +764,7 @@ CSS
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  flex-shrink: 0;
+  flex: 0 0 32px;
   color: var(--text-primary);
   font-weight: var(--font-weight-md);
 }
@@ -780,6 +780,9 @@ CSS
 
 .n-sidebar__accountMenuName,
 .n-sidebar__accountMenuEmail {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -796,17 +799,11 @@ CSS
   font-size: 0.95rem;
   font-weight: var(--font-weight-md);
   color: var(--text-primary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .n-sidebar__accountMenuEmail {
   font-size: 0.75rem;
   color: var(--text-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .n-sidebar__accountMenuSection {
