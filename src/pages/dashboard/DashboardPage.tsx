@@ -30,6 +30,7 @@ import { useDashboardClock } from './useDashboardClock';
 import { buildSettingsSections } from './dashboardSettings';
 import { useDashboardUser } from './useDashboardUser';
 import { STORAGE_KEYS, readStorage, writeStorage, removeStorage } from '../../lib/storage';
+import { readFestivePref, useFestiveLogo, writeFestivePref } from '../../lib/festive';
 import { preloadDashboardTab, registerDashboardPanelPreloads } from '../../lib/query/prefetch';
 import { DASHBOARD_NAVIGATION_SHORTCUTS } from '../../components/common/keyboardShortcuts';
 
@@ -255,6 +256,8 @@ export const DashboardPage = () => {
     if (typeof window === 'undefined') return true;
     return window.matchMedia('(hover: none)').matches || window.matchMedia('(max-width: 768px)').matches;
   });
+  const [festiveChanges, setFestiveChanges] = useState<boolean>(() => readFestivePref());
+  const festiveLogo = useFestiveLogo();
   const assistant = useAssistantState();
   const [chatAction, setChatAction] = useState<AssistantChatAction | null>(null);
   const [assistantActivities, setAssistantActivities] = useState<Map<string, AssistantRunActivity>>(
@@ -794,6 +797,11 @@ export const DashboardPage = () => {
     writeStorage(STORAGE_KEYS.sidebarPinned, checked ? '1' : '0', 'local');
   };
 
+  const setFestiveChangesPref = (checked: boolean) => {
+    setFestiveChanges(checked);
+    writeFestivePref(checked);
+  };
+
   const assistantVariant = assistant.preferences.defaultVariant;
   const assistantSendShortcut = assistant.preferences.sendShortcut;
   const chatRetentionDays = assistant.preferences.chatRetentionDays ?? 0;
@@ -841,6 +849,8 @@ export const DashboardPage = () => {
         setDefaultTabPref,
         sidebarPinned,
         setSidebarPinnedPref,
+        festiveChanges,
+        setFestiveChangesPref,
         assistantVariant: effectiveAssistantVariant,
         setAssistantVariantPref,
         availableAssistantVariants,
@@ -860,7 +870,7 @@ export const DashboardPage = () => {
         setIsChangeEmailOpen,
         setIsChangeUsernameOpen,
       }),
-    [credits, defaultTab, preferredDefaultTab, sidebarPinned, effectiveAssistantVariant, setAssistantVariantPref, availableAssistantVariants, assistantSendShortcut, setAssistantSendShortcutPref, chatRetentionDays, setChatRetentionDaysPref, piiRedactionEnabled, setPiiRedactionPref, navigate, isStaff, isTeamMember, user, now],
+    [credits, defaultTab, preferredDefaultTab, sidebarPinned, festiveChanges, effectiveAssistantVariant, setAssistantVariantPref, availableAssistantVariants, assistantSendShortcut, setAssistantSendShortcutPref, chatRetentionDays, setChatRetentionDaysPref, piiRedactionEnabled, setPiiRedactionPref, navigate, isStaff, isTeamMember, user, now],
   );
 
   if (isLoading) {
@@ -878,6 +888,7 @@ export const DashboardPage = () => {
           isTeamMember={isTeamMember}
           canUseAlertsAndWebhooks={canUseAlertsAndWebhooks}
           pinned={sidebarPinned}
+          festive={festiveLogo}
           credits={credits}
           onOpenKeyboardShortcuts={() => setIsKeyboardShortcutsOpen(true)}
         />
@@ -902,7 +913,7 @@ export const DashboardPage = () => {
   return (
     <div className={`dashboard-layout`}>
       <a className="sr-only skip-link" href="#main-content">Skip to content</a>
-      <Sidebar activeTab={activePage} onChange={changeTab} username={user.username} email={user.email} badges={user.badges} country={user.country} avatarUrl={user.avatarUrl} isSuspended={isSuspended} isStaff={isStaff} isTeamMember={isTeamMember} canUseAlertsAndWebhooks={canUseAlertsAndWebhooks} pinned={sidebarPinned} credits={credits} accounts={accounts} activeToken={api.getAuthToken()} onSwitchAccount={handleSwitchAccount} onLogoutAccount={handleLogoutAccount} unreadNotifications={unreadNotifications} onOpenKeyboardShortcuts={() => setIsKeyboardShortcutsOpen(true)} onOpenDevice={openDevice} onOpenChat={handleSidebarOpenChat} chats={assistant.state.chats.map((chat) => ({ id: chat.id, title: chat.title, updatedAt: chat.updatedAt }))} />
+      <Sidebar activeTab={activePage} onChange={changeTab} username={user.username} email={user.email} badges={user.badges} country={user.country} avatarUrl={user.avatarUrl} isSuspended={isSuspended} isStaff={isStaff} isTeamMember={isTeamMember} canUseAlertsAndWebhooks={canUseAlertsAndWebhooks} pinned={sidebarPinned} festive={festiveLogo} credits={credits} accounts={accounts} activeToken={api.getAuthToken()} onSwitchAccount={handleSwitchAccount} onLogoutAccount={handleLogoutAccount} unreadNotifications={unreadNotifications} onOpenKeyboardShortcuts={() => setIsKeyboardShortcutsOpen(true)} onOpenDevice={openDevice} onOpenChat={handleSidebarOpenChat} chats={assistant.state.chats.map((chat) => ({ id: chat.id, title: chat.title, updatedAt: chat.updatedAt }))} />
       <main
         className={`dashboard-main${activePage === 'assistant' ? ' dashboard-main--assistant' : ''}`}
         id="main-content"

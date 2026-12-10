@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { IconArrowRight } from '@tabler/icons-react';
 import { Button } from '../../components/common';
 import { EXTERNAL_URLS } from '../../lib/externalUrls';
-import logoSvg from '../../assets/logo.svg';
+import { getLogoSource, useFestiveLogo } from '../../lib/festive';
 import heroSceneSvg from '../../assets/hero-sensor-scene.svg';
 import { GlyphScene } from './GlyphScene';
 import {
@@ -20,6 +20,7 @@ import './LandingPage.css';
 const ICON = { size: 18, stroke: 1.5 } as const;
 
 export const LandingPage = () => {
+  const logoSvg = getLogoSource(useFestiveLogo());
 
   return (
     <div className="landing-page">

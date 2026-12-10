@@ -1,6 +1,6 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import './Sidebar.css';
-import logo from '../../assets/logo.svg';
+import { getLogoSource } from '../../lib/festive';
 import { IconGauge, IconSettings, IconUser, IconDatabase, IconMapPin, IconPlaceholder, IconBan, IconUsers, IconUsersGroup, IconClipboardList, IconLogout, IconDeviceGamepad2, IconCoin, IconMessage, IconSparkle2, IconBell, IconPlugConnected, IconRadio, IconTerminal2, IconDots, IconKeyboard, IconChevronDown, IconArrowsExchange } from '@tabler/icons-react';
 import { UsernameDisplay, Avatar } from '../common';
 import { ConfirmDialog } from '../common/Dialog';
@@ -84,6 +84,7 @@ type Props = {
   onLogoutAccount?: (token: string) => void;
   unreadNotifications?: number;
   pinned?: boolean;
+  festive?: boolean;
   onOpenKeyboardShortcuts?: () => void;
   onOpenDevice?: (serial: number) => void;
   onOpenChat?: (id: string) => void;
@@ -110,6 +111,7 @@ export const Sidebar: React.FC<Props> = ({
   onLogoutAccount,
   unreadNotifications = 0,
   pinned = false,
+  festive = false,
   onOpenKeyboardShortcuts,
   onOpenDevice,
   onOpenChat,
@@ -206,7 +208,7 @@ export const Sidebar: React.FC<Props> = ({
       aria-label="Sidebar"
     >
       <div className="n-sidebar__top">
-        <img src={logo} alt="Ayphr" className="n-sidebar__logo" />
+        <img src={getLogoSource(festive)} alt="Ayphr" className="n-sidebar__logo" />
         <div className="n-sidebar__title">Ayphr</div>
       </div>
 

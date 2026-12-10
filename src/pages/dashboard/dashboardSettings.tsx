@@ -1,4 +1,4 @@
-import { IconFingerprint, IconKeyboard, IconLayoutDashboard, IconLayoutSidebar, IconLock, IconLogout, IconLogout2, IconMail, IconShieldLock, IconSparkle2, IconTrash, IconUser } from '@tabler/icons-react';
+import { IconFingerprint, IconKeyboard, IconLayoutDashboard, IconLayoutSidebar, IconLock, IconLogout, IconLogout2, IconMail, IconShieldLock, IconSnowflake, IconSparkle2, IconTrash, IconUser } from '@tabler/icons-react';
 import type { AssistantSendShortcut } from '../../components/common';
 import type { SettingsSection } from '../../lib/settings';
 import type { DashboardTab } from '../../lib/dashboardRoutes';
@@ -27,6 +27,8 @@ export interface SettingsSectionsParams {
   setDefaultTabPref: (value: string) => void;
   sidebarPinned: boolean;
   setSidebarPinnedPref: (checked: boolean) => void;
+  festiveChanges: boolean;
+  setFestiveChangesPref: (checked: boolean) => void;
   assistantVariant: AssistantVariant;
   setAssistantVariantPref: (value: AssistantVariant) => void;
   availableAssistantVariants: readonly AssistantVariant[];
@@ -55,6 +57,8 @@ export function buildSettingsSections(params: SettingsSectionsParams): SettingsS
     setDefaultTabPref,
     sidebarPinned,
     setSidebarPinnedPref,
+    festiveChanges,
+    setFestiveChangesPref,
     assistantVariant,
     setAssistantVariantPref,
     availableAssistantVariants,
@@ -262,6 +266,15 @@ export function buildSettingsSections(params: SettingsSectionsParams): SettingsS
           description: 'Always show the full sidebar instead of collapsing it to icons.',
           checked: sidebarPinned,
           onChange: setSidebarPinnedPref,
+        },
+        {
+          id: 'festive-changes',
+          optionType: 'checkbox',
+          icon: <IconSnowflake size={18} strokeWidth={1.75} />,
+          title: 'Festive changes',
+          description: 'Use the Christmas logo around the site during December.',
+          checked: festiveChanges,
+          onChange: setFestiveChangesPref,
         },
       ],
     },

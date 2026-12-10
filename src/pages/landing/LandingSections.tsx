@@ -13,7 +13,7 @@ import { LineGraph } from '../../components/graphs';
 import type { LineGraphConfig, LineGraphData } from '../../components/graphs/types';
 import { CHART_COLORS, createLineGraphConfig, resolveCssColor } from '../../lib/chartTheme';
 import { EXTERNAL_URLS } from '../../lib/externalUrls';
-import logoSvg from '../../assets/logo.svg';
+import { getLogoSource, useFestiveLogo } from '../../lib/festive';
 
 const ICON = { size: 18, stroke: 1.5 } as const;
 const SMALL_ICON = { size: 16, stroke: 1.5 } as const;
@@ -580,6 +580,7 @@ export const FinalCta = () => (
 
 export const SiteFooter = () => {
   const year = new Date().getFullYear();
+  const logoSvg = getLogoSource(useFestiveLogo());
 
   return (
     <footer className="landing-footer">
