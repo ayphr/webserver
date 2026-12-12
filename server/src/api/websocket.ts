@@ -829,8 +829,8 @@ const startStream = async (
     const pricingDate = new Date();
     const systemPromptTokens = estimateTokens(buildAssistantSystemPrompt());
     const toolSchemaTokens = estimateTokens(JSON.stringify(ASSISTANT_TOOL_DEFINITIONS));
-    const estimateFor = (inputTokens: number, outputTokens: number) =>
-      estimateAssistantUsageCredits(modelId, { inputTokens, outputTokens }, pricingDate);
+    const estimateFor = (inputTokens: number, outputTokens: number, cachedInputTokens = 0) =>
+      estimateAssistantUsageCredits(modelId, { inputTokens, cachedInputTokens, outputTokens }, pricingDate);
 
     // Reserve enough credits for the first request before any model work happens.
     // Each continuation round reserves its own estimate before the provider call.
@@ -1045,7 +1045,7 @@ const startStream = async (
       allUsage.inputTokens += usage.inputTokens;
       allUsage.cachedInputTokens += usage.cachedInputTokens ?? 0;
       allUsage.outputTokens += usage.outputTokens;
-      projectedCost += estimateFor(usage.inputTokens, usage.outputTokens);
+      projectedCost += estimateFor(usage.inputTokens, usage.outputTokens, usage.cachedInputTokens);
     };
     addDraftToTotals(currentDraft);
 

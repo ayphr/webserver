@@ -409,6 +409,42 @@ describe('assistant websocket streaming', () => {
     expect(settlements[0]!.cost).toBeCloseTo(0.03, 6);
   });
 
+  it('does not reject a cached round for credits it will not spend', async () => {
+    nextDraft = (_request, round) => (
+      round === 0
+        ? {
+            ...toolDraft('call-cache-reserve'),
+            usage: { inputTokens: 1_000_000, cachedInputTokens: 1_000_000, outputTokens: 0 },
+          }
+        : {
+            ...plainDraft(''),
+            usage: { inputTokens: 1_000_000, cachedInputTokens: 1_000_000, outputTokens: 0 },
+          }
+    );
+    toolExecutor = async (_name, _input, toolId) => ({
+      toolId,
+      name: 'devices.list',
+      status: 'ok',
+      summary: 'Found 0 devices',
+      data: { devices: [] },
+    });
+    assistantState = preferencesState('never-ask');
+    const ws = await authedSocket();
+
+    assistantWebSocket.message!(ws, JSON.stringify({
+      type: 'stream',
+      requestId: 'req-cached-reserve',
+      prompt: 'check twice',
+      mode: 'task',
+    }));
+    await waitFor(() => messagesOf('done').length === 1 || messagesOf('error').length === 1);
+
+    expect(messagesOf('error')).toHaveLength(0);
+    expect(messagesOf('done')).toHaveLength(1);
+    // 2,000,000 cached hydrogen tokens at $1.50/M * 0.05, one credit per $0.005.
+    expect(settlements[0]!.cost).toBeCloseTo(30, 6);
+  });
+
   it('uses server permission preferences even when the client asks for never-ask', async () => {
     nextDraft = (_request, round) =>
       round === 0 ? toolDraft('call-perm', 'alerts.create') : plainDraft('Done.');
