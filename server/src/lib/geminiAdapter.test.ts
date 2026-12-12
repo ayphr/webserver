@@ -4,6 +4,7 @@ import {
   buildGeminiRequestBody,
   geminiAdapter,
   readGeminiEventStream,
+  toAssistantUsage,
 } from './geminiAdapter';
 import { getAssistantModelAdapter } from './assistantModel';
 
@@ -206,6 +207,7 @@ describe('Gemini adapter', () => {
               total_input_tokens: 7,
               total_output_tokens: 12,
               total_thought_tokens: 5,
+              total_cached_tokens: 5,
             },
           },
         },
@@ -219,6 +221,31 @@ describe('Gemini adapter', () => {
     expect(result.usage?.total_input_tokens).toBe(7);
     expect(result.usage?.total_output_tokens).toBe(12);
     expect(result.usage?.total_thought_tokens).toBe(5);
+    expect(result.usage?.total_cached_tokens).toBe(5);
+  });
+
+  it('maps cached tokens into assistant usage', () => {
+    expect(toAssistantUsage(
+      {
+        total_input_tokens: 100,
+        total_output_tokens: 10,
+        total_thought_tokens: 5,
+        total_cached_tokens: 80,
+      },
+      'fallback input',
+      'fallback output',
+    )).toEqual({ inputTokens: 100, cachedInputTokens: 80, outputTokens: 15 });
+
+    expect(toAssistantUsage(
+      { total_input_tokens: 10, total_output_tokens: 0, total_cached_tokens: 50 },
+      'fallback input',
+      'fallback output',
+    ).cachedInputTokens).toBe(10);
+
+    expect(toAssistantUsage(undefined, 'a'.repeat(400), 'b'.repeat(400))).toEqual({
+      inputTokens: 100,
+      outputTokens: 100,
+    });
   });
 
   it('surfaces stream error frames', async () => {

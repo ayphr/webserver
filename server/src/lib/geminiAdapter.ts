@@ -76,7 +76,40 @@ type GeminiUsage = {
   total_input_tokens?: number;
   total_output_tokens?: number;
   total_thought_tokens?: number;
+  total_cached_tokens?: number;
 };
+
+/**
+ * Converts provider usage into assistant usage. The provider reports cached
+ * tokens separately; missing or out-of-range counts are handled here.
+ */
+export function toAssistantUsage(
+  usage: GeminiUsage | undefined,
+  inputText: string,
+  outputText: string,
+): AssistantUsageTokens {
+  const reportedInput = usage?.total_input_tokens;
+  const reportedOutput = usage?.total_output_tokens;
+  const thoughtTokens = usage?.total_thought_tokens ?? 0;
+  const inputTokens =
+    typeof reportedInput === 'number' && Number.isFinite(reportedInput)
+      ? reportedInput
+      : estimateTokens(inputText);
+  const outputTokens =
+    typeof reportedOutput === 'number' && Number.isFinite(reportedOutput)
+      ? reportedOutput + Math.max(0, thoughtTokens)
+      : estimateTokens(outputText);
+  const reportedCached = usage?.total_cached_tokens;
+  const cachedInputTokens =
+    typeof reportedCached === 'number' && Number.isFinite(reportedCached)
+      ? Math.min(Math.max(0, inputTokens), Math.max(0, reportedCached))
+      : undefined;
+  return {
+    inputTokens,
+    ...(cachedInputTokens === undefined ? {} : { cachedInputTokens }),
+    outputTokens,
+  };
+}
 
 type GeminiStep = Record<string, unknown>;
 
@@ -548,19 +581,8 @@ async function requestGemini(
       ...(continuation?.steps ?? []).map((step) => JSON.stringify(step)),
       ...(toolResults ?? []).map((result) => result.content),
     ].join('\n');
-    const reportedInput = usage?.total_input_tokens;
-    const reportedOutput = usage?.total_output_tokens;
-    const thoughtTokens = usage?.total_thought_tokens ?? 0;
-    const resolvedUsage: AssistantUsageTokens = {
-      inputTokens:
-        typeof reportedInput === 'number' && Number.isFinite(reportedInput)
-          ? reportedInput
-          : estimateTokens(inputText),
-      outputTokens:
-        typeof reportedOutput === 'number' && Number.isFinite(reportedOutput)
-          ? reportedOutput + Math.max(0, thoughtTokens)
-          : estimateTokens(`${content}\n${toolCalls.map((call) => call.arguments).join('\n')}`),
-    };
+    const outputText = `${content}\n${toolCalls.map((call) => call.arguments).join('\n')}`;
+    const resolvedUsage = toAssistantUsage(usage, inputText, outputText);
 
     const tools: AssistantToolCall[] = toolCalls.map((call) => {
       const definition = isAssistantToolName(call.name)
