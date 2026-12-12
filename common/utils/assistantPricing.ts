@@ -42,8 +42,46 @@ export function resolveAssistantModelPricing(
   return ASSISTANT_MODEL_PRICING[model];
 }
 
+export type AssistantCachePricing = {
+  /** Multiplier on base input for tokens served from the cache. */
+  cachedInputMultiplier: number;
+  /** Multiplier on base input for tokens not served from the cache. */
+  cacheWriteMultiplier: number;
+};
+
+/**
+ * Published cache multipliers. Gemini 4 writes are billed at 1.25x from
+ * 2027-01-12; before that date cache writes carry no surcharge.
+ */
+export const ASSISTANT_CACHE_PRICING: Record<AssistantModelId, AssistantCachePricing> = {
+  'gemini-3.5-flash-lite': { cachedInputMultiplier: 0.1, cacheWriteMultiplier: 1 },
+  'gemini-4-hydrogen': { cachedInputMultiplier: 0.05, cacheWriteMultiplier: 1.25 },
+  'gemini-4-neon': { cachedInputMultiplier: 0.05, cacheWriteMultiplier: 1.25 },
+  'gemini-4-carbon': { cachedInputMultiplier: 0.05, cacheWriteMultiplier: 1.25 },
+};
+
+export const GEMINI_4_CACHE_WRITE_SURCHARGE_STARTS_AT = new Date('2027-01-12T00:00:00.000Z');
+
+/** Returns the cache multipliers that actually apply at `now`. */
+export function resolveAssistantCachePricing(
+  model: AssistantModelId,
+  now: Date = new Date(),
+): AssistantCachePricing {
+  const pricing = ASSISTANT_CACHE_PRICING[model];
+  if (
+    model !== 'gemini-3.5-flash-lite'
+    && now.getTime() < GEMINI_4_CACHE_WRITE_SURCHARGE_STARTS_AT.getTime()
+  ) {
+    return { ...pricing, cacheWriteMultiplier: 1 };
+  }
+  return pricing;
+}
+
 export type AssistantUsageTokens = {
+  /** Total input tokens, including tokens served from the cache. */
   inputTokens: number;
+  /** Input tokens served from the provider cache; clamped to `inputTokens`. */
+  cachedInputTokens?: number;
   outputTokens: number;
 };
 
@@ -54,9 +92,16 @@ export function estimateAssistantUsageUsd(
   now: Date = new Date(),
 ): number {
   const pricing = resolveAssistantModelPricing(model, now);
-  const input = Math.max(0, usage.inputTokens) / 1_000_000;
-  const output = Math.max(0, usage.outputTokens) / 1_000_000;
-  return input * pricing.inputUsdPerMillionTokens + output * pricing.outputUsdPerMillionTokens;
+  const cache = resolveAssistantCachePricing(model, now);
+  const input = Math.max(0, usage.inputTokens);
+  const cached = Math.min(input, Math.max(0, usage.cachedInputTokens ?? 0));
+  const uncached = input - cached;
+  const output = Math.max(0, usage.outputTokens);
+  return (
+    (uncached * cache.cacheWriteMultiplier + cached * cache.cachedInputMultiplier)
+      * pricing.inputUsdPerMillionTokens
+    + output * pricing.outputUsdPerMillionTokens
+  ) / 1_000_000;
 }
 
 /** Converts a USD amount into credits, keeping fractional credits. */

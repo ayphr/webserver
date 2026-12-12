@@ -60,13 +60,17 @@ export {
   type AssistantContextPlanInput,
 } from './context';
 export {
+  ASSISTANT_CACHE_PRICING,
   ASSISTANT_MODEL_PRICING,
+  GEMINI_4_CACHE_WRITE_SURCHARGE_STARTS_AT,
   USD_PER_CREDIT,
   estimateAssistantUsageCredits,
   estimateAssistantUsageUsd,
   estimateStreamingCredits,
   formatCreditCost,
+  resolveAssistantCachePricing,
   usdToCredits,
+  type AssistantCachePricing,
   type AssistantModelPricing,
   type AssistantUsageTokens,
 } from './assistantPricing';
