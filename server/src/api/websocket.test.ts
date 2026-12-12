@@ -374,6 +374,41 @@ describe('assistant websocket streaming', () => {
     expect(rounds).toBe(3);
   });
 
+  it('accumulates cached input across rounds and settles at the cache read rate', async () => {
+    nextDraft = (_request, round) => (
+      round === 0
+        ? {
+            ...toolDraft('call-cache'),
+            usage: { inputTokens: 1_000, cachedInputTokens: 1_000, outputTokens: 0 },
+          }
+        : {
+            ...plainDraft(''),
+            usage: { inputTokens: 1_000, cachedInputTokens: 1_000, outputTokens: 0 },
+          }
+    );
+    toolExecutor = async (_name, _input, toolId) => ({
+      toolId,
+      name: 'devices.list',
+      status: 'ok',
+      summary: 'Found 0 devices',
+      data: { devices: [] },
+    });
+    assistantState = preferencesState('never-ask');
+    const ws = await authedSocket();
+
+    assistantWebSocket.message!(ws, JSON.stringify({
+      type: 'stream',
+      requestId: 'req-cached-continuation',
+      prompt: 'check twice',
+      mode: 'task',
+    }));
+    await waitFor(() => messagesOf('done').length === 1);
+
+    expect(settlements).toHaveLength(1);
+    // 2,000 cached hydrogen tokens at $1.50/M * 0.05, one credit per $0.005.
+    expect(settlements[0]!.cost).toBeCloseTo(0.03, 6);
+  });
+
   it('uses server permission preferences even when the client asks for never-ask', async () => {
     nextDraft = (_request, round) =>
       round === 0 ? toolDraft('call-perm', 'alerts.create') : plainDraft('Done.');

@@ -314,16 +314,19 @@ describe('generateTqlQuery', () => {
 
   test('sums provider usage across retries', async () => {
     const { adapter } = adapterWithDrafts([
-      { content: response('SELECT * FROM temperature'), usage: { inputTokens: 100, outputTokens: 20 } },
+      {
+        content: response('SELECT * FROM temperature'),
+        usage: { inputTokens: 100, cachedInputTokens: 60, outputTokens: 20 },
+      },
       {
         content: response('findAll(p -> { p.temperature > 20 })'),
-        usage: { inputTokens: 120, outputTokens: 30 },
+        usage: { inputTokens: 120, cachedInputTokens: 80, outputTokens: 30 },
       },
     ]);
 
     const result = await generateTqlQuery(request, { adapter, countPoints });
 
-    expect(result.usage).toEqual({ inputTokens: 220, outputTokens: 50 });
+    expect(result.usage).toEqual({ inputTokens: 220, cachedInputTokens: 140, outputTokens: 50 });
   });
 
   test('throws a user-facing error after repeated empty ranges', async () => {

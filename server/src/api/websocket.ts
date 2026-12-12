@@ -608,7 +608,7 @@ const startStream = async (
    * with a newer round number.
    */
   const toolKeys = new WeakMap<object, string>();
-  const allUsage = { inputTokens: 0, outputTokens: 0 };
+  const allUsage = { inputTokens: 0, cachedInputTokens: 0, outputTokens: 0 };
   const knownSerials = new Set<string>();
   const redactedPrompt = prompt ? redactPII(prompt) : undefined;
   let effectiveNotificationLevel: AssistantNotificationLevel =
@@ -695,6 +695,7 @@ const startStream = async (
           context.usage.modelId,
           {
             inputTokens: allUsage.inputTokens || context.usage.usedTokens,
+            cachedInputTokens: allUsage.cachedInputTokens,
             outputTokens: allUsage.outputTokens || estimateTokens(emittedText),
           },
           pricingDate,
@@ -1042,6 +1043,7 @@ const startStream = async (
         ),
       };
       allUsage.inputTokens += usage.inputTokens;
+      allUsage.cachedInputTokens += usage.cachedInputTokens ?? 0;
       allUsage.outputTokens += usage.outputTokens;
       projectedCost += estimateFor(usage.inputTokens, usage.outputTokens);
     };
