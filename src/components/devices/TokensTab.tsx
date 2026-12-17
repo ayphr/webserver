@@ -1,3 +1,4 @@
+import { SkeletonRows } from '../common/Skeleton';
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { IconKey, IconMapPin, IconTrash, IconAlertCircle, IconClock } from '@tabler/icons-react';
@@ -53,7 +54,7 @@ export function TokensTab({ serial, deviceName }: Props) {
   });
 
   if (isLoading) {
-    return <p className="tokens-tab__notice">Loading tokens…</p>;
+    return <div aria-busy="true" aria-label="Loading tokens"><SkeletonRows count={3} height={68} /></div>;
   }
 
   return (

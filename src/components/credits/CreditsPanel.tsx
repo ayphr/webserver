@@ -1,3 +1,4 @@
+import { Skeleton, SkeletonCards } from '../common/Skeleton';
 import { useEffect } from 'react';
 import {
   IconAlertCircle,
@@ -34,7 +35,7 @@ export const CreditsPanel = ({ initialCredits = null, onCreditsChange }: Props) 
   };
 
   if (isLoading && !credits) {
-    return <p className="credits__loading">Loading your credits...</p>;
+    return (<div style={{ display: 'flex', flexDirection: 'column', gap: 16 }} aria-busy="true" aria-label="Loading credits"><SkeletonCards count={3} height={96} /><Skeleton height={220} radius={14} /></div>);
   }
 
   if (!credits) {

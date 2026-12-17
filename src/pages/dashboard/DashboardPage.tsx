@@ -30,6 +30,7 @@ import { DashboardContentSkeleton, DashboardLoadingSkeleton } from './DashboardL
 import { useDashboardClock } from './useDashboardClock';
 import { buildSettingsSections } from './dashboardSettings';
 import { useDashboardUser } from './useDashboardUser';
+import { useTemperatureUnit } from '../../context';
 import { STORAGE_KEYS, readStorage, writeStorage, removeStorage } from '../../lib/storage';
 import { preloadDashboardTab, registerDashboardPanelPreloads } from '../../lib/query/prefetch';
 import { DASHBOARD_NAVIGATION_SHORTCUTS } from '../../components/common/keyboardShortcuts';
@@ -251,6 +252,7 @@ export const DashboardPage = () => {
   const [searchFocusToken, setSearchFocusToken] = useState(0);
   const [isKeyboardShortcutsOpen, setIsKeyboardShortcutsOpen] = useState(false);
   const [sidebarPinned, setSidebarPinned] = useState(true);
+  const { unit: temperatureUnit, setUnit: setTemperatureUnitPref } = useTemperatureUnit();
   const assistant = useAssistantState();
   const [chatAction, setChatAction] = useState<AssistantChatAction | null>(null);
   const [assistantActivities, setAssistantActivities] = useState<Map<string, AssistantRunActivity>>(
@@ -831,6 +833,8 @@ export const DashboardPage = () => {
         defaultTab,
         effectiveDefaultTab: preferredDefaultTab,
         setDefaultTabPref,
+        temperatureUnit,
+        setTemperatureUnitPref,
         assistantVariant: effectiveAssistantVariant,
         setAssistantVariantPref,
         availableAssistantVariants,
@@ -850,7 +854,7 @@ export const DashboardPage = () => {
         setIsChangeEmailOpen,
         setIsChangeUsernameOpen,
       }),
-    [credits, defaultTab, preferredDefaultTab, effectiveAssistantVariant, setAssistantVariantPref, availableAssistantVariants, assistantSendShortcut, setAssistantSendShortcutPref, chatRetentionDays, setChatRetentionDaysPref, piiRedactionEnabled, setPiiRedactionPref, navigate, isStaff, isTeamMember, user, now],
+    [credits, defaultTab, preferredDefaultTab, temperatureUnit, setTemperatureUnitPref, effectiveAssistantVariant, setAssistantVariantPref, availableAssistantVariants, assistantSendShortcut, setAssistantSendShortcutPref, chatRetentionDays, setChatRetentionDaysPref, piiRedactionEnabled, setPiiRedactionPref, navigate, isStaff, isTeamMember, user, now],
   );
 
   if (isLoading) {
@@ -1379,7 +1383,7 @@ export const DashboardPage = () => {
                   />
                 )}
                 {isAppealsLoading ? (
-                  <p>Loading appeals…</p>
+                  <div className="dashboard-page__appeals-list" aria-busy="true" aria-label="Loading appeals">{[0, 1, 2].map((i) => (<div key={i} className="dashboard-page__appeal-item"><div className="dashboard-skeleton__line dashboard-skeleton__line--title" /><div className="dashboard-skeleton__line" /><div className="dashboard-skeleton__line" /></div>))}</div>
                 ) : staffAppeals.length === 0 ? (
                   !appealsError && <p>No pending appeals.</p>
                 ) : (

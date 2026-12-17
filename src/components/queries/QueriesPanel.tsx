@@ -437,7 +437,7 @@ export const QueriesPanel = ({ user, credits, onCreditsChange, onNavigate }: Que
     && !isRunning;
 
   const assistUnavailableReason = isDevicesLoading
-    ? 'Loading devices…'
+    ? 'Waiting for devices…'
     : selectedSerials.length === 0
       ? 'Select at least one device for Iris to use.'
       : rangeError
@@ -629,7 +629,7 @@ export const QueriesPanel = ({ user, credits, onCreditsChange, onNavigate }: Que
           <div className="queries-panel__settings-grid">
             <ToggleDropdown
               label="Query context"
-              options={isDevicesLoading ? ['Loading devices…'] : deviceOptions}
+              options={isDevicesLoading ? [] : deviceOptions}
               value={isDevicesLoading
                 ? []
                 : deviceOptions.filter((_, index) => selectedSerials.includes(devices[index]!.serial))}
@@ -640,7 +640,7 @@ export const QueriesPanel = ({ user, credits, onCreditsChange, onNavigate }: Que
                     .map((device) => device.serial),
                 },
               })}
-              placeholder={isDevicesLoading ? 'Loading devices…' : 'Select devices'}
+              placeholder="Select devices"
               className="queries-panel__context"
             />
             <div className="queries-panel__range">

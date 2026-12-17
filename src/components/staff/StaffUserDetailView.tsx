@@ -1,7 +1,7 @@
 import { useId, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../lib/api';
-import { Button, createTabKeyDownHandler, Select, Modal, PunishModal, Checkbox } from '../common';
+import { Button, createTabKeyDownHandler, Select, Modal, PunishModal, Checkbox, Skeleton, SkeletonRows } from '../common';
 import { IconArrowLeft, IconEye, IconTrash, IconUser } from '@tabler/icons-react';
 import type { PublicUser, Team } from '@common';
 import { PLAN_NAMES, SUBSCRIPTION_TIERS } from '@common';
@@ -164,7 +164,7 @@ export function StaffUserDetailView({ user, onBack, tab: routeTab, onTabChange }
       </div>
 
       {loading ? (
-        <p>Loading...</p>
+        <div aria-busy="true" aria-label="Loading user" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}><Skeleton width={180} height={24} /><SkeletonRows count={4} height={56} /></div>
       ) : (
         <>
           {tab === 'overview' && (

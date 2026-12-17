@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../lib/api';
 import { queryKeys } from '../../lib/query';
-import { Button, createTabKeyDownHandler, Input, Modal, Select, ProgressBar, Tooltip } from '../common';
+import { Button, createTabKeyDownHandler, Input, Modal, Select, ProgressBar, SkeletonCards, SkeletonRows, Tooltip } from '../common';
 import { IconUserPlus, IconEdit, IconCoin, IconDeviceDesktop, IconMapPin, IconDatabase, IconPlus, IconExternalLink, IconCopy, IconArrowsExchange } from '@tabler/icons-react';
 import type { Team, TeamMember, TeamRole, TeamInvite, CreditBalance, SubscriptionTier, SubscriptionPlan, BillingInterval, TeamSubscriptionPayload } from '@common';
 import { PLAN_NAMES } from '@common';
@@ -384,7 +384,7 @@ export function TeamPanel({ isManager = false, userUuid, initialTab, onTabChange
     }
   };
 
-  if (isLoading) return <p className="team-panel__loading">Loading team…</p>;
+  if (isLoading) return <div aria-busy="true" aria-label="Loading team"><SkeletonRows count={4} height={64} /></div>;
   if (effectiveError) return <p className="team-panel__error" role="alert">{effectiveError}</p>;
   if (!team) return <p className="team-panel__empty">No team found. A team plan is required.</p>;
 
@@ -664,7 +664,7 @@ export function TeamPanel({ isManager = false, userUuid, initialTab, onTabChange
 
             {subscriptionError && <p className="team-panel__error" role="alert">{subscriptionError}</p>}
             {!subscription && !subscriptionError && (
-              <p className="team-panel__loading" role="status">Loading plans…</p>
+              <div aria-busy="true" aria-label="Loading plans"><SkeletonCards count={3} height={180} /></div>
             )}
 
             <div className="team-panel__plans">

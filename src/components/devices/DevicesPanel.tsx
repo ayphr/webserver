@@ -24,6 +24,8 @@ import {
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { formatDuration, getPlanFeaturesForUser, type CreditBalance, type DataPoint, type DeviceSummary, type DeviceUptime } from '@common';
 import { api } from '../../lib/api';
+import { useTemperatureUnit } from '../../context';
+import { Skeleton, SkeletonRows } from '../common/Skeleton';
 import { useDevicesMine } from '../../lib/query/hooks/useDevices';
 import { useLocationsMine } from '../../lib/query/hooks/useLocations';
 import { queryKeys } from '../../lib/query';
@@ -145,6 +147,7 @@ function computeGraphWindow(points: DataPoint[], period: Period = '24h'): GraphW
 }
 
 function TelemetryChips({ reading }: Readonly<{ reading: DataPoint | null }>) {
+  const { format: formatTemp } = useTemperatureUnit();
   if (!reading) {
     return <span className="devices__no-data">No telemetry data recorded</span>;
   }
@@ -153,7 +156,7 @@ function TelemetryChips({ reading }: Readonly<{ reading: DataPoint | null }>) {
     <div className="devices__telemetry-chips">
       <div className="devices__telemetry-chip">
         <IconThermometer aria-hidden="true" size={14} strokeWidth={2} />
-        <span>{reading.temperature.toFixed(1)} °C</span>
+        <span>{formatTemp(reading.temperature, { space: true })}</span>
       </div>
       <div className="devices__telemetry-chip">
         <IconDroplet aria-hidden="true" size={14} strokeWidth={2} />
@@ -801,7 +804,7 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, credits: initial
   );
 
   if (effectiveIsLoading) {
-    return <p className="devices__notice">Loading devices...</p>;
+    return (<div style={{ display: 'flex', flexDirection: 'column', gap: 16 }} aria-busy="true" aria-label="Loading devices"><div style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}><Skeleton width={120} height={18} /><Skeleton width={136} height={36} radius={10} /></div><SkeletonRows count={5} height={56} /></div>);
   }
 
   // A deep link to an unknown/unshared device must not silently fall back to the list.
@@ -1233,7 +1236,7 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, credits: initial
             {!hasLoadedInitialData && isFetchingData ? (
               <div className="devices__chart-card devices__loading-box">
                 <IconRefresh className="devices__spin-icon" size={24} strokeWidth={2} aria-hidden="true" />
-                <p>Loading telemetry history...</p>
+                <Skeleton height={340} radius={12} />
               </div>
             ) : dataPoints.length === 0 || enabledDefs.length === 0 ? (
               <div className="devices__empty">

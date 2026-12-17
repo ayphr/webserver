@@ -10,7 +10,7 @@ import type {
   UserRole,
 } from '@common';
 import { BADGES, SUBSCRIPTION_TIERS } from '@common';
-import { Button, Input, Pagination, PunishModal, Select, UsernameDisplay } from '../common';
+import { Button, Input, Pagination, PunishModal, Select, Skeleton, SkeletonRows, UsernameDisplay } from '../common';
 import { StaffUserDetailView } from './StaffUserDetailView';
 import { SetPasswordModal } from './SetPasswordModal';
 import { getBadgeIcon } from '../../lib/badges';
@@ -122,7 +122,7 @@ export const UsersPanel = ({ routeUser, onRouteUserChange }: Props) => {
   if (routeUuid && !viewedUser) {
     return (
       <div>
-        <p className="users-panel__hint">{isLoadingViewedUser ? 'Loading user...' : 'User not found.'}</p>
+        {isLoadingViewedUser ? <div aria-busy="true" aria-label="Loading user"><SkeletonRows count={3} height={56} /></div> : <p className="users-panel__hint">User not found.</p>}
         <Button variant="secondary" onClick={() => onRouteUserChange?.(null)}>Back</Button>
       </div>
     );
@@ -187,7 +187,7 @@ export const UsersPanel = ({ routeUser, onRouteUserChange }: Props) => {
 
       <div className="users-panel__summary">
         <span>
-          {isLoading ? 'Loading users...' : `${data.total} user${data.total === 1 ? '' : 's'} found`}
+          {isLoading ? <Skeleton width={96} height={14} /> : `${data.total} user${data.total === 1 ? '' : 's'} found`}
         </span>
         <span className="users-panel__page-indicator">
           Page {page} of {data.totalPages}
@@ -195,7 +195,7 @@ export const UsersPanel = ({ routeUser, onRouteUserChange }: Props) => {
       </div>
 
       {isLoading ? (
-        <p className="users-panel__hint">Loading...</p>
+        <div aria-busy="true" aria-label="Loading users"><SkeletonRows count={5} height={56} /></div>
       ) : data.users.length === 0 ? (
         <p className="users-panel__hint">
           <IconSearch size={18} /> No users match your search.

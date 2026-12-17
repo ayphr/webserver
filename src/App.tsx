@@ -2,7 +2,7 @@ import { Suspense, lazy, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { PolicyGate } from './components/policy';
 import { EmailGate } from './components/auth/EmailGate';
-import { ModalProvider, RadioProvider, TooltipProvider, useTooltip } from './context';
+import { ModalProvider, RadioProvider, TemperatureUnitProvider, TooltipProvider, useTooltip } from './context';
 import { DashboardLoadingSkeleton } from './pages/dashboard/DashboardLoadingSkeleton';
 import { parseDashboardPath } from './lib/dashboardRoutes';
 
@@ -116,8 +116,12 @@ function RouteFallback() {
   }
 
   return (
-    <div style={{ padding: '2rem', textAlign: 'center' }}>
-      <p>Loading...</p>
+    <div style={{ padding: '48px 24px', maxWidth: 520, margin: '0 auto' }} aria-busy="true" aria-label="Loading page">
+      <div className="dashboard-skeleton">
+        <div className="dashboard-skeleton__line dashboard-skeleton__line--title" />
+        <div className="dashboard-skeleton__line" />
+        <div className="dashboard-skeleton__block" />
+      </div>
     </div>
   );
 }
@@ -141,7 +145,8 @@ function App() {
   );
 
   return (
-    <TooltipProvider>
+    <TemperatureUnitProvider>
+      <TooltipProvider>
       <ModalProvider>
         <RadioProvider>
           <BrowserRouter>
@@ -170,7 +175,8 @@ function App() {
           </BrowserRouter>
         </RadioProvider>
       </ModalProvider>
-    </TooltipProvider>
+      </TooltipProvider>
+    </TemperatureUnitProvider>
   );
 }
 

@@ -38,6 +38,7 @@ import { api } from '../../lib/api';
 import { isDeviceOnline } from '../../lib/deviceActivity';
 import { toDate } from '../../lib/date';
 import { formatCompactCount } from '../../lib/format';
+import { useTemperatureUnit } from '../../context';
 import { queryKeys } from '../../lib/query/keys';
 import { useDevicesMine } from '../../lib/query/hooks/useDevices';
 import { useLocationsMine } from '../../lib/query/hooks/useLocations';
@@ -196,6 +197,7 @@ export const Sidebar: React.FC<Props> = ({
     .map((id) => allTabs.find((tab) => tab.id === id))
     .filter((tab): tab is Tab => Boolean(tab));
 
+  const { format: formatTemp } = useTemperatureUnit();
   const devicesQuery = useDevicesMine();
   const locationsQuery = useLocationsMine();
   const teamMembersQuery = useTeamMembers(isTeamMember && teamId ? teamId : undefined);
@@ -295,7 +297,7 @@ export const Sidebar: React.FC<Props> = ({
           id: `device:${device.serial}`,
           label: name,
           group: 'Devices',
-          meta: typeof temp === 'number' ? `${temp.toFixed(1)}°` : `#${device.serial}`,
+          meta: typeof temp === 'number' ? formatTemp(temp, { short: true }) : `#${device.serial}`,
           icon: <IconDatabase size={16} strokeWidth={1.5} />,
           onSelect: () => {
             onOpenDevice?.(device.serial);
@@ -341,7 +343,7 @@ export const Sidebar: React.FC<Props> = ({
     }
 
     return results.slice(0, 40);
-  }, [searchQuery, primaryTabs, isSuspended, devices, locations, chats, onChange, onOpenDevice, onOpenLocation, onOpenChat]);
+  }, [searchQuery, primaryTabs, isSuspended, devices, locations, chats, formatTemp, onChange, onOpenDevice, onOpenLocation, onOpenChat]);
 
   const safeActiveIndex = searchResults.length > 0
     ? Math.min(searchActiveIndex, searchResults.length - 1)
@@ -383,26 +385,38 @@ export const Sidebar: React.FC<Props> = ({
 
   return (
     <aside
-      className={`n-sidebar ${pinned ? 'n-sidebar--pinned' : 'n-sidebar--collapsed'} ${isAccountMenuOpen ? 'n-sidebar--menu-open' : ''} ${isSearching ? 'n-sidebar--searching' : ''}`}
+      className={`n-sidebar ${pinned ? 'n-sidebar--pinned' : 'n-sidebar--collapsed'}`}
       aria-label="Sidebar"
     >
       <div className="n-sidebar__top">
-        <button
-          type="button"
-          className="n-sidebar__brand"
-          onClick={() => onChange('overview')}
-          aria-label="Ayphr overview"
-        >
-          <img src={logo} alt="Ayphr" className="n-sidebar__logo" />
-          <span className="n-sidebar__title">Ayphr</span>
-        </button>
-        {onTogglePinned && (
+        {!pinned && onTogglePinned ? (
+          <button
+            type="button"
+            className="n-sidebar__brand n-sidebar__brand--expand sq-pill"
+            onClick={onTogglePinned}
+            aria-label="Expand sidebar"
+            title="Expand sidebar"
+          >
+            <span className="n-sidebar__logo-wrap" aria-hidden="true">
+              <img src={logo} alt="" className="n-sidebar__logo" />
+              <span className="n-sidebar__expand-icon">
+                <IconLayoutSidebar size={16} strokeWidth={1.5} />
+              </span>
+            </span>
+          </button>
+        ) : (
+          <div className="n-sidebar__brand">
+            <img src={logo} alt="Ayphr" className="n-sidebar__logo" />
+            <span className="n-sidebar__title">Ayphr</span>
+          </div>
+        )}
+        {pinned && onTogglePinned && (
           <button
             type="button"
             className="n-sidebar__collapse-btn sq-pill"
             onClick={onTogglePinned}
-            aria-label={pinned ? 'Collapse sidebar' : 'Pin sidebar open'}
-            title={pinned ? 'Collapse sidebar' : 'Pin sidebar open'}
+            aria-label="Collapse sidebar"
+            title="Collapse sidebar"
           >
             <IconLayoutSidebar size={16} strokeWidth={1.5} />
           </button>
@@ -454,8 +468,6 @@ export const Sidebar: React.FC<Props> = ({
           </span>
         )}
       </div>
-
-      <div className="n-sidebar__divider" aria-hidden="true" />
 
       {isSearching ? (
         <div className="n-sidebar__search-results" role="listbox" aria-label="Search results">
@@ -546,7 +558,6 @@ export const Sidebar: React.FC<Props> = ({
 
           {(recentDevices.length > 0 || recentChats.length > 0) && (
             <>
-              <div className="n-sidebar__divider" aria-hidden="true" />
               <div className="n-sidebar__recent">
                 <div className="n-sidebar__section-heading n-sidebar__section-heading--inner">
                   <span>{recentDevices.length > 0 ? 'Sensors' : 'Recent'}</span>
@@ -558,7 +569,7 @@ export const Sidebar: React.FC<Props> = ({
                   const online = isDeviceOnline(device);
                   const dotColor = online ? DOT_PALETTE[index % DOT_PALETTE.length] : '#52525b';
                   const temp = device.latestDataPoint?.temperature;
-                  const readingLabel = typeof temp === 'number' ? `${temp.toFixed(1)}°` : online ? 'Live' : 'Off';
+                  const readingLabel = typeof temp === 'number' ? formatTemp(temp, { short: true }) : online ? 'Live' : 'Off';
                   return (
                     <button
                       key={`device:${device.serial}`}
@@ -596,8 +607,6 @@ export const Sidebar: React.FC<Props> = ({
       )}
 
       <div className="n-sidebar__spacer" />
-
-      <div className="n-sidebar__divider n-sidebar__divider--footer" aria-hidden="true" />
 
       <div
         className="n-sidebar__accountDisplay n-sidebar__accountDisplay--clickable"

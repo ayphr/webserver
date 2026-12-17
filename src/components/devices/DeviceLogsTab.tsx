@@ -14,7 +14,7 @@ import { api } from '../../lib/api';
 import { getRelativeTime } from '../../lib/date';
 import { downloadTextFile, slugifyFilename, type ExportFormat } from '../../lib/export';
 import { queryKeys } from '../../lib/query';
-import { Button, Input, Pagination, Select, Tooltip } from '../common';
+import { Button, Input, Pagination, Select, SkeletonRows, Tooltip } from '../common';
 import './DeviceLogsTab.css';
 
 const PAGE_SIZE = 20;
@@ -231,7 +231,7 @@ export function DeviceLogsTab({ serial }: Readonly<DeviceLogsTabProps>) {
   };
 
   if (isLoading && data.logs.length === 0 && data.total === 0) {
-    return <p className="device-logs__status">Loading device logs...</p>;
+    return <div aria-busy="true" aria-label="Loading device logs"><SkeletonRows count={5} height={56} /></div>;
   }
 
   return (

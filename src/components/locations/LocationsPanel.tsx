@@ -18,6 +18,8 @@ import { isDeviceOnline as isOnline } from '../../lib/deviceActivity';
 import type { DashboardTarget, LocationDetailTab, LocationRouteState } from '../../lib/dashboardRoutes';
 import { Button, Card, ConfirmDialog, createTabKeyDownHandler, Input, Modal, Pagination, Select, Tooltip, type SelectOption } from '../common';
 import { useDevicesMine } from '../../lib/query/hooks/useDevices';
+import { useTemperatureUnit } from '../../context';
+import { Skeleton, SkeletonRows } from '../common/Skeleton';
 import { useLocationsMine } from '../../lib/query/hooks/useLocations';
 import { queryKeys } from '../../lib/query';
 import '../common/Tabs.css';
@@ -68,6 +70,7 @@ type Props = {
 
 export const LocationsPanel = ({ onDeviceNavigate, onNavigate, locationRoute }: Props) => {
   const queryClient = useQueryClient();
+  const { format: formatTemp } = useTemperatureUnit();
   const locationsQuery = useLocationsMine();
   const devicesQuery = useDevicesMine();
   const meQuery = useQuery({ queryKey: queryKeys.bootstrap(), queryFn: () => api.users.me() });
@@ -301,7 +304,7 @@ export const LocationsPanel = ({ onDeviceNavigate, onNavigate, locationRoute }: 
   }, [locationDevices]);
 
   if (isLoading) {
-    return <p className="locations__notice">Loading locations...</p>;
+    return (<div style={{ display: 'flex', flexDirection: 'column', gap: 16 }} aria-busy="true" aria-label="Loading locations"><div style={{ display: 'flex', justifyContent: 'space-between' }}><Skeleton width={140} height={18} /><Skeleton width={128} height={36} radius={10} /></div><SkeletonRows count={4} height={68} /></div>);
   }
 
   if (locationRoute === null || !selectedLocation) {
@@ -494,7 +497,7 @@ export const LocationsPanel = ({ onDeviceNavigate, onNavigate, locationRoute }: 
               <div className="locations__stat">
                 <span className="locations__stat-label">Avg temp</span>
                 <span className="locations__stat-value">
-                  {stats.avgTemperature === null ? '—' : `${stats.avgTemperature.toFixed(1)} °C`}
+                  {stats.avgTemperature === null ? '—' : formatTemp(stats.avgTemperature, { space: true })}
                 </span>
               </div>
               <div className="locations__stat">

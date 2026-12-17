@@ -26,7 +26,11 @@
     );
   }
 
-  .sq-border {
+  .sq-border,
+  .dashboard-panel .card,
+  .btn,
+  .ui-button,
+  .button {
     --sq-r: 12px;
     --sq-bw: 1px;
     --sq-bg: var(--bg-surface);
@@ -39,7 +43,7 @@
     position: relative;
     isolation: isolate;
     border: 0 !important;
-    background-color: var(--sq-border-color);
+    background-color: var(--sq-border-color) !important;
     clip-path: shape(
       from var(--_k) 0px,
       line to calc(100% - var(--_k)) 0px,
@@ -51,10 +55,14 @@
       line to 0px var(--_k),
       curve to var(--_k) 0px with 0px var(--_h) / var(--_h) 0px
     );
-    transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
+    transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1), opacity 150ms cubic-bezier(0.22, 1, 0.36, 1), transform 120ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 
-  .sq-border::before {
+  .sq-border::before,
+  .dashboard-panel .card::before,
+  .btn::before,
+  .ui-button::before,
+  .button::before {
     content: '';
     position: absolute;
     inset: var(--sq-bw);
@@ -74,36 +82,70 @@
     );
     transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
   }
-}
 
-/* Global squircle polish on core interactive elements when supported */
-@supports (clip-path: shape(from 0% 0%, line to 100% 0%)) {
   .btn,
   .ui-button,
-  .dashboard-panel .card {
+  .button {
     --sq-r: 10px;
-    --_k: calc(var(--sq-r) * 1.5);
-    --_h: calc(var(--sq-r) * 0.45);
-    clip-path: shape(
-      from var(--_k) 0px,
-      line to calc(100% - var(--_k)) 0px,
-      curve to 100% var(--_k) with calc(100% - var(--_h)) 0px / 100% var(--_h),
-      line to 100% calc(100% - var(--_k)),
-      curve to calc(100% - var(--_k)) 100% with 100% calc(100% - var(--_h)) / calc(100% - var(--_h)) 100%,
-      line to var(--_k) 100%,
-      curve to 0px calc(100% - var(--_k)) with var(--_h) 100% / 0px calc(100% - var(--_h)),
-      line to 0px var(--_k),
-      curve to var(--_k) 0px with 0px var(--_h) / var(--_h) 0px
-    );
+    --sq-bg: #1c1e22;
+    --sq-border-color: rgba(237, 237, 237, 0.12);
+  }
+
+  .btn:hover:not(:disabled),
+  .ui-button:hover:not(:disabled),
+  .button:hover:not(:disabled) {
+    --sq-bg: #25282e;
+    --sq-border-color: rgba(237, 237, 237, 0.2);
+  }
+
+  .button--primary {
+    --sq-bg: #ededed;
+    --sq-border-color: #ededed;
+  }
+
+  .button--primary:hover:not(:disabled) {
+    --sq-bg: #dcdcdc;
+    --sq-border-color: #dcdcdc;
+  }
+
+  .button--secondary {
+    --sq-bg: transparent;
+    --sq-border-color: rgba(237, 237, 237, 0.14);
+  }
+
+  .button--secondary:hover:not(:disabled) {
+    --sq-bg: rgba(255, 255, 255, 0.05);
+    --sq-border-color: rgba(237, 237, 237, 0.24);
+  }
+
+  .button--danger {
+    --sq-bg: rgba(248, 113, 113, 0.14);
+    --sq-border-color: rgba(248, 113, 113, 0.32);
+  }
+
+  .button--danger:hover:not(:disabled) {
+    --sq-bg: rgba(248, 113, 113, 0.22);
+    --sq-border-color: rgba(248, 113, 113, 0.48);
   }
 
   .dashboard-panel .card {
     --sq-r: 14px;
+    --sq-bg: #141518;
+    --sq-border-color: rgba(237, 237, 237, 0.08);
+  }
+
+  .dashboard-panel .card.card--elevated {
+    --sq-bg: #191b1f;
+    --sq-border-color: rgba(237, 237, 237, 0.12);
+  }
+
+  .dashboard-panel .card:has(a):hover {
+    --sq-bg: #191b1f;
+    --sq-border-color: rgba(237, 237, 237, 0.16);
   }
 }
 
 /* Consistent dark graphite surfaces across all dashboard panels & tabs */
-.dashboard-panel .card,
 .dashboard-panel .settings__section,
 .dashboard-panel .devices__card,
 .dashboard-panel .locations__card,

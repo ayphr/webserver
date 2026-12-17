@@ -1,3 +1,4 @@
+import { SkeletonRows } from '../common/Skeleton';
 import { useEffect, useState } from 'react';
 import { IconBell, IconMail, IconSend, IconWorld } from '@tabler/icons-react';
 import {
@@ -129,7 +130,7 @@ export function NotificationPreferencesSettings() {
   };
 
   if (isLoading) {
-    return <p className="settings__empty" role="status">Loading preferences...</p>;
+    return <div aria-busy="true" aria-label="Loading preferences"><SkeletonRows count={4} height={60} /></div>;
   }
 
   return (

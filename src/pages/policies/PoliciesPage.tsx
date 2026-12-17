@@ -1,3 +1,4 @@
+import { Skeleton } from '../../components/common/Skeleton';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { IconArrowRight } from '@tabler/icons-react';
@@ -77,7 +78,7 @@ export const PoliciesPage = () => {
               </div>
               <div className="policies-index__meta-col">
                 <span className="policies-index__item-meta">
-                  {loading ? 'Loading' : versions?.policies[key].updated_date_formatted ?? '—'}
+                  {loading ? <Skeleton width={72} height={12} /> : versions?.policies[key].updated_date_formatted ?? '—'}
                 </span>
                 <IconArrowRight className="policies-index__arrow" aria-hidden="true" size={16} strokeWidth={1.5} />
               </div>

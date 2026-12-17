@@ -25,7 +25,9 @@ import { toDate } from '../../lib/date';
 import { formatDeviceRelativeTime } from '../../lib/deviceActivity';
 import type { AlertRouteAction } from '../../lib/dashboardRoutes';
 import { queryKeys } from '../../lib/query';
-import { Button, Checkbox, ConfirmDialog, Input, Select, Tooltip } from '../common';
+import { useTemperatureUnit } from '../../context/TemperatureUnitContext';
+import { convertTemperature, formatTemperature, temperatureUnitSymbol, type TemperatureUnit } from '../../lib/temperature';
+import { Button, Checkbox, ConfirmDialog, Input, Select, SkeletonRows, Tooltip } from '../common';
 import './AlertsTab.css';
 
 const METRIC_OPTIONS: { value: AlertMetric; label: string }[] = [
@@ -69,9 +71,23 @@ function repeatLabel(minutes: number): string {
   return `Every ${Number.isInteger(hours) ? hours : hours.toFixed(1)} hours while firing`;
 }
 
-function conditionText(condition: AlertCondition): string {
+function conditionText(condition: AlertCondition, tempUnit: TemperatureUnit): string {
   const meta = METRIC_META[condition.metric];
-  return `${meta.label} ${condition.operator === 'lt' ? 'below' : 'above'} ${condition.value} ${meta.unit}`;
+  const op = condition.operator === 'lt' ? 'below' : 'above';
+  if (condition.metric === 'temperature') {
+    return `${meta.label} ${op} ${formatTemperature(condition.value, tempUnit, { space: true })}`;
+  }
+  return `${meta.label} ${op} ${condition.value} ${meta.unit}`;
+}
+
+function fromCelsius(value: number, unit: TemperatureUnit): number {
+  return Number(convertTemperature(value, unit).toFixed(1));
+}
+
+function toCelsius(value: number, unit: TemperatureUnit): number {
+  if (unit === 'fahrenheit') return Number((((value - 32) * 5) / 9).toFixed(2));
+  if (unit === 'kelvin') return Number((value - 273.15).toFixed(2));
+  return value;
 }
 
 /** Local alias keeps mute handling explicit and tolerant of ISO-string revivals. */
@@ -137,16 +153,16 @@ type Draft = {
   repeatIntervalMinutes: number;
 };
 
-const emptyDraft: Draft = {
+const emptyDraft = (tempUnit: TemperatureUnit): Draft => ({
   name: '',
   enabled: true,
   logic: 'and',
-  conditions: [{ metric: 'temperature', operator: 'gt', value: '30' }],
+  conditions: [{ metric: 'temperature', operator: 'gt', value: String(fromCelsius(30, tempUnit)) }],
   integrationIds: [],
   repeatIntervalMinutes: 15,
-};
+});
 
-function toDraft(alert: DeviceAlert): Draft {
+function toDraft(alert: DeviceAlert, tempUnit: TemperatureUnit): Draft {
   return {
     name: alert.name,
     enabled: alert.enabled,
@@ -154,7 +170,7 @@ function toDraft(alert: DeviceAlert): Draft {
     conditions: alert.conditions.map((condition) => ({
       metric: condition.metric,
       operator: condition.operator,
-      value: String(condition.value),
+      value: String(condition.metric === 'temperature' ? fromCelsius(condition.value, tempUnit) : condition.value),
     })),
     integrationIds: [...alert.integrationIds],
     repeatIntervalMinutes: alert.repeatIntervalMinutes,
@@ -177,6 +193,7 @@ type Props = {
 };
 
 export function AlertsTab({ serial, deviceName, canManage, onNavigate, route, onRouteChange }: Props) {
+  const { unit: tempUnit } = useTemperatureUnit();
   const queryClient = useQueryClient();
   const alertsQuery = useQuery({ queryKey: queryKeys.deviceAlerts(serial), queryFn: () => api.alerts.list(serial), meta: { persist: false } });
   const integrationsQuery = useQuery({ queryKey: ['integrations', 'mine'], queryFn: () => api.integrations.listMine().catch(() => [] as Integration[]), meta: { persist: false } });
@@ -215,16 +232,16 @@ export function AlertsTab({ serial, deviceName, canManage, onNavigate, route, on
         : 'none';
 
   const createDraft = useMemo<Draft>(() => ({
-    ...emptyDraft,
+    ...emptyDraft(tempUnit),
     integrationIds: integrations
       .filter((integration) => integration.enabled)
       .slice(0, 1)
       .map((integration) => integration.id),
-  }), [integrations]);
+  }), [integrations, tempUnit]);
   const baseDraft = editing
-    ? toDraft(editing)
+    ? toDraft(editing, tempUnit)
     : duplicateSource
-      ? { ...toDraft(duplicateSource), name: `${duplicateSource.name} (copy)`, enabled: false }
+      ? { ...toDraft(duplicateSource, tempUnit), name: `${duplicateSource.name} (copy)`, enabled: false }
       : createDraft;
   const [draftOverride, setDraftOverride] = useState<{ key: string; draft: Draft } | null>(null);
   const draft = draftOverride?.key === draftKey ? draftOverride.draft : baseDraft;
@@ -426,7 +443,8 @@ export function AlertsTab({ serial, deviceName, canManage, onNavigate, route, on
         setFormError('Condition values must be numbers');
         return;
       }
-      conditions.push({ metric: condition.metric, operator: condition.operator, value });
+      const storedValue = condition.metric === 'temperature' ? toCelsius(value, tempUnit) : value;
+      conditions.push({ metric: condition.metric, operator: condition.operator, value: storedValue });
     }
 
     setIsSaving(true);
@@ -491,7 +509,7 @@ export function AlertsTab({ serial, deviceName, canManage, onNavigate, route, on
   };
 
   if (isLoading) {
-    return <p className="alerts-tab__notice">Loading alerts…</p>;
+    return <div aria-busy="true" aria-label="Loading alerts"><SkeletonRows count={3} height={88} /></div>;
   }
 
   if (showForm && formAction === 'edit' && !editing) {
@@ -584,7 +602,7 @@ export function AlertsTab({ serial, deviceName, canManage, onNavigate, route, on
                     aria-label={`Value for condition ${index + 1}`}
                     fullWidth
                   />
-                  <span className="alerts-tab__unit">{METRIC_META[condition.metric].unit}</span>
+                  <span className="alerts-tab__unit">{condition.metric === 'temperature' ? temperatureUnitSymbol(tempUnit) : METRIC_META[condition.metric].unit}</span>
                 </div>
                 <button
                   type="button"
@@ -892,7 +910,7 @@ export function AlertsTab({ serial, deviceName, canManage, onNavigate, route, on
                     <div className="alerts-tab__conditions">
                       {alert.conditions.map((condition, index) => (
                         <span key={`${condition.metric}-${index}`} className="alerts-tab__condition">
-                          {conditionText(condition)}
+                          {conditionText(condition, tempUnit)}
                         </span>
                       ))}
                       <span className="alerts-tab__logic">{alert.logic === 'and' ? 'ALL must match' : 'ANY can match'}</span>

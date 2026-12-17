@@ -1,3 +1,4 @@
+import { SkeletonRows } from '../common/Skeleton';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { IconPencil, IconPlayerPause, IconPlayerPlay, IconTrash } from '@tabler/icons-react';
 import {
@@ -246,7 +247,7 @@ export function AssistantAutomationsPanel({
           </p>
         )}
         {isLoading ? (
-          <div className="assistant-automations__state" role="status">Loading automations…</div>
+          <div aria-busy="true" aria-label="Loading automations"><SkeletonRows count={3} height={88} /></div>
         ) : automations.length === 0 ? (
           <div className="assistant-automations__empty">
             <p>No automations yet.</p>

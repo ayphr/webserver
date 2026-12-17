@@ -10,6 +10,8 @@ import { LineGraph } from '../graphs';
 import type { LineGraphConfig, LineGraphData } from '../graphs/types';
 import { getSeriesDefinition } from '../../lib/series';
 import { CHART_COLORS, createLineGraphConfig, fade, resolveCssColor } from '../../lib/chartTheme';
+import { useTemperatureUnit } from '../../context/TemperatureUnitContext';
+import { convertTemperature, temperatureUnitSymbol } from '../../lib/temperature';
 import './ForecastTab.css';
 
 type Props = {
@@ -82,6 +84,8 @@ function computeAxisWindow(points: { x: number }[]): AxisWindow | null {
 }
 
 export function ForecastTab({ serial, locked, onNavigate, isFullscreen }: Props) {
+  const { unit: tempUnit } = useTemperatureUnit();
+  const tempSymbol = temperatureUnitSymbol(tempUnit);
   const [forecast, setForecast] = useState<DeviceForecastPayload | null>(null);
   const [dataPoints, setDataPoints] = useState<DataPoint[]>([]);
   const [horizonMinutes, setHorizonMinutes] = useState(360);
@@ -187,11 +191,18 @@ export function ForecastTab({ serial, locked, onNavigate, isFullscreen }: Props)
 
     for (const m of METRICS) {
       const color = resolveCssColor(m.def.color);
+      const isTemp = m.shortLabel === 'Temperature';
       // One dataset per metric keeps index tooltips aligned across recorded and
       // forecast regions; `segment` styles only the forecast portion.
       const data = [
-        ...dataPoints.map((p) => ({ x: toDate(p.timestamp).getTime(), y: m.actual(p) })),
-        ...forecastSamples.map((s) => ({ x: toDate(s.timestamp).getTime(), y: m.forecast(s) })),
+        ...dataPoints.map((p) => ({
+          x: toDate(p.timestamp).getTime(),
+          y: isTemp ? convertTemperature(m.actual(p), tempUnit) : m.actual(p),
+        })),
+        ...forecastSamples.map((s) => ({
+          x: toDate(s.timestamp).getTime(),
+          y: isTemp ? convertTemperature(m.forecast(s), tempUnit) : m.forecast(s),
+        })),
       ];
       const isForecastSegment = (ctx: ScriptableLineSegmentContext) => ctx.p0DataIndex >= boundary - 1;
 
@@ -218,7 +229,7 @@ export function ForecastTab({ serial, locked, onNavigate, isFullscreen }: Props)
     }
 
     return { datasets } as LineGraphData;
-  }, [dataPoints, forecast, forecastSamples]);
+  }, [dataPoints, forecast, forecastSamples, tempUnit]);
 
   const axisWindow = useMemo(() => {
     if (dataPoints.length === 0) return null;
@@ -248,7 +259,7 @@ export function ForecastTab({ serial, locked, onNavigate, isFullscreen }: Props)
         type: 'linear',
         display: true,
         position: 'left',
-        title: { display: true, text: '°C', color: resolveCssColor(CHART_COLORS.mutedText) },
+        title: { display: true, text: tempSymbol, color: resolveCssColor(CHART_COLORS.mutedText) },
         grid: { color: resolveCssColor(CHART_COLORS.grid) },
         ticks: { color: resolveCssColor(CHART_COLORS.mutedText) },
       },
@@ -296,13 +307,14 @@ export function ForecastTab({ serial, locked, onNavigate, isFullscreen }: Props)
             if (!metric) return '';
             const value = item.parsed.y;
             if (value === null || !Number.isFinite(value)) return '';
-            return `${metric.shortLabel}: ${value.toFixed(1)} ${metric.unit}`;
+            const unit = metric.shortLabel === 'Temperature' ? tempSymbol : metric.unit;
+            return `${metric.shortLabel}: ${value.toFixed(1)} ${unit}`;
           },
         },
       }),
       scales: scales as LineGraphConfig['scales'],
     };
-  }, [axisWindow]);
+  }, [axisWindow, tempSymbol]);
 
   if (locked) {
     return (

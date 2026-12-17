@@ -15,6 +15,7 @@ import { formatDeviceRelativeTime, isDeviceOnline } from '../../lib/deviceActivi
 import { toDate } from '../../lib/date';
 import { useDeviceUploadActivity, useDevicesMine } from '../../lib/query/hooks/useDevices';
 import { useLocationsMine } from '../../lib/query/hooks/useLocations';
+import { useTemperatureUnit } from '../../context';
 import { buildUploadActivity, lastReadingLabel, latestDeviceReading } from './overviewUtils';
 import './OverviewPanel.css';
 
@@ -67,6 +68,7 @@ function formatTick(value: number): string {
 }
 
 export const OverviewPanel = ({ credits, onNavigate, onDeviceNavigate }: Props) => {
+  const { format: formatTemp } = useTemperatureUnit();
   const queryClient = useQueryClient();
   const devicesQuery = useDevicesMine();
   const uploadActivityQuery = useDeviceUploadActivity(7);
@@ -178,7 +180,7 @@ export const OverviewPanel = ({ credits, onNavigate, onDeviceNavigate }: Props) 
           </h1>
           <p className="ov-overview__subtitle" aria-live="polite">
             {devicesLoading
-              ? 'Loading fleet status'
+              ? <span className="ov-skel ov-skel--subtitle" aria-hidden="true" />
               : devicesError
                 ? 'Fleet status unavailable'
                 : devices.length === 0
@@ -199,7 +201,6 @@ export const OverviewPanel = ({ credits, onNavigate, onDeviceNavigate }: Props) 
 
       {offlineDevices.length > 0 && (
         <div className="ov-overview__alert sq-border" role="status">
-          <span className="ov-overview__alert-dot" aria-hidden="true" />
           <IconAlertTriangle size={16} strokeWidth={1.5} aria-hidden="true" />
           <p>
             <strong>{offlineDevices.length} {offlineDevices.length === 1 ? 'device' : 'devices'} offline</strong>
@@ -227,7 +228,7 @@ export const OverviewPanel = ({ credits, onNavigate, onDeviceNavigate }: Props) 
         >
           <span className="ov-stat__label">Devices online</span>
           <strong className="ov-stat__value">
-            {devicesLoading ? '—' : String(onlineCount).padStart(2, '0')}
+            {devicesLoading ? <span className="ov-skel ov-skel--stat" aria-hidden="true" /> : onlineCount === 0 ? '0' : String(onlineCount).padStart(2, '0')}
           </strong>
           <span className="ov-stat__delta">
             <em className={offlineDevices.length === 0 ? 'is-positive' : 'is-warn'}>
@@ -247,7 +248,7 @@ export const OverviewPanel = ({ credits, onNavigate, onDeviceNavigate }: Props) 
           </span>
           <strong className="ov-stat__value">
             {typeof featuredDevice?.latestDataPoint?.temperature === 'number'
-              ? `${featuredDevice.latestDataPoint.temperature.toFixed(1)}°`
+              ? formatTemp(featuredDevice.latestDataPoint.temperature, { short: true })
               : '—'}
           </strong>
           <span className="ov-stat__delta">
@@ -299,7 +300,7 @@ export const OverviewPanel = ({ credits, onNavigate, onDeviceNavigate }: Props) 
 
           <div className="ov-chart-wrap">
             {uploadActivityQuery.isPending ? (
-              <div className="ov-chart-empty">Loading activity</div>
+              <div className="ov-chart-skel" aria-busy="true" aria-label="Loading activity"><span className="ov-skel ov-skel--chart" /></div>
             ) : uploadActivityQuery.error ? (
               <div className="ov-chart-empty">Upload activity unavailable</div>
             ) : (
@@ -373,7 +374,7 @@ export const OverviewPanel = ({ credits, onNavigate, onDeviceNavigate }: Props) 
           </div>
 
           {devicesLoading ? (
-            <p className="ov-empty">Loading devices</p>
+            <div className="ov-device-list" aria-busy="true" aria-label="Loading devices">{[0, 1, 2, 3].map((i) => (<div key={i} className="ov-device-row ov-device-row--skel" aria-hidden="true"><span className="ov-skel ov-skel--dot" /><span className="ov-device-row__main"><span className="ov-skel ov-skel--name" /><span className="ov-skel ov-skel--meta" /></span><span className="ov-skel ov-skel--val" /></div>))}</div>
           ) : devicesError ? (
             <div className="ov-empty">
               <p>{devicesError}</p>
@@ -423,7 +424,7 @@ export const OverviewPanel = ({ credits, onNavigate, onDeviceNavigate }: Props) 
                       </span>
                     </span>
                     <span className="ov-device-row__value">
-                      {typeof temp === 'number' ? `${temp.toFixed(1)}°C` : `#${device.serial}`}
+                      {typeof temp === 'number' ? formatTemp(temp, { space: false }) : `#${device.serial}`}
                     </span>
                   </button>
                 );

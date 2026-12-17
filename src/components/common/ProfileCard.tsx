@@ -1,3 +1,4 @@
+import { Skeleton, SkeletonRows } from './Skeleton';
 import { useEffect, useRef, useState } from 'react';
 import {
   IconBrandGithub,
@@ -263,7 +264,7 @@ export const ProfileCard: React.FC<ProfileCardProps> = ({
     : null;
 
   if (isLoading) {
-    return <div className="profile-card profile-card--loading">Loading profile...</div>;
+    return (<div className="profile-card" aria-busy="true" aria-label="Loading profile" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}><div style={{ display: 'flex', alignItems: 'center', gap: 12 }}><Skeleton width={56} height={56} radius={999} /><div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 8 }}><Skeleton width={160} height={18} /><Skeleton width={120} height={14} /></div></div><SkeletonRows count={2} height={44} /></div>);
   }
 
   if (error || !user) {

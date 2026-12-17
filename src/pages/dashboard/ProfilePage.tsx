@@ -1,3 +1,4 @@
+import { Skeleton, SkeletonRows } from '../../components/common/Skeleton';
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { api } from '../../lib/api';
@@ -58,7 +59,7 @@ export const ProfilePage = ({ initialEditing = false }: Props) => {
         <main className="profile-main">
           <Card className="profile-page__card" elevated>
             <CardBody>
-              <p>Loading profile...</p>
+              <div aria-busy="true" aria-label="Loading profile" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}><Skeleton width={180} height={24} /><SkeletonRows count={3} height={52} /></div>
             </CardBody>
           </Card>
         </main>

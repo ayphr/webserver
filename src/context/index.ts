@@ -4,3 +4,4 @@ export * from './TooltipContext';
 export * from './TooltipProvider';
 export * from './RadioContext';
 export * from './RadioProvider';
+export * from './TemperatureUnitContext';

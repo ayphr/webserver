@@ -14,7 +14,7 @@ import type { SessionInfo } from '@common';
 import { api } from '../../lib/api';
 import { getRelativeTime } from '../../lib/date';
 import { formatLocation } from '../../lib/region';
-import { Button, ConfirmDialog, Modal } from '../common';
+import { Button, ConfirmDialog, Modal, SkeletonRows } from '../common';
 import './SessionsModal.css';
 
 export interface SessionsModalProps {
@@ -98,7 +98,7 @@ export const SessionsModal = ({ isOpen, onClose }: SessionsModalProps) => {
   return (
     <>
       <Modal isOpen={isOpen} onClose={onClose} title="Active sessions" size="md" showCancel={false}>
-        {isLoading && <p className="sessions-modal__status">Loading sessions...</p>}
+        {isLoading && <div aria-busy="true" aria-label="Loading sessions"><SkeletonRows count={3} height={56} /></div>}
 
         {!isLoading && error && (
           <div className="sessions-modal__error" role="alert">

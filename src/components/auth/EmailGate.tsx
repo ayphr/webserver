@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../lib/api';
 import { ApiError } from '../../lib/api/client';
-import { Button, Card, CardBody, CardHeader, CodeInput, Input } from '../common';
+import { Button, Card, CardBody, CardHeader, CodeInput, Input, Skeleton, SkeletonRows } from '../common';
 import { EMAIL_CODE_LENGTH, getEmailValidationError, normalizeEmail } from '@common/utils/email';
 import { bootstrapQueryOptions } from '../../lib/query/bootstrap';
 import { queryKeys } from '../../lib/query';
@@ -153,7 +153,7 @@ export const EmailGate = ({
     return (
       <div className="email-gate">
         <div className="email-gate__container">
-          <p className="email-gate__loading">Loading...</p>
+          <div aria-busy="true" style={{ width: '100%', maxWidth: 420, display: 'flex', flexDirection: 'column', gap: 12 }}><Skeleton width={160} height={24} /><SkeletonRows count={2} height={48} /></div>
         </div>
       </div>
     );

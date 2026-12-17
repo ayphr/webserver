@@ -1,4 +1,4 @@
-import { IconFingerprint, IconKeyboard, IconLayoutDashboard, IconLock, IconLogout, IconLogout2, IconMail, IconShieldLock, IconSparkle2, IconTrash, IconUser } from '@tabler/icons-react';
+import { IconFingerprint, IconKeyboard, IconLayoutDashboard, IconLock, IconLogout, IconLogout2, IconMail, IconShieldLock, IconSparkle2, IconTemperature, IconTrash, IconUser } from '@tabler/icons-react';
 import type { AssistantSendShortcut } from '../../components/common';
 import type { SettingsSection } from '../../lib/settings';
 import type { DashboardTab } from '../../lib/dashboardRoutes';
@@ -6,6 +6,7 @@ import type { SelfUser , CreditBalance, AssistantVariant } from '@common';
 import { ASSISTANT_DATA } from '@common';
 import type { NavigateFunction } from 'react-router-dom';
 import { NotificationPreferencesSettings } from '../../components/notifications/NotificationPreferencesSettings';
+import { TEMPERATURE_UNIT_OPTIONS, type TemperatureUnit } from '../../lib/temperature';
 
 const DEFAULT_TAB_OPTIONS: { value: DashboardTab; label: string }[] = [
   { value: 'overview', label: 'Overview' },
@@ -25,6 +26,8 @@ export interface SettingsSectionsParams {
   defaultTab: string;
   effectiveDefaultTab: string;
   setDefaultTabPref: (value: string) => void;
+  temperatureUnit: TemperatureUnit;
+  setTemperatureUnitPref: (value: TemperatureUnit) => void;
   assistantVariant: AssistantVariant;
   setAssistantVariantPref: (value: AssistantVariant) => void;
   availableAssistantVariants: readonly AssistantVariant[];
@@ -51,6 +54,8 @@ export function buildSettingsSections(params: SettingsSectionsParams): SettingsS
     defaultTab,
     effectiveDefaultTab,
     setDefaultTabPref,
+    temperatureUnit,
+    setTemperatureUnitPref,
     assistantVariant,
     setAssistantVariantPref,
     availableAssistantVariants,
@@ -249,6 +254,16 @@ export function buildSettingsSections(params: SettingsSectionsParams): SettingsS
           value: effectiveDefaultTab,
           options: availableDefaultTabs,
           onChange: setDefaultTabPref,
+        },
+        {
+          id: 'temperature-unit',
+          optionType: 'select',
+          icon: <IconTemperature size={18} strokeWidth={1.75} />,
+          title: 'Temperature unit',
+          description: 'Choose how temperatures are displayed across the app.',
+          value: temperatureUnit,
+          options: TEMPERATURE_UNIT_OPTIONS.map((opt) => ({ value: opt.value, label: opt.label })),
+          onChange: (value) => setTemperatureUnitPref(value as TemperatureUnit),
         },
       ],
     },

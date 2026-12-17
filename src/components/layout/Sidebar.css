@@ -24,12 +24,7 @@
   --sidebar-width: var(--sidebar-width-collapsed);
 }
 
-.n-sidebar--collapsed:hover,
-.n-sidebar--collapsed:focus-within,
-.n-sidebar--collapsed.n-sidebar--menu-open,
-.n-sidebar--collapsed.n-sidebar--searching {
-  --sidebar-width: var(--sidebar-width-expanded);
-}
+
 
 .n-sidebar__top {
   display: flex;
@@ -48,8 +43,31 @@
   border: 0;
   padding: 0;
   color: var(--text-primary);
-  cursor: pointer;
+  cursor: default;
   min-width: 0;
+  height: 28px;
+}
+
+.n-sidebar__brand--expand {
+  --sq-r: 8px;
+  width: 36px;
+  height: 36px;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 150ms var(--ease-out-expo, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+.n-sidebar__brand--expand:hover {
+  background: var(--surface-hover-subtle);
+}
+
+.n-sidebar__logo-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
 }
 
 .n-sidebar__logo {
@@ -58,6 +76,28 @@
   object-fit: contain;
   display: block;
   flex-shrink: 0;
+  transition: opacity 160ms var(--ease-out-expo, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+.n-sidebar__expand-icon {
+  position: absolute;
+  inset: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-primary);
+  opacity: 0;
+  transition: opacity 160ms var(--ease-out-expo, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+.n-sidebar__brand--expand:hover .n-sidebar__logo,
+.n-sidebar__brand--expand:focus-visible .n-sidebar__logo {
+  opacity: 0;
+}
+
+.n-sidebar__brand--expand:hover .n-sidebar__expand-icon,
+.n-sidebar__brand--expand:focus-visible .n-sidebar__expand-icon {
+  opacity: 1;
 }
 
 .n-sidebar__title {
@@ -232,7 +272,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 12px 8px;
+  padding: 20px 12px 8px;
   font-size: 0.75rem;
   font-weight: 500;
   color: var(--text-dim);
@@ -591,34 +631,53 @@
 }
 
 /* Collapsed state */
-.n-sidebar--collapsed:not(:hover):not(:focus-within):not(.n-sidebar--menu-open):not(.n-sidebar--searching) .n-sidebar__title,
-.n-sidebar--collapsed:not(:hover):not(:focus-within):not(.n-sidebar--menu-open):not(.n-sidebar--searching) .n-sidebar__collapse-btn,
-.n-sidebar--collapsed:not(:hover):not(:focus-within):not(.n-sidebar--menu-open):not(.n-sidebar--searching) .n-sidebar__search-input,
-.n-sidebar--collapsed:not(:hover):not(:focus-within):not(.n-sidebar--menu-open):not(.n-sidebar--searching) .n-sidebar__search-kbd,
-.n-sidebar--collapsed:not(:hover):not(:focus-within):not(.n-sidebar--menu-open):not(.n-sidebar--searching) .n-sidebar__search-clear,
-.n-sidebar--collapsed:not(:hover):not(:focus-within):not(.n-sidebar--menu-open):not(.n-sidebar--searching) .n-sidebar__section-heading,
-.n-sidebar--collapsed:not(:hover):not(:focus-within):not(.n-sidebar--menu-open):not(.n-sidebar--searching) .n-sidebar__count,
-.n-sidebar--collapsed:not(:hover):not(:focus-within):not(.n-sidebar--menu-open):not(.n-sidebar--searching) .n-sidebar__recent,
-.n-sidebar--collapsed:not(:hover):not(:focus-within):not(.n-sidebar--menu-open):not(.n-sidebar--searching) .n-sidebar__accountChevron,
-.n-sidebar--collapsed:not(:hover):not(:focus-within):not(.n-sidebar--menu-open):not(.n-sidebar--searching) .username-display__username,
-.n-sidebar--collapsed:not(:hover):not(:focus-within):not(.n-sidebar--menu-open):not(.n-sidebar--searching) .username-display__icons,
-.n-sidebar--collapsed:not(:hover):not(:focus-within):not(.n-sidebar--menu-open):not(.n-sidebar--searching) .username-display__flag {
-  display: none;
+.n-sidebar--collapsed {
+  padding-inline: 16px;
 }
 
-.n-sidebar--collapsed:not(:hover):not(:focus-within):not(.n-sidebar--menu-open):not(.n-sidebar--searching) .n-sidebar__label {
-  opacity: 0;
-  max-width: 0;
-}
-
-.n-sidebar--collapsed:not(:hover):not(:focus-within):not(.n-sidebar--menu-open):not(.n-sidebar--searching) .n-sidebar__search,
-.n-sidebar--collapsed:not(:hover):not(:focus-within):not(.n-sidebar--menu-open):not(.n-sidebar--searching) .n-sidebar__tab,
-.n-sidebar--collapsed:not(:hover):not(:focus-within):not(.n-sidebar--menu-open):not(.n-sidebar--searching) .n-sidebar__accountButton {
+.n-sidebar--collapsed .n-sidebar__top {
   justify-content: center;
   padding-inline: 0;
 }
 
+.n-sidebar--collapsed .n-sidebar__title,
+.n-sidebar--collapsed .n-sidebar__collapse-btn,
+.n-sidebar--collapsed .n-sidebar__search-input,
+.n-sidebar--collapsed .n-sidebar__search-kbd,
+.n-sidebar--collapsed .n-sidebar__search-clear,
+.n-sidebar--collapsed .n-sidebar__section-heading,
+.n-sidebar--collapsed .n-sidebar__count,
+.n-sidebar--collapsed .n-sidebar__recent,
+.n-sidebar--collapsed .n-sidebar__accountChevron,
+.n-sidebar--collapsed .username-display__username,
+.n-sidebar--collapsed .username-display__icons,
+.n-sidebar--collapsed .username-display__flag {
+  display: none;
+}
+
+.n-sidebar--collapsed .n-sidebar__label {
+  display: none;
+}
+
+.n-sidebar--collapsed .n-sidebar__search,
+.n-sidebar--collapsed .n-sidebar__tab,
+.n-sidebar--collapsed .n-sidebar__accountButton {
+  justify-content: center;
+  padding-inline: 0;
+}
+
+.n-sidebar--collapsed .n-sidebar__search {
+  width: 40px;
+  height: 36px;
+  margin-inline: auto;
+}
+
+.n-sidebar--collapsed .n-sidebar__tabs {
+  margin-top: 16px;
+}
+
 /* Focus outlines */
+.n-sidebar__brand--expand:focus-visible,
 .n-sidebar__tab:focus-visible,
 .n-sidebar__collapse-btn:focus-visible,
 .n-sidebar__recent-item:focus-visible,

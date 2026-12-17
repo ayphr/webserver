@@ -1,3 +1,4 @@
+import { SkeletonRows } from '../common/Skeleton';
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../lib/api';
@@ -162,7 +163,7 @@ export function IntegrationsPanel({ isManager = false }: { isManager?: boolean }
     }
   };
 
-  if (isLoading) return <p className="integrations-panel__loading">Loading integrations…</p>;
+  if (isLoading) return <div aria-busy="true" aria-label="Loading integrations"><SkeletonRows count={3} height={68} /></div>;
 
   return (
     <div className="integrations-panel">

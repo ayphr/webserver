@@ -27,6 +27,7 @@ export { ErrorBoundary } from './ErrorBoundary';
 export { CodeInput, type CodeInputProps } from './CodeInput';
 export { createTabKeyDownHandler } from './tabKeyboard';
 export { Slider, type SliderProps } from './Slider';
+export { Skeleton, SkeletonRows, SkeletonCards } from './Skeleton';
 export {
   SidebarShell,
   SidebarSection,

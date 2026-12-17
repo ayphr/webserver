@@ -22,7 +22,7 @@ import {
 } from '@common';
 import { api } from '../../lib/api';
 import { getRelativeTime } from '../../lib/date';
-import { Button, createTabKeyDownHandler, Pagination } from '../common';
+import { Button, createTabKeyDownHandler, Pagination, SkeletonRows } from '../common';
 import { NotificationMarkdown } from './NotificationMarkdown';
 import '../common/Tabs.css';
 import './NotificationsPanel.css';
@@ -122,7 +122,7 @@ export function NotificationsPanel({ onNavigate, onUnreadChange }: Readonly<Noti
   };
 
   if (isLoading) {
-    return <p className="notifications-panel__status" role="status">Loading notifications...</p>;
+    return <div aria-busy="true" aria-label="Loading notifications"><SkeletonRows count={4} height={68} /></div>;
   }
 
   return (

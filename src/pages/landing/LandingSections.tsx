@@ -194,7 +194,7 @@ export const HeroAppWindow = ({ tier = 'desktop' }: { tier?: ViewportTier }) => 
         ticks: {
           color: tickColor,
           stepSize: isPhone ? 0.9 : 0.6,
-          callback: (value: number | string) => `${Number(value).toFixed(1)}°`,
+          callback: (value: number | string) => `${Number(value).toFixed(1)} °C`,
         },
       },
     },

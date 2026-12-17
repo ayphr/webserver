@@ -1,3 +1,4 @@
+import { SkeletonRows } from '../common/Skeleton';
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import type { TeamAuditLogListPayload } from '@common';
@@ -31,7 +32,7 @@ export function TeamAuditPanel() {
     }
   }, [auditQuery.data, page]);
 
-  if (isLoading) return <p className="team-panel__loading">Loading audit log…</p>;
+  if (isLoading) return <div aria-busy="true" aria-label="Loading audit log"><SkeletonRows count={4} height={48} /></div>;
   if (error) return <p className="team-panel__error" role="alert">{error}</p>;
 
   return (

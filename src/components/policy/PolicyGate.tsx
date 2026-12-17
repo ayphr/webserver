@@ -5,7 +5,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../lib/api';
 import { ApiError } from '../../lib/api/client';
 import type { PolicyKey } from '@common';
-import { Button, Card, CardBody, CardHeader, ConfirmDialog, Input } from '../common';
+import { Button, Card, CardBody, CardHeader, ConfirmDialog, Input, Skeleton, SkeletonRows } from '../common';
 import { bootstrapQueryOptions } from '../../lib/query/bootstrap';
 import { queryKeys } from '../../lib/query';
 import './PolicyGate.css';
@@ -162,7 +162,7 @@ export const PolicyGate = ({
     return (
       <div className="policy-gate">
         <div className="policy-gate__container">
-          <p className="policy-gate__loading">Loading...</p>
+          <div aria-busy="true" style={{ width: '100%', maxWidth: 420, display: 'flex', flexDirection: 'column', gap: 12 }}><Skeleton width={160} height={24} /><SkeletonRows count={2} height={48} /></div>
         </div>
       </div>
     );

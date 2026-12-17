@@ -5,7 +5,7 @@ import { MAX_PASSKEYS_PER_USER, PASSKEY_NAME_MAX_LENGTH, type PasskeySummary } f
 import { api } from '../../lib/api';
 import { browserSupportsPasskeys, registerPasskey } from '../../lib/passkeys';
 import { getRelativeTime } from '../../lib/date';
-import { Button, ConfirmDialog, Input, Modal } from '../common';
+import { Button, ConfirmDialog, Input, Modal, SkeletonRows } from '../common';
 import './PasskeysModal.css';
 
 export interface PasskeysModalProps {
@@ -146,7 +146,7 @@ export function PasskeysModal({ isOpen, onClose }: PasskeysModalProps) {
   return (
     <>
       <Modal isOpen={isOpen} onClose={onClose} title="Passkeys" size="md" showCancel={false}>
-        {isLoading && <p className="passkeys-modal__status">Loading passkeys...</p>}
+        {isLoading && <div aria-busy="true" aria-label="Loading passkeys"><SkeletonRows count={3} height={56} /></div>}
 
         {!supported && (
           <p className="passkeys-modal__notice" role="status">
