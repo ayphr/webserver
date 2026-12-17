@@ -310,7 +310,6 @@ export const QueriesPanel = ({ user, credits, onCreditsChange, onNavigate }: Que
 
   const searchInputId = useId();
   const assistInputId = useId();
-  const assistHeadingId = useId();
   const assistPanelId = useId();
   const assistStatusId = useId();
   const assistErrorId = useId();
@@ -660,13 +659,10 @@ export const QueriesPanel = ({ user, credits, onCreditsChange, onNavigate }: Que
   };
 
   return (
-    <div className="dashboard-queries">
+    <div className={`dashboard-queries ${result ? '' : 'is-centered'}`}>
       <div className="queries-panel__content">
         <header className="queries-panel__header">
-          <div className="queries-panel__header-copy">
-            <h1 className="queries-panel__title">Queries</h1>
-            <p className="queries-panel__subtitle">Query device telemetry with TQL</p>
-          </div>
+          <h1 className="queries-panel__title">Queries</h1>
           <div className="queries-panel__header-actions">
             <a
               className="queries-panel__docs-link"
@@ -703,27 +699,13 @@ export const QueriesPanel = ({ user, credits, onCreditsChange, onNavigate }: Que
           <section
             id={assistPanelId}
             className="queries-panel__assist"
-            aria-labelledby={assistHeadingId}
+            aria-label="Draft with Iris"
           >
-            <div className="queries-panel__assist-heading">
-              <div>
-                <h2 id={assistHeadingId}>Draft with Iris</h2>
-                <p>Describe what you want to query and Iris will write the TQL</p>
-              </div>
-              <span
-                className="queries-panel__meta-label"
-                title={assistCost === null
-                  ? 'Charged from actual model usage'
-                  : 'Credits charged for the last draft'}
-              >
-                {assistCost === null ? 'Usage-based' : `${formatCredits(assistCost)} credits`}
-              </span>
-            </div>
             <form className="queries-panel__assist-form" onSubmit={(event) => void handleAssist(event)}>
               <Input
                 id={assistInputId}
                 aria-label="Prompt"
-                placeholder="e.g. Average temperature per hour over the last 24h"
+                placeholder="Describe what you want to query"
                 value={assistPrompt}
                 maxLength={QUERY_ASSIST_PROMPT_MAX_LENGTH}
                 disabled={isAssisting}
@@ -737,6 +719,11 @@ export const QueriesPanel = ({ user, credits, onCreditsChange, onNavigate }: Que
                 }}
                 fullWidth
               />
+              {assistCost !== null && (
+                <span className="queries-panel__meta-label" title="Credits charged for last draft">
+                  {formatCredits(assistCost)} cr
+                </span>
+              )}
               <Button
                 type="submit"
                 variant="secondary"
@@ -765,7 +752,6 @@ export const QueriesPanel = ({ user, credits, onCreditsChange, onNavigate }: Que
         <section className="queries-panel__workbench" aria-label="TQL query workbench">
           <div className="queries-panel__scope-bar">
             <ToggleDropdown
-              label="Devices"
               options={isDevicesLoading ? [] : deviceOptions}
               value={isDevicesLoading
                 ? []
@@ -844,12 +830,11 @@ export const QueriesPanel = ({ user, credits, onCreditsChange, onNavigate }: Que
 
           <div className="queries-panel__workbench-bar">
             <div className="queries-panel__workbench-title">
-              <span className={`queries-panel__status-dot is-${editorStatus}`} aria-hidden="true" />
-              <span className="queries-panel__lang-label">TQL</span>
-              <span className="queries-panel__status-text">{editorStatusLabel}</span>
-            </div>
-
-            <div className="queries-panel__workbench-actions">
+              <span
+                className={`queries-panel__status-dot is-${editorStatus}`}
+                title={editorStatusLabel}
+                aria-label={editorStatusLabel}
+              />
               <div className="queries-panel__starters" role="group" aria-label="Starter queries">
                 {STARTER_QUERIES.map((starter) => (
                   <button
@@ -865,15 +850,16 @@ export const QueriesPanel = ({ user, credits, onCreditsChange, onNavigate }: Que
                   </button>
                 ))}
               </div>
-              <button
-                type="button"
-                className="queries-panel__format-button"
-                onClick={handleFormat}
-                disabled={!validation.valid}
-              >
-                Format
-              </button>
             </div>
+
+            <button
+              type="button"
+              className="queries-panel__format-button"
+              onClick={handleFormat}
+              disabled={!validation.valid}
+            >
+              Format
+            </button>
           </div>
 
           <div className="queries-panel__editor" onKeyDown={handleEditorKeyDown}>
@@ -918,12 +904,6 @@ export const QueriesPanel = ({ user, credits, onCreditsChange, onNavigate }: Que
                   <Tooltip content="Estimated credits for this query">
                     <span className="queries-panel__estimate-item">
                       {formatCredits(creditCost)} credits
-                    </span>
-                  </Tooltip>
-                  <span className="queries-panel__meta-dot" aria-hidden="true" />
-                  <Tooltip content="Relative compute cost">
-                    <span className="queries-panel__estimate-item">
-                      {computeEstimate.units} CU
                     </span>
                   </Tooltip>
                 </>
@@ -1110,16 +1090,13 @@ export const QueriesPanel = ({ user, credits, onCreditsChange, onNavigate }: Que
                         </table>
                       </div>
                       <div className="queries-panel__table-footer">
-                        <div className="queries-panel__page-size">
-                          <span>Rows per page</span>
-                          <div className="queries-panel__page-size-select">
-                            <Select
-                              aria-label="Rows per page"
-                              value={String(pageSize)}
-                              onChange={(event) => handlePageSizeChange(event.target.value)}
-                              options={PAGE_SIZE_OPTIONS.map((size) => ({ value: String(size), label: String(size) }))}
-                            />
-                          </div>
+                        <div className="queries-panel__page-size-select">
+                          <Select
+                            aria-label="Rows per page"
+                            value={String(pageSize)}
+                            onChange={(event) => handlePageSizeChange(event.target.value)}
+                            options={PAGE_SIZE_OPTIONS.map((size) => ({ value: String(size), label: `${size} / page` }))}
+                          />
                         </div>
                         <Pagination page={currentPage} totalPages={totalPages} onPageChange={setPage} />
                       </div>
