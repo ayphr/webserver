@@ -1,6 +1,9 @@
 [build]
   publish = "dist"
 
+[build.environment]
+  NPM_FLAGS = "--include=dev"
+
 [[headers]]
   for = "/*"
   [headers.values]
