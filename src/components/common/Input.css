@@ -10,8 +10,8 @@
 
 .input-label {
   display: block;
-  color: #a1a1a6;
-  font-weight: 500;
+  color: var(--text-secondary);
+  font-weight: var(--font-weight-md);
   font-size: 13px;
   text-transform: none;
   letter-spacing: 0;
@@ -28,42 +28,44 @@
 .input {
   flex: 1;
   min-width: 0;
-  background-color: #141518;
-  border: 1px solid rgba(237, 237, 237, 0.1);
-  border-radius: 10px;
-  padding: 8px 12px;
-  min-height: 36px;
-  color: #ededed;
+  background-color: var(--bg-input-off);
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-md);
+  padding: var(--control-padding-y) var(--control-padding-x);
+  min-height: var(--control-height);
+  color: var(--text-primary);
   font-family: var(--font-family-base);
-  font-size: 14px;
-  font-weight: 400;
-  transition: border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
+  font-size: var(--control-font-size);
+  font-weight: var(--font-weight-li);
+  transition:
+    border-color var(--motion-fast, 150ms) var(--ease-out-expo),
+    background-color var(--motion-fast, 150ms) var(--ease-out-expo);
 
   &::placeholder {
-    color: #76767d;
+    color: var(--text-dim);
   }
 
   &:hover:not(:disabled) {
-    border-color: rgba(237, 237, 237, 0.18);
+    border-color: var(--border-control-hover);
   }
 
   &:focus-visible {
-    background-color: #191b1f;
-    border-color: rgba(237, 237, 237, 0.32);
+    background-color: var(--bg-input-hover);
+    border-color: var(--border-focus);
     box-shadow: none;
     outline: none;
   }
 
   &:disabled {
-    background-color: #111214;
-    color: #76767d;
+    background-color: var(--bg-base);
+    color: var(--text-dim);
     cursor: not-allowed;
-    border-color: rgba(237, 237, 237, 0.06);
+    border-color: var(--border-hairline);
   }
 
   &.input--error,
   &.input--error:focus-visible {
-    border-color: rgba(248, 113, 113, 0.6);
+    border-color: var(--status-error-border);
   }
 
   &.input--revealable {
@@ -80,28 +82,30 @@
   width: 28px;
   height: 28px;
   border: none;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   background: transparent;
-  color: #a1a1a6;
+  color: var(--text-secondary);
   cursor: pointer;
-  transition: color 150ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition:
+    color var(--motion-fast, 150ms) var(--ease-out-expo),
+    background-color var(--motion-fast, 150ms) var(--ease-out-expo);
 
   &:hover {
-    color: #ededed;
-    background-color: rgba(255, 255, 255, 0.06);
+    color: var(--text-primary);
+    background-color: var(--surface-overlay);
   }
 }
 
 .input-error {
   display: block;
-  color: #f87171;
+  color: var(--status-error);
   font-size: 12px;
   margin-top: 4px;
 }
 
 .input-helper {
   display: block;
-  color: #76767d;
+  color: var(--text-dim);
   font-size: 12px;
   margin-top: 4px;
 }

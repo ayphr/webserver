@@ -1,13 +1,13 @@
 .checkbox-wrapper {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
+  gap: 4px;
 }
 
 .checkbox {
   display: flex;
   align-items: flex-start;
-  gap: 0.6rem;
+  gap: 0.55rem;
   cursor: pointer;
   user-select: none;
 
@@ -34,48 +34,53 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  width: 1.15rem;
-  height: 1.15rem;
-  margin-top: 0.1rem;
-  border: 1px solid var(--border);
+  width: 1.05rem;
+  height: 1.05rem;
+  margin-top: 0.15rem;
+  border: 1px solid var(--border-control);
   border-radius: var(--radius-sm);
-  background-color: var(--bg-surface);
+  background-color: var(--bg-input-off);
   color: transparent;
-  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  transition:
+    background-color var(--motion-fast, 150ms) var(--ease-out-expo),
+    border-color var(--motion-fast, 150ms) var(--ease-out-expo),
+    color var(--motion-fast, 150ms) var(--ease-out-expo);
 }
 
 .checkbox:hover .checkbox__box {
-  border-color: var(--border-focus);
+  border-color: var(--border-control-hover);
+  background-color: var(--bg-input-hover);
 }
 
 .checkbox__input:checked + .checkbox__box {
-  background-color: var(--bg-input-off);
-  border-color: var(--border-focus);
-  color: var(--text-primary);
+  background-color: var(--text-primary);
+  border-color: var(--text-primary);
+  color: var(--bg-deep);
 }
 
 .checkbox__input:focus-visible + .checkbox__box {
-  border-color: var(--border-focus);
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
 }
 
 .checkbox--error .checkbox__box {
-  border-color: var(--status-error);
+  border-color: var(--status-error-border);
 }
 
 .checkbox__label {
-  color: var(--text-muted);
-  font-size: 0.85rem;
+  color: var(--text-secondary);
+  font-size: 13px;
   line-height: 1.4;
 }
 
 .checkbox__label a {
-  color: var(--text-muted);
+  color: var(--text-primary);
   text-decoration: underline;
   text-underline-offset: 2px;
 }
 
 .checkbox__label a:hover {
-  color: var(--text-primary);
+  opacity: 0.85;
 }
 
 .checkbox__label a:focus-visible {
@@ -85,7 +90,7 @@
 
 .checkbox__error {
   display: block;
-  color: var(--text-muted);
-  font-size: 0.8rem;
-  padding-left: 1.75rem;
+  color: var(--status-error);
+  font-size: 12px;
+  padding-left: 1.6rem;
 }

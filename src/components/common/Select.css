@@ -2,7 +2,7 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
+  gap: 4px;
 }
 
 .select-wrapper--full-width {
@@ -11,10 +11,10 @@
 
 .select-label {
   display: block;
-  color: var(--text-muted);
-  font-weight: 500;
-  font-size: 0.85rem;
-  margin-bottom: 0.25rem;
+  color: var(--text-secondary);
+  font-weight: var(--font-weight-md);
+  font-size: 13px;
+  margin-bottom: 4px;
 }
 
 .select-control {
@@ -27,58 +27,64 @@
   appearance: none;
   width: 100%;
   min-width: 0;
-  background-color: var(--bg-surface);
-  border: 1px solid var(--border);
+  min-height: var(--control-height);
+  background-color: var(--bg-input-off);
+  border: 1px solid var(--border-control);
   border-radius: var(--radius-md);
-  padding: 0.55rem 2rem 0.55rem 1rem;
+  padding: var(--control-padding-y) 2rem var(--control-padding-y) var(--control-padding-x);
   color: var(--text-primary);
   font-family: var(--font-family-base);
-  font-size: 0.95rem;
-  line-height: 1.3;
-  transition: border-color 0.15s ease, background-color 0.15s ease;
+  font-size: var(--control-font-size);
+  line-height: 1.25;
+  transition:
+    border-color var(--motion-fast, 150ms) var(--ease-out-expo),
+    background-color var(--motion-fast, 150ms) var(--ease-out-expo);
   cursor: pointer;
   text-overflow: ellipsis;
 }
 
+.select:hover:not(:disabled) {
+  border-color: var(--border-control-hover);
+}
+
 .select:focus-visible {
-  background-color: var(--bg-input-off);
+  background-color: var(--bg-input-hover);
   border-color: var(--border-focus);
   outline: none;
 }
 
 .select:disabled {
-  background-color: var(--bg-surface);
+  background-color: var(--bg-base);
   color: var(--text-dim);
   cursor: not-allowed;
-  border-color: var(--border-subtle);
+  border-color: var(--border-hairline);
 }
 
 .select--error {
-  border-color: var(--status-error);
+  border-color: var(--status-error-border);
 }
 
 .select__chevron {
   position: absolute;
   top: 50%;
-  right: 0.75rem;
+  right: 10px;
   transform: translateY(-50%);
   pointer-events: none;
-  opacity: 0.7;
-  color: var(--text-muted);
+  color: var(--text-dim);
 }
 
 .select-error {
   display: block;
   color: var(--status-error);
-  font-size: 0.8rem;
-  margin-top: 0.35rem;
+  font-size: 12px;
+  margin-top: 4px;
 }
 
 .select-helper {
   display: block;
   color: var(--text-dim);
-  font-size: 0.8rem;
-  margin-top: 0.35rem;
+  font-size: 12px;
+  margin-top: 4px;
 }
 
 @media (max-width: 640px) {

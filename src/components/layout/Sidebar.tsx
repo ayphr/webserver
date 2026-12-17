@@ -243,6 +243,13 @@ export const Sidebar: React.FC<Props> = ({
   const [isSwitchSubmenuOpen, setIsSwitchSubmenuOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const accountButtonRef = useRef<HTMLButtonElement>(null);
+  const expandMenuTimerRef = useRef<number | null>(null);
+
+  useEffect(() => () => {
+    if (expandMenuTimerRef.current !== null) {
+      window.clearTimeout(expandMenuTimerRef.current);
+    }
+  }, []);
   const accountMenuId = useId();
   const accountTooltip = `Account menu for ${username}`;
   const notificationsLabel = unreadNotifications > 0
@@ -665,6 +672,17 @@ export const Sidebar: React.FC<Props> = ({
           type="button"
           className="n-sidebar__accountButton sq-pill"
           onClick={() => {
+            if (!pinned && onRequestExpand) {
+              onRequestExpand();
+              if (expandMenuTimerRef.current !== null) {
+                window.clearTimeout(expandMenuTimerRef.current);
+              }
+              expandMenuTimerRef.current = window.setTimeout(() => {
+                setIsAccountMenuOpen(true);
+                expandMenuTimerRef.current = null;
+              }, 160);
+              return;
+            }
             setIsAccountMenuOpen((open) => !open);
             if (isAccountMenuOpen) setIsSwitchSubmenuOpen(false);
           }}

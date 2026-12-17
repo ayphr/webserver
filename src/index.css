@@ -13,12 +13,20 @@
   --bg-elevated: #1e2024;
   --bg-input: #1b1d21;
   --bg-input-off: #141518;
+  --bg-input-hover: #191b1f;
 
   --border-hairline: rgba(237, 237, 237, 0.08);
   --border-strong: rgba(237, 237, 237, 0.14);
   --border: rgba(237, 237, 237, 0.12);
-  --border-focus: rgba(74, 222, 128, 0.55);
+  --border-control: rgba(237, 237, 237, 0.1);
+  --border-control-hover: rgba(237, 237, 237, 0.18);
+  --border-focus: rgba(237, 237, 237, 0.32);
   --border-subtle: rgba(237, 237, 237, 0.08);
+
+  --control-height: 36px;
+  --control-font-size: 14px;
+  --control-padding-x: 12px;
+  --control-padding-y: 8px;
 
   --surface-hover-subtle: rgba(255, 255, 255, 0.035);
   --surface-active-subtle: rgba(255, 255, 255, 0.055);
