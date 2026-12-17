@@ -608,7 +608,7 @@ const startStream = async (
    * with a newer round number.
    */
   const toolKeys = new WeakMap<object, string>();
-  const allUsage = { inputTokens: 0, outputTokens: 0 };
+  const allUsage = { inputTokens: 0, cachedInputTokens: 0, outputTokens: 0 };
   const knownSerials = new Set<string>();
   const redactedPrompt = prompt ? redactPII(prompt) : undefined;
   let effectiveNotificationLevel: AssistantNotificationLevel =
@@ -695,6 +695,7 @@ const startStream = async (
           context.usage.modelId,
           {
             inputTokens: allUsage.inputTokens || context.usage.usedTokens,
+            cachedInputTokens: allUsage.cachedInputTokens,
             outputTokens: allUsage.outputTokens || estimateTokens(emittedText),
           },
           pricingDate,
@@ -828,8 +829,8 @@ const startStream = async (
     const pricingDate = new Date();
     const systemPromptTokens = estimateTokens(buildAssistantSystemPrompt());
     const toolSchemaTokens = estimateTokens(JSON.stringify(ASSISTANT_TOOL_DEFINITIONS));
-    const estimateFor = (inputTokens: number, outputTokens: number) =>
-      estimateAssistantUsageCredits(modelId, { inputTokens, outputTokens }, pricingDate);
+    const estimateFor = (inputTokens: number, outputTokens: number, cachedInputTokens = 0) =>
+      estimateAssistantUsageCredits(modelId, { inputTokens, cachedInputTokens, outputTokens }, pricingDate);
 
     // Reserve enough credits for the first request before any model work happens.
     // Each continuation round reserves its own estimate before the provider call.
@@ -1042,8 +1043,9 @@ const startStream = async (
         ),
       };
       allUsage.inputTokens += usage.inputTokens;
+      allUsage.cachedInputTokens += usage.cachedInputTokens ?? 0;
       allUsage.outputTokens += usage.outputTokens;
-      projectedCost += estimateFor(usage.inputTokens, usage.outputTokens);
+      projectedCost += estimateFor(usage.inputTokens, usage.outputTokens, usage.cachedInputTokens);
     };
     addDraftToTotals(currentDraft);
 

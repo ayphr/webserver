@@ -375,7 +375,7 @@ export async function generateTqlQuery(
 
   const adapter = options.adapter ?? getAssistantModelAdapter();
   const modelId = QUERY_AUTHOR_MODEL_ID;
-  const totalUsage: AssistantUsageTokens = { inputTokens: 0, outputTokens: 0 };
+  const totalUsage: AssistantUsageTokens = { inputTokens: 0, cachedInputTokens: 0, outputTokens: 0 };
   let feedback: string | undefined;
 
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt += 1) {
@@ -396,6 +396,7 @@ export async function generateTqlQuery(
       outputTokens: estimateTokens(draft.content),
     };
     totalUsage.inputTokens += Math.max(0, draftUsage.inputTokens);
+    totalUsage.cachedInputTokens = (totalUsage.cachedInputTokens ?? 0) + Math.max(0, draftUsage.cachedInputTokens ?? 0);
     totalUsage.outputTokens += Math.max(0, draftUsage.outputTokens);
 
     const parsed = parseQueryAuthorResponse(draft.content);

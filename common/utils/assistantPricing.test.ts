@@ -1,19 +1,24 @@
 import { describe, expect, it } from 'bun:test';
 import {
+  ASSISTANT_CACHE_PRICING,
   ASSISTANT_MODEL_PRICING,
   CARBON_INTRO_ENDS_AT,
   CARBON_INTRO_PRICING,
+  GEMINI_4_CACHE_WRITE_SURCHARGE_STARTS_AT,
   USD_PER_CREDIT,
   estimateAssistantUsageCredits,
   estimateAssistantUsageUsd,
   estimateStreamingCredits,
   formatCreditCost,
+  resolveAssistantCachePricing,
   resolveAssistantModelPricing,
   usdToCredits,
 } from './assistantPricing';
 
 /** Date after every introductory window, used for list-rate assertions. */
 const listRateDate = new Date('2026-12-01T00:00:00.000Z');
+const surchargeStart = new Date('2027-01-12T00:00:00.000Z');
+const justBeforeSurcharge = new Date('2027-01-11T23:59:59.999Z');
 
 describe('assistant credit pricing', () => {
   it('uses one credit per $0.005 of usage', () => {
@@ -86,5 +91,65 @@ describe('assistant credit pricing', () => {
     expect(formatCreditCost(0)).toBe('0 credits');
     expect(formatCreditCost(0.126)).toBe('0.13 cr');
     expect(formatCreditCost(12.34)).toBe('12.3 cr');
+  });
+
+  it('keeps cache multipliers per model', () => {
+    expect(ASSISTANT_CACHE_PRICING['gemini-4-neon']).toEqual({
+      cachedInputMultiplier: 0.05,
+      cacheWriteMultiplier: 1.25,
+    });
+    expect(ASSISTANT_CACHE_PRICING['gemini-3.5-flash-lite']).toEqual({
+      cachedInputMultiplier: 0.1,
+      cacheWriteMultiplier: 1,
+    });
+  });
+
+  it('applies the Gemini 4 write surcharge at the exact UTC boundary', () => {
+    expect(GEMINI_4_CACHE_WRITE_SURCHARGE_STARTS_AT.toISOString()).toBe('2027-01-12T00:00:00.000Z');
+    expect(resolveAssistantCachePricing('gemini-4-neon', justBeforeSurcharge)).toEqual({
+      cachedInputMultiplier: 0.05,
+      cacheWriteMultiplier: 1,
+    });
+    expect(resolveAssistantCachePricing('gemini-4-neon', surchargeStart)).toEqual({
+      cachedInputMultiplier: 0.05,
+      cacheWriteMultiplier: 1.25,
+    });
+    expect(resolveAssistantCachePricing('gemini-3.5-flash-lite', surchargeStart)).toEqual({
+      cachedInputMultiplier: 0.1,
+      cacheWriteMultiplier: 1,
+    });
+  });
+
+  it('bills cached reads at the model cache rate', () => {
+    const cachedNeon = { inputTokens: 1_000_000, cachedInputTokens: 1_000_000, outputTokens: 0 };
+    expect(estimateAssistantUsageUsd('gemini-4-neon', cachedNeon, justBeforeSurcharge)).toBeCloseTo(0.15, 10);
+    expect(estimateAssistantUsageUsd('gemini-3.5-flash-lite', cachedNeon, justBeforeSurcharge)).toBeCloseTo(0.03, 10);
+  });
+
+  it('bills uncached input at the write rate and cached input at the read rate', () => {
+    const mixed = { inputTokens: 1_000_000, cachedInputTokens: 400_000, outputTokens: 0 };
+    expect(estimateAssistantUsageUsd('gemini-4-neon', mixed, justBeforeSurcharge)).toBeCloseTo(1.86, 10);
+    expect(estimateAssistantUsageUsd('gemini-4-neon', mixed, surchargeStart)).toBeCloseTo(2.31, 10);
+  });
+
+  it('clamps cached tokens to total input', () => {
+    expect(estimateAssistantUsageUsd(
+      'gemini-4-neon',
+      { inputTokens: 1_000_000, cachedInputTokens: 2_000_000, outputTokens: 0 },
+      justBeforeSurcharge,
+    )).toBeCloseTo(0.15, 10);
+  });
+
+  it('treats missing cached tokens as zero cached tokens', () => {
+    expect(estimateAssistantUsageUsd(
+      'gemini-4-neon',
+      { inputTokens: 1_000_000, outputTokens: 0 },
+      justBeforeSurcharge,
+    )).toBeCloseTo(3, 10);
+    expect(estimateAssistantUsageUsd(
+      'gemini-4-neon',
+      { inputTokens: 1_000_000, outputTokens: 0 },
+      surchargeStart,
+    )).toBeCloseTo(3.75, 10);
   });
 });

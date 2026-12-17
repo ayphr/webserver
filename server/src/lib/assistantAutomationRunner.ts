@@ -131,6 +131,7 @@ async function runAssistantAutomation(automation: ClaimedAssistantAutomation): P
   if (!hold?.changed) throw new Error('Could not reserve credits for this automation.');
 
   let inputTokens = 0;
+  let cachedInputTokens = 0;
   let outputTokens = 0;
   let settled = false;
   const settle = async () => {
@@ -138,6 +139,7 @@ async function runAssistantAutomation(automation: ClaimedAssistantAutomation): P
     settled = true;
     const cost = estimateAssistantUsageCredits(modelId, {
       inputTokens: inputTokens || inputReserve,
+      cachedInputTokens,
       outputTokens,
     });
     const result = await settleCreditHold(
@@ -160,6 +162,7 @@ async function runAssistantAutomation(automation: ClaimedAssistantAutomation): P
       maxOutputTokens: MAX_OUTPUT_TOKENS,
     });
     inputTokens += draft.usage?.inputTokens ?? inputReserve;
+    cachedInputTokens += draft.usage?.cachedInputTokens ?? 0;
     outputTokens += draft.usage?.outputTokens ?? estimateTokens(draft.content);
 
     let toolCallsUsed = 0;
@@ -218,6 +221,7 @@ async function runAssistantAutomation(automation: ClaimedAssistantAutomation): P
         maxOutputTokens: MAX_OUTPUT_TOKENS,
       });
       inputTokens += draft.usage?.inputTokens ?? inputReserve;
+      cachedInputTokens += draft.usage?.cachedInputTokens ?? 0;
       outputTokens += draft.usage?.outputTokens ?? estimateTokens(draft.content);
     }
 
@@ -231,6 +235,7 @@ async function runAssistantAutomation(automation: ClaimedAssistantAutomation): P
     const { summary } = result;
     if (result.retried) {
       inputTokens += result.draft.usage?.inputTokens ?? inputReserve;
+      cachedInputTokens += result.draft.usage?.cachedInputTokens ?? 0;
       outputTokens += result.draft.usage?.outputTokens ?? estimateTokens(result.draft.content);
     }
 
