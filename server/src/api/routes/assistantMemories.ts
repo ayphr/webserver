@@ -6,6 +6,7 @@ import {
   listAssistantMemories,
   updateAssistantMemory,
 } from '../../lib/db/assistantMemories';
+import { assistantMemoriesOperationsTotal } from '../../lib/metrics';
 
 const MAX_MEMORY_CONTENT_LENGTH = 2_000;
 const DEFAULT_PAGE_SIZE = 5;
@@ -24,6 +25,7 @@ export const handleAssistantMemoriesGet = requireAuth(async (request, user) => {
   const page = parsePositiveInt(url.searchParams.get('page'), 1);
   const pageSize = Math.min(parsePositiveInt(url.searchParams.get('pageSize'), DEFAULT_PAGE_SIZE), MAX_PAGE_SIZE);
   const result = await listAssistantMemories(user.uuid, page, pageSize);
+  assistantMemoriesOperationsTotal.labels('list', 'ok').inc();
   return json(result);
 });
 
@@ -39,8 +41,10 @@ export const handleAssistantMemoryCreate = requireAuth(async (request, user) => 
 
   try {
     const memory = await createAssistantMemory(user.uuid, content);
+    assistantMemoriesOperationsTotal.labels('create', 'ok').inc();
     return json({ memory }, 201);
   } catch (error) {
+    assistantMemoriesOperationsTotal.labels('create', 'error').inc();
     const message = error instanceof Error ? error.message : 'Failed to create memory';
     return json({ error: message }, 400);
   }
@@ -59,7 +63,11 @@ export const handleAssistantMemoryUpdate = requireAuth(async (request, user, par
   }
 
   const memory = await updateAssistantMemory(user.uuid, id, content);
-  if (!memory) return json({ error: 'Memory not found' }, 404);
+  if (!memory) {
+    assistantMemoriesOperationsTotal.labels('update', 'not_found').inc();
+    return json({ error: 'Memory not found' }, 404);
+  }
+  assistantMemoriesOperationsTotal.labels('update', 'ok').inc();
   return json({ memory });
 });
 
@@ -68,6 +76,10 @@ export const handleAssistantMemoryDelete = requireAuth(async (_request, user, pa
   if (!id) return json({ error: 'invalid id' }, 400);
 
   const deleted = await deleteAssistantMemory(user.uuid, id);
-  if (!deleted) return json({ error: 'Memory not found' }, 404);
+  if (!deleted) {
+    assistantMemoriesOperationsTotal.labels('delete', 'not_found').inc();
+    return json({ error: 'Memory not found' }, 404);
+  }
+  assistantMemoriesOperationsTotal.labels('delete', 'ok').inc();
   return json({ deleted: true });
 });

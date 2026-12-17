@@ -380,7 +380,7 @@
         {
           "refId": "A",
           "expr": "sum by (limiter, result) (rate(ayphr_rate_limit_checks_total[$__rate_interval]))",
-          "legendFormat": "{{limiter}} \u00b7 {{result}}"
+          "legendFormat": "{{limiter}} · {{result}}"
         }
       ],
       "gridPos": {
@@ -564,7 +564,7 @@
         {
           "refId": "A",
           "expr": "sum by (type, action) (increase(ayphr_punishments_total[24h]))",
-          "legendFormat": "{{type}} \u00b7 {{action}}",
+          "legendFormat": "{{type}} · {{action}}",
           "format": "table",
           "instant": true
         }
@@ -803,12 +803,12 @@
         {
           "refId": "A",
           "expr": "sum by (field) (rate(ayphr_profile_updates_total[$__rate_interval]))",
-          "legendFormat": "profile \u00b7 {{field}}"
+          "legendFormat": "profile · {{field}}"
         },
         {
           "refId": "B",
           "expr": "sum by (event) (rate(ayphr_avatar_events_total[$__rate_interval]))",
-          "legendFormat": "avatar \u00b7 {{event}}"
+          "legendFormat": "avatar · {{event}}"
         }
       ],
       "gridPos": {
@@ -818,6 +818,183 @@
         "y": 24
       },
       "description": "Profile field edits and avatar changes per second."
+    },
+    {
+      "type": "row",
+      "title": "Domain Verification & Passkeys",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 34
+      },
+      "panels": [],
+      "id": 1
+    },
+    {
+      "type": "timeseries",
+      "title": "Domain Reverification Events",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "drawStyle": "line",
+            "fillOpacity": 15,
+            "gradientMode": "opacity",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "never",
+            "spanNulls": true,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "ops"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "hideZeros": false,
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (event, result) (rate(ayphr_domain_verification_events_total[$__rate_interval]))",
+          "legendFormat": "{{event}} ({{result}})"
+        }
+      ],
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 35
+      },
+      "id": 2
+    },
+    {
+      "type": "timeseries",
+      "title": "Passkey Auth Events",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "drawStyle": "line",
+            "fillOpacity": 15,
+            "gradientMode": "opacity",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "never",
+            "spanNulls": true,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "ops"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "hideZeros": false,
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (event, result) (rate(ayphr_auth_events_total{event=~\"passkey_.*\"}[$__rate_interval]))",
+          "legendFormat": "{{event}} ({{result}})"
+        }
+      ],
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 35
+      },
+      "id": 3
     }
   ],
   "refresh": "10s",

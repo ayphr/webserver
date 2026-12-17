@@ -1,4 +1,5 @@
 import type { PolicyPublishedEvent } from '@common';
+import { policiesEventsTotal } from './metrics';
 
 type Listener = (event: PolicyPublishedEvent) => void;
 
@@ -12,5 +13,6 @@ export const subscribeToPolicyUpdates = (listener: Listener) => {
 };
 
 export const publishPolicyUpdate = (event: PolicyPublishedEvent) => {
+  policiesEventsTotal.labels('realtime_push').inc(listeners.size);
   for (const listener of listeners) listener(event);
 };

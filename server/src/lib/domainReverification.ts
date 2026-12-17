@@ -3,6 +3,7 @@ import { getUsers, updateUser } from './db';
 import { getLatestDomainVerification } from './db';
 import { resolveDomainTxt } from './dns';
 import { createLogger } from './logger';
+import { domainVerificationEventsTotal } from './metrics';
 
 const log = createLogger('domain-reverification');
 
@@ -32,6 +33,9 @@ export async function reverifyUserDomains(user: User): Promise<User> {
     if (token) {
       const records = await resolveDomainTxt(domain);
       isVerified = records.includes(token);
+      domainVerificationEventsTotal.labels('reverify', isVerified ? 'verified' : 'unverified').inc();
+    } else {
+      domainVerificationEventsTotal.labels('reverify', 'missing_token').inc();
     }
     verified[type as SocialLinkType] = isVerified;
   }

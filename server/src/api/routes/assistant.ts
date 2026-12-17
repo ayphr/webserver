@@ -27,7 +27,7 @@ import {
   updateAssistantSelection,
 } from '../../lib/db';
 import { json, readJsonBody } from '../../lib/http';
-import { assistantFeedbackTotal } from '../../lib/metrics';
+import { assistantChatsTotal, assistantFeedbackTotal } from '../../lib/metrics';
 import { requireAuth } from '../auth';
 
 const MAX_TITLE_LENGTH = 200;
@@ -267,6 +267,7 @@ export const handleAssistantChatCreate = requireAuth(async (request, user: User)
         ? defaultTitle
         : requireNonEmptyString(body.title, 'title', MAX_TITLE_LENGTH);
     const result = await createAssistantChat(user.uuid, { id, title, folderId, mode });
+    assistantChatsTotal.labels('created').inc();
     return json(result, 201);
   } catch (error) {
     return errorResponse(error, 'invalid chat');
@@ -283,6 +284,7 @@ export const handleAssistantChatRename = requireAuth(async (request, user: User,
   try {
     const title = requireNonEmptyString(body.title, 'title', MAX_TITLE_LENGTH);
     const state = await renameAssistantChat(user.uuid, chatId, title);
+    assistantChatsTotal.labels('renamed').inc();
     return json({ state });
   } catch (error) {
     return errorResponse(error, 'invalid chat');
@@ -304,6 +306,7 @@ export const handleAssistantChatMove = requireAuth(async (request, user: User, p
       throw new Error('invalid targetIndex');
     }
     const state = await moveAssistantChat(user.uuid, chatId, folderId, targetIndex);
+    assistantChatsTotal.labels('moved').inc();
     return json({ state });
   } catch (error) {
     return errorResponse(error, 'invalid chat move');
@@ -315,6 +318,7 @@ const handleDeleteChat = requireAuth(async (_request, user: User, params) => {
   if (!chatId) return json({ error: 'invalid id' }, 400);
 
   const state = await deleteAssistantChat(user.uuid, chatId);
+  assistantChatsTotal.labels('deleted').inc();
   return json({ state });
 });
 

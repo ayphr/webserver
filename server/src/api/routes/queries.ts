@@ -26,7 +26,11 @@ import {
 import { loadQueryAuthorDeviceData } from '../../lib/queryAuthorData';
 import { json, readJsonBody } from '../../lib/http';
 import { createLogger } from '../../lib/logger';
-import { assistantRateLimitedTotal } from '../../lib/metrics';
+import {
+  assistantRateLimitedTotal,
+  queryAuthorDuration,
+  queryAuthorRequestsTotal,
+} from '../../lib/metrics';
 import { createRateLimiter, tooManyRequests } from '../../lib/rateLimit';
 import { requireAuth } from '../auth';
 
@@ -189,10 +193,13 @@ export const handleQueryAssist = requireAuth(async (request, user: User) => {
     heldCredits = reservedCredits;
     holdPlaced = true;
 
+    const authorStartedAt = performance.now();
     const result = await generateTqlQuery(authorInput, {
       signal: request.signal,
       countPoints,
     });
+    queryAuthorDuration.observe((performance.now() - authorStartedAt) / 1000);
+    queryAuthorRequestsTotal.labels('ok', result.type === 'boost' ? 'true' : 'false').inc();
 
     const actualCost = estimateAssistantUsageCredits(
       QUERY_AUTHOR_MODEL_ID,
@@ -240,9 +247,11 @@ export const handleQueryAssist = requireAuth(async (request, user: User) => {
   } catch (error) {
     await releaseHold();
     if (error instanceof QueryAuthorError) {
+      queryAuthorRequestsTotal.labels('rejected', 'false').inc();
       log.warn({ error, userUuid: user.uuid, referenceId }, 'query author rejected the draft');
       return json({ error: error.message }, 422);
     }
+    queryAuthorRequestsTotal.labels('error', 'false').inc();
     if (error instanceof Error && /GEMINI_API_KEY/i.test(error.message)) {
       log.error({ error, userUuid: user.uuid, referenceId }, 'GEMINI_API_KEY is not configured');
       return json({ error: 'Iris is unavailable right now.' }, 503);

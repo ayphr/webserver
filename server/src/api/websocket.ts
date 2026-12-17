@@ -77,6 +77,15 @@ import {
   assistantSafetyEventsTotal,
   assistantContextTokens,
   assistantContextCompactionsTotal,
+  assistantStreamTtft,
+  assistantStreamRounds,
+  assistantStreamCancellationsTotal,
+  assistantToolPermissionsTotal,
+  assistantUserQuestionsTotal,
+  assistantCreditsTotal,
+  wsConnectionsActive,
+  wsConnectionsTotal,
+  wsMessagesTotal,
 } from '../lib/metrics';
 import { notifyUser } from '../lib/notifications';
 import { subscribeToNotifications } from '../lib/notificationRealtime';
@@ -400,6 +409,7 @@ const cancelStream = (ws: AssistantWebSocket, requestId: string) => {
   detachStream(ws, requestId, stream);
   stream.onFinish?.();
   assistantWebsocketEventsTotal.labels('cancel', 'ok').inc();
+  assistantStreamCancellationsTotal.labels('user').inc();
   if (stream.onSettle) {
     void stream.onSettle().catch((error: unknown) => {
       log.warn({ error, requestId }, 'failed to settle assistant credits after cancel');
@@ -588,6 +598,7 @@ const startStream = async (
   let settlementPromise: Promise<number> | undefined;
   let emittedText = '';
   let emittedTokenCount = 0;
+  let firstTokenRecorded = false;
   let round = 0;
   let roundTextStart = 0;
   let roundTokenStart = 0;
@@ -730,6 +741,7 @@ const startStream = async (
     if (stream.cancelled || completed || stream.detached) return;
     stream.onAbort?.();
     streamError('Assistant took too long to respond', 'timeout');
+    assistantStreamCancellationsTotal.labels('timeout').inc();
     stream.cancelled = true;
     detachStream(ws, requestId, stream);
     assistantStreamsTotal.labels(mode, variant, 'error').inc();
@@ -940,6 +952,10 @@ const startStream = async (
       if (stream.cancelled || textStopped) return;
       const safeToken = scrubInternalDetails(token, requestId);
       if (!safeToken) return;
+      if (!firstTokenRecorded) {
+        firstTokenRecorded = true;
+        assistantStreamTtft.labels(mode, variant).observe((Date.now() - startedAt) / 1000);
+      }
       const tokenIndex = emittedTokenCount;
       emittedText += safeToken;
       emittedTokenCount += 1;
@@ -1164,12 +1180,14 @@ const startStream = async (
           return;
         }
         send(ws, { type: 'user_question', requestId, toolId, question });
+        assistantUserQuestionsTotal.labels('asked').inc();
         notifyUserQuestion(userUuid, notificationLink, effectiveNotificationLevel);
 
         const timer = setTimeout(() => {
           handlersFor(toolResponseHandlers, ws)?.delete(requestId);
           stream.onOrphaned = undefined;
           stream.timers.delete(timer);
+          assistantUserQuestionsTotal.labels('timeout').inc();
           reject(new Error('No answer received'));
         }, USER_QUESTION_TIMEOUT_MS);
         stream.timers.add(timer);
@@ -1183,12 +1201,14 @@ const startStream = async (
         handlers.set(requestId, (answeredToolId, answers, customAnswer) => {
           if (answeredToolId !== toolId || stream.cancelled) return;
           clear();
+          assistantUserQuestionsTotal.labels('answered').inc();
           resolve({ ...answers, ...(customAnswer ? { custom: customAnswer } : {}) });
         });
         // The direct rejection does not depend on the handler map, so
         // cancellation can safely reject before the maps are deleted.
         stream.onOrphaned = () => {
           clear();
+          assistantUserQuestionsTotal.labels('orphaned').inc();
           reject(new Error('No answer received'));
         };
       });
@@ -1291,6 +1311,7 @@ const startStream = async (
       base: (typeof currentDraft.tools)[number],
       permission: AssistantToolPermission,
     ) => {
+      assistantToolCallsTotal.labels(base.name, 'denied').inc();
       emitTool(base, 'denied', permission, 'Denied by you');
       recordToolResult(base, {
         toolId: base.id,
@@ -1308,6 +1329,7 @@ const startStream = async (
       if (stream.cancelled || pendingToolId !== base.id) return;
       pendingToolId = null;
       permissionDecisions.set(toolKeyFor(base), decision);
+      assistantToolPermissionsTotal.labels(base.name, decision).inc();
       if (decision === 'deny') {
         denyTool(base, 'denied');
         toolCursor += 1;
@@ -1415,6 +1437,7 @@ const startStream = async (
         if (stageIndex !== active || pendingToolId !== null) return;
 
         if (needsPermission(base.name) && !permissionDecisions.has(toolKeyFor(base))) {
+          assistantToolPermissionsTotal.labels(base.name, 'requested').inc();
           emitTool(base, 'awaiting_permission', 'pending', 'Waiting for your approval');
           pendingToolId = base.id;
           void waitForPermission(base)
@@ -1423,6 +1446,7 @@ const startStream = async (
               if (completed || stream.cancelled) return;
               const orphaned =
                 error instanceof Error && error.message.includes('orphaned');
+              assistantToolPermissionsTotal.labels(base.name, orphaned ? 'orphaned' : 'timeout').inc();
               failStream(
                 orphaned ? 'Tool approval was interrupted' : 'Permission request timed out',
                 orphaned ? 'permission_interrupted' : 'permission_timeout',
@@ -1532,14 +1556,15 @@ const startStream = async (
       const toolGroups = groupAssistantTools(finalTools);
 
       assistantStreamsTotal.labels(mode, variant, settlementFailed ? 'error' : 'success').inc();
-      if (!settlementFailed) {
+      if (settlementFailed) {
+        assistantCreditsTotal.labels('settlement_failed', 'stream').inc();
+      } else {
+        assistantCreditsTotal.labels('settled', 'stream').inc(creditCost);
         assistantStreamDuration.labels(mode, variant).observe(durationMs / 1000);
+        assistantStreamRounds.labels(mode, variant).observe(round + 1);
         assistantStreamTokensTotal.labels(variant).inc(emittedTokenCount);
         for (let stepIndex = 0; stepIndex < allThinking.length; stepIndex += 1) {
           assistantThinkingStepsTotal.labels('done').inc();
-        }
-        for (const tool of finalTools) {
-          assistantToolCallsTotal.labels(tool.name, tool.status).inc();
         }
       }
 
@@ -1869,7 +1894,11 @@ const handleMessage = async (ws: AssistantWebSocket, raw: string | Buffer<ArrayB
   } catch {
     return;
   }
-  if (!isClientMessage(parsed)) return;
+  if (!isClientMessage(parsed)) {
+    wsMessagesTotal.labels('assistant', 'inbound', 'invalid').inc();
+    return;
+  }
+  wsMessagesTotal.labels('assistant', 'inbound', parsed.type).inc();
 
   if (parsed.type === 'auth') {
     if (ws.data.userUuid) return;
@@ -1963,6 +1992,8 @@ export const assistantWebSocket: WebSocketHandler<AssistantSocketData> = {
   data: undefined as AssistantSocketData | undefined,
 
   open(ws) {
+    wsConnectionsActive.labels('assistant').inc();
+    wsConnectionsTotal.labels('assistant', 'open').inc();
     activeStreams.set(ws, new Map());
     authTimers.set(
       ws,
@@ -2006,6 +2037,8 @@ export const assistantWebSocket: WebSocketHandler<AssistantSocketData> = {
   },
 
   close(ws) {
+    wsConnectionsActive.labels('assistant').dec();
+    wsConnectionsTotal.labels('assistant', 'close').inc();
     const timer = authTimers.get(ws);
     if (timer) clearTimeout(timer);
     authTimers.delete(ws);

@@ -1,6 +1,7 @@
 import { json } from '../../lib/http';
 import { requireAuth } from '../auth';
 import { createLogger } from '../../lib/logger';
+import { assistantAttachmentBytes, assistantAttachmentsTotal } from '../../lib/metrics';
 import {
   ASSISTANT_ATTACHMENT_ALLOWED_MIME_TYPES,
   ASSISTANT_ATTACHMENT_MAX_FILE_BYTES,
@@ -62,19 +63,23 @@ const handleAssistantAttachmentUpload = requireAuth(async (request, user) => {
     }
     const mimeType = resolveAttachmentMimeType(file);
     if (!isAllowedAssistantAttachmentMimeType(mimeType)) {
+      assistantAttachmentsTotal.labels('upload', 'rejected_type').inc();
       return json({
         error: 'unsupported attachment type',
         allowedMimeTypes: ASSISTANT_ATTACHMENT_ALLOWED_MIME_TYPES,
       }, 400);
     }
     if (file.size <= 0) {
+      assistantAttachmentsTotal.labels('upload', 'rejected_empty').inc();
       return json({ error: 'attachment file is empty' }, 400);
     }
     if (file.size > ASSISTANT_ATTACHMENT_MAX_FILE_BYTES) {
+      assistantAttachmentsTotal.labels('upload', 'rejected_size').inc();
       return json({ error: `attachment must be at most ${MAX_FILE_MB} MB` }, 400);
     }
     totalBytes += file.size;
     if (totalBytes > ASSISTANT_ATTACHMENT_MAX_TOTAL_BYTES) {
+      assistantAttachmentsTotal.labels('upload', 'rejected_total_size').inc();
       return json({ error: `attachments must be at most ${MAX_TOTAL_MB} MB total` }, 400);
     }
   }
@@ -91,9 +96,12 @@ const handleAssistantAttachmentUpload = requireAuth(async (request, user) => {
         mimeType,
         bytes,
       }));
+      assistantAttachmentsTotal.labels('upload', 'ok').inc();
+      assistantAttachmentBytes.observe(bytes.byteLength);
     }
     return json({ attachments }, 201);
   } catch (error) {
+    assistantAttachmentsTotal.labels('upload', 'error').inc();
     log.warn({ error, userUuid: user.uuid }, 'failed to upload assistant attachments');
     return json({ error: 'Failed to upload attachments' }, 500);
   }

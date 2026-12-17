@@ -29,6 +29,12 @@ const DOCUMENT_MIME_TYPES = new Set([
   'application/vnd.openxmlformats-officedocument.wordprocessingml.template',
 ]);
 import { GEMINI_API_KEY } from '../env';
+import {
+  assistantModelRequestDuration,
+  assistantModelRequestsTotal,
+  assistantModelTokensTotal,
+  assistantModelTtft,
+} from './metrics';
 import type {
   AssistantModelAdapter,
   AssistantModelContinuation,
@@ -540,7 +546,10 @@ async function requestGemini(
   apiKey: string,
   handlers?: AssistantModelStreamHandlers,
 ): Promise<AssistantModelDraft> {
-  const { modelId, messages, continuation, toolResults, disableTools, signal } = request;
+  const { modelId, variant, mode, messages, continuation, toolResults, disableTools, signal } = request;
+  const startedAt = performance.now();
+  let firstTokenAt: number | undefined;
+  let resultLabel = 'ok';
   const timeoutController = new AbortController();
   const timeout = setTimeout(() => timeoutController.abort(), REQUEST_TIMEOUT_MS);
   const onExternalAbort = () => timeoutController.abort();
@@ -569,12 +578,23 @@ async function requestGemini(
     });
 
     if (!response.ok) {
+      resultLabel = response.status === 429
+        ? 'rate_limited'
+        : response.status >= 500
+          ? 'http_5xx'
+          : 'http_4xx';
       const detail = await response.text().catch(() => '');
       throw new Error(`Gemini request failed (${response.status}): ${detail.slice(0, 200)}`);
     }
 
     const { content, usage, toolCalls, steps } = await readGeminiEventStream(response, {
-      onTextDelta: handlers?.onTextDelta,
+      onTextDelta: (delta) => {
+        if (firstTokenAt === undefined) {
+          firstTokenAt = performance.now();
+          assistantModelTtft.labels(modelId, variant, mode).observe((firstTokenAt - startedAt) / 1000);
+        }
+        handlers?.onTextDelta?.(delta);
+      },
     });
     const inputText = [
       ...messages.map((message) => message.content),
@@ -583,6 +603,19 @@ async function requestGemini(
     ].join('\n');
     const outputText = `${content}\n${toolCalls.map((call) => call.arguments).join('\n')}`;
     const resolvedUsage = toAssistantUsage(usage, inputText, outputText);
+    const thoughtTokens = Math.max(0, usage?.total_thought_tokens ?? 0);
+    if (resolvedUsage.inputTokens > 0) {
+      assistantModelTokensTotal.labels(modelId, variant, 'input').inc(resolvedUsage.inputTokens);
+    }
+    if ((resolvedUsage.cachedInputTokens ?? 0) > 0) {
+      assistantModelTokensTotal.labels(modelId, variant, 'cached_input').inc(resolvedUsage.cachedInputTokens ?? 0);
+    }
+    if (resolvedUsage.outputTokens > 0) {
+      assistantModelTokensTotal.labels(modelId, variant, 'output').inc(resolvedUsage.outputTokens);
+    }
+    if (thoughtTokens > 0) {
+      assistantModelTokensTotal.labels(modelId, variant, 'thinking').inc(thoughtTokens);
+    }
 
     const tools: AssistantToolCall[] = toolCalls.map((call) => {
       const definition = isAssistantToolName(call.name)
@@ -613,7 +646,18 @@ async function requestGemini(
       usage: resolvedUsage,
       ...(history.length > 0 ? { continuation: { steps: history } } : {}),
     };
+  } catch (error) {
+    if (resultLabel === 'ok') {
+      resultLabel = signal?.aborted
+        ? 'aborted'
+        : timeoutController.signal.aborted
+          ? 'timeout'
+          : 'error';
+    }
+    throw error;
   } finally {
+    assistantModelRequestsTotal.labels(modelId, variant, mode, resultLabel).inc();
+    assistantModelRequestDuration.labels(modelId, variant, mode).observe((performance.now() - startedAt) / 1000);
     clearTimeout(timeout);
     signal?.removeEventListener('abort', onExternalAbort);
   }

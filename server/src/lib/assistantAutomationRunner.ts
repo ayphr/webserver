@@ -26,6 +26,12 @@ import {
 import { buildAssistantSystemPrompt } from './geminiAdapter';
 import { getCreditBalanceFromUuid, holdCredits, settleCreditHold } from './credits';
 import { createLogger } from './logger';
+import {
+  assistantAutomationDuration,
+  assistantAutomationRecoveryTotal,
+  assistantAutomationRunsTotal,
+  assistantCreditsTotal,
+} from './metrics';
 
 const MAX_TOOL_ROUNDS = 4;
 const MAX_TOOL_CALLS_PER_ROUND = 2;
@@ -148,7 +154,11 @@ async function runAssistantAutomation(automation: ClaimedAssistantAutomation): P
       cost,
       { referenceId: requestId, reason: 'assistant_automation' },
     );
-    if (result < 0) throw new Error('Could not settle automation credits.');
+    if (result < 0) {
+      assistantCreditsTotal.labels('settlement_failed', 'automation').inc();
+      throw new Error('Could not settle automation credits.');
+    }
+    assistantCreditsTotal.labels('settled', 'automation').inc(result);
   };
 
   try {
@@ -232,6 +242,9 @@ async function runAssistantAutomation(automation: ClaimedAssistantAutomation): P
       messages,
       usage: context.usage,
     }, draft);
+    if (result.retried) {
+      assistantAutomationRecoveryTotal.labels('recovered').inc();
+    }
     const { summary } = result;
     if (result.retried) {
       inputTokens += result.draft.usage?.inputTokens ?? inputReserve;
@@ -261,12 +274,23 @@ async function runAssistantAutomation(automation: ClaimedAssistantAutomation): P
   }
 }
 
-async function runClaimedAutomation(automation: ClaimedAssistantAutomation): Promise<void> {
+async function runClaimedAutomation(
+  automation: ClaimedAssistantAutomation,
+  trigger: 'scheduled' | 'manual',
+): Promise<void> {
+  const startedAt = performance.now();
   try {
     const summary = await runAssistantAutomation(automation);
+    assistantAutomationRunsTotal.labels(trigger, 'success').inc();
+    assistantAutomationDuration.labels('success').observe((performance.now() - startedAt) / 1000);
     await finishAssistantAutomationRun(automation, { status: 'success', summary });
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Automation run failed.';
+    if (message === 'The assistant returned no summary.') {
+      assistantAutomationRecoveryTotal.labels('failed').inc();
+    }
+    assistantAutomationRunsTotal.labels(trigger, 'error').inc();
+    assistantAutomationDuration.labels('error').observe((performance.now() - startedAt) / 1000);
     log.warn({ error, automationId: automation.id, userUuid: automation.userUuid }, 'automation run failed');
     await finishAssistantAutomationRun(automation, { status: 'error', error: message });
   }
@@ -280,7 +304,7 @@ export async function startAssistantAutomationNow(
   if (!automation) {
     return await getAssistantAutomation(userUuid, automationId) ? 'already_running' : 'not_found';
   }
-  void runClaimedAutomation(automation).catch((error: unknown) => {
+  void runClaimedAutomation(automation, 'manual').catch((error: unknown) => {
     log.error({ error, automationId, userUuid }, 'could not finish manually started automation');
   });
   return 'started';
@@ -290,7 +314,7 @@ export async function runDueAssistantAutomations(): Promise<void> {
   for (let index = 0; index < MAX_AUTOMATIONS_PER_TICK; index += 1) {
     const automation = await claimDueAssistantAutomation();
     if (!automation) return;
-    await runClaimedAutomation(automation);
+    await runClaimedAutomation(automation, 'scheduled');
   }
 }
 

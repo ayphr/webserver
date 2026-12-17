@@ -1447,3 +1447,582 @@ groups:
           service: ayphr-api
           category: auth
         isPaused: false
+  - orgId: 1
+    name: ayphr-assistant
+    folder: Ayphr
+    interval: 1m
+    rules:
+      - uid: ayphr_assistant_stream_error_ratio
+        title: Ayphr Assistant stream error rate above 10%
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 300
+              to: 0
+            datasourceUid: prometheus
+            model:
+              editorMode: code
+              expr: |-
+                (
+                  sum(rate(ayphr_assistant_streams_total{result="error"}[10m]))
+                  /
+                  clamp_min(sum(rate(ayphr_assistant_streams_total[10m])), 0.001)
+                  > bool 0.10
+                )
+                *
+                (
+                  sum(rate(ayphr_assistant_streams_total[10m])) > bool 0.01
+                )
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 0
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - C
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+        noDataState: OK
+        execErrState: Alerting
+        for: 5m
+        annotations:
+          summary: |-
+            More than 10% of Iris Assistant streams are failing.
+          description: |-
+            Check the "Stream Outcomes" and "Stream Errors, Rate Limits & Feedback"
+            panels on the ayphr Assistant (Iris) dashboard to identify whether errors
+            are due to model failures, timeouts, or credit settlement.
+        labels:
+          severity: critical
+          service: ayphr-assistant
+          category: availability
+        isPaused: false
+      - uid: ayphr_assistant_model_error_ratio
+        title: Ayphr Gemini upstream error rate above 10%
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 300
+              to: 0
+            datasourceUid: prometheus
+            model:
+              editorMode: code
+              expr: |-
+                (
+                  sum(rate(ayphr_assistant_model_requests_total{result=~"http_5xx|rate_limited|timeout|error"}[10m]))
+                  /
+                  clamp_min(sum(rate(ayphr_assistant_model_requests_total[10m])), 0.001)
+                  > bool 0.10
+                )
+                *
+                (
+                  sum(rate(ayphr_assistant_model_requests_total[10m])) > bool 0.01
+                )
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 0
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - C
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+        noDataState: OK
+        execErrState: Alerting
+        for: 5m
+        annotations:
+          summary: |-
+            Gemini upstream API requests are failing or rate-limited above 10%.
+          description: |-
+            Check "Model Requests by Model, Variant & Result" on the ayphr Assistant
+            (Iris) dashboard and verify GEMINI_API_KEY quota and upstream status.
+        labels:
+          severity: critical
+          service: ayphr-assistant
+          category: upstream
+        isPaused: false
+      - uid: ayphr_assistant_model_ttft_high
+        title: Ayphr Assistant model TTFT p95 above 8s
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 300
+              to: 0
+            datasourceUid: prometheus
+            model:
+              editorMode: code
+              expr: |-
+                (
+                  histogram_quantile(
+                    0.95,
+                    sum by (le) (rate(ayphr_assistant_model_ttft_seconds_bucket[10m]))
+                  )
+                  > bool 8
+                )
+                *
+                (
+                  sum(rate(ayphr_assistant_model_ttft_seconds_count[10m])) > bool 0.01
+                )
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 0
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - C
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+        noDataState: OK
+        execErrState: Alerting
+        for: 10m
+        annotations:
+          summary: |-
+            95th percentile time-to-first-token from Gemini exceeds 8 seconds.
+          description: |-
+            Check "Upstream Model TTFT by Variant" on the ayphr Assistant (Iris)
+            dashboard to see if a specific model variant is degraded.
+        labels:
+          severity: warning
+          service: ayphr-assistant
+          category: performance
+        isPaused: false
+      - uid: ayphr_assistant_tool_error_ratio
+        title: Ayphr Assistant tool error rate above 20%
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 300
+              to: 0
+            datasourceUid: prometheus
+            model:
+              editorMode: code
+              expr: |-
+                (
+                  sum(rate(ayphr_assistant_tool_calls_total{status="error"}[10m]))
+                  /
+                  clamp_min(sum(rate(ayphr_assistant_tool_calls_total[10m])), 0.001)
+                  > bool 0.20
+                )
+                *
+                (
+                  sum(rate(ayphr_assistant_tool_calls_total[10m])) > bool 0.02
+                )
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 0
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - C
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+        noDataState: OK
+        execErrState: Alerting
+        for: 10m
+        annotations:
+          summary: |-
+            More than 20% of Assistant tool executions are returning errors.
+          description: |-
+            Inspect "Tool Calls by Name & Status" on the ayphr Assistant (Iris)
+            dashboard to identify which tool is failing.
+        labels:
+          severity: warning
+          service: ayphr-assistant
+          category: reliability
+        isPaused: false
+      - uid: ayphr_assistant_credit_settlement_failures
+        title: Ayphr Assistant credit settlement failures
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 300
+              to: 0
+            datasourceUid: prometheus
+            model:
+              editorMode: code
+              expr: |-
+                sum(increase(ayphr_assistant_credits_total{event="settlement_failed"}[15m])) > bool 0
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 0
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - C
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+        noDataState: OK
+        execErrState: Alerting
+        for: 1m
+        annotations:
+          summary: |-
+            One or more Assistant credit settlements failed.
+          description: |-
+            Failed credit settlements can leave holds unreleased or fail to bill
+            completed streams/automations. Check server logs for "credit settlement failed".
+        labels:
+          severity: critical
+          service: ayphr-assistant
+          category: billing
+        isPaused: false
+  - orgId: 1
+    name: ayphr-features
+    folder: Ayphr
+    interval: 1m
+    rules:
+      - uid: ayphr_webhook_failure_ratio
+        title: Ayphr webhook delivery failure rate above 25%
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 300
+              to: 0
+            datasourceUid: prometheus
+            model:
+              editorMode: code
+              expr: |-
+                (
+                  sum(rate(ayphr_webhook_deliveries_total{result="error"}[15m]))
+                  /
+                  clamp_min(sum(rate(ayphr_webhook_deliveries_total[15m])), 0.001)
+                  > bool 0.25
+                )
+                *
+                (
+                  sum(rate(ayphr_webhook_deliveries_total[15m])) > bool 0.005
+                )
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 0
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - C
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+        noDataState: OK
+        execErrState: Alerting
+        for: 10m
+        annotations:
+          summary: |-
+            More than 25% of alert webhook deliveries are failing.
+          description: |-
+            Check "Webhook Deliveries by Target & Result" on the ayphr Alerts &
+            Notifications dashboard.
+        labels:
+          severity: warning
+          service: ayphr-api
+          category: integrations
+        isPaused: false
+      - uid: ayphr_email_failure_ratio
+        title: Ayphr outbound email failure rate above 20%
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 300
+              to: 0
+            datasourceUid: prometheus
+            model:
+              editorMode: code
+              expr: |-
+                (
+                  sum(rate(ayphr_email_deliveries_total{result="send_failed"}[15m]))
+                  /
+                  clamp_min(sum(rate(ayphr_email_deliveries_total{result!="not_configured"}[15m])), 0.001)
+                  > bool 0.20
+                )
+                *
+                (
+                  sum(rate(ayphr_email_deliveries_total{result!="not_configured"}[15m])) > bool 0.005
+                )
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 0
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - C
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+        noDataState: OK
+        execErrState: Alerting
+        for: 10m
+        annotations:
+          summary: |-
+            More than 20% of outbound emails are failing to send via Resend.
+          description: |-
+            Check "Outbound Email Deliveries & p95 Latency" on the ayphr Alerts &
+            Notifications dashboard and verify RESEND_API_KEY and Resend status.
+        labels:
+          severity: warning
+          service: ayphr-api
+          category: notifications
+        isPaused: false
+      - uid: ayphr_mongo_command_errors
+        title: Ayphr MongoDB driver command errors detected
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 300
+              to: 0
+            datasourceUid: prometheus
+            model:
+              editorMode: code
+              expr: |-
+                sum(increase(ayphr_mongo_command_errors_total[5m])) > bool 0
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 0
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - C
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+        noDataState: OK
+        execErrState: Alerting
+        for: 2m
+        annotations:
+          summary: |-
+            MongoDB driver reported one or more failed commands.
+          description: |-
+            Check "MongoDB Command Errors & Redis Latency p95" on the ayphr Cache &
+            MongoDB dashboard and inspect MongoDB container health.
+        labels:
+          severity: critical
+          service: ayphr-mongodb
+          category: database
+        isPaused: false
+      - uid: ayphr_device_query_queue_backlog
+        title: Ayphr device query queue backlog high
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 300
+              to: 0
+            datasourceUid: prometheus
+            model:
+              editorMode: code
+              expr: |-
+                max_over_time(ayphr_device_query_queue_depth{state="pending"}[5m]) > bool 15
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 0
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - C
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+        noDataState: OK
+        execErrState: Alerting
+        for: 5m
+        annotations:
+          summary: |-
+            More than 15 device TQL queries are queued waiting for execution.
+          description: |-
+            Check "Query Queue Depth" and "Device Query Execution Duration" on the
+            ayphr Queries, Exports & Policies dashboard.
+        labels:
+          severity: warning
+          service: ayphr-api
+          category: performance
+        isPaused: false

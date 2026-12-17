@@ -18,6 +18,7 @@ import { sendTestAlert } from '../../lib/alerts';
 import { createRateLimiter, tooManyRequests } from '../../lib/rateLimit';
 import { requireAlertsAndWebhooksPlan } from '../../lib/planAccess';
 import { getTeamContext } from '../../lib/teamContext';
+import { alertRulesEventsTotal } from '../../lib/metrics';
 import {
   ALERT_LOGIC,
   ALERT_MAX_CONDITIONS,
@@ -204,6 +205,7 @@ const handleCreateAlert = requireAuth(async (request, user: User, params) => {
   };
 
   const created = await createAlert(alert);
+  alertRulesEventsTotal.labels('created').inc();
   const stats = await getDataPointStats([scope.serial]);
   const latest = stats.get(scope.serial)?.latest ?? null;
   return json({ alert: { ...created, firing: computeFiring(created, latest) } }, 201);
@@ -281,6 +283,7 @@ const handleUpdateAlert = requireAuth(async (request, user: User, params) => {
 
   const updated = await updateAlert(id, updates);
   if (!updated) return json({ error: 'not found' }, 404);
+  alertRulesEventsTotal.labels('updated').inc();
 
   const stats = await getDataPointStats([scope.serial]);
   const latest = stats.get(scope.serial)?.latest ?? null;
@@ -308,6 +311,7 @@ const handleDeleteAlert = requireAuth(async (_request, user: User, params) => {
 
   const deleted = await deleteAlert(id, scope.scopeUuid);
   if (!deleted) return json({ error: 'not found' }, 404);
+  alertRulesEventsTotal.labels('deleted').inc();
   return json({ deleted: true });
 });
 
@@ -338,6 +342,7 @@ const handleTestDeviceAlert = requireAuth(async (_request, user: User, params) =
 
   const integrations = await getIntegrationsForTeamId(scope.scopeUuid);
   const results = await sendTestAlert(alert, scope.device, latest, integrations);
+  alertRulesEventsTotal.labels('test_sent').inc();
   return json({ results });
 });
 

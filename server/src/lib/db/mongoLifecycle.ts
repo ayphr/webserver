@@ -2,6 +2,7 @@ import { Db, MongoClient } from 'mongodb';
 import { MONGO_DB_NAME, MONGO_MAX_POOL_SIZE, MONGO_URI } from '../../env';
 import type { Collections } from './internal';
 import { setupCollections } from './internal';
+import { mongoCommandDuration, mongoCommandErrorsTotal } from '../metrics';
 
 export let client: MongoClient | null = null;
 export let database: Db | null = null;
@@ -12,7 +13,17 @@ export async function connect(): Promise<Collections> {
   if (collections) return collections;
 
   connectPromise ??= (async () => {
-    client = new MongoClient(MONGO_URI, { maxPoolSize: MONGO_MAX_POOL_SIZE });
+    client = new MongoClient(MONGO_URI, {
+      maxPoolSize: MONGO_MAX_POOL_SIZE,
+      monitorCommands: true,
+    });
+    client.on('commandSucceeded', (event) => {
+      mongoCommandDuration.labels(event.commandName).observe(event.duration / 1000);
+    });
+    client.on('commandFailed', (event) => {
+      mongoCommandDuration.labels(event.commandName).observe(event.duration / 1000);
+      mongoCommandErrorsTotal.labels(event.commandName).inc();
+    });
     await client.connect();
     database = client.db(MONGO_DB_NAME);
     collections = await setupCollections(database);

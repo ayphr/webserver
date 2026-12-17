@@ -4,6 +4,7 @@ import { getUserFromUuid } from './db';
 import { getTeamForUser, getTeamSharedSeats } from './db/teams';
 import { mutateCreditsAtomically } from './db/creditLedger';
 import { createLogger } from './logger';
+import { creditsAmountTotal, creditsOperationsTotal } from './metrics';
 
 const log = createLogger('credits');
 
@@ -77,9 +78,13 @@ async function applyCreditMutation(
     ...options,
   });
 
+  const reason = options?.reason ?? 'unspecified';
   if (!outcome.changed || !outcome.team) {
+    creditsOperationsTotal.labels(kind, reason, 'rejected').inc();
     return { credits: balance, changed: false };
   }
+  creditsOperationsTotal.labels(kind, reason, 'ok').inc();
+  creditsAmountTotal.labels(kind, reason).inc(requested);
   return {
     credits: resolveCreditBalance(tier, outcome.team.credits, now, seats),
     changed: true,

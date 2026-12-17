@@ -8,6 +8,7 @@ import {
 } from '@common';
 import { getAssistantModelAdapter, type AssistantModelAdapter } from './assistantModel';
 import { cacheGet, cacheSet } from './cache';
+import { assistantSuggestionDuration, assistantSuggestionsTotal } from './metrics';
 
 const VARIANT = 'lite';
 const MODEL_ID = ASSISTANT_DATA[VARIANT].model;
@@ -210,10 +211,16 @@ export async function generateAssistantSuggestion(
   const cache = options.cache ?? defaultCache;
 
   const cached = await cache.get(key);
-  if (cached) return typeof cached.value === 'string' ? cached.value : null;
+  if (cached) {
+    assistantSuggestionsTotal.labels('cache_hit').inc();
+    return typeof cached.value === 'string' ? cached.value : null;
+  }
 
   const pending = inFlight.get(key);
-  if (pending) return raceWithAbort(pending, options.signal);
+  if (pending) {
+    assistantSuggestionsTotal.labels('deduped').inc();
+    return raceWithAbort(pending, options.signal);
+  }
 
   const adapter = options.adapter ?? getAssistantModelAdapter();
   const messages = buildAssistantSuggestionMessages(candidates);
@@ -236,8 +243,10 @@ export async function generateAssistantSuggestion(
   const usage = planAssistantContext({ chat: minimalChat, variant: VARIANT }).usage;
 
   const generation = (async (): Promise<string | null> => {
+    const startedAt = performance.now();
     let value: string | null = null;
     let ttlSeconds = SUGGESTION_CACHE_SECONDS;
+    let outcome = 'empty';
     try {
       const draft = await adapter.generate({
         mode: 'chat',
@@ -248,12 +257,23 @@ export async function generateAssistantSuggestion(
         disableTools: true,
         signal: options.signal,
       });
-      if (options.signal?.aborted) return null;
+      if (options.signal?.aborted) {
+        assistantSuggestionsTotal.labels('aborted').inc();
+        return null;
+      }
       value = parseAssistantSuggestionReply(draft.content);
+      outcome = value ? 'generated' : 'empty';
     } catch {
-      if (options.signal?.aborted) return null;
+      if (options.signal?.aborted) {
+        assistantSuggestionsTotal.labels('aborted').inc();
+        return null;
+      }
+      outcome = 'error';
       ttlSeconds = ERROR_CACHE_SECONDS;
     }
+
+    assistantSuggestionsTotal.labels(outcome).inc();
+    assistantSuggestionDuration.observe((performance.now() - startedAt) / 1000);
 
     if (options.signal?.aborted) return null;
     try {

@@ -12,6 +12,7 @@ import { parseName } from '../../lib/deviceValidation';
 import { requireAlertsAndWebhooksPlan } from '../../lib/planAccess';
 import { getTeamContext } from '../../lib/teamContext';
 import { validateWebhookUrl } from '../../lib/webhookUrl';
+import { integrationsEventsTotal } from '../../lib/metrics';
 import type { Integration, IntegrationProvider, User } from '@common';
 
 const WEBHOOK_TIMEOUT_MS = 10_000;
@@ -67,6 +68,7 @@ const handleCreate = requireAuth(async (request, user: User) => {
   };
 
   const created = await createIntegration(integration);
+  integrationsEventsTotal.labels('created', 'ok').inc();
   return json({ integration: created }, 201);
 });
 
@@ -124,6 +126,7 @@ const handleUpdate = requireAuth(async (request, user: User, params) => {
 
   const updated = await updateIntegration(id, updates);
   if (!updated) return json({ error: 'not found' }, 404);
+  integrationsEventsTotal.labels('updated', 'ok').inc();
   return json({ integration: updated });
 });
 
@@ -143,6 +146,7 @@ const handleDelete = requireAuth(async (_request, user: User, params) => {
 
   const deleted = await deleteIntegration(id, scopeUuid);
   if (!deleted) return json({ error: 'not found' }, 404);
+  integrationsEventsTotal.labels('deleted', 'ok').inc();
   return json({ deleted: true });
 });
 

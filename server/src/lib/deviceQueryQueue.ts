@@ -1,3 +1,5 @@
+import { deviceQueryQueueDepth } from './metrics';
+
 type QueuedTask = {
   priority: number;
   sequence: number;
@@ -13,24 +15,33 @@ export type PriorityQueue = {
   readonly active: number;
 };
 
-export function createPriorityQueue(maxConcurrency = 2): PriorityQueue {
+export function createPriorityQueue(maxConcurrency = 2, trackMetrics = false): PriorityQueue {
   const queue: QueuedTask[] = [];
   let active = 0;
   let sequence = 0;
+
+  const updateDepth = () => {
+    if (!trackMetrics) return;
+    deviceQueryQueueDepth.labels('pending').set(queue.length);
+    deviceQueryQueueDepth.labels('active').set(active);
+  };
 
   const pump = () => {
     while (active < maxConcurrency && queue.length > 0) {
       queue.sort((a, b) => b.priority - a.priority || a.sequence - b.sequence);
       const item = queue.shift()!;
       active += 1;
+      updateDepth();
       Promise.resolve()
         .then(item.run)
         .then(item.resolve, item.reject)
         .finally(() => {
           active -= 1;
+          updateDepth();
           pump();
         });
     }
+    updateDepth();
   };
 
   return {
@@ -43,6 +54,7 @@ export function createPriorityQueue(maxConcurrency = 2): PriorityQueue {
           resolve: (value) => resolve(value as T),
           reject,
         });
+        updateDepth();
         pump();
       });
     },
@@ -56,4 +68,4 @@ export function createPriorityQueue(maxConcurrency = 2): PriorityQueue {
 }
 
 /** Boost queries use priority 1; standard queries use priority 0. */
-export const deviceQueryQueue = createPriorityQueue(2);
+export const deviceQueryQueue = createPriorityQueue(2, true);

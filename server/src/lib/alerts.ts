@@ -15,6 +15,13 @@ import { getTeamById } from './db/teams';
 import { teamSupportsAlertsAndWebhooks } from './planAccess';
 import { createLogger } from './logger';
 import { postToPinnedWebhook } from './webhookUrl';
+import {
+  alertEvaluationDuration,
+  alertEvaluationsTotal,
+  alertNotificationsTotal,
+  webhookDeliveriesTotal,
+  webhookDeliveryDuration,
+} from './metrics';
 
 const log = createLogger('alerts');
 
@@ -153,18 +160,24 @@ async function sendToIntegration(
   // Revalidate at send time and connect to the validated IP. Stored
   // integrations may be stale or their DNS may have been rebound since they
   // were created.
+  const startedAt = performance.now();
   const result = await postToPinnedWebhook(integration.webhookUrl, JSON.stringify(buildPayload(integration, alert, device, reading)), {
     timeoutMs: WEBHOOK_TIMEOUT_MS,
     headers: { 'Content-Type': 'application/json' },
   });
+  webhookDeliveryDuration.observe((performance.now() - startedAt) / 1000);
 
   if (!result.ok) {
+    webhookDeliveriesTotal.labels(integration.provider, 'error').inc();
+    alertNotificationsTotal.labels(integration.provider, 'error').inc();
     log.warn(
       { integrationId: integration.id, alertId: alert.id, reason: result.reason, status: result.status },
       'alert webhook delivery rejected or failed',
     );
     return { ok: false, error: result.reason, ...(result.status !== undefined ? { status: result.status } : {}) };
   }
+  webhookDeliveriesTotal.labels(integration.provider, 'ok').inc();
+  alertNotificationsTotal.labels(integration.provider, 'ok').inc();
   return { ok: true, status: result.status };
 }
 
@@ -219,54 +232,69 @@ export async function evaluateAlertsForDevice(
   const integrations = needsIntegrations ? await getIntegrationsForTeamId(device.teamId) : [];
   const integrationsById = new Map(integrations.map((integration) => [integration.id, integration]));
 
+  const startedAt = performance.now();
   const now = Date.now();
 
-  await Promise.all(
-    alerts.map(async (alert) => {
-      if (!alert.enabled) {
-        if (alert.firing) await updateAlert(alert.id, { firing: false });
-        return;
-      }
+  try {
+    await Promise.all(
+      alerts.map(async (alert) => {
+        if (!alert.enabled) {
+          if (alert.firing) await updateAlert(alert.id, { firing: false });
+          return;
+        }
 
-      const firing = evaluateAlertConditions(alert.conditions, alert.logic, latest);
-      const wasFiring = alert.firing;
-      const muted = isAlertMuted(alert, now);
-      const lastNotifiedAt = alert.lastNotifiedAt ? new Date(alert.lastNotifiedAt).getTime() : 0;
-      const repeatMs = Math.max(1, alert.repeatIntervalMinutes) * 60_000;
+        const firing = evaluateAlertConditions(alert.conditions, alert.logic, latest);
+        const wasFiring = alert.firing;
+        const muted = isAlertMuted(alert, now);
+        const lastNotifiedAt = alert.lastNotifiedAt ? new Date(alert.lastNotifiedAt).getTime() : 0;
+        const repeatMs = Math.max(1, alert.repeatIntervalMinutes) * 60_000;
 
-      const targets = alert.integrationIds
-        .map((id) => integrationsById.get(id))
-        .filter((integration): integration is Integration => Boolean(integration?.enabled));
+        if (firing && !wasFiring) {
+          alertEvaluationsTotal.labels('triggered').inc();
+        } else if (!firing && wasFiring) {
+          alertEvaluationsTotal.labels('resolved').inc();
+        } else if (firing && muted) {
+          alertEvaluationsTotal.labels('muted').inc();
+        } else {
+          alertEvaluationsTotal.labels('ok').inc();
+        }
 
-      // Only mark the alert as notified when there is an enabled destination to
-      // deliver to, so wiring up an integration later still sends immediately.
-      const due = firing
-        && !muted
-        && targets.length > 0
-        && (!wasFiring || !lastNotifiedAt || now - lastNotifiedAt >= repeatMs);
+        const targets = alert.integrationIds
+          .map((id) => integrationsById.get(id))
+          .filter((integration): integration is Integration => Boolean(integration?.enabled));
 
-      // Claim the notification window before changing firing state or sending:
-      // concurrent uploads race on a guarded findOneAndUpdate and only one
-      // wins the right to deliver for this window.
-      let claimed = false;
-      if (due) {
-        const alertsCollection = await getCollection('alerts') as unknown as AlertNotificationCollection;
-        claimed = await claimAlertNotification(alertsCollection, alert, now, repeatMs);
-      }
+        // Only mark the alert as notified when there is an enabled destination to
+        // deliver to, so wiring up an integration later still sends immediately.
+        const due = firing
+          && !muted
+          && targets.length > 0
+          && (!wasFiring || !lastNotifiedAt || now - lastNotifiedAt >= repeatMs);
 
-      const updates: Partial<DeviceAlert> = {};
-      if (firing !== wasFiring) updates.firing = firing;
-      if (firing && !wasFiring) updates.lastTriggeredAt = new Date(now);
-      // lastNotifiedAt is owned by the claim above, never written by updateAlert.
-      if (Object.keys(updates).length > 0) {
-        await updateAlert(alert.id, updates);
-      }
+        // Claim the notification window before changing firing state or sending:
+        // concurrent uploads race on a guarded findOneAndUpdate and only one
+        // wins the right to deliver for this window.
+        let claimed = false;
+        if (due) {
+          const alertsCollection = await getCollection('alerts') as unknown as AlertNotificationCollection;
+          claimed = await claimAlertNotification(alertsCollection, alert, now, repeatMs);
+        }
 
-      if (!claimed) return;
+        const updates: Partial<DeviceAlert> = {};
+        if (firing !== wasFiring) updates.firing = firing;
+        if (firing && !wasFiring) updates.lastTriggeredAt = new Date(now);
+        // lastNotifiedAt is owned by the claim above, never written by updateAlert.
+        if (Object.keys(updates).length > 0) {
+          await updateAlert(alert.id, updates);
+        }
 
-      await Promise.all(
-        targets.map((integration) => sendToIntegration(integration, alert, device, latest)),
-      );
-    }),
-  );
+        if (!claimed) return;
+
+        await Promise.all(
+          targets.map((integration) => sendToIntegration(integration, alert, device, latest)),
+        );
+      }),
+    );
+  } finally {
+    alertEvaluationDuration.observe((performance.now() - startedAt) / 1000);
+  }
 }

@@ -2,6 +2,7 @@ import { json, readJsonBody } from '../../lib/http';
 import { requireAuth } from '../auth';
 import { getUserFromUuid } from '../../lib/db';
 import { startAssistantAutomationNow } from '../../lib/assistantAutomationRunner';
+import { assistantAutomationsEventsTotal } from '../../lib/metrics';
 import {
   createAssistantAutomation,
   deleteAssistantAutomation,
@@ -69,7 +70,9 @@ export const handleAssistantAutomationCreate = requireAuth(async (request, user)
   const emailError = await requireEmailDestination(user.uuid, input.delivery);
   if (emailError) return emailError;
   try {
-    return json({ automation: await createAssistantAutomation(user.uuid, input) }, 201);
+    const automation = await createAssistantAutomation(user.uuid, input);
+    assistantAutomationsEventsTotal.labels('created', input.delivery).inc();
+    return json({ automation }, 201);
   } catch (error) {
     return json({ error: error instanceof Error ? error.message : 'Could not create automation.' }, 400);
   }
@@ -89,6 +92,9 @@ export const handleAssistantAutomationUpdate = requireAuth(async (request, user,
   if (emailError) return emailError;
   try {
     const automation = await updateAssistantAutomation(user.uuid, id, input);
+    if (automation) {
+      assistantAutomationsEventsTotal.labels('updated', automation.delivery).inc();
+    }
     return automation ? json({ automation }) : json({ error: 'Automation not found.' }, 404);
   } catch (error) {
     return json({ error: error instanceof Error ? error.message : 'Could not update automation.' }, 400);
@@ -99,6 +105,9 @@ export const handleAssistantAutomationDelete = requireAuth(async (_request, user
   const id = typeof params.id === 'string' ? params.id : '';
   if (!id) return json({ error: 'Invalid automation id.' }, 400);
   const deleted = await deleteAssistantAutomation(user.uuid, id);
+  if (deleted) {
+    assistantAutomationsEventsTotal.labels('deleted', 'none').inc();
+  }
   return deleted ? json({ deleted: true }) : json({ error: 'Automation not found.' }, 404);
 });
 
@@ -110,5 +119,6 @@ export const handleAssistantAutomationRunNow = requireAuth(async (_request, user
   if (result === 'already_running') {
     return json({ error: 'This automation is already running.' }, 409);
   }
+  assistantAutomationsEventsTotal.labels('triggered', 'manual').inc();
   return json({ started: true }, 202);
 });

@@ -1,5 +1,6 @@
 import { RESEND_API_KEY, RESEND_FROM_EMAIL } from '../../env';
 import { createLogger } from '../logger';
+import { emailDeliveriesTotal, emailDeliveryDuration } from '../metrics';
 
 const log = createLogger('email');
 
@@ -20,10 +21,12 @@ export function isEmailSendingConfigured(): boolean {
 
 export async function sendEmail(options: SendEmailOptions): Promise<SendEmailResult> {
   if (!isEmailSendingConfigured()) {
+    emailDeliveriesTotal.labels('not_configured').inc();
     log.warn({ to: options.to, subject: options.subject }, 'email sending is not configured (RESEND_API_KEY missing)');
     return { sent: false, reason: 'not_configured' };
   }
 
+  const startedAt = performance.now();
   try {
     const response = await fetch(RESEND_SEND_ENDPOINT, {
       method: 'POST',
@@ -41,14 +44,19 @@ export async function sendEmail(options: SendEmailOptions): Promise<SendEmailRes
     });
 
     if (!response.ok) {
+      emailDeliveriesTotal.labels('send_failed').inc();
       const body = await response.text().catch(() => '');
       log.error({ to: options.to, subject: options.subject, status: response.status, body }, 'email send failed');
       return { sent: false, reason: 'send_failed' };
     }
 
+    emailDeliveriesTotal.labels('sent').inc();
     return { sent: true };
   } catch (error) {
+    emailDeliveriesTotal.labels('send_failed').inc();
     log.error({ error }, 'email send request failed');
     return { sent: false, reason: 'send_failed' };
+  } finally {
+    emailDeliveryDuration.observe((performance.now() - startedAt) / 1000);
   }
 }

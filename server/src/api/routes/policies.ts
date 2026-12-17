@@ -8,6 +8,7 @@ import {
   verifyPolicyPublishSignature,
 } from '../../lib/policies';
 import { publishPolicyUpdate } from '../../lib/policyRealtime';
+import { policiesEventsTotal } from '../../lib/metrics';
 
 const log = createLogger('policies-route');
 
@@ -45,6 +46,7 @@ export async function handlePublishPolicies(request: Request): Promise<Response>
 
   try {
     const { changed, catalog } = await publishPolicies(payload);
+    policiesEventsTotal.labels('published').inc(changed.length || 1);
 
     if (changed.length > 0) {
       publishPolicyUpdate({

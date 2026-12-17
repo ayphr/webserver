@@ -8,6 +8,7 @@ import {
   trackMongoOperation,
 } from './db/internal';
 import { createLogger } from './logger';
+import { deviceLogsTotal } from './metrics';
 import { parseIsoTimestamp } from './deviceExportService';
 
 const log = createLogger('device-logs');
@@ -111,6 +112,7 @@ export async function recordDeviceLog(input: DeviceLogInput): Promise<DeviceLog>
   const logs = await getCollection('deviceLogs');
   trackMongoOperation('insertOne', DEVICE_LOGS_COLLECTION);
   await logs.insertOne(normalizeDateValues(entry));
+  deviceLogsTotal.labels('ingested').inc();
   return entry;
 }
 

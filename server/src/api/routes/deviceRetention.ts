@@ -9,6 +9,10 @@ import { redisFixedWindow } from '../../lib/redis';
 import { createLogger } from '../../lib/logger';
 import { DATA_POINT_PRUNE_COOLDOWN_MS } from './deviceRetentionConstants';
 import { getPlanFeatures, type User } from '@common';
+import {
+  deviceRetentionDeletedPointsTotal,
+  deviceRetentionRunsTotal,
+} from '../../lib/metrics';
 
 const DATA_POINT_PRUNE_KEY_PREFIX = 'ayphr:telemetry:prune:';
 const localDataPointPruneByOwner = new Map<string, number>();
@@ -68,8 +72,13 @@ export async function pruneOwnerDataPoints(
       features.sharedMaxDataPointsPerUser,
       cutoff,
     );
+    deviceRetentionRunsTotal.labels('ok').inc();
+    if (removed > 0) {
+      deviceRetentionDeletedPointsTotal.inc(removed);
+    }
     return removed > 0;
   } catch (error) {
+    deviceRetentionRunsTotal.labels('error').inc();
     log.error({ error, teamId }, 'failed to prune data points');
     return false;
   }

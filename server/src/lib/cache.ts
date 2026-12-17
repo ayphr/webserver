@@ -1,5 +1,5 @@
 import { redisDel, redisGet, redisIncr, redisSet } from './redis';
-import { cacheOperationsTotal } from './metrics';
+import { cacheOperationDuration, cacheOperationsTotal } from './metrics';
 
 export function encodeCacheValue(value: unknown): string {
   return JSON.stringify(value, function replacer(this: unknown, key, currentValue) {
@@ -29,6 +29,7 @@ export function decodeCacheValue<T>(raw: string): T | null {
 }
 
 export async function cacheGet<T>(cache: string, key: string): Promise<T | null> {
+  const startedAt = performance.now();
   try {
     const raw = await redisGet(key);
 
@@ -48,29 +49,38 @@ export async function cacheGet<T>(cache: string, key: string): Promise<T | null>
   } catch {
     cacheOperationsTotal.inc({ cache, result: 'error' });
     return null;
+  } finally {
+    cacheOperationDuration.labels(cache, 'get').observe((performance.now() - startedAt) / 1000);
   }
 }
 
 export async function cacheSet(cache: string, key: string, value: unknown, ttlSeconds: number): Promise<void> {
+  const startedAt = performance.now();
   try {
     await redisSet(key, encodeCacheValue(value), ttlSeconds);
     cacheOperationsTotal.inc({ cache, result: 'set' });
   } catch {
     cacheOperationsTotal.inc({ cache, result: 'error' });
+  } finally {
+    cacheOperationDuration.labels(cache, 'set').observe((performance.now() - startedAt) / 1000);
   }
 }
 
 export async function cacheDel(cache: string, ...keys: string[]): Promise<void> {
   if (keys.length === 0) return;
+  const startedAt = performance.now();
   try {
     await redisDel(...keys);
     cacheOperationsTotal.inc({ cache, result: 'del' });
   } catch {
     cacheOperationsTotal.inc({ cache, result: 'error' });
+  } finally {
+    cacheOperationDuration.labels(cache, 'del').observe((performance.now() - startedAt) / 1000);
   }
 }
 
 export async function cacheIncr(cache: string, key: string): Promise<number | null> {
+  const startedAt = performance.now();
   try {
     const value = await redisIncr(key);
     cacheOperationsTotal.inc({ cache, result: 'set' });
@@ -78,6 +88,8 @@ export async function cacheIncr(cache: string, key: string): Promise<number | nu
   } catch {
     cacheOperationsTotal.inc({ cache, result: 'error' });
     return null;
+  } finally {
+    cacheOperationDuration.labels(cache, 'incr').observe((performance.now() - startedAt) / 1000);
   }
 }
 

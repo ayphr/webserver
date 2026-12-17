@@ -41,6 +41,10 @@ import { getClientIp } from '../../lib/requestContext';
 import { createRateLimiter, tooManyRequests } from '../../lib/rateLimit';
 import {
   deviceClaimsTotal,
+  deviceExportDuration,
+  deviceExportsTotal,
+  deviceQueriesTotal,
+  deviceQueryDuration,
   observeTelemetryValues,
   telemetryRecordsAcceptedTotal,
   telemetryRecordsPersistedTotal,
@@ -403,9 +407,12 @@ const handleExportDeviceLogs = requireAuth(async (request, user: User, params) =
   const spanError = validateExportSpan(parsedFilter.filter.from, parsedFilter.filter.to);
   if (spanError) return json({ error: spanError }, 400);
 
+  const exportStartedAt = performance.now();
   const { logs, truncated } = await listDeviceLogsForExport(serial, parsedFilter.filter);
   const body = format === 'csv' ? deviceLogsToCsv(logs) : JSON.stringify(logs);
   logExportCompleted('logs', serial, logs.length, truncated);
+  deviceExportsTotal.labels(format, 'ok').inc();
+  deviceExportDuration.labels(format).observe((performance.now() - exportStartedAt) / 1000);
 
   return fileResponse({
     body,
@@ -442,9 +449,12 @@ const handleExportDeviceData = requireAuth(async (request, user: User, params) =
   const spanError = validateExportSpan(from, to);
   if (spanError) return json({ error: spanError }, 400);
 
+  const exportStartedAt = performance.now();
   const { points, truncated } = await getDataPointsForExport(serial, { since: from, until: to });
   const body = format === 'csv' ? dataPointsToCsv(points) : JSON.stringify(points);
   logExportCompleted('data', serial, points.length, truncated);
+  deviceExportsTotal.labels(format, 'ok').inc();
+  deviceExportDuration.labels(format).observe((performance.now() - exportStartedAt) / 1000);
 
   return fileResponse({
     body,
@@ -755,7 +765,11 @@ async function executeDeviceQuery(
       }
       return completed;
     });
+    deviceQueriesTotal.labels('ok').inc();
+    deviceQueryDuration.observe((performance.now() - startedAt) / 1000);
   } catch (error) {
+    deviceQueriesTotal.labels('error').inc();
+    deviceQueryDuration.observe((performance.now() - startedAt) / 1000);
     return json({ error: error instanceof Error ? error.message : 'query failed' }, 400);
   }
 

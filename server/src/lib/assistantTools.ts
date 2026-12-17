@@ -38,6 +38,7 @@ import { getNotificationPreferences, isNotificationEnabled, notifyUser, getPushP
 import { buildNotificationEmail } from './email/templates';
 import { isEmailSendingConfigured, sendEmail } from './email/sender';
 import { createRateLimiter } from './rateLimit';
+import { assistantToolCallsTotal, assistantToolDuration } from './metrics';
 
 const ASSISTANT_EMAIL_DAILY_LIMIT = 3;
 const assistantEmailLimiter = createRateLimiter(24 * 60 * 60_000, ASSISTANT_EMAIL_DAILY_LIMIT, 'assistant-email');
@@ -652,6 +653,7 @@ export async function executeAssistantTool(
   context: AssistantToolExecutionContext,
 ): Promise<AssistantToolResult> {
   if (typeof name !== 'string' || !Object.prototype.hasOwnProperty.call(executors, name)) {
+    assistantToolCallsTotal.labels('unknown', 'error').inc();
     return {
       toolId: context.toolId,
       name: String(name),
@@ -660,12 +662,19 @@ export async function executeAssistantTool(
       error: `Unknown tool: ${String(name)}`,
     };
   }
+  const toolName = name as AssistantToolName;
+  const startedAt = performance.now();
   try {
-    return await executors[name as AssistantToolName](context);
+    const result = await executors[toolName](context);
+    assistantToolCallsTotal.labels(toolName, result.status).inc();
+    assistantToolDuration.labels(toolName, result.status).observe((performance.now() - startedAt) / 1000);
+    return result;
   } catch (error) {
+    assistantToolCallsTotal.labels(toolName, 'error').inc();
+    assistantToolDuration.labels(toolName, 'error').observe((performance.now() - startedAt) / 1000);
     return {
       toolId: context.toolId,
-      name: name as AssistantToolName,
+      name: toolName,
       status: 'error',
       summary: 'Invalid tool arguments.',
       error: error instanceof Error ? error.message : 'Unknown error',

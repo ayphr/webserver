@@ -4,8 +4,12 @@ export const registry = new Registry();
 collectDefaultMetrics({ register: registry, prefix: 'ayphr_' });
 
 const DURATION_BUCKETS = [0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2, 5, 10, 30];
+const LLM_DURATION_BUCKETS = [0.05, 0.1, 0.25, 0.5, 1, 2, 5, 10, 20, 30, 60, 120];
+const TTFT_BUCKETS = [0.05, 0.1, 0.2, 0.35, 0.5, 0.75, 1, 1.5, 2, 3, 5, 10, 20];
+const ROUNDS_BUCKETS = [1, 2, 3, 4, 5, 8, 12, 20];
 const COUNT_BUCKETS = [1, 10, 50, 100, 500, 1000, 5000, 10000];
 const RESPONSE_SIZE_BUCKETS = [100, 500, 1000, 5000, 10_000, 50_000, 100_000, 500_000, 1_000_000, 5_000_000];
+const ATTACHMENT_BYTES_BUCKETS = [1024, 10_240, 51_200, 102_400, 512_000, 1_048_576, 5_242_880, 10_485_760, 26_214_400];
 const TEMPERATURE_BUCKETS = [-30, -20, -10, 0, 5, 10, 15, 18, 20, 22, 25, 30, 35, 40, 50];
 const HUMIDITY_BUCKETS = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 95, 99, 100];
 const PRESSURE_BUCKETS = [900, 950, 975, 990, 1000, 1010, 1013, 1020, 1030, 1050, 1100];
@@ -444,5 +448,436 @@ export const assistantContextCompactionsTotal = new Counter({
   name: 'ayphr_assistant_context_compactions_total',
   help: 'Assistant context compactions by variant and trigger.',
   labelNames: ['variant', 'trigger'],
+  registers: [registry],
+});
+
+export const assistantModelRequestsTotal = new Counter({
+  name: 'ayphr_assistant_model_requests_total',
+  help: 'Total upstream LLM model requests by model, variant, mode, and result.',
+  labelNames: ['model', 'variant', 'mode', 'result'],
+  registers: [registry],
+});
+
+export const assistantModelRequestDuration = new Histogram({
+  name: 'ayphr_assistant_model_request_duration_seconds',
+  help: 'Upstream LLM model request duration in seconds.',
+  labelNames: ['model', 'variant', 'mode'],
+  buckets: LLM_DURATION_BUCKETS,
+  registers: [registry],
+});
+
+export const assistantModelTtft = new Histogram({
+  name: 'ayphr_assistant_model_ttft_seconds',
+  help: 'Time to first text delta from upstream LLM model in seconds.',
+  labelNames: ['model', 'variant', 'mode'],
+  buckets: TTFT_BUCKETS,
+  registers: [registry],
+});
+
+export const assistantModelTokensTotal = new Counter({
+  name: 'ayphr_assistant_model_tokens_total',
+  help: 'Tokens reported by the upstream LLM model by model, variant, and token type.',
+  labelNames: ['model', 'variant', 'type'],
+  registers: [registry],
+});
+
+export const assistantStreamTtft = new Histogram({
+  name: 'ayphr_assistant_stream_ttft_seconds',
+  help: 'End-to-end time to first token emitted to the client in seconds.',
+  labelNames: ['mode', 'variant'],
+  buckets: TTFT_BUCKETS,
+  registers: [registry],
+});
+
+export const assistantStreamRounds = new Histogram({
+  name: 'ayphr_assistant_stream_rounds',
+  help: 'Number of model/tool continuation rounds per assistant stream.',
+  labelNames: ['mode', 'variant'],
+  buckets: ROUNDS_BUCKETS,
+  registers: [registry],
+});
+
+export const assistantStreamCancellationsTotal = new Counter({
+  name: 'ayphr_assistant_stream_cancellations_total',
+  help: 'Assistant streams cancelled by reason.',
+  labelNames: ['reason'],
+  registers: [registry],
+});
+
+export const assistantToolDuration = new Histogram({
+  name: 'ayphr_assistant_tool_duration_seconds',
+  help: 'Assistant tool execution duration in seconds.',
+  labelNames: ['name', 'status'],
+  buckets: DURATION_BUCKETS,
+  registers: [registry],
+});
+
+export const assistantToolPermissionsTotal = new Counter({
+  name: 'ayphr_assistant_tool_permissions_total',
+  help: 'Assistant tool permission prompts and decisions.',
+  labelNames: ['name', 'decision'],
+  registers: [registry],
+});
+
+export const assistantUserQuestionsTotal = new Counter({
+  name: 'ayphr_assistant_user_questions_total',
+  help: 'Assistant interactive user questions by outcome.',
+  labelNames: ['outcome'],
+  registers: [registry],
+});
+
+export const assistantChatsTotal = new Counter({
+  name: 'ayphr_assistant_chats_total',
+  help: 'Assistant chat lifecycle events (created, deleted, title_generated, state_synced).',
+  labelNames: ['event'],
+  registers: [registry],
+});
+
+export const assistantMemoriesOperationsTotal = new Counter({
+  name: 'ayphr_assistant_memories_operations_total',
+  help: 'Assistant memory operations by operation and result.',
+  labelNames: ['operation', 'result'],
+  registers: [registry],
+});
+
+export const assistantAttachmentsTotal = new Counter({
+  name: 'ayphr_assistant_attachments_total',
+  help: 'Assistant attachment operations by operation and category/result.',
+  labelNames: ['operation', 'result'],
+  registers: [registry],
+});
+
+export const assistantAttachmentBytes = new Histogram({
+  name: 'ayphr_assistant_attachment_bytes',
+  help: 'Size of uploaded assistant attachments in bytes.',
+  buckets: ATTACHMENT_BYTES_BUCKETS,
+  registers: [registry],
+});
+
+export const assistantAutomationsEventsTotal = new Counter({
+  name: 'ayphr_assistant_automations_events_total',
+  help: 'Assistant automation configuration events (created, updated, deleted, triggered).',
+  labelNames: ['event', 'delivery'],
+  registers: [registry],
+});
+
+export const assistantAutomationRunsTotal = new Counter({
+  name: 'ayphr_assistant_automation_runs_total',
+  help: 'Assistant automation executions by trigger and result.',
+  labelNames: ['trigger', 'result'],
+  registers: [registry],
+});
+
+export const assistantAutomationDuration = new Histogram({
+  name: 'ayphr_assistant_automation_duration_seconds',
+  help: 'Assistant automation execution duration in seconds.',
+  labelNames: ['result'],
+  buckets: LLM_DURATION_BUCKETS,
+  registers: [registry],
+});
+
+export const assistantAutomationRecoveryTotal = new Counter({
+  name: 'ayphr_assistant_automation_recovery_total',
+  help: 'Assistant automation empty-summary recovery attempts by outcome.',
+  labelNames: ['outcome'],
+  registers: [registry],
+});
+
+export const assistantSuggestionsTotal = new Counter({
+  name: 'ayphr_assistant_suggestions_total',
+  help: 'Assistant prompt suggestion requests by outcome.',
+  labelNames: ['result'],
+  registers: [registry],
+});
+
+export const assistantSuggestionDuration = new Histogram({
+  name: 'ayphr_assistant_suggestion_duration_seconds',
+  help: 'Assistant prompt suggestion generation duration in seconds.',
+  buckets: DURATION_BUCKETS,
+  registers: [registry],
+});
+
+export const assistantCreditsTotal = new Counter({
+  name: 'ayphr_assistant_credits_total',
+  help: 'Assistant credit accounting events (reserved, settled, settlement_failed).',
+  labelNames: ['event', 'source'],
+  registers: [registry],
+});
+
+// ---------------------------------------------------------------------------
+// Credits, Billing & Teams
+// ---------------------------------------------------------------------------
+
+export const creditsOperationsTotal = new Counter({
+  name: 'ayphr_credits_operations_total',
+  help: 'Credit ledger operations by type, reason, and result.',
+  labelNames: ['type', 'reason', 'result'],
+  registers: [registry],
+});
+
+export const creditsAmountTotal = new Counter({
+  name: 'ayphr_credits_amount_total',
+  help: 'Total credit units processed by operation type and reason.',
+  labelNames: ['type', 'reason'],
+  registers: [registry],
+});
+
+export const teamEventsTotal = new Counter({
+  name: 'ayphr_team_events_total',
+  help: 'Team lifecycle, membership, invite, and audit events.',
+  labelNames: ['event', 'result'],
+  registers: [registry],
+});
+
+export const teamBillingSyncTotal = new Counter({
+  name: 'ayphr_team_billing_sync_total',
+  help: 'Team billing synchronization runs by result.',
+  labelNames: ['result'],
+  registers: [registry],
+});
+
+// ---------------------------------------------------------------------------
+// Alerts, Notifications, Push & Email
+// ---------------------------------------------------------------------------
+
+export const alertRulesEventsTotal = new Counter({
+  name: 'ayphr_alert_rules_events_total',
+  help: 'Alert rule management events (created, updated, deleted, test_sent).',
+  labelNames: ['event'],
+  registers: [registry],
+});
+
+export const alertEvaluationsTotal = new Counter({
+  name: 'ayphr_alert_evaluations_total',
+  help: 'Device alert rule evaluations by outcome.',
+  labelNames: ['result'],
+  registers: [registry],
+});
+
+export const alertEvaluationDuration = new Histogram({
+  name: 'ayphr_alert_evaluation_duration_seconds',
+  help: 'Time taken to evaluate alert rules for a device upload.',
+  buckets: DURATION_BUCKETS,
+  registers: [registry],
+});
+
+export const alertNotificationsTotal = new Counter({
+  name: 'ayphr_alert_notifications_total',
+  help: 'Alert notification deliveries by channel and result.',
+  labelNames: ['channel', 'result'],
+  registers: [registry],
+});
+
+export const notificationsTotal = new Counter({
+  name: 'ayphr_notifications_total',
+  help: 'User notifications dispatched by type, channel, and result.',
+  labelNames: ['type', 'channel', 'result'],
+  registers: [registry],
+});
+
+export const pushDeliveriesTotal = new Counter({
+  name: 'ayphr_push_deliveries_total',
+  help: 'Web Push notification delivery outcomes.',
+  labelNames: ['result'],
+  registers: [registry],
+});
+
+export const emailDeliveriesTotal = new Counter({
+  name: 'ayphr_email_deliveries_total',
+  help: 'Outbound email deliveries by result.',
+  labelNames: ['result'],
+  registers: [registry],
+});
+
+export const emailDeliveryDuration = new Histogram({
+  name: 'ayphr_email_delivery_duration_seconds',
+  help: 'Outbound email send duration in seconds.',
+  buckets: DURATION_BUCKETS,
+  registers: [registry],
+});
+
+// ---------------------------------------------------------------------------
+// Devices, Queries, Exports, Logs, Policies & Integrations
+// ---------------------------------------------------------------------------
+
+export const deviceQueriesTotal = new Counter({
+  name: 'ayphr_device_queries_total',
+  help: 'Device TQL query executions by result.',
+  labelNames: ['result'],
+  registers: [registry],
+});
+
+export const deviceQueryDuration = new Histogram({
+  name: 'ayphr_device_query_duration_seconds',
+  help: 'Device TQL query execution duration in seconds.',
+  buckets: LLM_DURATION_BUCKETS,
+  registers: [registry],
+});
+
+export const deviceQueryQueueDepth = new Gauge({
+  name: 'ayphr_device_query_queue_depth',
+  help: 'Current number of queued or active device queries.',
+  labelNames: ['state'],
+  registers: [registry],
+});
+
+export const queryAuthorRequestsTotal = new Counter({
+  name: 'ayphr_query_author_requests_total',
+  help: 'AI TQL Query Author requests by result and boost status.',
+  labelNames: ['result', 'boosted'],
+  registers: [registry],
+});
+
+export const queryAuthorDuration = new Histogram({
+  name: 'ayphr_query_author_duration_seconds',
+  help: 'AI TQL Query Author generation duration in seconds.',
+  buckets: LLM_DURATION_BUCKETS,
+  registers: [registry],
+});
+
+export const deviceExportsTotal = new Counter({
+  name: 'ayphr_device_exports_total',
+  help: 'Device telemetry exports by format and result.',
+  labelNames: ['format', 'result'],
+  registers: [registry],
+});
+
+export const deviceExportDuration = new Histogram({
+  name: 'ayphr_device_export_duration_seconds',
+  help: 'Device telemetry export duration in seconds.',
+  buckets: LLM_DURATION_BUCKETS,
+  registers: [registry],
+});
+
+export const deviceLogsTotal = new Counter({
+  name: 'ayphr_device_logs_total',
+  help: 'Device log events by operation (ingested, queried, pruned).',
+  labelNames: ['operation'],
+  registers: [registry],
+});
+
+export const deviceRetentionRunsTotal = new Counter({
+  name: 'ayphr_device_retention_runs_total',
+  help: 'Device retention cleanup runs by result.',
+  labelNames: ['result'],
+  registers: [registry],
+});
+
+export const deviceRetentionDeletedPointsTotal = new Counter({
+  name: 'ayphr_device_retention_deleted_points_total',
+  help: 'Total telemetry data points deleted by retention enforcement.',
+  registers: [registry],
+});
+
+export const policiesEventsTotal = new Counter({
+  name: 'ayphr_policies_events_total',
+  help: 'Policy lifecycle and realtime broadcast events.',
+  labelNames: ['event'],
+  registers: [registry],
+});
+
+export const integrationsEventsTotal = new Counter({
+  name: 'ayphr_integrations_events_total',
+  help: 'Integration lifecycle events by event and result.',
+  labelNames: ['event', 'result'],
+  registers: [registry],
+});
+
+export const webhookDeliveriesTotal = new Counter({
+  name: 'ayphr_webhook_deliveries_total',
+  help: 'Outbound webhook deliveries by target and result.',
+  labelNames: ['target', 'result'],
+  registers: [registry],
+});
+
+export const webhookDeliveryDuration = new Histogram({
+  name: 'ayphr_webhook_delivery_duration_seconds',
+  help: 'Outbound webhook delivery duration in seconds.',
+  buckets: DURATION_BUCKETS,
+  registers: [registry],
+});
+
+// ---------------------------------------------------------------------------
+// Storage, DB, Background Tasks, WebSockets & Security
+// ---------------------------------------------------------------------------
+
+export const mongoCommandDuration = new Histogram({
+  name: 'ayphr_mongo_command_duration_seconds',
+  help: 'MongoDB driver command duration in seconds.',
+  labelNames: ['command'],
+  buckets: DURATION_BUCKETS,
+  registers: [registry],
+});
+
+export const mongoCommandErrorsTotal = new Counter({
+  name: 'ayphr_mongo_command_errors_total',
+  help: 'MongoDB driver command failures by command name.',
+  labelNames: ['command'],
+  registers: [registry],
+});
+
+export const cacheOperationDuration = new Histogram({
+  name: 'ayphr_cache_operation_duration_seconds',
+  help: 'Redis cache operation duration in seconds.',
+  labelNames: ['cache', 'operation'],
+  buckets: DURATION_BUCKETS,
+  registers: [registry],
+});
+
+export const objectStorageOperationsTotal = new Counter({
+  name: 'ayphr_object_storage_operations_total',
+  help: 'Object storage (GCS) operations by operation and result.',
+  labelNames: ['operation', 'result'],
+  registers: [registry],
+});
+
+export const objectStorageDuration = new Histogram({
+  name: 'ayphr_object_storage_duration_seconds',
+  help: 'Object storage (GCS) operation duration in seconds.',
+  labelNames: ['operation'],
+  buckets: DURATION_BUCKETS,
+  registers: [registry],
+});
+
+export const backgroundTaskDuration = new Histogram({
+  name: 'ayphr_background_task_duration_seconds',
+  help: 'Background task execution duration in seconds.',
+  labelNames: ['task', 'result'],
+  buckets: LLM_DURATION_BUCKETS,
+  registers: [registry],
+});
+
+export const wsConnectionsActive = new Gauge({
+  name: 'ayphr_ws_connections_active',
+  help: 'Currently active WebSocket connections by channel.',
+  labelNames: ['channel'],
+  registers: [registry],
+});
+
+export const wsConnectionsTotal = new Counter({
+  name: 'ayphr_ws_connections_total',
+  help: 'WebSocket connection lifecycle events by channel and event.',
+  labelNames: ['channel', 'event'],
+  registers: [registry],
+});
+
+export const wsMessagesTotal = new Counter({
+  name: 'ayphr_ws_messages_total',
+  help: 'WebSocket messages by channel, direction, and type.',
+  labelNames: ['channel', 'direction', 'type'],
+  registers: [registry],
+});
+
+export const passkeyEventsTotal = new Counter({
+  name: 'ayphr_passkey_events_total',
+  help: 'Passkey / WebAuthn events by event and result.',
+  labelNames: ['event', 'result'],
+  registers: [registry],
+});
+
+export const domainVerificationEventsTotal = new Counter({
+  name: 'ayphr_domain_verification_events_total',
+  help: 'Custom domain verification and reverification events.',
+  labelNames: ['event', 'result'],
   registers: [registry],
 });

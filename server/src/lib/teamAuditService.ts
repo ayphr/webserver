@@ -7,6 +7,7 @@ import {
   TEAM_AUDIT_LOGS_COLLECTION,
   TEAM_AUDIT_LOG_MAX_AGE_SECONDS,
 } from './db/internal';
+import { teamEventsTotal } from './metrics';
 
 export type TeamAuditLogListOptions = {
   skip?: number;
@@ -22,6 +23,8 @@ export async function logTeamAudit(entry: Omit<TeamAuditLog, 'id' | 'createdAt'>
   const logs = await getCollection('teamAuditLogs');
   trackMongoOperation('insertOne', TEAM_AUDIT_LOGS_COLLECTION);
   await logs.insertOne(normalizeDateValues(auditLog));
+  const category = entry.action.split('.')[0] || 'team';
+  teamEventsTotal.labels(category, 'ok').inc();
   return auditLog;
 }
 

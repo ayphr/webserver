@@ -10,6 +10,7 @@ import { getCollection, trackMongoOperation, TEAMS_COLLECTION } from './db/inter
 import { logTeamAudit } from './teamAuditService';
 import { notifyUser } from './notifications';
 import { createLogger } from './logger';
+import { teamBillingSyncTotal } from './metrics';
 
 const log = createLogger('team-billing');
 import {
@@ -76,7 +77,9 @@ export async function syncTeamMemberSubscriptions(team: Team): Promise<void> {
     const teams = await getCollection('teams');
     trackMongoOperation('updateOne', TEAMS_COLLECTION);
     await teams.updateOne({ id: team.id }, { $set: { seats, updatedAt: new Date() } });
+    teamBillingSyncTotal.labels('ok').inc();
   } catch {
+    teamBillingSyncTotal.labels('error').inc();
     // Best effort: billing quantity is reconciled by the next Stripe event.
   }
 }

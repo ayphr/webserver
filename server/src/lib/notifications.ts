@@ -25,6 +25,7 @@ import { buildNotificationEmail, sendEmail } from './email';
 import { parseUserAgent, resolveLocationFromClient } from './session';
 import { createLogger } from './logger';
 import { publishRealtimeNotification } from './notificationRealtime';
+import { notificationsTotal, pushDeliveriesTotal } from './metrics';
 
 const log = createLogger('notifications');
 
@@ -252,9 +253,11 @@ async function sendWebPushToUser(input: CreateNotificationInput): Promise<void> 
         payload,
         { TTL: 60 },
       );
+      pushDeliveriesTotal.labels('sent').inc();
     } catch (error) {
       const statusCode = (error as { statusCode?: unknown }).statusCode;
       const permanent = statusCode === 404 || statusCode === 410;
+      pushDeliveriesTotal.labels(permanent ? 'expired' : 'error').inc();
       log.warn(
         { error, userUuid: input.userUuid, statusCode, permanent },
         'failed to send web push notification',
@@ -290,7 +293,9 @@ export async function notifyUser(input: CreateNotificationInput): Promise<void> 
         },
         input.userUuid,
       );
+      notificationsTotal.labels(input.type, 'inApp', 'ok').inc();
     } catch (error) {
+      notificationsTotal.labels(input.type, 'inApp', 'error').inc();
       log.warn({ error, userUuid: input.userUuid, type: input.type }, 'failed to create notification');
     }
   }
@@ -298,7 +303,9 @@ export async function notifyUser(input: CreateNotificationInput): Promise<void> 
   if (isNotificationEnabled(preferences, 'push', input.type)) {
     try {
       await sendWebPushToUser(input);
+      notificationsTotal.labels(input.type, 'push', 'ok').inc();
     } catch (error) {
+      notificationsTotal.labels(input.type, 'push', 'error').inc();
       log.warn({ error, userUuid: input.userUuid, type: input.type }, 'failed to fan out web push');
     }
   }
