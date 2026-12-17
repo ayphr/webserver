@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { IconAlertCircle, IconDeviceDesktop } from '@tabler/icons-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { IconAlertCircle, IconArrowRight, IconCheck, IconDeviceDesktop } from '@tabler/icons-react';
 import { api } from '../../lib/api';
-import { Button, Card, CardHeader, CardBody, Select, UsernameDisplay } from '../../components/common';
+import { Select, UsernameDisplay } from '../../components/common';
 import { getActiveToken, getStoredAccounts, isStoredAccountExpired, setActiveToken, type StoredAccount } from '../../lib/accounts';
 import { PAIRING_CODE_LENGTH, type Location } from '@common';
-import './LinkPage.css';
+import logo from '../../assets/logo.svg';
 import '../auth/AuthPage.css';
+import './LinkPage.css';
 
 export const LinkPage = () => {
   const navigate = useNavigate();
@@ -69,9 +70,9 @@ export const LinkPage = () => {
         if (!active) return;
         setIsAuthenticated(false);
         setIsCheckingAuth(false);
-        if (getStoredAccounts().length === 0) {
-          const redirect = '/link';
-          navigate(`/auth/login?redirect=${encodeURIComponent(redirect)}`, { replace: true });
+        const hasEligibleAccount = getStoredAccounts().some((account) => !isStoredAccountExpired(account));
+        if (!hasEligibleAccount) {
+          navigate(`/auth/login?redirect=${encodeURIComponent('/link')}`, { replace: true });
         }
       }
     };
@@ -80,6 +81,15 @@ export const LinkPage = () => {
       active = false;
     };
   }, [navigate, activeTokenState]);
+
+  useEffect(() => {
+    if (!isCheckingAuth && !isAuthenticated) {
+      const hasEligibleAccount = storedAccounts.some((account) => !isStoredAccountExpired(account));
+      if (!hasEligibleAccount) {
+        navigate(`/auth/login?redirect=${encodeURIComponent('/link')}`, { replace: true });
+      }
+    }
+  }, [isCheckingAuth, isAuthenticated, storedAccounts, navigate]);
 
   const handleChooseAccount = (token: string) => {
     setActiveToken(token);
@@ -93,7 +103,7 @@ export const LinkPage = () => {
 
     const trimmed = code.trim().toUpperCase();
     if (trimmed.length !== PAIRING_CODE_LENGTH) {
-      setError(`Enter the ${PAIRING_CODE_LENGTH}-character code from your device`);
+      setError(`Enter the ${PAIRING_CODE_LENGTH}-character code from your device.`);
       return;
     }
 
@@ -117,8 +127,6 @@ export const LinkPage = () => {
   const visibleAccounts = eligibleAccounts.filter((account) => account.token !== activeTokenState);
   const accountsToShow = visibleAccounts.length > 0 ? visibleAccounts : eligibleAccounts;
 
-  // External changes rebuild the slots; our own compact emissions are ignored so
-  // clearing a middle character does not shift every later character left.
   useEffect(() => {
     if (code === lastEmittedCode.current) return;
     lastEmittedCode.current = code;
@@ -185,139 +193,188 @@ export const LinkPage = () => {
     }
   };
 
-  if (isCheckingAuth) {
-    return (
-      <div className="link-page">
-        <p>Loading...</p>
-      </div>
-    );
-  }
+  return (
+    <div className="auth-shell">
+      <div className="auth-shell__glow" aria-hidden="true" />
+      <main className="auth-shell__main">
+        <Link to="/" className="auth-brand">
+          <img src={logo} alt="Ayphr" className="auth-brand__logo" />
+          <span>Ayphr</span>
+        </Link>
 
-  if (!isAuthenticated) {
-    return (
-      <div className="link-page">
-        <div className="link-page__container">
-          <Card elevated className="link-page__card">
-            <CardHeader>
-              <h2>Link a device</h2>
-              <p>Choose an account to link this device to.</p>
-            </CardHeader>
-            <CardBody>
-              {storedAccounts.length > 0 ? (
+        {isCheckingAuth ? (
+          <div className="auth-stage">
+            <div className="auth-stage__heading">
+              <h1>Link a device</h1>
+              <p>Checking your session…</p>
+            </div>
+          </div>
+        ) : !isAuthenticated ? (
+          <div className="auth-stage">
+            <div className="auth-hero-icon sq-border" aria-hidden="true">
+              <IconDeviceDesktop size={24} strokeWidth={1.6} />
+            </div>
+            <div className="auth-stage__heading">
+              <h1>Link a device</h1>
+              <p>Choose an account to pair this device with.</p>
+            </div>
+            {eligibleAccounts.length > 0 ? (
+              <>
                 <div className="auth-accounts">
-                  <p className="auth-accounts__title">Choose an account</p>
-                  <div className="auth-accounts__list">
-                    {accountsToShow.map((account) => (
+                  {accountsToShow.map((account) => (
+                    <div key={account.user.uuid} className="auth-accounts__row sq-border">
                       <button
-                        key={account.user.uuid}
                         type="button"
-                        className="auth-accounts__item"
+                        className="auth-accounts__pick"
                         onClick={() => handleChooseAccount(account.token)}
                       >
-                        <UsernameDisplay username={account.user.username} badges={account.user.badges} country={account.user.country} avatarUrl={account.user.avatarUrl} avatarSize={28} />
+                        <UsernameDisplay
+                          username={account.user.username}
+                          badges={account.user.badges}
+                          country={account.user.country}
+                          avatarUrl={account.user.avatarUrl}
+                          avatarSize={28}
+                        />
                       </button>
-                    ))}
-                  </div>
-                  <p className="auth-accounts__divider">or sign in with another account</p>
-                  <Button variant="secondary" onClick={() => navigate(`/auth/login?redirect=${encodeURIComponent('/link')}`)}>
-                    Sign in
-                  </Button>
-                </div>
-              ) : (
-                <p>Redirecting to sign in...</p>
-              )}
-            </CardBody>
-          </Card>
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <div className="link-page">
-      <div className="link-page__container">
-        <Card elevated className="link-page__card">
-          <CardHeader>
-            <h2>Link a device</h2>
-            <p>Enter the code shown on your device to link it to your account.</p>
-          </CardHeader>
-          <CardBody>
-            {storedAccounts.length > 0 && (
-              <div className="auth-accounts">
-                <p className="auth-accounts__title">{storedAccounts.length > 1 ? 'Switch account' : 'Account'}</p>
-                <div className="auth-accounts__list">
-                  {accountsToShow.map((account) => (
-                    <button
-                      key={account.user.uuid}
-                      type="button"
-                      className="auth-accounts__item"
-                      onClick={() => handleChooseAccount(account.token)}
-                    >
-                      <UsernameDisplay username={account.user.username} badges={account.user.badges} country={account.user.country} avatarUrl={account.user.avatarUrl} avatarSize={28} />
-                    </button>
+                      <IconArrowRight size={15} className="link-page__row-arrow" aria-hidden="true" />
+                    </div>
                   ))}
                 </div>
-              </div>
+                <div className="auth-divider">or</div>
+                <button
+                  type="button"
+                  className="auth-btn auth-btn--secondary sq-border"
+                  onClick={() => navigate(`/auth/login?redirect=${encodeURIComponent('/link')}`)}
+                >
+                  Sign in with another account
+                </button>
+              </>
+            ) : (
+              <p className="auth-stage__meta">Redirecting to sign in…</p>
             )}
+          </div>
+        ) : result ? (
+          <div className="auth-stage">
+            <div className="auth-hero-icon auth-hero-icon--success sq-border" aria-hidden="true">
+              <IconCheck size={24} strokeWidth={2} />
+            </div>
+            <div className="auth-stage__heading">
+              <h1>Device linked</h1>
+              <p>Your device is connected. On your device, select <strong>I linked it</strong> to receive the upload token.</p>
+            </div>
+            <button
+              type="button"
+              className="auth-btn auth-btn--primary sq-surface"
+              onClick={() => navigate('/dashboard/devices')}
+            >
+              Go to devices
+              <IconArrowRight size={16} strokeWidth={1.8} />
+            </button>
+          </div>
+        ) : (
+          <div className="auth-stage">
+            <div className="auth-hero-icon sq-border" aria-hidden="true">
+              <IconDeviceDesktop size={24} strokeWidth={1.6} />
+            </div>
+            <div className="auth-stage__heading">
+              <h1>Link a device</h1>
+              <p>Enter the {PAIRING_CODE_LENGTH}-character code displayed on your sensor to connect it to your account.</p>
+            </div>
 
             {error && (
-              <div className="link-page__error" role="alert">
+              <div className="auth-banner auth-banner--error sq-border link-page__error" role="alert">
                 <IconAlertCircle aria-hidden="true" size={16} strokeWidth={1.75} />
                 <span>{error}</span>
               </div>
             )}
 
-            {result ? (
-              <div className="link-page__result">
-                <p>Your device is now linked. On your device, click "I linked it" to receive the upload token.</p>
-                <Button variant="primary" onClick={() => navigate('/dashboard/devices')}>
-                  Go to devices
-                </Button>
-              </div>
-            ) : (
-              <form onSubmit={handleSubmit} className="link-page__form">
-                {locations.length > 0 && (
-                  <Select
-                    label="Location"
-                    value={selectedLocationId}
-                    onChange={(event) => setSelectedLocationId(event.target.value)}
-                    options={locations.map((location) => ({
-                      value: location.id,
-                      label: location.name,
-                    }))}
-                    fullWidth
-                  />
-                )}
-                <div className="link-page__code" role="group" aria-label="Device code">
+            <form onSubmit={handleSubmit} className="auth-form">
+              {locations.length > 0 && (
+                <Select
+                  label="Location"
+                  value={selectedLocationId}
+                  onChange={(event) => setSelectedLocationId(event.target.value)}
+                  options={locations.map((location) => ({
+                    value: location.id,
+                    label: location.name,
+                  }))}
+                  fullWidth
+                />
+              )}
+
+              <div className="link-page__code-group">
+                <span className="link-page__code-label">Pairing code</span>
+                <div className="link-page__code" role="group" aria-label="Device pairing code">
                   {Array.from({ length: PAIRING_CODE_LENGTH }).map((_, i) => (
-                    <input
+                    <div
                       key={i}
-                      ref={(el) => {
-                        if (el) inputRefs.current[i] = el;
-                      }}
-                      className="link-page__code-input"
-                      type="text"
-                      inputMode="text"
-                      autoCapitalize="characters"
-                      autoComplete="one-time-code"
-                      maxLength={1}
-                      value={codeSlots[i] || ''}
-                      onChange={(e) => handleChange(i, e)}
-                      onPaste={(e) => handlePaste(i, e)}
-                      onKeyDown={(e) => handleKeyDown(i, e)}
-                      aria-label={`Character ${i + 1}`}
-                    />
+                      className={`link-page__slot sq-border${codeSlots[i] ? ' is-filled' : ''}`}
+                    >
+                      <input
+                        ref={(el) => {
+                          if (el) inputRefs.current[i] = el;
+                        }}
+                        className="link-page__code-input"
+                        type="text"
+                        inputMode="text"
+                        autoCapitalize="characters"
+                        autoComplete="one-time-code"
+                        maxLength={1}
+                        value={codeSlots[i] || ''}
+                        onChange={(e) => handleChange(i, e)}
+                        onPaste={(e) => handlePaste(i, e)}
+                        onKeyDown={(e) => handleKeyDown(i, e)}
+                        aria-label={`Character ${i + 1}`}
+                      />
+                    </div>
                   ))}
                 </div>
-                <Button variant="primary" fullWidth isLoading={isLoading} type="submit">
-                  <IconDeviceDesktop size={16} strokeWidth={1.75} />
-                  Link device
-                </Button>
-              </form>
+              </div>
+
+              <button
+                type="submit"
+                className="auth-btn auth-btn--primary sq-surface"
+                disabled={isLoading || code.trim().length !== PAIRING_CODE_LENGTH}
+              >
+                {isLoading ? 'Linking…' : 'Link device'}
+                {!isLoading && <IconArrowRight size={16} strokeWidth={1.8} />}
+              </button>
+            </form>
+
+            {eligibleAccounts.length > 1 && (
+              <div className="link-page__accounts">
+                <div className="auth-divider">or switch account</div>
+                <div className="auth-accounts">
+                  {accountsToShow.map((account) => (
+                    <div key={account.user.uuid} className="auth-accounts__row sq-border">
+                      <button
+                        type="button"
+                        className="auth-accounts__pick"
+                        onClick={() => handleChooseAccount(account.token)}
+                      >
+                        <UsernameDisplay
+                          username={account.user.username}
+                          badges={account.user.badges}
+                          country={account.user.country}
+                          avatarUrl={account.user.avatarUrl}
+                          avatarSize={24}
+                        />
+                      </button>
+                      <IconArrowRight size={14} className="link-page__row-arrow" aria-hidden="true" />
+                    </div>
+                  ))}
+                </div>
+              </div>
             )}
-          </CardBody>
-        </Card>
-      </div>
+          </div>
+        )}
+
+        <footer className="auth-shell__footer">
+          <Link to="/dashboard">Dashboard</Link>
+          <span aria-hidden="true">·</span>
+          <Link to="/policies">Policies</Link>
+        </footer>
+      </main>
     </div>
   );
 };

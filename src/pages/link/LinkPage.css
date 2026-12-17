@@ -1,80 +1,91 @@
-.link-page {
-  min-height: 100dvh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 1.5rem;
-}
-
-.link-page__container {
-  width: 100%;
-  max-width: 480px;
-}
-
-.link-page__card {
-  width: 100%;
-}
-
 .link-page__error {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  margin-bottom: 1rem;
-  color: var(--status-error);
+  gap: 0.55rem;
 }
 
-.link-page__form {
+.link-page__error svg {
+  flex-shrink: 0;
+}
+
+.link-page__code-group {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: 0.5rem;
+}
+
+.link-page__code-label {
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--text-secondary);
 }
 
 .link-page__code {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 0.5rem;
+}
+
+.link-page__slot {
+  --sq-r: 10px;
+  --sq-bg: #16171a;
+  --sq-border-color: rgba(237, 237, 237, 0.12);
+  height: 54px;
+  display: flex;
+  align-items: center;
   justify-content: center;
+  transition: --sq-border-color 150ms var(--ease-out-expo), --sq-bg 150ms var(--ease-out-expo);
+}
+
+.link-page__slot:focus-within {
+  --sq-bg: #1b1d21;
+  --sq-border-color: #4ade80;
+}
+
+.link-page__slot.is-filled:not(:focus-within) {
+  --sq-border-color: rgba(237, 237, 237, 0.24);
 }
 
 .link-page__code-input {
-  width: 2.5rem;
-  height: 3rem;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: transparent;
   text-align: center;
   font-size: 1.25rem;
-  font-weight: 700;
+  font-weight: 600;
   font-family: var(--font-family-mono);
   text-transform: uppercase;
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  background: var(--surface-overlay-subtle);
   color: var(--text-primary);
+  caret-color: #4ade80;
 }
 
 .link-page__code-input:focus {
   outline: none;
-  border-color: var(--border-focus);
 }
 
-.link-page__result {
+.link-page__accounts {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: 0.85rem;
+  margin-top: 0.35rem;
 }
 
-.link-page__token-row {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
+.link-page__row-arrow {
+  color: var(--text-dim);
+  flex-shrink: 0;
 }
 
-.link-page__token-value {
-  flex: 1;
-  padding: 0.5rem;
-  background: var(--surface-overlay);
-  border-radius: 6px;
-  word-break: break-all;
-}
+@media (max-width: 420px) {
+  .link-page__code {
+    gap: 0.35rem;
+  }
 
-.link-page__expiry {
-  font-size: 0.85rem;
-  opacity: 0.7;
+  .link-page__slot {
+    height: 48px;
+  }
+
+  .link-page__code-input {
+    font-size: 1.1rem;
+  }
 }

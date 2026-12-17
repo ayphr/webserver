@@ -1,0 +1,103 @@
+/* Shared CSS squircle geometry helpers.
+ * Uses pure pixel corner lengths so wide buttons never bulge.
+ * Control points in CSS shape() cubic curves MUST be separated by `/` (not `,`).
+ * Bordered squircles render an unbroken 1px outer shell with an inset ::before fill layer
+ * and matching background-color transitions so state changes never flash.
+ */
+
+@supports (clip-path: shape(from 0% 0%, line to 100% 0%)) {
+  .sq-surface,
+  .sq-btn,
+  .sq-input,
+  .sq-pill {
+    --sq-r: 12px;
+    --_k: calc(var(--sq-r) * 1.5);
+    --_h: calc(var(--sq-r) * 0.45);
+    clip-path: shape(
+      from var(--_k) 0px,
+      line to calc(100% - var(--_k)) 0px,
+      curve to 100% var(--_k) with calc(100% - var(--_h)) 0px / 100% var(--_h),
+      line to 100% calc(100% - var(--_k)),
+      curve to calc(100% - var(--_k)) 100% with 100% calc(100% - var(--_h)) / calc(100% - var(--_h)) 100%,
+      line to var(--_k) 100%,
+      curve to 0px calc(100% - var(--_k)) with var(--_h) 100% / 0px calc(100% - var(--_h)),
+      line to 0px var(--_k),
+      curve to var(--_k) 0px with 0px var(--_h) / var(--_h) 0px
+    );
+  }
+
+  .sq-border {
+    --sq-r: 12px;
+    --sq-bw: 1px;
+    --sq-bg: var(--bg-surface);
+    --sq-border-color: var(--border-hairline);
+    --_k: calc(var(--sq-r) * 1.5);
+    --_h: calc(var(--sq-r) * 0.45);
+    --_ri: max(0px, calc(var(--sq-r) - var(--sq-bw)));
+    --_ki: calc(var(--_ri) * 1.5);
+    --_hi: calc(var(--_ri) * 0.45);
+    position: relative;
+    isolation: isolate;
+    border: 0 !important;
+    background-color: var(--sq-border-color);
+    clip-path: shape(
+      from var(--_k) 0px,
+      line to calc(100% - var(--_k)) 0px,
+      curve to 100% var(--_k) with calc(100% - var(--_h)) 0px / 100% var(--_h),
+      line to 100% calc(100% - var(--_k)),
+      curve to calc(100% - var(--_k)) 100% with 100% calc(100% - var(--_h)) / calc(100% - var(--_h)) 100%,
+      line to var(--_k) 100%,
+      curve to 0px calc(100% - var(--_k)) with var(--_h) 100% / 0px calc(100% - var(--_h)),
+      line to 0px var(--_k),
+      curve to var(--_k) 0px with 0px var(--_h) / var(--_h) 0px
+    );
+    transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .sq-border::before {
+    content: '';
+    position: absolute;
+    inset: var(--sq-bw);
+    z-index: -1;
+    pointer-events: none;
+    background-color: var(--sq-bg);
+    clip-path: shape(
+      from var(--_ki) 0px,
+      line to calc(100% - var(--_ki)) 0px,
+      curve to 100% var(--_ki) with calc(100% - var(--_hi)) 0px / 100% var(--_hi),
+      line to 100% calc(100% - var(--_ki)),
+      curve to calc(100% - var(--_ki)) 100% with 100% calc(100% - var(--_hi)) / calc(100% - var(--_hi)) 100%,
+      line to var(--_ki) 100%,
+      curve to 0px calc(100% - var(--_ki)) with var(--_hi) 100% / 0px calc(100% - var(--_hi)),
+      line to 0px var(--_ki),
+      curve to var(--_ki) 0px with 0px var(--_hi) / var(--_hi) 0px
+    );
+    transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+
+/* Global squircle polish on core interactive elements when supported */
+@supports (clip-path: shape(from 0% 0%, line to 100% 0%)) {
+  .btn,
+  .ui-button,
+  .dashboard-panel .card {
+    --sq-r: 10px;
+    --_k: calc(var(--sq-r) * 1.5);
+    --_h: calc(var(--sq-r) * 0.45);
+    clip-path: shape(
+      from var(--_k) 0px,
+      line to calc(100% - var(--_k)) 0px,
+      curve to 100% var(--_k) with calc(100% - var(--_h)) 0px / 100% var(--_h),
+      line to 100% calc(100% - var(--_k)),
+      curve to calc(100% - var(--_k)) 100% with 100% calc(100% - var(--_h)) / calc(100% - var(--_h)) 100%,
+      line to var(--_k) 100%,
+      curve to 0px calc(100% - var(--_k)) with var(--_h) 100% / 0px calc(100% - var(--_h)),
+      line to 0px var(--_k),
+      curve to var(--_k) 0px with 0px var(--_h) / var(--_h) 0px
+    );
+  }
+
+  .dashboard-panel .card {
+    --sq-r: 14px;
+  }
+}

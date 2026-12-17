@@ -5,8 +5,6 @@ import {
   ASSISTANT_VARIANTS,
   DEFAULT_ASSISTANT_PREFERENCES,
   createDefaultAssistantState,
-  createDefaultOverviewLayout,
-  parseOverviewLayout,
   type AssistantChat,
   type AssistantCompaction,
   type AssistantMessage,
@@ -51,13 +49,6 @@ const normalizePreferences = (
     typeof value?.piiRedactionEnabled === 'boolean'
       ? value.piiRedactionEnabled
       : (DEFAULT_ASSISTANT_PREFERENCES.piiRedactionEnabled ?? true);
-  let overviewLayout = createDefaultOverviewLayout();
-  try {
-    if (value?.overviewLayout !== undefined) overviewLayout = parseOverviewLayout(value.overviewLayout);
-  } catch {
-    overviewLayout = createDefaultOverviewLayout();
-  }
-
   return {
     defaultVariant: defaultVariant as AssistantVariant,
     sendShortcut: value?.sendShortcut ?? DEFAULT_ASSISTANT_PREFERENCES.sendShortcut,
@@ -68,7 +59,6 @@ const normalizePreferences = (
       : [],
     chatRetentionDays,
     piiRedactionEnabled,
-    overviewLayout,
   };
 };
 
@@ -224,10 +214,6 @@ export async function saveAssistantState(
     ...state,
     preferences: {
       ...state.preferences,
-      // The assistant mutation is the canonical writer; stale chat saves must not undo it.
-      ...((existing as AssistantStateDocument | null)?.preferences?.overviewLayout !== undefined
-        ? { overviewLayout: (existing as AssistantStateDocument).preferences?.overviewLayout }
-        : {}),
     },
     chats,
     userUuid,
@@ -239,21 +225,6 @@ export async function saveAssistantState(
     { upsert: true },
   );
   return { ...state, preferences: document.preferences, chats };
-}
-
-/** Updates only the persisted dashboard layout, avoiding races with chat saves. */
-export async function saveAssistantOverviewLayout(
-  userUuid: string,
-  layout: NonNullable<AssistantPreferences['overviewLayout']>,
-): Promise<void> {
-  const validatedLayout = parseOverviewLayout(layout);
-  const assistantStates = await getCollection('assistantStates');
-  trackMongoOperation('updateOne', ASSISTANT_STATES_COLLECTION);
-  await assistantStates.updateOne(
-    { userUuid },
-    { $set: { 'preferences.overviewLayout': validatedLayout, updatedAt: new Date() } },
-    { upsert: true },
-  );
 }
 
 /**

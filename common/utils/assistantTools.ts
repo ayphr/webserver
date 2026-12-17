@@ -5,7 +5,6 @@ import {
   ALERT_METRICS,
   ALERT_MIN_REPEAT_MINUTES,
   ALERT_OPERATORS,
-  parseOverviewLayout,
   ASSISTANT_AUTOMATION_DELIVERIES,
   ASSISTANT_AUTOMATION_INTERVALS,
   ASSISTANT_PERIODS,
@@ -18,7 +17,6 @@ import {
   type AssistantToolName,
   type AssistantAutomationDelivery,
   type AssistantAutomationInterval,
-  type OverviewLayout,
 } from '../types';
 
 /** Keeps all tool calls from one assistant response together in call order. */
@@ -66,7 +64,6 @@ export type NormalizedAssistantToolInput = {
     steps: AssistantQuestionStep[];
     customAnswerAllowed: boolean;
   };
-  overviewLayout?: OverviewLayout;
 };
 
 const text = (value: unknown, maxLength: number): string | undefined =>
@@ -326,9 +323,6 @@ export function normalizeAssistantToolInput(
     normalized.checklistTitle = title;
     normalized.checklistItems = parseChecklistItems(raw.items);
   }
-  if (name === 'dashboard.overview.set') {
-    normalized.overviewLayout = parseOverviewLayout(raw.layout);
-  }
 
   if (name === 'alerts.create' || name === 'alerts.update') {
     if (name === 'alerts.create' && !normalized.displayName) {
@@ -388,7 +382,6 @@ const MUTATION_TOOL_NAMES = new Set<AssistantToolName>([
   'automations.update',
   'automations.delete',
   'assistant.checklist.set',
-  'dashboard.overview.set',
 ]);
 
 /** True for tools that change workspace state and should be audited. */
@@ -454,8 +447,6 @@ export function describeAssistantToolChange(
       return `Delete scheduled task ${previewText(input.id, 'the selected automation')}.`;
     case 'assistant.checklist.set':
       return `Update the session checklist with ${Array.isArray(input.items) ? input.items.length : 0} items.`;
-    case 'dashboard.overview.set':
-      return `Replace the overview with ${Array.isArray((input.layout as Record<string, unknown> | undefined)?.components) ? ((input.layout as Record<string, unknown>).components as unknown[]).length : 0} components.`;
     default:
       return undefined;
   }

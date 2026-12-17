@@ -100,11 +100,12 @@
 }
 
 .dashboard-panel--full {
-  max-width: 1100px;
+  max-width: 1200px;
 }
 
 .dashboard-panel--overview {
-  max-width: 1100px;
+  max-width: 1240px;
+  margin-top: 0.5rem;
 }
 
 .dashboard-panel--devices {

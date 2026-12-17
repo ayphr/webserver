@@ -13,7 +13,6 @@ export * from './assistant';
 export * from './assistantAutomations';
 export * from './assistantModels';
 export * from './assistantTools';
-export * from './overview';
 export * from './location';
 export * from './plans';
 export * from './credits';

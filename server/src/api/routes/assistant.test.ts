@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import type { AssistantState, OverviewLayout } from '@common';
+import type { AssistantState } from '@common';
 import * as assistantRoutes from './assistant';
 
 const tool = {
@@ -102,32 +102,5 @@ describe('assistant state parsing', () => {
         chats: [{ ...stateWithPlacedTool.chats[0]!, compactions: Array.from({ length: 51 }, () => compaction) }],
       }),
     ).toThrow();
-  });
-
-  it('validates and preserves the saved overview layout in assistant preferences', () => {
-    const parse = (assistantRoutes as Record<string, unknown>).parseAssistantState as
-      | ((value: unknown) => AssistantState)
-      | undefined;
-    expect(parse).toBeDefined();
-    if (!parse) return;
-
-    const overviewLayout: OverviewLayout = {
-      version: 1,
-      components: [{ id: 'fleet', type: 'fleet', width: 'wide' }],
-    };
-    const parsed = parse({
-      ...stateWithPlacedTool,
-      preferences: { ...stateWithPlacedTool.preferences, overviewLayout },
-    });
-    expect(parsed.preferences.overviewLayout).toEqual(overviewLayout);
-    expect(() =>
-      parse({
-        ...stateWithPlacedTool,
-        preferences: {
-          ...stateWithPlacedTool.preferences,
-          overviewLayout: { version: 1, components: [{ id: 'bad', type: 'script' }] },
-        },
-      }),
-    ).toThrow('unsupported component type');
   });
 });

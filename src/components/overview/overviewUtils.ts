@@ -1,7 +1,7 @@
 import type { DeviceSummary, DeviceUploadActivityDay } from '@common';
 import { formatDeviceRelativeTime } from '../../lib/deviceActivity';
 import { toDate } from '../../lib/date';
-import type { OverviewUploadDay } from './OverviewWidgets';
+export type OverviewUploadDay = { key: string; label: string; count: number };
 
 export function buildUploadActivity(activityData: DeviceUploadActivityDay[] | undefined): OverviewUploadDay[] {
   const counts = new Map((activityData ?? []).map((day) => [day.date, day.count]));

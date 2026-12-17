@@ -1,27 +1,45 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useLocation, useSearchParams } from 'react-router-dom';
-import { IconTrash, IconX } from '@tabler/icons-react';
+import {
+  IconArrowLeft,
+  IconArrowRight,
+  IconCheck,
+  IconFingerprint,
+  IconTrash,
+  IconX,
+} from '@tabler/icons-react';
+import logo from '../../assets/logo.svg';
 import './AuthPage.css';
-import { Button, Card, CardHeader, CardBody, CardFooter, Checkbox, Input, Modal, UsernameDisplay, CodeInput } from '../../components/common';
+import { Checkbox, CodeInput, Input, Modal, UsernameDisplay } from '../../components/common';
 import { getActiveToken, getStoredAccounts, removeStoredAccount, setActiveToken, type StoredAccount } from '../../lib/accounts';
 import { getSafeRedirect, stripInviteParam, withInviteParam } from '../../lib/redirects';
 import { api } from '../../lib/api';
 import { ApiError } from '../../lib/api/client';
-import { PASSWORD_RULES, getPasswordValidationChecks, getPasswordValidationErrors, type PasswordValidationChecks } from '@common/utils/password';
+import {
+  PASSWORD_RULES,
+  getPasswordValidationChecks,
+  getPasswordValidationErrors,
+  type PasswordValidationChecks,
+} from '@common/utils/password';
 import { getUsernameValidationError } from '@common/utils/username';
 import { getEmailValidationError } from '@common/utils/email';
 import { EMAIL_CODE_LENGTH, type AuthSession } from '@common';
-import { browserSupportsPasskeys, registerPasskey, shouldOfferPasskeyPrompt, signInWithPasskey } from '../../lib/passkeys';
-import { PasskeyPromptModal } from '../../components/auth/PasskeyPromptModal';
+import {
+  browserSupportsPasskeys,
+  registerPasskey,
+  shouldOfferPasskeyPrompt,
+  signInWithPasskey,
+} from '../../lib/passkeys';
 
 type AuthMode = 'login' | 'signup';
-type AuthStep = 'form' | 'email-code' | 'forgot' | 'forgot-code' | 'device-code';
+type LoginStage = 'identifier' | 'password' | 'device-code' | 'passkey-prompt' | 'forgot' | 'forgot-code';
+type SignupStage = 'email' | 'password' | 'email-code' | 'passkey-prompt' | 'done';
 
 interface FormData {
   username: string;
   password: string;
-  confirmPassword?: string;
-  email?: string;
+  confirmPassword: string;
+  email: string;
 }
 
 interface AuthErrorState {
@@ -29,48 +47,13 @@ interface AuthErrorState {
   retryUntil: number | null;
 }
 
-interface AuthErrorResult {
-  error: AuthErrorState;
-  now: number;
-}
+const RESEND_COOLDOWN_SECONDS = 30;
 
-type SignupField = 'username' | 'email' | 'password' | 'confirmPassword';
-
-const SIGNUP_FIELDS: SignupField[] = ['username', 'email', 'password', 'confirmPassword'];
-
-function getSignupFieldError(field: SignupField, data: FormData): string | undefined {
-  switch (field) {
-    case 'username': {
-      const username = data.username.trim();
-      if (!username) return 'Username is required';
-      return getUsernameValidationError(username) ?? undefined;
-    }
-    case 'email': {
-      const email = data.email?.trim() ?? '';
-      if (!email) return 'Email is required';
-      return getEmailValidationError(email) ?? undefined;
-    }
-    case 'password': {
-      if (!data.password) return 'Password is required';
-      return getPasswordValidationErrors(data.password)[0] ?? undefined;
-    }
-    case 'confirmPassword': {
-      if (!data.confirmPassword) return 'Please confirm your password';
-      if (data.password !== data.confirmPassword) return 'Passwords do not match';
-      return undefined;
-    }
-  }
-}
-
-/** Single place that turns API failures into user-facing auth errors. */
-function formatAuthError(error: unknown, fallback: string): AuthErrorResult {
+function formatAuthError(error: unknown, fallback: string): { error: AuthErrorState; now: number } {
   const now = Date.now();
   if (error instanceof ApiError && error.status === 429) {
     const seconds = Math.max(1, Math.ceil(error.retryAfterSeconds ?? 1));
-    return {
-      error: { message: 'Too many requests.', retryUntil: now + seconds * 1000 },
-      now,
-    };
+    return { error: { message: 'Too many requests.', retryUntil: now + seconds * 1000 }, now };
   }
   return {
     error: { message: error instanceof Error ? error.message : fallback, retryUntil: null },
@@ -80,27 +63,66 @@ function formatAuthError(error: unknown, fallback: string): AuthErrorResult {
 
 function createCodeExpiry(value: Date | string | number | null | undefined) {
   const now = Date.now();
-  const date = value === null || value === undefined ? null : (value instanceof Date ? value : new Date(value));
+  const date = value === null || value === undefined ? null : value instanceof Date ? value : new Date(value);
   return { expiresAt: date && !Number.isNaN(date.getTime()) ? date : null, now };
 }
 
-const RESEND_COOLDOWN_SECONDS = 30;
+function getPasswordStrength(password: string, checks: PasswordValidationChecks) {
+  const metCount = PASSWORD_RULES.filter((rule) => checks[rule.key]).length;
+  const bonus = password.length >= 14 ? 1 : 0;
+  const score = password.length === 0 ? 0 : Math.min(4, Math.max(1, Math.round(((metCount + bonus) / (PASSWORD_RULES.length + 1)) * 4)));
+  const labels = ['', 'Weak', 'Fair', 'Good', 'Strong'];
+  const tones = ['', 'weak', 'fair', 'good', 'strong'];
+  return { score, label: labels[score], tone: tones[score] };
+}
+
+function PasswordStrengthMeter({ password, checks }: Readonly<{ password: string; checks: PasswordValidationChecks }>) {
+  const { score, label, tone } = getPasswordStrength(password, checks);
+  const missing = PASSWORD_RULES.filter((rule) => !checks[rule.key]);
+
+  return (
+    <div className="auth-strength" aria-live="polite">
+      <div className="auth-strength__header">
+        <span>Password strength</span>
+        <span className={`auth-strength__label is-${tone}`}>{password ? label : 'Enter a password'}</span>
+      </div>
+      <div className="auth-strength__bars" aria-hidden="true">
+        {[1, 2, 3, 4].map((segment) => (
+          <span
+            key={segment}
+            className={`auth-strength__bar ${score >= segment ? `is-filled is-${tone}` : ''}`}
+          />
+        ))}
+      </div>
+      {password.length > 0 && missing.length > 0 && (
+        <ul className="auth-strength__missing">
+          {missing.map((rule) => (
+            <li key={rule.key}>
+              <IconX size={13} strokeWidth={2} aria-hidden="true" />
+              <span>{rule.label}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function StageDots({ total, current }: Readonly<{ total: number; current: number }>) {
+  return (
+    <div className="auth-steps" aria-label={`Step ${current + 1} of ${total}`}>
+      {Array.from({ length: total }).map((_, idx) => (
+        <span
+          key={idx}
+          className={`auth-steps__dot ${idx < current ? 'is-done' : idx === current ? 'is-active' : ''}`}
+        />
+      ))}
+    </div>
+  );
+}
 
 export interface AuthPageProps {
   initialMode?: AuthMode;
-}
-
-function PasswordChecklist({ checks }: Readonly<{ checks: PasswordValidationChecks }>) {
-  return (
-    <ul className="auth-form__password-checklist" aria-live="polite">
-      {PASSWORD_RULES.filter((rule) => !checks[rule.key]).map((rule) => (
-        <li key={rule.key} className="is-invalid">
-          <span className="auth-form__password-rule-icon" aria-hidden="true"><IconX size={14} strokeWidth={2} /></span>
-          {rule.label}
-        </li>
-      ))}
-    </ul>
-  );
 }
 
 export const AuthPage = ({ initialMode }: AuthPageProps = {}) => {
@@ -109,34 +131,40 @@ export const AuthPage = ({ initialMode }: AuthPageProps = {}) => {
   const [searchParams] = useSearchParams();
   const inviteToken = searchParams.get('invite');
   const requestedRedirect = getSafeRedirect(searchParams.get('redirect'));
-  // A pending invite must travel with the user to the dashboard so it is accepted once.
   const redirectTo = inviteToken ? withInviteParam(requestedRedirect, inviteToken) : requestedRedirect;
-  // Registration consumes the invite on the server, so never carry it forward from there.
   const signupRedirect = stripInviteParam(redirectTo);
   const mode: AuthMode = initialMode ?? (location.pathname.includes('register') ? 'signup' : 'login');
 
-  const [step, setStep] = useState<AuthStep>('form');
+  const [loginStage, setLoginStage] = useState<LoginStage>('identifier');
+  const [signupStage, setSignupStage] = useState<SignupStage>('email');
+
   const [formData, setFormData] = useState<FormData>({
     username: '',
     password: '',
+    confirmPassword: '',
     email: '',
   });
-  const [errors, setErrors] = useState<Partial<FormData>>({});
-  const [touched, setTouched] = useState<Partial<Record<keyof FormData, boolean>>>({});
+  const [fieldErrors, setFieldErrors] = useState<Partial<FormData>>({});
   const [acceptedPolicies, setAcceptedPolicies] = useState(false);
   const [policyError, setPolicyError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [isPasskeyLoading, setIsPasskeyLoading] = useState(false);
-  const [passkeyPrompt, setPasskeyPrompt] = useState<{ password: string } | null>(null);
-  const [isPasskeyPromptBusy, setIsPasskeyPromptBusy] = useState(false);
-  const [passkeyPromptError, setPasskeyPromptError] = useState<string | null>(null);
+  const [passkeyAdded, setPasskeyAdded] = useState(false);
+  const [passkeyError, setPasskeyError] = useState<string | null>(null);
   const [authError, setAuthError] = useState<AuthErrorState | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [storedAccounts, setStoredAccounts] = useState<StoredAccount[]>(() => getStoredAccounts());
   const [accountToRemove, setAccountToRemove] = useState<StoredAccount | null>(null);
   const [codeExpiresAt, setCodeExpiresAt] = useState<Date | null>(null);
   const [now, setNow] = useState(() => Date.now());
+  const [code, setCode] = useState('');
+  const [identifier, setIdentifier] = useState('');
+  const [resetPassword, setResetPassword] = useState('');
+  const [resetConfirmPassword, setResetConfirmPassword] = useState('');
+  const [resendCooldown, setResendCooldown] = useState(0);
+
   const activeToken = getActiveToken();
+  const supportsPasskeys = useMemo(() => browserSupportsPasskeys(), []);
 
   useEffect(() => {
     const refresh = () => setStoredAccounts(getStoredAccounts());
@@ -150,12 +178,6 @@ export const AuthPage = ({ initialMode }: AuthPageProps = {}) => {
     };
   }, []);
 
-  const [code, setCode] = useState('');
-  const [identifier, setIdentifier] = useState('');
-  const [resetPassword, setResetPassword] = useState('');
-  const [resetConfirmPassword, setResetConfirmPassword] = useState('');
-  const [resendCooldown, setResendCooldown] = useState(0);
-
   useEffect(() => {
     if (resendCooldown <= 0) return;
     const timer = setTimeout(() => setResendCooldown((s) => s - 1), 1000);
@@ -168,6 +190,14 @@ export const AuthPage = ({ initialMode }: AuthPageProps = {}) => {
     const timer = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(timer);
   }, [codeExpiresAt, authError?.retryUntil]);
+
+  useEffect(() => {
+    setAuthError(null);
+    setPasskeyError(null);
+    setNotice(null);
+    if (mode === 'login') setLoginStage('identifier');
+    else setSignupStage('email');
+  }, [mode]);
 
   const rateLimitRemaining = authError?.retryUntil
     ? Math.max(0, Math.ceil((authError.retryUntil - now) / 1000))
@@ -196,117 +226,15 @@ export const AuthPage = ({ initialMode }: AuthPageProps = {}) => {
     setCodeExpiresAt(expiry.expiresAt);
   };
 
-  const handlePasskeyLogin = async () => {
-    setAuthError(null);
-    setIsPasskeyLoading(true);
-    try {
-      await signInWithPasskey(formData.username.trim() || undefined);
-      navigate(redirectTo);
-    } catch (error) {
-      applyAuthError(error, 'Passkey sign-in failed. Please try again.');
-    } finally {
-      setIsPasskeyLoading(false);
-    }
-  };
-
-  const handlePasskeyPromptSetup = async () => {
-    if (!passkeyPrompt) return false;
-    setIsPasskeyPromptBusy(true);
-    setPasskeyPromptError(null);
-    try {
-      await registerPasskey(passkeyPrompt.password);
-      return true;
-    } catch (error) {
-      setPasskeyPromptError(error instanceof Error ? error.message : 'Could not create a passkey.');
-      return false;
-    } finally {
-      setIsPasskeyPromptBusy(false);
-    }
-  };
-
-  const handlePasskeyPromptDismiss = () => {
-    setPasskeyPrompt(null);
-    setPasskeyPromptError(null);
-    navigate(redirectTo);
-  };
-
-  type PasswordLoginResult = Awaited<ReturnType<typeof api.auth.login>> | AuthSession;
-
-  const handlePasswordLoginResult = (result: PasswordLoginResult) => {
-    if ('requiresDeviceVerification' in result && result.requiresDeviceVerification) {
-      setCode('');
-      setCodeExpiry(result.expiresAt);
-      setResendCooldown(RESEND_COOLDOWN_SECONDS);
-      setStep('device-code');
-      return;
-    }
-    const hasPasskeys = 'hasPasskeys' in result ? result.hasPasskeys : undefined;
-    if (shouldOfferPasskeyPrompt(hasPasskeys, browserSupportsPasskeys())) {
-      setPasskeyPromptError(null);
-      setPasskeyPrompt({ password: formData.password });
-      return;
-    }
-    navigate(redirectTo);
-  };
-
-  const renderCodeExpiry = () => {
-    if (codeSecondsRemaining === null) {
-      return <p className="auth-form__code-expiry">Check your email for the code.</p>;
-    }
-    if (codeSecondsRemaining === 0) {
-      return (
-        <p className="auth-form__code-expiry auth-form__code-expiry--expired" role="status">
-          Code expired — request a new one
-        </p>
-      );
-    }
-    return (
-      <p className="auth-form__code-expiry" role="timer">
-        Code expires in {Math.floor(codeSecondsRemaining / 60)}:{String(codeSecondsRemaining % 60).padStart(2, '0')}
-      </p>
-    );
-  };
-
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const { name, value } = e.target;
-    const field = name as keyof FormData;
-    const nextData = { ...formData, [field]: value };
-    setFormData(nextData);
-
-    if (mode === 'signup') {
-      // Don't show "required"/format errors while the user is still typing a
-      // field for the first time; validate it on blur or submit instead.
-      setErrors((prev) => {
-        const next = { ...prev };
-        delete next[field];
-        if (field === 'password' && touched.confirmPassword) {
-          const confirmError = getSignupFieldError('confirmPassword', nextData);
-          if (confirmError) next.confirmPassword = confirmError;
-          else delete next.confirmPassword;
-        }
-        return next;
-      });
-      return;
-    }
-
-    if (errors[field]) {
-      setErrors((prev) => ({
-        ...prev,
-        [field]: undefined,
-      }));
-    }
-  };
-
-  const handleFieldBlur = (field: SignupField) => {
-    if (mode !== 'signup') return;
-    setTouched((prev) => ({ ...prev, [field]: true }));
-    const error = getSignupFieldError(field, formData);
-    setErrors((prev) => {
+  const updateField = (field: keyof FormData, value: string) => {
+    setFormData((prev) => ({ ...prev, [field]: value }));
+    setFieldErrors((prev) => {
+      if (!prev[field]) return prev;
       const next = { ...prev };
-      if (error) next[field] = error;
-      else delete next[field];
+      delete next[field];
       return next;
     });
+    if (authError) setAuthError(null);
   };
 
   const handleChooseAccount = async (token: string) => {
@@ -320,7 +248,6 @@ export const AuthPage = ({ initialMode }: AuthPageProps = {}) => {
         setStoredAccounts(getStoredAccounts());
         return;
       }
-      // Transient failure: fall through and let the dashboard/gates retry.
     }
     navigate(redirectTo);
   };
@@ -334,182 +261,182 @@ export const AuthPage = ({ initialMode }: AuthPageProps = {}) => {
     setAccountToRemove(null);
   };
 
-  const validateForm = (): boolean => {
-    const newErrors: Partial<FormData> = {};
-
-    if (mode === 'login') {
-      if (!formData.username.trim()) newErrors.username = 'Email or username is required';
-      if (!formData.password) newErrors.password = 'Password is required';
-    } else {
-      for (const field of SIGNUP_FIELDS) {
-        const error = getSignupFieldError(field, formData);
-        if (error) newErrors[field] = error;
-      }
-      setTouched({ username: true, email: true, password: true, confirmPassword: true });
-      setPolicyError(acceptedPolicies ? null : 'You must agree to the Terms of Service and Privacy Policy');
+  const handlePasskeySignIn = async () => {
+    setAuthError(null);
+    setIsPasskeyLoading(true);
+    try {
+      await signInWithPasskey(formData.username.trim() || undefined);
+      navigate(redirectTo);
+    } catch (error) {
+      applyAuthError(error, 'Passkey sign-in failed. Please try again.');
+    } finally {
+      setIsPasskeyLoading(false);
     }
-
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0 && (mode !== 'signup' || acceptedPolicies);
   };
 
-  const validateResetPassword = (): string | null => {
-    if (!resetPassword) return 'Password is required';
-    const errs = getPasswordValidationErrors(resetPassword);
-    if (errs.length > 0) return errs[0];
-    if (resetPassword !== resetConfirmPassword) return 'Passwords do not match';
-    return null;
+  const handleSetupPasskey = async (nextAfterSetup: () => void) => {
+    setPasskeyError(null);
+    setIsPasskeyLoading(true);
+    try {
+      await registerPasskey(formData.password);
+      setPasskeyAdded(true);
+      nextAfterSetup();
+    } catch (error) {
+      setPasskeyError(error instanceof Error ? error.message : 'Could not set up a passkey.');
+    } finally {
+      setIsPasskeyLoading(false);
+    }
   };
 
-  const resetFormState = () => {
-    setFormData({ username: '', password: '', confirmPassword: '', email: '' });
-    setErrors({});
-    setTouched({});
-    setAcceptedPolicies(false);
-    setPolicyError(null);
+  type PasswordLoginResult = Awaited<ReturnType<typeof api.auth.login>> | AuthSession;
+
+  const handleLoginResult = (result: PasswordLoginResult) => {
+    if ('requiresDeviceVerification' in result && result.requiresDeviceVerification) {
+      setCode('');
+      setCodeExpiry(result.expiresAt);
+      setResendCooldown(RESEND_COOLDOWN_SECONDS);
+      setLoginStage('device-code');
+      return;
+    }
+    const hasPasskeys = 'hasPasskeys' in result ? result.hasPasskeys : undefined;
+    if (shouldOfferPasskeyPrompt(hasPasskeys, supportsPasskeys)) {
+      setPasskeyError(null);
+      setLoginStage('passkey-prompt');
+      return;
+    }
+    navigate(redirectTo);
+  };
+
+  const renderCodeExpiry = () => {
+    if (codeSecondsRemaining === null) {
+      return <p className="auth-stage__meta">Check your email for the code.</p>;
+    }
+    if (codeSecondsRemaining === 0) {
+      return <p className="auth-stage__meta is-warn" role="status">Code expired — request a new one</p>;
+    }
+    return (
+      <p className="auth-stage__meta" role="timer">
+        Expires in {Math.floor(codeSecondsRemaining / 60)}:{String(codeSecondsRemaining % 60).padStart(2, '0')}
+      </p>
+    );
+  };
+
+  const switchMode = (next: AuthMode) => {
     setAuthError(null);
     setNotice(null);
+    setFieldErrors({});
     setCode('');
-    setIdentifier('');
-    setResetPassword('');
-    setResetConfirmPassword('');
-    setResendCooldown(0);
     setCodeExpiresAt(null);
+    setPasskeyAdded(false);
+    setPasskeyError(null);
+    void navigate(`${next === 'signup' ? '/auth/register' : '/auth/login'}${location.search}`);
   };
 
-  const toggleMode = () => {
-    resetFormState();
-    setStep('form');
-    void navigate(`${mode === 'login' ? '/auth/register' : '/auth/login'}${location.search}`);
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
+  // --- LOGIN HANDLERS ---
+  const handleLoginIdentifierNext = (e: React.FormEvent) => {
     e.preventDefault();
+    const trimmed = formData.username.trim();
+    if (!trimmed) {
+      setFieldErrors({ username: 'Enter your username or email' });
+      return;
+    }
     setAuthError(null);
+    setLoginStage('password');
+  };
 
-    if (mode === 'signup' && step === 'email-code') {
-      if (code.length !== EMAIL_CODE_LENGTH) {
-        setAuthError({ message: `Enter the ${EMAIL_CODE_LENGTH}-digit code sent to your email`, retryUntil: null });
-        return;
-      }
-      setIsLoading(true);
-      try {
-        await api.auth.register({
-          username: formData.username,
-          password: formData.password,
-          email: formData.email!.trim(),
-          code,
-          acceptPolicies: acceptedPolicies,
-          ...(inviteToken ? { inviteToken } : {}),
-        });
-        navigate(signupRedirect);
-      } catch (error) {
-        applyAuthError(error, 'Registration failed. Please try again.');
-      } finally {
-        setIsLoading(false);
-      }
+  const handleLoginPasswordSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!formData.password) {
+      setFieldErrors({ password: 'Enter your password' });
       return;
     }
-
-    if (mode === 'login' && step === 'forgot') {
-      if (!identifier.trim()) {
-        setAuthError({ message: 'Email or username is required', retryUntil: null });
-        return;
-      }
-      setIsLoading(true);
-      try {
-        const result = await api.auth.forgotPassword({ identifier: identifier.trim() });
-        setCode('');
-        setCodeExpiry(result.expiresAt);
-        setResendCooldown(RESEND_COOLDOWN_SECONDS);
-        setStep('forgot-code');
-      } catch (error) {
-        applyAuthError(error, 'Failed to send reset code. Please try again.');
-      } finally {
-        setIsLoading(false);
-      }
-      return;
-    }
-
-    if (mode === 'login' && step === 'forgot-code') {
-      if (code.length !== EMAIL_CODE_LENGTH) {
-        setAuthError({ message: `Enter the ${EMAIL_CODE_LENGTH}-digit code sent to your email`, retryUntil: null });
-        return;
-      }
-      const resetError = validateResetPassword();
-      if (resetError) {
-        setAuthError({ message: resetError, retryUntil: null });
-        return;
-      }
-      setIsLoading(true);
-      try {
-        await api.auth.resetPassword({ identifier: identifier.trim(), code, newPassword: resetPassword });
-        setStep('form');
-        resetFormState();
-        // Set after resetFormState so the success notice is not cleared.
-        setNotice('Your password has been reset. Sign in with your new password.');
-      } catch (error) {
-        applyAuthError(error, 'Failed to reset password. Please try again.');
-      } finally {
-        setIsLoading(false);
-      }
-      return;
-    }
-
-    if (mode === 'login' && step === 'device-code') {
-      if (code.length !== EMAIL_CODE_LENGTH) {
-        setAuthError({ message: `Enter the ${EMAIL_CODE_LENGTH}-digit code sent to your email`, retryUntil: null });
-        return;
-      }
-      setIsLoading(true);
-      try {
-        const session = await api.auth.verifyDeviceLogin({ username: formData.username, code });
-        handlePasswordLoginResult(session);
-      } catch (error) {
-        applyAuthError(error, 'Failed to verify code. Please try again.');
-      } finally {
-        setIsLoading(false);
-      }
-      return;
-    }
-
-    // default: form step
-    if (!validateForm()) return;
     setIsLoading(true);
+    setAuthError(null);
     try {
-      if (mode === 'login') {
-        const result = await api.auth.login({ username: formData.username, password: formData.password });
-        handlePasswordLoginResult(result);
-      } else {
-        const result = await api.auth.requestEmailCode({ email: formData.email!.trim() });
-        setCode('');
-        setCodeExpiry(result.expiresAt);
-        setResendCooldown(RESEND_COOLDOWN_SECONDS);
-        setStep('email-code');
-      }
+      const result = await api.auth.login({
+        username: formData.username.trim(),
+        password: formData.password,
+      });
+      handleLoginResult(result);
     } catch (error) {
-      applyAuthError(error, 'Authentication failed. Please try again.');
+      applyAuthError(error, 'Sign in failed. Check your credentials and try again.');
     } finally {
       setIsLoading(false);
     }
   };
 
-  const handleResend = async () => {
-    if (resendCooldown > 0 || isLoading || isRateLimited) return;
+  const handleLoginVerifySubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (code.length !== EMAIL_CODE_LENGTH) {
+      setAuthError({ message: `Enter the ${EMAIL_CODE_LENGTH}-digit code sent to your email`, retryUntil: null });
+      return;
+    }
     setIsLoading(true);
     setAuthError(null);
     try {
-      if (mode === 'signup') {
-        const result = await api.auth.requestEmailCode({ email: formData.email!.trim() });
-        setCodeExpiry(result.expiresAt);
-      } else {
-        const result = await api.auth.forgotPassword({ identifier: identifier.trim() });
-        setCodeExpiry(result.expiresAt);
-      }
-      setCode('');
-      setResendCooldown(RESEND_COOLDOWN_SECONDS);
+      const session = await api.auth.verifyDeviceLogin({
+        username: formData.username.trim(),
+        code,
+      });
+      handleLoginResult(session);
     } catch (error) {
-      applyAuthError(error, 'Failed to resend code. Please try again.');
+      applyAuthError(error, 'Invalid verification code.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleForgotSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!identifier.trim()) {
+      setAuthError({ message: 'Enter your email or username', retryUntil: null });
+      return;
+    }
+    setIsLoading(true);
+    setAuthError(null);
+    try {
+      const result = await api.auth.forgotPassword({ identifier: identifier.trim() });
+      setCode('');
+      setCodeExpiry(result.expiresAt);
+      setResendCooldown(RESEND_COOLDOWN_SECONDS);
+      setLoginStage('forgot-code');
+    } catch (error) {
+      applyAuthError(error, 'Failed to send reset code.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleForgotCodeSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (code.length !== EMAIL_CODE_LENGTH) {
+      setAuthError({ message: `Enter the ${EMAIL_CODE_LENGTH}-digit code`, retryUntil: null });
+      return;
+    }
+    const errs = getPasswordValidationErrors(resetPassword);
+    if (errs.length > 0) {
+      setAuthError({ message: errs[0], retryUntil: null });
+      return;
+    }
+    if (resetPassword !== resetConfirmPassword) {
+      setAuthError({ message: 'Passwords do not match', retryUntil: null });
+      return;
+    }
+    setIsLoading(true);
+    setAuthError(null);
+    try {
+      await api.auth.resetPassword({
+        identifier: identifier.trim(),
+        code,
+        newPassword: resetPassword,
+      });
+      setLoginStage('identifier');
+      setResetPassword('');
+      setResetConfirmPassword('');
+      setCode('');
+      setNotice('Your password has been reset. Sign in with your new password.');
+    } catch (error) {
+      applyAuthError(error, 'Failed to reset password.');
     } finally {
       setIsLoading(false);
     }
@@ -520,8 +447,11 @@ export const AuthPage = ({ initialMode }: AuthPageProps = {}) => {
     setIsLoading(true);
     setAuthError(null);
     try {
-      const result = await api.auth.login({ username: formData.username, password: formData.password });
-      handlePasswordLoginResult(result);
+      const result = await api.auth.login({
+        username: formData.username.trim(),
+        password: formData.password,
+      });
+      handleLoginResult(result);
     } catch (error) {
       applyAuthError(error, 'Failed to resend code.');
     } finally {
@@ -529,387 +459,714 @@ export const AuthPage = ({ initialMode }: AuthPageProps = {}) => {
     }
   };
 
-  const leaveCodeStep = () => {
-    setStep('form');
-    setCode('');
-    setCodeExpiresAt(null);
+  const handleResendEmailCode = async (target: 'signup' | 'forgot') => {
+    if (resendCooldown > 0 || isLoading || isRateLimited) return;
+    setIsLoading(true);
     setAuthError(null);
+    try {
+      const result = target === 'signup'
+        ? await api.auth.requestEmailCode({ email: formData.email.trim() })
+        : await api.auth.forgotPassword({ identifier: identifier.trim() });
+      setCodeExpiry(result.expiresAt);
+      setCode('');
+      setResendCooldown(RESEND_COOLDOWN_SECONDS);
+    } catch (error) {
+      applyAuthError(error, 'Failed to resend code.');
+    } finally {
+      setIsLoading(false);
+    }
   };
 
-  const isSignup = mode === 'signup';
+  // --- SIGNUP HANDLERS ---
+  const handleSignupEmailNext = (e: React.FormEvent) => {
+    e.preventDefault();
+    const errs: Partial<FormData> = {};
+    const emailErr = !formData.email.trim()
+      ? 'Email is required'
+      : getEmailValidationError(formData.email.trim());
+    const userErr = !formData.username.trim()
+      ? 'Username is required'
+      : getUsernameValidationError(formData.username.trim());
+    if (emailErr) errs.email = emailErr;
+    if (userErr) errs.username = userErr;
+    if (Object.keys(errs).length > 0) {
+      setFieldErrors(errs);
+      return;
+    }
+    setAuthError(null);
+    setSignupStage('password');
+  };
+
+  const handleSignupPasswordNext = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const errs: Partial<FormData> = {};
+    const pwErr = !formData.password ? 'Password is required' : getPasswordValidationErrors(formData.password)[0];
+    if (pwErr) errs.password = pwErr;
+    if (!formData.confirmPassword) errs.confirmPassword = 'Confirm your password';
+    else if (formData.password !== formData.confirmPassword) errs.confirmPassword = 'Passwords do not match';
+    if (!acceptedPolicies) setPolicyError('Accept the Terms of Service and Privacy Policy to continue');
+    else setPolicyError(null);
+
+    if (Object.keys(errs).length > 0 || !acceptedPolicies) {
+      setFieldErrors(errs);
+      return;
+    }
+
+    setIsLoading(true);
+    setAuthError(null);
+    try {
+      const result = await api.auth.requestEmailCode({ email: formData.email.trim() });
+      setCode('');
+      setCodeExpiry(result.expiresAt);
+      setResendCooldown(RESEND_COOLDOWN_SECONDS);
+      setSignupStage('email-code');
+    } catch (error) {
+      applyAuthError(error, 'Could not send verification code.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleSignupVerifySubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (code.length !== EMAIL_CODE_LENGTH) {
+      setAuthError({ message: `Enter the ${EMAIL_CODE_LENGTH}-digit code sent to your email`, retryUntil: null });
+      return;
+    }
+    setIsLoading(true);
+    setAuthError(null);
+    try {
+      await api.auth.register({
+        username: formData.username.trim(),
+        password: formData.password,
+        email: formData.email.trim(),
+        code,
+        acceptPolicies: acceptedPolicies,
+        ...(inviteToken ? { inviteToken } : {}),
+      });
+      // Register stores the active session token automatically — no re-login needed.
+      if (supportsPasskeys) setSignupStage('passkey-prompt');
+      else setSignupStage('done');
+    } catch (error) {
+      applyAuthError(error, 'Registration failed. Please try again.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   const passwordChecks = getPasswordValidationChecks(formData.password);
-  const hasEnteredPassword = formData.password.length > 0;
-  const hasUnsatisfiedPasswordRequirements =
-    !passwordChecks.minLength ||
-    !passwordChecks.lowercase ||
-    !passwordChecks.uppercase ||
-    !passwordChecks.number ||
-    !passwordChecks.symbol;
-
   const resetPasswordChecks = getPasswordValidationChecks(resetPassword);
-  const resetHasUnsatisfied =
-    !resetPasswordChecks.minLength ||
-    !resetPasswordChecks.lowercase ||
-    !resetPasswordChecks.uppercase ||
-    !resetPasswordChecks.number ||
-    !resetPasswordChecks.symbol;
 
-  let title = isSignup ? 'Sign Up' : 'Log In';
-  if (isSignup && step === 'email-code') title = 'Verify Your Email';
-  if (mode === 'login' && step === 'forgot') title = 'Reset Password';
-  if (mode === 'login' && step === 'forgot-code') title = 'Reset Password';
-  if (mode === 'login' && step === 'device-code') title = 'Verify Your Login';
+  const signupStageIndex =
+    signupStage === 'email' ? 0
+      : signupStage === 'password' ? 1
+        : signupStage === 'email-code' ? 1
+          : signupStage === 'passkey-prompt' ? 2
+            : 3;
+
+  const loginStageIndex =
+    loginStage === 'identifier' ? 0
+      : loginStage === 'password' ? 1
+        : loginStage === 'device-code' ? 2
+          : 3;
 
   return (
-    <div className="auth-page">
-      <div className="auth-page__container">
-        <div className="auth-page__header">
-          <h1>Ayphr</h1>
-        </div>
+    <div className="auth-shell">
+      <div className="auth-shell__glow" aria-hidden="true" />
 
-        <Card elevated className="auth-page__card">
-          <CardHeader>
-            <h2 aria-live="polite">{title}</h2>
-          </CardHeader>
+      <main className="auth-shell__main">
+        <a className="auth-brand" href="/">
+          <img src={logo} alt="Ayphr" className="auth-brand__logo" />
+          <span>Ayphr</span>
+        </a>
 
-          <CardBody>
-            {mode === 'login' && step === 'form' && storedAccounts.length > 0 && (
-              <div className="auth-accounts">
-                <p className="auth-accounts__title">Choose an account</p>
-                <div className="auth-accounts__list">
+        <div className="auth-stage" key={`${mode}-${mode === 'signup' ? signupStage : loginStage}`}>
+          {mode === 'signup' && <StageDots total={4} current={signupStageIndex} />}
+          {mode === 'login' && (loginStage === 'identifier' || loginStage === 'password' || loginStage === 'device-code' || loginStage === 'passkey-prompt') && (
+            <StageDots total={loginStage === 'passkey-prompt' ? 4 : loginStage === 'device-code' ? 3 : 2} current={loginStageIndex} />
+          )}
+
+          {visibleError && (
+            <div className="auth-banner auth-banner--error sq-border" role="alert">
+              {visibleError}
+            </div>
+          )}
+
+          {notice && (
+            <div className="auth-banner auth-banner--success sq-border" role="status">
+              {notice}
+            </div>
+          )}
+
+          {/* ===================== SIGNUP STAGES ===================== */}
+          {mode === 'signup' && signupStage === 'email' && (
+            <form onSubmit={handleSignupEmailNext} className="auth-form">
+              <div className="auth-stage__heading">
+                <h1>Create your account</h1>
+                <p>Start with your email and choose a username.</p>
+              </div>
+
+              <Input
+                label="Email"
+                name="email"
+                type="email"
+                autoComplete="email"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                placeholder="you@domain.com"
+                value={formData.email}
+                onChange={(e) => updateField('email', e.target.value)}
+                error={fieldErrors.email}
+                autoFocus
+                fullWidth
+              />
+
+              <Input
+                label="Username"
+                name="username"
+                type="text"
+                autoComplete="username"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                placeholder="Choose a username"
+                value={formData.username}
+                onChange={(e) => updateField('username', e.target.value)}
+                error={fieldErrors.username}
+                fullWidth
+              />
+
+              <button type="submit" className="auth-btn auth-btn--primary sq-btn">
+                <span>Continue</span>
+                <IconArrowRight size={16} strokeWidth={2} aria-hidden="true" />
+              </button>
+
+              <p className="auth-switch">
+                Already have an account?{' '}
+                <button type="button" onClick={() => switchMode('login')}>Sign in</button>
+              </p>
+            </form>
+          )}
+
+          {mode === 'signup' && signupStage === 'password' && (
+            <form onSubmit={handleSignupPasswordNext} className="auth-form">
+              <button type="button" className="auth-back" onClick={() => setSignupStage('email')}>
+                <IconArrowLeft size={15} strokeWidth={1.8} aria-hidden="true" />
+                <span>{formData.email}</span>
+              </button>
+
+              <div className="auth-stage__heading">
+                <h1>Set a password</h1>
+                <p>Use a strong password to keep your sensors secure.</p>
+              </div>
+
+              <Input
+                label="Password"
+                name="password"
+                type="password"
+                autoComplete="new-password"
+                revealable
+                placeholder="Create a password"
+                value={formData.password}
+                onChange={(e) => updateField('password', e.target.value)}
+                error={fieldErrors.password}
+                autoFocus
+                fullWidth
+              />
+
+              <PasswordStrengthMeter password={formData.password} checks={passwordChecks} />
+
+              <Input
+                label="Confirm password"
+                name="confirmPassword"
+                type="password"
+                autoComplete="new-password"
+                revealable
+                placeholder="Re-enter your password"
+                value={formData.confirmPassword}
+                onChange={(e) => updateField('confirmPassword', e.target.value)}
+                error={fieldErrors.confirmPassword}
+                fullWidth
+              />
+
+              <Checkbox
+                checked={acceptedPolicies}
+                onChange={(e) => {
+                  setAcceptedPolicies(e.target.checked);
+                  if (policyError) setPolicyError(null);
+                }}
+                error={policyError ?? undefined}
+                label={
+                  <>
+                    I agree to the{' '}
+                    <a href="/policies/terms" target="_blank" rel="noreferrer">Terms of Service</a>
+                    {' '}and{' '}
+                    <a href="/policies/privacy" target="_blank" rel="noreferrer">Privacy Policy</a>
+                  </>
+                }
+              />
+
+              <button
+                type="submit"
+                className="auth-btn auth-btn--primary sq-btn"
+                disabled={isLoading || isRateLimited}
+              >
+                <span>{isLoading ? 'Sending code…' : 'Create account'}</span>
+                {!isLoading && <IconArrowRight size={16} strokeWidth={2} aria-hidden="true" />}
+              </button>
+            </form>
+          )}
+
+          {mode === 'signup' && signupStage === 'email-code' && (
+            <form onSubmit={handleSignupVerifySubmit} className="auth-form">
+              <button type="button" className="auth-back" onClick={() => setSignupStage('password')}>
+                <IconArrowLeft size={15} strokeWidth={1.8} aria-hidden="true" />
+                <span>Back</span>
+              </button>
+
+              <div className="auth-stage__heading">
+                <h1>Verify your email</h1>
+                <p>Enter the {EMAIL_CODE_LENGTH}-digit code sent to <strong>{formData.email}</strong>.</p>
+              </div>
+
+              <CodeInput value={code} onChange={setCode} autoFocus />
+              {renderCodeExpiry()}
+
+              <button
+                type="submit"
+                className="auth-btn auth-btn--primary sq-btn"
+                disabled={isLoading || isRateLimited}
+              >
+                <span>{isLoading ? 'Verifying…' : 'Verify email'}</span>
+              </button>
+
+              <div className="auth-inline-actions">
+                <button
+                  type="button"
+                  className="auth-btn auth-btn--ghost sq-border"
+                  disabled={resendCooldown > 0 || isLoading || isRateLimited}
+                  onClick={() => void handleResendEmailCode('signup')}
+                >
+                  {resendCooldown > 0 ? `Resend in ${resendCooldown}s` : 'Resend code'}
+                </button>
+                <button
+                  type="button"
+                  className="auth-btn auth-btn--ghost sq-border"
+                  onClick={() => setSignupStage('email')}
+                >
+                  Change email
+                </button>
+              </div>
+            </form>
+          )}
+
+          {mode === 'signup' && signupStage === 'passkey-prompt' && (
+            <div className="auth-form">
+              <div className="auth-hero-icon sq-border" aria-hidden="true">
+                <IconFingerprint size={28} strokeWidth={1.6} />
+              </div>
+
+              <div className="auth-stage__heading">
+                <h1>Set up a passkey</h1>
+                <p>Sign in faster next time using Touch ID, Face ID, or your security key.</p>
+              </div>
+
+              {passkeyError && (
+                <div className="auth-banner auth-banner--error sq-border" role="alert">
+                  {passkeyError}
+                </div>
+              )}
+
+              <button
+                type="button"
+                className="auth-btn auth-btn--primary sq-btn"
+                disabled={isPasskeyLoading}
+                onClick={() => void handleSetupPasskey(() => setSignupStage('done'))}
+              >
+                <IconFingerprint size={17} strokeWidth={1.9} aria-hidden="true" />
+                <span>{isPasskeyLoading ? 'Setting up…' : 'Set up passkey'}</span>
+              </button>
+
+              <button
+                type="button"
+                className="auth-btn auth-btn--ghost sq-border"
+                disabled={isPasskeyLoading}
+                onClick={() => setSignupStage('done')}
+              >
+                Skip for now
+              </button>
+            </div>
+          )}
+
+          {mode === 'signup' && signupStage === 'done' && (
+            <div className="auth-form">
+              <div className="auth-hero-icon auth-hero-icon--success sq-border" aria-hidden="true">
+                <IconCheck size={28} strokeWidth={2} />
+              </div>
+
+              <div className="auth-stage__heading">
+                <h1>You’re all set up</h1>
+                <p>
+                  Welcome to Ayphr, <strong>{formData.username.trim()}</strong>.
+                  {passkeyAdded ? ' Your passkey is active and you’re signed in.' : ' You’re signed in and ready to go.'}
+                </p>
+              </div>
+
+              <button
+                type="button"
+                className="auth-btn auth-btn--primary sq-btn"
+                onClick={() => navigate(signupRedirect)}
+              >
+                <span>Continue to dashboard</span>
+                <IconArrowRight size={16} strokeWidth={2} aria-hidden="true" />
+              </button>
+            </div>
+          )}
+
+          {/* ===================== LOGIN STAGES ===================== */}
+          {mode === 'login' && loginStage === 'identifier' && (
+            <form onSubmit={handleLoginIdentifierNext} className="auth-form">
+              <div className="auth-stage__heading">
+                <h1>Sign in to Ayphr</h1>
+                <p>Enter your username or email to continue.</p>
+              </div>
+
+              {storedAccounts.length > 0 && (
+                <div className="auth-accounts">
                   {storedAccounts.map((account) => (
-                    <div key={account.user.uuid} className="auth-accounts__item">
+                    <div key={account.user.uuid} className="auth-accounts__row sq-border">
                       <button
                         type="button"
-                        className="auth-accounts__select"
-                        onClick={() => handleChooseAccount(account.token)}
-                        disabled={isLoading}
+                        className="auth-accounts__pick"
+                        onClick={() => void handleChooseAccount(account.token)}
                       >
-                        <UsernameDisplay username={account.user.username} badges={account.user.badges} country={account.user.country} avatarUrl={account.user.avatarUrl} avatarSize={28} />
+                        <UsernameDisplay
+                          username={account.user.username}
+                          badges={account.user.badges}
+                          country={account.user.country}
+                          avatarUrl={account.user.avatarUrl}
+                          avatarSize={26}
+                        />
                       </button>
                       <button
                         type="button"
                         className="auth-accounts__remove"
-                        aria-label={`Remove ${account.user.username} from this device`}
-                        title="Remove from this device"
+                        aria-label={`Remove ${account.user.username}`}
                         onClick={() => setAccountToRemove(account)}
-                        disabled={isLoading}
                       >
-                        <IconTrash size={15} strokeWidth={1.75} aria-hidden="true" />
+                        <IconTrash size={15} strokeWidth={1.7} />
                       </button>
                     </div>
                   ))}
+                  <div className="auth-divider"><span>or continue with</span></div>
                 </div>
-                <p className="auth-accounts__divider">or sign in with another account</p>
-              </div>
-            )}
+              )}
 
-            {visibleError && (
-              <div className="auth-form__error-banner" role="alert">{visibleError}</div>
-            )}
+              <Input
+                label="Username or email"
+                name="username"
+                type="text"
+                autoComplete="username"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                placeholder="you@domain.com"
+                value={formData.username}
+                onChange={(e) => updateField('username', e.target.value)}
+                error={fieldErrors.username}
+                autoFocus
+                fullWidth
+              />
 
-            {notice && (
-              <div className="auth-form__notice" role="status" aria-live="polite">{notice}</div>
-            )}
+              <button type="submit" className="auth-btn auth-btn--primary sq-btn">
+                <span>Continue</span>
+                <IconArrowRight size={16} strokeWidth={2} aria-hidden="true" />
+              </button>
 
-            {mode === 'signup' && step === 'email-code' && (
-              <form onSubmit={handleSubmit} className="auth-form">
-                <p className="auth-form__code-hint">
-                  We sent a {EMAIL_CODE_LENGTH}-digit code to <strong>{formData.email}</strong>. Enter it below to verify your email and finish creating your account.
-                </p>
-                <CodeInput value={code} onChange={setCode} autoFocus />
-                {renderCodeExpiry()}
-                <Button variant="primary" fullWidth isLoading={isLoading} disabled={isRateLimited} type="submit" className="auth-form__submit">
-                  Verify &amp; Create Account
-                </Button>
-                <div className="auth-form__resend">
-                  <Button variant="secondary" onClick={handleResend} disabled={resendCooldown > 0 || isLoading || isRateLimited}>
-                    {resendCooldown > 0 ? `Resend code in ${resendCooldown}s` : 'Resend code'}
-                  </Button>
-                  <Button variant="secondary" onClick={leaveCodeStep} disabled={isLoading}>
-                    Use a different email
-                  </Button>
-                </div>
-              </form>
-            )}
+              {supportsPasskeys && (
+                <>
+                  <div className="auth-divider"><span>or</span></div>
+                  <button
+                    type="button"
+                    className="auth-btn auth-btn--secondary sq-border"
+                    disabled={isPasskeyLoading || isRateLimited}
+                    onClick={() => void handlePasskeySignIn()}
+                  >
+                    <IconFingerprint size={17} strokeWidth={1.8} aria-hidden="true" />
+                    <span>{isPasskeyLoading ? 'Waiting for passkey…' : 'Sign in with a passkey'}</span>
+                  </button>
+                </>
+              )}
 
-            {mode === 'login' && step === 'forgot' && (
-              <form onSubmit={handleSubmit} className="auth-form">
-                <Input
-                  label="Email or username"
-                  name="identifier"
-                  type="text"
-                  autoComplete="username"
-                  autoCapitalize="none"
-                  autoCorrect="off"
-                  spellCheck={false}
-                  placeholder="Enter your email or username"
-                  value={identifier}
-                  onChange={(e) => setIdentifier(e.target.value)}
-                  disabled={isLoading}
-                  fullWidth
-                />
-                <Button variant="primary" fullWidth isLoading={isLoading} disabled={isRateLimited} type="submit" className="auth-form__submit">
-                  Send Reset Code
-                </Button>
-                <div className="auth-form__resend">
-                  <Button variant="secondary" onClick={() => { setStep('form'); setIdentifier(''); setCodeExpiresAt(null); setAuthError(null); setNotice(null); }} disabled={isLoading}>
-                    Back to log in
-                  </Button>
-                </div>
-              </form>
-            )}
-
-            {mode === 'login' && step === 'forgot-code' && (
-              <form onSubmit={handleSubmit} className="auth-form">
-                <p className="auth-form__code-hint">
-                  If an account exists for <strong>{identifier}</strong>, we've sent a {EMAIL_CODE_LENGTH}-digit code to its email address.
-                </p>
-                <CodeInput value={code} onChange={setCode} autoFocus />
-                {renderCodeExpiry()}
-                <Input
-                  label="New password"
-                  name="resetPassword"
-                  type="password"
-                  autoComplete="new-password"
-                  revealable
-                  placeholder="Create a new password"
-                  value={resetPassword}
-                  onChange={(e) => setResetPassword(e.target.value)}
-                  disabled={isLoading}
-                  fullWidth
-                />
-                {resetPassword.length > 0 && resetHasUnsatisfied && (
-                  <PasswordChecklist checks={resetPasswordChecks} />
-                )}
-                <Input
-                  label="Confirm new password"
-                  name="resetConfirmPassword"
-                  type="password"
-                  autoComplete="new-password"
-                  revealable
-                  placeholder="Re-enter the new password"
-                  value={resetConfirmPassword}
-                  onChange={(e) => setResetConfirmPassword(e.target.value)}
-                  disabled={isLoading}
-                  fullWidth
-                />
-                <Button variant="primary" fullWidth isLoading={isLoading} disabled={isRateLimited} type="submit" className="auth-form__submit">
-                  Reset Password
-                </Button>
-                <div className="auth-form__resend">
-                  <Button variant="secondary" onClick={handleResend} disabled={resendCooldown > 0 || isLoading || isRateLimited}>
-                    {resendCooldown > 0 ? `Resend code in ${resendCooldown}s` : 'Resend code'}
-                  </Button>
-                  <Button variant="secondary" onClick={leaveCodeStep} disabled={isLoading}>
-                    Back to log in
-                  </Button>
-                </div>
-              </form>
-            )}
-
-            {mode === 'login' && step === 'device-code' && (
-              <form onSubmit={handleSubmit} className="auth-form">
-                <p className="auth-form__code-hint">
-                  We noticed a sign-in from a new device. We sent a {EMAIL_CODE_LENGTH}-digit code to your email. Enter it to finish signing in.
-                </p>
-                <CodeInput value={code} onChange={setCode} autoFocus />
-                {renderCodeExpiry()}
-                <Button variant="primary" fullWidth isLoading={isLoading} disabled={isRateLimited} type="submit" className="auth-form__submit">
-                  Verify &amp; Sign In
-                </Button>
-                <div className="auth-form__resend">
-                  <Button variant="secondary" onClick={handleResendDeviceCode} disabled={isLoading || resendCooldown > 0 || isRateLimited}>
-                    {resendCooldown > 0 ? `Resend code in ${resendCooldown}s` : 'Resend code'}
-                  </Button>
-                  <Button variant="secondary" onClick={leaveCodeStep} disabled={isLoading}>
-                    Back to log in
-                  </Button>
-                </div>
-              </form>
-            )}
-
-            {step === 'form' && (
-              <form onSubmit={handleSubmit} className="auth-form">
-                <Input
-                  label={isSignup ? 'Username' : 'Email or username'}
-                  name="username"
-                  type="text"
-                  autoComplete="username"
-                  autoCapitalize="none"
-                  autoCorrect="off"
-                  spellCheck={false}
-                  placeholder={isSignup ? 'Enter your username' : 'Enter your email or username'}
-                  value={formData.username}
-                  onChange={handleInputChange}
-                  onBlur={isSignup ? () => handleFieldBlur('username') : undefined}
-                  error={errors.username}
-                  disabled={isLoading}
-                  fullWidth
-                />
-
-                {isSignup && (
-                  <Input
-                    label="Email"
-                    name="email"
-                    type="email"
-                    autoComplete="email"
-                    autoCapitalize="none"
-                    autoCorrect="off"
-                    spellCheck={false}
-                    placeholder="Enter your email"
-                    value={formData.email || ''}
-                    onChange={handleInputChange}
-                    onBlur={() => handleFieldBlur('email')}
-                    error={errors.email}
-                    disabled={isLoading}
-                    fullWidth
-                  />
-                )}
-
-                <Input
-                  label="Password"
-                  name="password"
-                  type="password"
-                  autoComplete={isSignup ? 'new-password' : 'current-password'}
-                  revealable
-                  placeholder={isSignup ? 'Create a password' : 'Enter your password'}
-                  value={formData.password}
-                  onChange={handleInputChange}
-                  onBlur={isSignup ? () => handleFieldBlur('password') : undefined}
-                  error={errors.password}
-                  disabled={isLoading}
-                  fullWidth
-                />
-
-                {mode === 'login' && step === 'form' && (
-                  <div className="auth-form__aux">
-                    <button
-                      type="button"
-                      className="auth-form__link-button"
-                      onClick={() => { setStep('forgot'); setCodeExpiresAt(null); setAuthError(null); setNotice(null); }}
-                      disabled={isLoading}
-                    >
-                      Forgot password?
-                    </button>
-                  </div>
-                )}
-
-                {isSignup && hasEnteredPassword && hasUnsatisfiedPasswordRequirements && (
-                  <PasswordChecklist checks={passwordChecks} />
-                )}
-
-                {isSignup && (
-                  <Input
-                    label="Confirm Password"
-                    name="confirmPassword"
-                    type="password"
-                    autoComplete="new-password"
-                    revealable
-                    placeholder="Confirm your password"
-                    value={formData.confirmPassword || ''}
-                    onChange={handleInputChange}
-                    onBlur={() => handleFieldBlur('confirmPassword')}
-                    error={errors.confirmPassword}
-                    disabled={isLoading}
-                    fullWidth
-                  />
-                )}
-
-                {isSignup && (
-                  <Checkbox
-                    checked={acceptedPolicies}
-                    onChange={(e) => {
-                      setAcceptedPolicies(e.target.checked);
-                      if (policyError) setPolicyError(null);
-                    }}
-                    error={policyError ?? undefined}
-                    label={
-                      <>
-                        I agree to the{' '}
-                        <a href="/policies/terms" target="_blank" rel="noreferrer">Terms of Service</a>
-                        {' '}and{' '}
-                        <a href="/policies/privacy" target="_blank" rel="noreferrer">Privacy Policy</a>
-                      </>
-                    }
-                  />
-                )}
-
-                <Button
-                  variant="primary"
-                  fullWidth
-                  isLoading={isLoading}
-                  disabled={isRateLimited}
-                  type="submit"
-                  className="auth-form__submit"
-                >
-                  {isSignup ? 'Create Account' : 'Sign In'}
-                </Button>
-                {mode === 'login' && step === 'form' && browserSupportsPasskeys() && (
-                  <>
-                    <div className="auth-form__divider"><span>or</span></div>
-                    <Button
-                      variant="secondary"
-                      fullWidth
-                      type="button"
-                      isLoading={isPasskeyLoading}
-                      disabled={isLoading || isRateLimited}
-                      onClick={() => void handlePasskeyLogin()}
-                    >
-                      Sign in with a passkey
-                    </Button>
-                  </>
-                )}
-              </form>
-            )}
-          </CardBody>
-
-          {step === 'form' && (
-            <CardFooter>
-              <span className="auth-page__footer-text">
-                {isSignup ? 'Already have an account?' : "Don't have an account?"}
-              </span>
-              <Button
-                variant="secondary"
-                onClick={toggleMode}
-                disabled={isLoading}
-              >
-                {isSignup ? 'Log In' : 'Sign Up'}
-              </Button>
-            </CardFooter>
+              <p className="auth-switch">
+                New to Ayphr?{' '}
+                <button type="button" onClick={() => switchMode('signup')}>Create an account</button>
+              </p>
+            </form>
           )}
-        </Card>
 
-        <Modal
-          isOpen={accountToRemove !== null}
-          onClose={() => setAccountToRemove(null)}
-          onConfirm={handleRemoveAccount}
-          title="Remove account from this device?"
-          confirmText="Remove"
-          isDangerous
-        >
-          <p>
-            Remove {accountToRemove?.user.username ?? 'this account'} from this device? You can still
-            sign in again with its credentials.
-          </p>
-        </Modal>
+          {mode === 'login' && loginStage === 'password' && (
+            <form onSubmit={handleLoginPasswordSubmit} className="auth-form">
+              <button type="button" className="auth-back" onClick={() => setLoginStage('identifier')}>
+                <IconArrowLeft size={15} strokeWidth={1.8} aria-hidden="true" />
+                <span>{formData.username}</span>
+              </button>
 
-        <PasskeyPromptModal
-          isOpen={passkeyPrompt !== null}
-          isBusy={isPasskeyPromptBusy}
-          error={passkeyPromptError}
-          onSetup={handlePasskeyPromptSetup}
-          onDismiss={handlePasskeyPromptDismiss}
-        />
+              <div className="auth-stage__heading">
+                <h1>Enter your password</h1>
+                <p>Verify it’s you to open your dashboard.</p>
+              </div>
 
-        <div className="auth-page__footer">
-          <p className="auth-page__links">
-            <a href="/policies/terms" className="auth-page__link">Terms</a>
-            <a href="/policies/privacy" className="auth-page__link">Privacy</a>
-          </p>
-          <p>&copy; {new Date().getFullYear()} Ayphr. All rights reserved.</p>
+              <Input
+                label="Password"
+                name="password"
+                type="password"
+                autoComplete="current-password"
+                revealable
+                placeholder="Enter your password"
+                value={formData.password}
+                onChange={(e) => updateField('password', e.target.value)}
+                error={fieldErrors.password}
+                autoFocus
+                fullWidth
+              />
+
+              <div className="auth-aux-row">
+                <button
+                  type="button"
+                  className="auth-link"
+                  onClick={() => {
+                    setIdentifier(formData.username);
+                    setAuthError(null);
+                    setLoginStage('forgot');
+                  }}
+                >
+                  Forgot password?
+                </button>
+              </div>
+
+              <button
+                type="submit"
+                className="auth-btn auth-btn--primary sq-btn"
+                disabled={isLoading || isRateLimited}
+              >
+                <span>{isLoading ? 'Signing in…' : 'Sign in'}</span>
+                {!isLoading && <IconArrowRight size={16} strokeWidth={2} aria-hidden="true" />}
+              </button>
+
+              {supportsPasskeys && (
+                <button
+                  type="button"
+                  className="auth-btn auth-btn--secondary sq-border"
+                  disabled={isPasskeyLoading || isLoading || isRateLimited}
+                  onClick={() => void handlePasskeySignIn()}
+                >
+                  <IconFingerprint size={17} strokeWidth={1.8} aria-hidden="true" />
+                  <span>{isPasskeyLoading ? 'Waiting for passkey…' : 'Use a passkey instead'}</span>
+                </button>
+              )}
+            </form>
+          )}
+
+          {mode === 'login' && loginStage === 'device-code' && (
+            <form onSubmit={handleLoginVerifySubmit} className="auth-form">
+              <button type="button" className="auth-back" onClick={() => setLoginStage('password')}>
+                <IconArrowLeft size={15} strokeWidth={1.8} aria-hidden="true" />
+                <span>Back</span>
+              </button>
+
+              <div className="auth-stage__heading">
+                <h1>Verify your login</h1>
+                <p>We noticed a sign-in from a new device. Enter the {EMAIL_CODE_LENGTH}-digit code sent to your email.</p>
+              </div>
+
+              <CodeInput value={code} onChange={setCode} autoFocus />
+              {renderCodeExpiry()}
+
+              <button
+                type="submit"
+                className="auth-btn auth-btn--primary sq-btn"
+                disabled={isLoading || isRateLimited}
+              >
+                <span>{isLoading ? 'Verifying…' : 'Verify & sign in'}</span>
+              </button>
+
+              <div className="auth-inline-actions">
+                <button
+                  type="button"
+                  className="auth-btn auth-btn--ghost sq-border"
+                  disabled={resendCooldown > 0 || isLoading || isRateLimited}
+                  onClick={() => void handleResendDeviceCode()}
+                >
+                  {resendCooldown > 0 ? `Resend in ${resendCooldown}s` : 'Resend code'}
+                </button>
+                <button
+                  type="button"
+                  className="auth-btn auth-btn--ghost sq-border"
+                  onClick={() => setLoginStage('identifier')}
+                >
+                  Use another account
+                </button>
+              </div>
+            </form>
+          )}
+
+          {mode === 'login' && loginStage === 'passkey-prompt' && (
+            <div className="auth-form">
+              <div className="auth-hero-icon sq-border" aria-hidden="true">
+                <IconFingerprint size={28} strokeWidth={1.6} />
+              </div>
+
+              <div className="auth-stage__heading">
+                <h1>Set up a passkey?</h1>
+                <p>Skip your password next time with biometric sign-in or a hardware key.</p>
+              </div>
+
+              {passkeyError && (
+                <div className="auth-banner auth-banner--error sq-border" role="alert">
+                  {passkeyError}
+                </div>
+              )}
+
+              <button
+                type="button"
+                className="auth-btn auth-btn--primary sq-btn"
+                disabled={isPasskeyLoading}
+                onClick={() => void handleSetupPasskey(() => navigate(redirectTo))}
+              >
+                <IconFingerprint size={17} strokeWidth={1.9} aria-hidden="true" />
+                <span>{isPasskeyLoading ? 'Setting up…' : 'Set up passkey'}</span>
+              </button>
+
+              <button
+                type="button"
+                className="auth-btn auth-btn--ghost sq-border"
+                disabled={isPasskeyLoading}
+                onClick={() => navigate(redirectTo)}
+              >
+                Continue to dashboard
+              </button>
+            </div>
+          )}
+
+          {mode === 'login' && loginStage === 'forgot' && (
+            <form onSubmit={handleForgotSubmit} className="auth-form">
+              <button type="button" className="auth-back" onClick={() => setLoginStage('identifier')}>
+                <IconArrowLeft size={15} strokeWidth={1.8} aria-hidden="true" />
+                <span>Back to sign in</span>
+              </button>
+
+              <div className="auth-stage__heading">
+                <h1>Reset password</h1>
+                <p>We’ll send a {EMAIL_CODE_LENGTH}-digit code to the email on your account.</p>
+              </div>
+
+              <Input
+                label="Username or email"
+                name="identifier"
+                type="text"
+                autoComplete="username"
+                placeholder="you@domain.com"
+                value={identifier}
+                onChange={(e) => setIdentifier(e.target.value)}
+                autoFocus
+                fullWidth
+              />
+
+              <button
+                type="submit"
+                className="auth-btn auth-btn--primary sq-btn"
+                disabled={isLoading || isRateLimited}
+              >
+                <span>{isLoading ? 'Sending…' : 'Send reset code'}</span>
+              </button>
+            </form>
+          )}
+
+          {mode === 'login' && loginStage === 'forgot-code' && (
+            <form onSubmit={handleForgotCodeSubmit} className="auth-form">
+              <button type="button" className="auth-back" onClick={() => setLoginStage('forgot')}>
+                <IconArrowLeft size={15} strokeWidth={1.8} aria-hidden="true" />
+                <span>Back</span>
+              </button>
+
+              <div className="auth-stage__heading">
+                <h1>Choose a new password</h1>
+                <p>Enter the code sent for <strong>{identifier}</strong> and set a new password.</p>
+              </div>
+
+              <CodeInput value={code} onChange={setCode} autoFocus />
+              {renderCodeExpiry()}
+
+              <Input
+                label="New password"
+                name="resetPassword"
+                type="password"
+                autoComplete="new-password"
+                revealable
+                placeholder="Create a new password"
+                value={resetPassword}
+                onChange={(e) => setResetPassword(e.target.value)}
+                fullWidth
+              />
+
+              <PasswordStrengthMeter password={resetPassword} checks={resetPasswordChecks} />
+
+              <Input
+                label="Confirm new password"
+                name="resetConfirmPassword"
+                type="password"
+                autoComplete="new-password"
+                revealable
+                placeholder="Re-enter your new password"
+                value={resetConfirmPassword}
+                onChange={(e) => setResetConfirmPassword(e.target.value)}
+                fullWidth
+              />
+
+              <button
+                type="submit"
+                className="auth-btn auth-btn--primary sq-btn"
+                disabled={isLoading || isRateLimited}
+              >
+                <span>{isLoading ? 'Resetting…' : 'Reset password'}</span>
+              </button>
+
+              <button
+                type="button"
+                className="auth-btn auth-btn--ghost sq-border"
+                disabled={resendCooldown > 0 || isLoading || isRateLimited}
+                onClick={() => void handleResendEmailCode('forgot')}
+              >
+                {resendCooldown > 0 ? `Resend in ${resendCooldown}s` : 'Resend code'}
+              </button>
+            </form>
+          )}
         </div>
-      </div>
+
+        <footer className="auth-shell__footer">
+          <a href="/policies/terms">Terms</a>
+          <span aria-hidden="true">·</span>
+          <a href="/policies/privacy">Privacy</a>
+          <span aria-hidden="true">·</span>
+          <span>&copy; {new Date().getFullYear()} Ayphr</span>
+        </footer>
+      </main>
+
+      <Modal
+        isOpen={accountToRemove !== null}
+        onClose={() => setAccountToRemove(null)}
+        onConfirm={handleRemoveAccount}
+        title="Remove account from this device?"
+        confirmText="Remove"
+        isDangerous
+      >
+        <p>
+          Remove {accountToRemove?.user.username ?? 'this account'} from this device? You can sign in
+          again anytime.
+        </p>
+      </Modal>
     </div>
   );
 };
