@@ -1305,14 +1305,14 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, credits: initial
                     onClick={() => setPeriod(p)}
                   >
                     {p === '1h'
-                      ? 'Past 1h'
+                      ? '1h'
                       : p === '24h'
-                        ? 'Past 24h'
+                        ? '24h'
                         : p === '7d'
-                          ? 'Past 7d'
+                          ? '7d'
                           : p === '30d'
-                            ? 'Past 30d'
-                            : 'All Time'}
+                            ? '30d'
+                            : 'All time'}
                   </button>
                 ))}
               </div>
@@ -1353,14 +1353,14 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, credits: initial
                   className={`devices__control-btn ${graphMode === 'combined' ? 'is-active' : ''}`}
                   onClick={() => setGraphMode('combined')}
                 >
-                  Combined Graph
+                  Combined
                 </button>
                 <button
                   type="button"
                   className={`devices__control-btn ${graphMode === 'separate' ? 'is-active' : ''}`}
                   onClick={() => setGraphMode('separate')}
                 >
-                  Separate Graphs
+                  Separate
                 </button>
                 <button
                   type="button"
