@@ -354,15 +354,35 @@ export const DashboardPage = () => {
       return;
     }
 
-    const stream = new NotificationStreamClient((notification) => {
-      setUnreadNotifications((count) => count + 1);
-      setNotificationToasts((current) =>
-        [notification, ...current.filter((item) => item.id !== notification.id)].slice(0, 4),
-      );
-    });
+    const stream = new NotificationStreamClient(
+      (notification) => {
+        setUnreadNotifications((count) => count + 1);
+        setNotificationToasts((current) =>
+          [notification, ...current.filter((item) => item.id !== notification.id)].slice(0, 4),
+        );
+      },
+      (event) => {
+        void queryClient.invalidateQueries({ queryKey: queryKeys.bootstrap() });
+        void queryClient.invalidateQueries({ queryKey: queryKeys.policies() });
+        const hasMaterial = event.policies.some((p) => p.material);
+        if (!hasMaterial && event.policies.length > 0) {
+          const toast: RealtimeNotification = {
+            id: `policy-${event.publishedAt}`,
+            type: 'system',
+            title: 'Policies updated',
+            message: 'Our Refund & Shipping Policy has been updated.',
+            link: '/policies/refunds',
+            createdAt: event.publishedAt,
+          };
+          setNotificationToasts((current) =>
+            [toast, ...current.filter((item) => item.id !== toast.id)].slice(0, 4),
+          );
+        }
+      },
+    );
     stream.connect();
     return () => stream.close();
-  }, [unreadPollUserId, setUnreadNotifications]);
+  }, [unreadPollUserId, setUnreadNotifications, queryClient]);
 
 
 

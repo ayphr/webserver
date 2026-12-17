@@ -44,7 +44,6 @@ export {
   normalizeEmail,
   getEmailValidationError,
 } from './email';
-export { POLICIES_VERSIONS_URL } from './policies';
 export { redactPII } from './pii';
 export {
   ASSISTANT_CONTEXT_RECENT_MESSAGES,

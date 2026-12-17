@@ -2,7 +2,7 @@ import { Collection, Db, type Document } from 'mongodb';
 import { createLogger } from '../logger';
 export * from '../../env';
 import { recordMongoOperation } from '../metrics';
-import { type DataPoint, type Device, type DeviceLog, type Location, type Punishment, type Session, type User, type Team, type TeamAuditLog, type TeamInvite, type Appeal, type UserNotification, type Integration, type DeviceAlert, type DeviceUploadToken, type AssistantMessage, type AssistantMode, type AssistantState, type NotificationPreferences, type PushSubscriptionInput, type CreditTransaction } from '@common';
+import { type DataPoint, type Device, type DeviceLog, type Location, type Punishment, type Session, type User, type Team, type TeamAuditLog, type TeamInvite, type Appeal, type UserNotification, type Integration, type DeviceAlert, type DeviceUploadToken, type AssistantMessage, type AssistantMode, type AssistantState, type NotificationPreferences, type PushSubscriptionInput, type CreditTransaction, type PublishedPolicyKey } from '@common';
 
 import {
   DATA_POINTS_COLLECTION,
@@ -36,7 +36,9 @@ import {
   APPEALS_COLLECTION,
   RATE_LIMITS_COLLECTION,
   PASSKEYS_COLLECTION,
-  WEBAUTHN_CHALLENGES_COLLECTION
+  WEBAUTHN_CHALLENGES_COLLECTION,
+  POLICIES_COLLECTION,
+  POLICY_REVISIONS_COLLECTION
 } from '../../env';
 export * from './serialization';
 export * from './cacheKeys';
@@ -159,7 +161,23 @@ export interface Collections {
   rateLimits: Collection<RateLimitBucket>;
   passkeys: Collection<PasskeyCredential>;
   webauthnChallenges: Collection<WebAuthnChallenge>;
+  policies: Collection<PolicyDocument>;
+  policyRevisions: Collection<PolicyRevisionDocument>;
 }
+
+export type PolicyDocument = {
+  key: PublishedPolicyKey;
+  version: number;
+  content: string;
+  contentHash: string;
+  updatedDate: string;
+  updatedAt: Date;
+  publishedAt: Date;
+};
+
+export type PolicyRevisionDocument = PolicyDocument & {
+  material: boolean;
+};
 
 /** Shared fixed-window bucket used when Redis is unavailable. */
 export type RateLimitBucket = {
@@ -417,6 +435,8 @@ export async function setupCollections(db: Db): Promise<Collections> {
     rateLimits: db.collection<RateLimitBucket>(RATE_LIMITS_COLLECTION),
     passkeys: db.collection<PasskeyCredential>(PASSKEYS_COLLECTION),
     webauthnChallenges: db.collection<WebAuthnChallenge>(WEBAUTHN_CHALLENGES_COLLECTION),
+    policies: db.collection<PolicyDocument>(POLICIES_COLLECTION),
+    policyRevisions: db.collection<PolicyRevisionDocument>(POLICY_REVISIONS_COLLECTION),
   };
 
   const indexSpecs: Array<[string, () => Promise<unknown>]> = [
@@ -520,6 +540,8 @@ export async function setupCollections(db: Db): Promise<Collections> {
     [PASSKEYS_COLLECTION, () => cols.passkeys.createIndex({ userUuid: 1, createdAt: 1 })],
     [WEBAUTHN_CHALLENGES_COLLECTION, () => cols.webauthnChallenges.createIndex({ id: 1 }, { unique: true })],
     [WEBAUTHN_CHALLENGES_COLLECTION, () => cols.webauthnChallenges.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 })],
+    [POLICIES_COLLECTION, () => cols.policies.createIndex({ key: 1 }, { unique: true })],
+    [POLICY_REVISIONS_COLLECTION, () => cols.policyRevisions.createIndex({ key: 1, version: 1 }, { unique: true })],
   ];
 
   await ensureRequiredIndexes(indexSpecs.map(([collection, create], index) => ({

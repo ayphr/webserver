@@ -320,6 +320,9 @@ export class AssistantStreamClient {
         this.handlers.onToken(parsed.requestId, parsed.token, parsed.index);
         return;
       }
+      if (parsed.type === 'policy.published') {
+        return;
+      }
 
       this.active.delete(parsed.requestId);
       if (parsed.type === 'safety') this.handlers.onSafety?.(parsed.requestId, parsed.notice);

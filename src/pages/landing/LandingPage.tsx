@@ -81,10 +81,6 @@ export const LandingPage = () => {
   }, [isDesktop, introPhase]);
 
   useEffect(() => {
-    if (!isDesktop) {
-      setIntroPhase('done');
-      return;
-    }
     if (introPhase === 'done') return;
 
     const settleTimer = window.setTimeout(() => {
@@ -109,11 +105,7 @@ export const LandingPage = () => {
     };
   }, [isDesktop, introPhase]);
 
-  useEffect(() => {
-    if (isDesktop && menuOpen) {
-      setMenuOpen(false);
-    }
-  }, [isDesktop, menuOpen]);
+
 
   useEffect(() => {
     if (!menuOpen) return;

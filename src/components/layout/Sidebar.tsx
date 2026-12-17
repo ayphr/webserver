@@ -255,12 +255,8 @@ export const Sidebar: React.FC<Props> = ({
   const notificationsLabel = unreadNotifications > 0
     ? `Notifications (${unreadNotifications})`
     : 'Notifications';
-  const lastPositiveUnreadRef = useRef(unreadNotifications > 0 ? unreadNotifications : 1);
-  if (unreadNotifications > 0) {
-    lastPositiveUnreadRef.current = unreadNotifications;
-  }
   const hasUnread = unreadNotifications > 0;
-  const displayUnread = hasUnread ? unreadNotifications : lastPositiveUnreadRef.current;
+  const displayUnread = hasUnread ? unreadNotifications : unreadNotifications;
   const switchableAccounts = useMemo(
     () => accounts.filter((account) => !isStoredAccountExpired(account) && account.token !== activeToken),
     [accounts, activeToken],

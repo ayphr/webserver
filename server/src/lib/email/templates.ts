@@ -1,4 +1,4 @@
-import { EMAIL_CODE_LENGTH } from '@common';
+import { EMAIL_CODE_LENGTH, type PolicyPublishedUpdate, type PublishedPolicyKey } from '@common';
 import MarkdownIt from 'markdown-it';
 import { CLIENT_URL } from '../../env';
 
@@ -283,6 +283,77 @@ export function buildTeamInviteEmail(params: {
   `;
 
   const text = `You have been invited to join ${teamLabel} on Ayphr by ${params.inviterUsername}. Accept: ${params.inviteUrl}`;
+
+  return { subject, html, text };
+}
+
+const POLICY_LABELS: Record<PublishedPolicyKey, { title: string; path: string }> = {
+  tos: { title: 'Terms of Service', path: '/policies/terms' },
+  privacy: { title: 'Privacy Policy', path: '/policies/privacy' },
+  refund: { title: 'Refund & Shipping Policy', path: '/policies/refunds' },
+};
+
+export function buildPolicyUpdateEmail(params: {
+  policies: PolicyPublishedUpdate[];
+}): { subject: string; html: string; text: string } {
+  const names = params.policies.map((p) => POLICY_LABELS[p.key].title);
+  const subject =
+    names.length === 1
+      ? `Ayphr ${names[0]} updated`
+      : 'Ayphr policies updated';
+  const heading = 'Updated Ayphr Policies';
+  const introText =
+    'We have updated our policies. Please review the changes before continuing to use your Ayphr account.';
+
+  const itemsHtml = params.policies
+    .map((policy) => {
+      const meta = POLICY_LABELS[policy.key];
+      const url = `${CLIENT_URL}${meta.path}`;
+      return `
+      <tr>
+        <td style="padding:6px 32px;text-align:left;">
+          <div style="padding:12px 14px;background-color:${COLORS.elevated};border:1px solid ${COLORS.border};border-radius:8px;">
+            <a href="${escapeHtml(url)}" style="font-family:${FONT_BASE};font-size:14px;font-weight:600;color:${COLORS.accentGreen};text-decoration:none;">${escapeHtml(meta.title)}</a>
+            <div style="margin-top:4px;font-family:${FONT_BASE};font-size:12px;color:${COLORS.textMuted};">Updated ${escapeHtml(policy.updatedDate)} (v${policy.version})</div>
+          </div>
+        </td>
+      </tr>`;
+    })
+    .join('');
+
+  const policiesUrl = `${CLIENT_URL}/policies`;
+  const bodyHtml = `
+    <tr>
+      <td style="padding:8px 32px 12px;text-align:center;">
+        <h1 style="margin:0 0 8px;font-family:${FONT_BASE};font-size:22px;font-weight:700;letter-spacing:-0.01em;color:${COLORS.textPrimary};">${heading}</h1>
+        <p style="margin:0;font-family:${FONT_BASE};font-size:14px;line-height:1.6;color:${COLORS.textMuted};">${escapeHtml(introText)}</p>
+      </td>
+    </tr>
+    ${itemsHtml}
+    <tr>
+      <td style="padding:18px 32px 24px;text-align:center;">
+        <a href="${escapeHtml(policiesUrl)}" style="display:inline-block;padding:10px 18px;background-color:${COLORS.accentGreen};color:${COLORS.page};font-family:${FONT_BASE};font-size:14px;font-weight:600;text-decoration:none;border-radius:8px;">Review Policies</a>
+      </td>
+    </tr>
+  `;
+
+  const html = renderLayout({ heading, bodyHtml, preview: introText });
+
+  const itemLines = params.policies.map((policy) => {
+    const meta = POLICY_LABELS[policy.key];
+    return `- ${meta.title} (Updated ${policy.updatedDate}, v${policy.version}): ${CLIENT_URL}${meta.path}`;
+  });
+
+  const text = `${heading}
+
+${introText}
+
+${itemLines.join('\n')}
+
+Review all policies: ${policiesUrl}
+
+Ayphr
+https://ayphr.com`;
 
   return { subject, html, text };
 }

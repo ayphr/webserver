@@ -1,7 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import { IconArrowLeft, IconList } from '@tabler/icons-react';
-import { Markdown, POLICIES_VERSIONS_URL } from '@common';
+import { Markdown } from '@common';
+import { api } from '../../lib/api';
+import { queryKeys } from '../../lib/query/keys';
 import { MarkdownRenderer } from '../../lib/markdown';
 import './Policies.css';
 
@@ -69,29 +72,23 @@ const POLICY_LINKS = [
 ] as const;
 
 export const PolicyPage = ({ title, policyKey }: PolicyPageProps) => {
-  const [policy, setPolicy] = useState<PolicyContent | null>(null);
-  const [loading, setLoading] = useState(true);
   const [activeId, setActiveId] = useState<string>('');
+  const { data: catalog, isPending: loading } = useQuery({
+    queryKey: queryKeys.policies(),
+    queryFn: () => api.policies.getAll(),
+  });
+  const policyEntry = catalog?.policies[policyKey];
+  const policy: PolicyContent | null = useMemo(
+    () =>
+      policyEntry
+        ? { content: policyEntry.content, updated_date_formatted: policyEntry.updatedDate }
+        : null,
+    [policyEntry],
+  );
 
   const markdown = useMemo(() => new Markdown(policy?.content ?? '', true), [policy]);
   const headings = useMemo(() => extractMarkdownHeadings(markdown, [2, 3]), [markdown]);
   const currentActiveId = headings.some((h) => h.id === activeId) ? activeId : (headings[0]?.id ?? '');
-
-  useEffect(() => {
-    const load = async () => {
-      setLoading(true);
-      try {
-        const res = await fetch(POLICIES_VERSIONS_URL);
-        const data = await res.json();
-        setPolicy(data.policies[policyKey]);
-      } catch (err) {
-        console.error(`Failed to load ${policyKey} policy:`, err);
-      } finally {
-        setLoading(false);
-      }
-    };
-    void load();
-  }, [policyKey]);
 
   useEffect(() => {
     if (headings.length === 0) return;

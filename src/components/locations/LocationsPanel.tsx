@@ -85,7 +85,6 @@ export const LocationsPanel = ({ onDeviceNavigate, onNavigate, locationRoute, cr
   const [sort, setSort] = useState<LocationSort>('name');
   const isLoading = (!locationsData && locationsQuery.isPending) || (!devicesData && devicesQuery.isPending);
   const [actionError, setActionError] = useState<string | null>(null);
-  const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [createName, setCreateName] = useState('');
   const [isCreating, setIsCreating] = useState(false);
   const [settingsName, setSettingsName] = useState('');
@@ -189,11 +188,9 @@ export const LocationsPanel = ({ onDeviceNavigate, onNavigate, locationRoute, cr
   const maxLocations = planFeatures?.maxLocations ?? null;
   const atLocationLimit = maxLocations !== null && locations.length >= maxLocations;
 
-  useEffect(() => {
-    if (createLocationToken > 0 && !atLocationLimit) {
-      setIsCreateOpen(true);
-    }
-  }, [createLocationToken, atLocationLimit]);
+  const [isCreateOpen, setIsCreateOpen] = useState(
+    createLocationToken > 0 && !atLocationLimit
+  );
 
   const [prevLocationId, setPrevLocationId] = useState<string | null>(null);
   if (selectedLocation && selectedLocation.id !== prevLocationId) {

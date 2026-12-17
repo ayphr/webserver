@@ -191,13 +191,7 @@ export const AuthPage = ({ initialMode }: AuthPageProps = {}) => {
     return () => window.clearInterval(timer);
   }, [codeExpiresAt, authError?.retryUntil]);
 
-  useEffect(() => {
-    setAuthError(null);
-    setPasskeyError(null);
-    setNotice(null);
-    if (mode === 'login') setLoginStage('identifier');
-    else setSignupStage('email');
-  }, [mode]);
+
 
   const rateLimitRemaining = authError?.retryUntil
     ? Math.max(0, Math.ceil((authError.retryUntil - now) / 1000))

@@ -80,6 +80,7 @@ import {
 } from '../lib/metrics';
 import { notifyUser } from '../lib/notifications';
 import { subscribeToNotifications } from '../lib/notificationRealtime';
+import { subscribeToPolicyUpdates } from '../lib/policyRealtime';
 import { getUserFromToken } from './auth';
 import {
   getCreditBalanceFromUuid,
@@ -176,6 +177,7 @@ const messageQueues = new Map<AssistantWebSocket, Promise<void>>();
 const toolPermissionHandlers: HandlerMap<ToolPermissionHandler> = new Map();
 const toolResponseHandlers: HandlerMap<ToolResponseHandler> = new Map();
 const notificationUnsubscribers = new WeakMap<AssistantWebSocket, () => void>();
+const policyUnsubscribers = new WeakMap<AssistantWebSocket, () => void>();
 
 const isOneOf = <T extends string>(values: readonly T[], value: unknown): value is T =>
   typeof value === 'string' && values.includes(value as T);
@@ -1893,6 +1895,10 @@ const handleMessage = async (ws: AssistantWebSocket, raw: string | Buffer<ArrayB
         send(ws, { type: 'notification', notification }),
       ),
     );
+    policyUnsubscribers.set(
+      ws,
+      subscribeToPolicyUpdates((event) => send(ws, event)),
+    );
     return;
   }
 
@@ -2018,5 +2024,7 @@ export const assistantWebSocket: WebSocketHandler<AssistantSocketData> = {
     toolResponseHandlers.delete(ws);
     notificationUnsubscribers.get(ws)?.();
     notificationUnsubscribers.delete(ws);
+    policyUnsubscribers.get(ws)?.();
+    policyUnsubscribers.delete(ws);
   },
 };

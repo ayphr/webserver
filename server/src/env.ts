@@ -76,6 +76,8 @@ export const APPEALS_COLLECTION = 'appeals';
 export const RATE_LIMITS_COLLECTION = 'rate_limits';
 export const PASSKEYS_COLLECTION = 'passkeys';
 export const WEBAUTHN_CHALLENGES_COLLECTION = 'webauthn_challenges';
+export const POLICIES_COLLECTION = 'policies';
+export const POLICY_REVISIONS_COLLECTION = 'policy_revisions';
 
 export const API_PORT = envNumber('API_PORT', 7233);
 export const METRICS_PORT = envNumber('METRICS_PORT', 7234);
@@ -106,6 +108,9 @@ export const EMAIL_CODE_TTL_MINUTES = envNumber('EMAIL_CODE_TTL_MINUTES', 10);
 export const EMAIL_CODE_TTL_MS = EMAIL_CODE_TTL_MINUTES * 60 * 1000;
 
 export const STRIPE_TRIAL_DAYS = envNumber('STRIPE_TRIAL_DAYS', 7);
+
+export const POLICY_PUBLISH_SECRET = Bun.env.POLICY_PUBLISH_SECRET || '';
+export const POLICY_PUBLISH_MAX_AGE_MS = envNumber('POLICY_PUBLISH_MAX_AGE_MS', 5 * 60 * 1000);
 
 export const CLIENT_URL = (Bun.env.CLIENT_URL || 'https://ayphr.com').replace(/\/+$/, '');
 

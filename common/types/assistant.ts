@@ -5,6 +5,7 @@ import type {
   AssistantUserQuestion,
 } from './assistantTools';
 import type { RealtimeNotification } from './notification';
+import type { PolicyPublishedEvent } from './policies';
 
 export const ASSISTANT_VARIANTS: AssistantVariant[] = ['nano', 'lite', 'standard', 'plus', 'turbo'];
 export type AssistantVariant = 'nano' | 'lite' | 'standard' | 'plus' | 'turbo';
@@ -152,6 +153,7 @@ export type AssistantStreamClientMessage =
 export type AssistantStreamServerMessage =
   | { type: 'auth_error'; error: string }
   | { type: 'notification'; notification: RealtimeNotification }
+  | PolicyPublishedEvent
   | { type: 'thinking'; requestId: string; step: AssistantThinkingStep }
   | { type: 'tool'; requestId: string; tool: AssistantToolCall }
   | { type: 'tool_permission_request'; requestId: string; tool: AssistantToolCall }

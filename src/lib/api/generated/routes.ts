@@ -290,6 +290,16 @@ export const API_ROUTES = [
   },
   {
     method: 'GET',
+    path: '/api/v1/policies',
+    operationId: 'getPolicies',
+  },
+  {
+    method: 'POST',
+    path: '/api/v1/policies/publish',
+    operationId: 'postPoliciesPublish',
+  },
+  {
+    method: 'GET',
     path: '/api/v1/team',
     operationId: 'getTeam',
   },
@@ -969,6 +979,8 @@ export const API_PATHS = {
   patchUsersMeUsername: '/api/v1/users/me/username',
   getAvatarsUuid: '/api/v1/avatars/:uuid',
   postSubscriptionsStripeWebhook: '/api/v1/subscriptions/stripe/webhook',
+  getPolicies: '/api/v1/policies',
+  postPoliciesPublish: '/api/v1/policies/publish',
   getTeam: '/api/v1/team',
   getTeamMe: '/api/v1/team/me',
   getTeams: '/api/v1/teams',

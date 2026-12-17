@@ -128,6 +128,7 @@ import {
 } from './routes/assistantAutomations';
 import { handleAssistantSuggestionGet } from './routes/assistantSuggestion';
 import { handleStripeWebhook } from './routes/subscriptions';
+import { handleGetPolicies, handlePublishPolicies } from './routes/policies';
 import {
   handleTeamMe,
   handleTeamUpdate,
@@ -252,6 +253,8 @@ const ROUTES: readonly RouteDefinition[] = [
   { method: 'GET', path: '/api/avatars/:uuid', handle: handleAvatarGet },
 
   { method: 'POST', path: '/api/subscriptions/stripe/webhook', handle: handleStripeWebhook },
+  { method: 'GET', path: '/api/policies', handle: handleGetPolicies },
+  { method: 'POST', path: '/api/policies/publish', handle: handlePublishPolicies },
 
   { method: 'GET', path: '/api/team', handle: handleTeamMe },
   { method: 'GET', path: '/api/team/me', handle: handleTeamMe },

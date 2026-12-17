@@ -1,19 +1,11 @@
 import { Skeleton } from '../../components/common/Skeleton';
-import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import { IconArrowRight } from '@tabler/icons-react';
-import { POLICIES_VERSIONS_URL } from '@common';
+import { api } from '../../lib/api';
+import { queryKeys } from '../../lib/query/keys';
 import logo from '../../assets/logo.svg';
 import './Policies.css';
-
-interface PoliciesVersions {
-  generated_at: string;
-  policies: {
-    privacy: { version: number; updated_date_formatted: string };
-    refund: { version: number; updated_date_formatted: string };
-    tos: { version: number; updated_date_formatted: string };
-  };
-}
 
 const POLICY_ITEMS = [
   {
@@ -37,23 +29,10 @@ const POLICY_ITEMS = [
 ];
 
 export const PoliciesPage = () => {
-  const [versions, setVersions] = useState<PoliciesVersions | null>(null);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    const load = async () => {
-      try {
-        const res = await fetch(POLICIES_VERSIONS_URL);
-        const data = await res.json();
-        setVersions(data);
-      } catch (err) {
-        console.error('Failed to load policies versions:', err);
-      } finally {
-        setLoading(false);
-      }
-    };
-    void load();
-  }, []);
+  const { data: catalog, isPending: loading } = useQuery({
+    queryKey: queryKeys.policies(),
+    queryFn: () => api.policies.getAll(),
+  });
 
   return (
     <div className="policies-page">
@@ -78,7 +57,7 @@ export const PoliciesPage = () => {
               </div>
               <div className="policies-index__meta-col">
                 <span className="policies-index__item-meta">
-                  {loading ? <Skeleton width={72} height={12} /> : versions?.policies[key].updated_date_formatted ?? '—'}
+                  {loading ? <Skeleton width={72} height={12} /> : catalog?.policies[key].updatedDate ?? '—'}
                 </span>
                 <IconArrowRight className="policies-index__arrow" aria-hidden="true" size={16} strokeWidth={1.5} />
               </div>

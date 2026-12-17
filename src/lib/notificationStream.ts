@@ -1,4 +1,10 @@
-import { ASSISTANT_STREAM_PATH, NOTIFICATION_TYPES, type RealtimeNotification } from '@common';
+import {
+  ASSISTANT_STREAM_PATH,
+  NOTIFICATION_TYPES,
+  PUBLISHED_POLICY_KEYS,
+  type PolicyPublishedEvent,
+  type RealtimeNotification,
+} from '@common';
 import { API_BASE_URL, api } from './api';
 
 const isRealtimeNotification = (value: unknown): value is RealtimeNotification => {
@@ -15,17 +21,41 @@ const isRealtimeNotification = (value: unknown): value is RealtimeNotification =
   );
 };
 
+const isPolicyPublishedEvent = (value: unknown): value is PolicyPublishedEvent => {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
+  const event = value as Record<string, unknown>;
+  if (event.type !== 'policy.published' || typeof event.publishedAt !== 'string' || !Array.isArray(event.policies)) {
+    return false;
+  }
+  return event.policies.every((entry) => {
+    if (typeof entry !== 'object' || entry === null || Array.isArray(entry)) return false;
+    const item = entry as Record<string, unknown>;
+    return (
+      typeof item.key === 'string' &&
+      PUBLISHED_POLICY_KEYS.includes(item.key as never) &&
+      typeof item.version === 'number' &&
+      typeof item.updatedDate === 'string' &&
+      typeof item.material === 'boolean'
+    );
+  });
+};
+
 export class NotificationStreamClient {
   private readonly url: string;
   private readonly onNotification: (notification: RealtimeNotification) => void;
+  private readonly onPolicyPublished?: (event: PolicyPublishedEvent) => void;
   private socket: WebSocket | null = null;
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
   private connectionStableTimer: ReturnType<typeof setTimeout> | null = null;
   private reconnectAttempt = 0;
   private stopped = true;
 
-  constructor(onNotification: (notification: RealtimeNotification) => void) {
+  constructor(
+    onNotification: (notification: RealtimeNotification) => void,
+    onPolicyPublished?: (event: PolicyPublishedEvent) => void,
+  ) {
     this.onNotification = onNotification;
+    this.onPolicyPublished = onPolicyPublished;
     this.url = `${API_BASE_URL.replace(/^http/, 'ws')}${ASSISTANT_STREAM_PATH}`;
   }
 
@@ -73,6 +103,8 @@ export class NotificationStreamClient {
       }
       if (message.type === 'notification' && isRealtimeNotification(message.notification)) {
         this.onNotification(message.notification);
+      } else if (isPolicyPublishedEvent(message)) {
+        this.onPolicyPublished?.(message);
       }
     };
 
