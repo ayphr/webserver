@@ -85,6 +85,28 @@ function computeGapThreshold(points: DataPoint[]): number | undefined {
   return median * 10;
 }
 
+/** Insert explicit null break points wherever consecutive samples exceed
+ * gapThreshold so Chart.js leaves a visual gap instead of connecting them. */
+function buildSeriesDataWithGaps(
+  sortedPoints: Array<{ time: number; point: DataPoint }>,
+  getValue: (point: DataPoint) => number,
+  gapThreshold: number | undefined,
+): Array<{ x: number; y: number | null }> {
+  const result: Array<{ x: number; y: number | null }> = [];
+  for (let i = 0; i < sortedPoints.length; i += 1) {
+    const { time, point } = sortedPoints[i];
+    if (i > 0 && gapThreshold !== undefined) {
+      const prevTime = sortedPoints[i - 1].time;
+      if (time - prevTime > gapThreshold) {
+        result.push({ x: prevTime + (time - prevTime) / 2, y: null });
+      }
+    }
+    const y = getValue(point);
+    result.push({ x: time, y: Number.isFinite(y) ? y : null });
+  }
+  return result;
+}
+
 function deviceLabel(device: DeviceSummary): string {
   return device.name?.trim() || `Device ${device.serial}`;
 }
@@ -671,6 +693,13 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, credits: initial
   }, [unitGroups]);
 
   // Combined chart config & data
+  const sortedDataPoints = useMemo(
+    () =>
+      dataPoints
+        .map((point) => ({ time: toDate(point.timestamp).getTime(), point }))
+        .sort((a, b) => a.time - b.time),
+    [dataPoints],
+  );
   const gapThreshold = useMemo(() => computeGapThreshold(dataPoints), [dataPoints]);
   const graphWindow = useMemo(() => computeGraphWindow(dataPoints, period), [dataPoints, period]);
 
@@ -679,13 +708,10 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, credits: initial
     return {
       datasets: enabledDefs.map((def) => ({
         label: def.label,
-        data: dataPoints.map((p) => ({
-          x: toDate(p.timestamp).getTime(),
-          y: def.getValue(p),
-        })),
+        data: buildSeriesDataWithGaps(sortedDataPoints, def.getValue, gapThreshold),
         parsing: false,
         normalized: true,
-        spanGaps: gapThreshold,
+        spanGaps: false,
         borderColor: resolveCssColor(def.color),
         backgroundColor: 'transparent',
         yAxisID: unitToScaleId.get(def.unit) ?? 'y',
@@ -698,7 +724,7 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, credits: initial
         pointHoverRadius: 4,
       })),
     };
-  }, [dataPoints, enabledDefs, unitToScaleId, gapThreshold]);
+  }, [dataPoints.length, sortedDataPoints, enabledDefs, unitToScaleId, gapThreshold]);
 
 
 
@@ -768,13 +794,10 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, credits: initial
           datasets: [
             {
               label: def.label,
-              data: dataPoints.map((p) => ({
-                x: toDate(p.timestamp).getTime(),
-                y: def.getValue(p),
-              })),
+              data: buildSeriesDataWithGaps(sortedDataPoints, def.getValue, gapThreshold),
               parsing: false,
               normalized: true,
-              spanGaps: gapThreshold,
+              spanGaps: false,
               borderColor: resolveCssColor(def.color),
               backgroundColor: 'transparent',
               tension: 0.25,
@@ -789,7 +812,7 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, credits: initial
         },
         config: createMetricConfig(def.unit, showAxes, showXAxis, showLegend, showGrid, period, graphWindow),
       })),
-    [dataPoints, period, enabledDefs, showAxes, showXAxis, showLegend, showGrid, gapThreshold, graphWindow],
+    [dataPoints.length, sortedDataPoints, period, enabledDefs, showAxes, showXAxis, showLegend, showGrid, gapThreshold, graphWindow],
   );
 
   if (effectiveIsLoading) {

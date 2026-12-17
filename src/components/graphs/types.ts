@@ -2,7 +2,7 @@ import type { ChartData, ChartOptions } from 'chart.js';
 
 export type LineGraphPoint = {
   x: number;
-  y: number;
+  y: number | null;
 };
 
 export type LineGraphAxisData = {
