@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { IconPhotoOff } from '@tabler/icons-react';
 import './Avatar.css';
 import { API_BASE_URL } from '../../lib/api';
 import { API_VERSION } from '../../lib/api/generated/routes';
@@ -20,18 +22,36 @@ function resolveAvatarUrl(avatarUrl: string): string {
 }
 
 export const Avatar = ({ username, avatarUrl, size = 28, className = '' }: AvatarProps) => {
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const style = { width: size, height: size };
+  const resolvedUrl = avatarUrl ? resolveAvatarUrl(avatarUrl) : null;
 
-  if (avatarUrl) {
+  if (resolvedUrl && failedUrl !== resolvedUrl) {
     return (
       <img
         className={`avatar ${className}`}
         style={style}
-        src={resolveAvatarUrl(avatarUrl)}
+        src={resolvedUrl}
         alt=""
         loading="lazy"
         referrerPolicy="no-referrer"
+        onError={() => setFailedUrl(resolvedUrl)}
       />
+    );
+  }
+
+  if (resolvedUrl && failedUrl === resolvedUrl) {
+    const iconSize = Math.max(12, Math.round(size * 0.48));
+    return (
+      <span
+        className={`avatar avatar--error ${className}`}
+        style={style}
+        role="img"
+        aria-label={`${username || 'User'} avatar failed to load`}
+        title="Avatar failed to load"
+      >
+        <IconPhotoOff size={iconSize} strokeWidth={1.5} aria-hidden="true" />
+      </span>
     );
   }
 

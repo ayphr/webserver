@@ -903,6 +903,11 @@ export const API_ROUTES = [
     path: '/api/v1/staff/appeals/:id/resolve',
     operationId: 'postStaffAppealsIdResolve',
   },
+  {
+    method: 'DELETE',
+    path: '/api/v1/staff/appeals/:id',
+    operationId: 'deleteStaffAppealsId',
+  },
 ] as const;
 
 /** Typed path templates keyed by generated operation id. */
@@ -1087,6 +1092,7 @@ export const API_PATHS = {
   postStaffPunishments: '/api/v1/staff/punishments',
   getStaffAppeals: '/api/v1/staff/appeals',
   postStaffAppealsIdResolve: '/api/v1/staff/appeals/:id/resolve',
+  deleteStaffAppealsId: '/api/v1/staff/appeals/:id',
 } as const;
 
 export type ApiRoute = (typeof API_ROUTES)[number];

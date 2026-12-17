@@ -301,6 +301,7 @@ export const DashboardPage = () => {
   const acceptedInviteRef = useRef<string | null>(null);
   const [dismissedAssistantSyncError, setDismissedAssistantSyncError] = useState<string | null>(null);
   const [punishmentToRemove, setPunishmentToRemove] = useState<{ id: string; label: string } | null>(null);
+  const [appealToDelete, setAppealToDelete] = useState<{ id: string; label: string } | null>(null);
 
   const dismissNotificationToast = useCallback((id: string) => {
     setNotificationToasts((current) => current.filter((notification) => notification.id !== id));
@@ -514,10 +515,32 @@ export const DashboardPage = () => {
     try {
       await api.staff.appeals.resolve(appealId, decision);
       setStaffAppeals((prev) => prev.filter((a) => a.id !== appealId));
+      void queryClient.invalidateQueries({ queryKey: queryKeys.staffAppeals() });
     } catch (err) {
       setAppealResolveErrors((prev) => ({
         ...prev,
         [appealId]: err instanceof Error ? err.message : 'Failed to resolve appeal',
+      }));
+    } finally {
+      setResolvingAppealId(null);
+    }
+  };
+
+  const handleDeleteStaffAppeal = async (appealId: string) => {
+    setResolvingAppealId(appealId);
+    setAppealResolveErrors((prev) => {
+      const next = { ...prev };
+      delete next[appealId];
+      return next;
+    });
+    try {
+      await api.staff.appeals.delete(appealId);
+      setStaffAppeals((prev) => prev.filter((a) => a.id !== appealId));
+      void queryClient.invalidateQueries({ queryKey: queryKeys.staffAppeals() });
+    } catch (err) {
+      setAppealResolveErrors((prev) => ({
+        ...prev,
+        [appealId]: err instanceof Error ? err.message : 'Failed to delete appeal',
       }));
     } finally {
       setResolvingAppealId(null);
@@ -1427,6 +1450,13 @@ export const DashboardPage = () => {
                               >
                                 Deny
                               </Button>
+                              <Button
+                                variant="danger"
+                                onClick={() => setAppealToDelete({ id: appeal.id, label: appeal.userUsername })}
+                                disabled={resolvingAppealId !== null}
+                              >
+                                Delete
+                              </Button>
                             </div>
                           </div>
                         ))}
@@ -1498,6 +1528,24 @@ export const DashboardPage = () => {
         <p>
           This will lift the punishment for {punishmentToRemove?.label ?? 'this user'}
           {punishmentToRemove?.id === activeSuspension?.id ? '.' : ' and mark the appeal as accepted.'}
+        </p>
+      </ConfirmDialog>
+
+      <ConfirmDialog
+        isOpen={appealToDelete !== null}
+        onCancel={() => setAppealToDelete(null)}
+        onConfirm={() => {
+          const target = appealToDelete;
+          setAppealToDelete(null);
+          if (!target) return;
+          void handleDeleteStaffAppeal(target.id);
+        }}
+        title="Delete appeal?"
+        confirmText="Delete appeal"
+        isDangerous
+      >
+        <p>
+          This will permanently delete the appeal from {appealToDelete?.label ?? 'this user'}.
         </p>
       </ConfirmDialog>
 

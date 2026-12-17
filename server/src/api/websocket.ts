@@ -5,6 +5,7 @@ import {
   ASSISTANT_MODES,
   ASSISTANT_NOTIFICATION_LEVELS,
   ASSISTANT_PERMISSION_LEVELS,
+  ASSISTANT_TEMPERATURE_UNITS,
   ASSISTANT_TOOL_DEFINITIONS,
   ASSISTANT_TOOL_PERMISSION_DECISIONS,
   ASSISTANT_VARIANTS,
@@ -27,6 +28,7 @@ import {
   type AssistantMode,
   type AssistantNotificationLevel,
   type AssistantPermissionLevel,
+  type AssistantTemperatureUnit,
   type AssistantStreamClientMessage,
   type AssistantStreamServerMessage,
   type AssistantThinkingStatus,
@@ -525,6 +527,12 @@ const prepareContext = async (
   };
 };
 
+const TEMPERATURE_UNIT_LABELS: Record<AssistantTemperatureUnit, string> = {
+  celsius: 'Celsius (°C)',
+  fahrenheit: 'Fahrenheit (°F)',
+  kelvin: 'Kelvin (K)',
+};
+
 const startStream = async (
   ws: AssistantWebSocket,
   requestId: string,
@@ -535,6 +543,7 @@ const startStream = async (
   prompt: string | undefined,
   attachmentIds: string[] | undefined,
   userUuid: string,
+  temperatureUnit?: AssistantTemperatureUnit,
 ) => {
   const streams = activeStreams.get(ws);
   if (!streams) return;
@@ -818,6 +827,12 @@ const startStream = async (
     }));
     context = await prepareContext(userUuid, chatId, variant, prompt, 'stream', state, promptAttachmentContext);
     if (stream.cancelled) return;
+    if (temperatureUnit) {
+      context.contextMessages.push({
+        role: 'system',
+        content: `User's preferred temperature unit: ${TEMPERATURE_UNIT_LABELS[temperatureUnit]}. Report temperatures in this unit unless the user asks for a different unit.`,
+      });
+    }
     send(ws, {
       type: 'context',
       requestId,
@@ -1816,6 +1831,12 @@ const isClientMessage = (value: unknown): value is AssistantStreamClientMessage 
     return false;
   }
   if (
+    message.temperatureUnit !== undefined &&
+    !isOneOf(ASSISTANT_TEMPERATURE_UNITS, message.temperatureUnit)
+  ) {
+    return false;
+  }
+  if (
     message.allowedTools !== undefined &&
     (!Array.isArray(message.allowedTools) ||
       message.allowedTools.length > 100 ||
@@ -1910,6 +1931,7 @@ const handleMessage = async (ws: AssistantWebSocket, raw: string | Buffer<ArrayB
       parsed.prompt,
       parsed.attachmentIds,
       ws.data.userUuid,
+      parsed.temperatureUnit,
     );
     return;
   }

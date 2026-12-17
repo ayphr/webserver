@@ -78,6 +78,11 @@ export function createStaffApi(client: RequestClient) {
         body: { decision },
       });
     },
+    async delete(appealId: string) {
+      await client.requestJson(apiPath(API_PATHS.deleteStaffAppealsId, { id: appealId }), {
+        method: 'DELETE',
+      });
+    },
   },
   users: {
     async teams(userUuid: string) {

@@ -19,6 +19,9 @@ export type AssistantPermissionLevel = (typeof ASSISTANT_PERMISSION_LEVELS)[numb
 export const ASSISTANT_NOTIFICATION_LEVELS = ['always', 'sometimes', 'never'] as const;
 export type AssistantNotificationLevel = (typeof ASSISTANT_NOTIFICATION_LEVELS)[number];
 
+export const ASSISTANT_TEMPERATURE_UNITS = ['celsius', 'fahrenheit', 'kelvin'] as const;
+export type AssistantTemperatureUnit = (typeof ASSISTANT_TEMPERATURE_UNITS)[number];
+
 export const ASSISTANT_TOOL_PERMISSION_DECISIONS = ['allow_once', 'allow_always', 'deny'] as const;
 export type AssistantToolPermissionDecision = (typeof ASSISTANT_TOOL_PERMISSION_DECISIONS)[number];
 
@@ -129,6 +132,7 @@ export type AssistantStreamClientMessage =
       prompt?: string;
       attachmentIds?: string[];
       notificationLevel?: AssistantNotificationLevel;
+      temperatureUnit?: AssistantTemperatureUnit;
     }
   | {
       type: 'tool_permission';

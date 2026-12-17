@@ -7,7 +7,7 @@ import { getCollection, trackMongoOperation, TEAMS_COLLECTION } from '../../lib/
 import { getCreditBalance } from '../../lib/credits';
 import { getDevicesForTeamId } from '../../lib/db/devices';
 import { getLocationsForTeamId } from '../../lib/db/locations';
-import { getAppeals, getAppealById, resolveAppeal } from '../../lib/db/appeals';
+import { getAppeals, getAppealById, resolveAppeal, deleteAppeal } from '../../lib/db/appeals';
 import { isTeamRole, type Punishment, type UserRole } from '@common';
 import { getPasswordValidationErrors } from '@common/utils/password';
 import { toPublicUser, toPublicUsers } from '../../lib/user';
@@ -245,6 +245,17 @@ const handleStaffAppealResolve = requireRole('staff', async (request, staffUser,
   return json({ appeal: resolved });
 }, { allowSuspended: true });
 
+const handleStaffAppealDelete = requireRole('staff', async (_request, _staffUser, params) => {
+  const appealId = params.id;
+  if (!appealId) return json({ error: 'appeal id is required' }, 400);
+
+  const deleted = await deleteAppeal(appealId);
+  if (!deleted) return json({ error: 'appeal not found' }, 404);
+
+  staffActionsTotal.inc({ action: 'appeal_delete' });
+  return json({ deleted: true });
+}, { allowSuspended: true });
+
 const handleStaffRoleUpdate = requireRole('staff', async (request, _user, params) => {
   const targetUuid = params.uuid;
 
@@ -461,6 +472,7 @@ export {
   handleStaffPunishmentLift,
   handleStaffAppeals,
   handleStaffAppealResolve,
+  handleStaffAppealDelete,
   handleStaffRoleUpdate,
   handleStaffPasswordUpdate,
 };

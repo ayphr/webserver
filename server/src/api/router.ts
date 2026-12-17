@@ -38,6 +38,7 @@ import {
   handleStaffPunishmentLift,
   handleStaffAppeals,
   handleStaffAppealResolve,
+  handleStaffAppealDelete,
   handleStaffPunishments,
   handleStaffPasswordUpdate,
   handleStaffRoleUpdate,
@@ -385,6 +386,7 @@ const ROUTES: readonly RouteDefinition[] = [
   { method: 'POST', path: '/api/staff/punishments', handle: handleStaffPunishments },
   { method: 'GET', path: '/api/staff/appeals', handle: handleStaffAppeals },
   { method: 'POST', path: '/api/staff/appeals/:id/resolve', handle: handleStaffAppealResolve },
+  { method: 'DELETE', path: '/api/staff/appeals/:id', handle: handleStaffAppealDelete },
 
 ];
 

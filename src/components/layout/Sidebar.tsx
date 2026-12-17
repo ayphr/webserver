@@ -638,18 +638,11 @@ export const Sidebar: React.FC<Props> = ({
             aria-label={`${displayUnread} unread notification${displayUnread === 1 ? '' : 's'}. Open notifications`}
             title={`${displayUnread} unread notification${displayUnread === 1 ? '' : 's'}`}
           >
-            <span className="n-sidebar__unread-icon-wrap" aria-hidden="true">
-              <IconBell size={15} strokeWidth={1.6} className="n-sidebar__unread-bell" />
-              <span className="n-sidebar__unread-dot" />
+            <span className="n-sidebar__icon" aria-hidden="true">
+              <IconBell size={16} strokeWidth={1.5} className="n-sidebar__unread-bell" />
             </span>
-            <span className="n-sidebar__unread-text">
-              {displayUnread === 1 ? 'Unread notification' : 'Unread notifications'}
-            </span>
-            <span
-              key={displayUnread}
-              className="n-sidebar__unread-count"
-              aria-hidden="true"
-            >
+            <span className="n-sidebar__unread-text">Notifications</span>
+            <span className="n-sidebar__unread-count" aria-hidden="true">
               {formatCompactCount(displayUnread)}
             </span>
           </button>

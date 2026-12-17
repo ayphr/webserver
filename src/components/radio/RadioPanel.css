@@ -89,6 +89,12 @@
   color: #0b0c0e;
 }
 
+.radio__play--active:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--text-primary) 86%, var(--bg-base));
+  background: color-mix(in srgb, var(--text-primary) 86%, var(--bg-base));
+  color: #0b0c0e;
+}
+
 .radio__play:disabled {
   cursor: progress;
   opacity: 0.65;

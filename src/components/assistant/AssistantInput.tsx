@@ -18,6 +18,7 @@ import {
   type AssistantVariant,
 } from '@common';
 import irisAnimation from '../../assets/animations/iris.webm';
+import { useTemperatureUnit } from '../../context';
 import { AssistantStreamClient, OrderedTokenBuffer } from '../../lib/assistantStream';
 import { api } from '../../lib/api';
 import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion';
@@ -194,6 +195,7 @@ export const AssistantInput = ({
 }: AssistantInputProps) => {
   const displayName = username?.trim() || 'there';
   const prefersReducedMotion = usePrefersReducedMotion();
+  const { unit: temperatureUnit } = useTemperatureUnit();
   const { state } = assistant;
   const subtitles =
     state.activeMode === 'task'
@@ -1196,6 +1198,7 @@ export const AssistantInput = ({
       prompt,
       attachmentIds,
       notificationLevel: assistant.preferences.notificationLevel,
+      temperatureUnit,
     });
   };
 

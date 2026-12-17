@@ -1,5 +1,6 @@
 import {
   ASSISTANT_NOTIFICATION_LEVELS,
+  ASSISTANT_TEMPERATURE_UNITS,
   NOTIFICATION_TYPES,
   ASSISTANT_PERMISSION_LEVELS,
   ASSISTANT_STREAM_PATH,
@@ -15,6 +16,7 @@ import {
   type AssistantUserQuestion,
   type AssistantNotificationLevel,
   type AssistantPermissionLevel,
+  type AssistantTemperatureUnit,
   type AssistantStreamClientMessage,
   type AssistantStreamServerMessage,
   type RealtimeNotification,
@@ -95,6 +97,7 @@ export type AssistantStreamOptions = {
   prompt?: string;
   attachmentIds?: string[];
   notificationLevel?: AssistantNotificationLevel;
+  temperatureUnit?: AssistantTemperatureUnit;
 };
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -371,6 +374,9 @@ export class AssistantStreamClient {
           : undefined,
       notificationLevel: isOneOf(ASSISTANT_NOTIFICATION_LEVELS, options.notificationLevel)
         ? options.notificationLevel
+        : undefined,
+      temperatureUnit: isOneOf(ASSISTANT_TEMPERATURE_UNITS, options.temperatureUnit)
+        ? options.temperatureUnit
         : undefined,
     });
   }

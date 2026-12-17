@@ -60,3 +60,10 @@ export async function resolveAppeal(params: {
   );
   return updated;
 }
+
+export async function deleteAppeal(id: string): Promise<boolean> {
+  const appeals = await getCollection('appeals');
+  trackMongoOperation('deleteOne', APPEALS_COLLECTION);
+  const result = await appeals.deleteOne({ id } as Record<string, unknown>);
+  return result.deletedCount > 0;
+}
