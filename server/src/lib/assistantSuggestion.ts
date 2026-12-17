@@ -9,7 +9,7 @@ import {
 import { getAssistantModelAdapter, type AssistantModelAdapter } from './assistantModel';
 import { cacheGet, cacheSet } from './cache';
 
-const VARIANT = 'nano';
+const VARIANT = 'lite';
 const MODEL_ID = ASSISTANT_DATA[VARIANT].model;
 const SUGGESTION_CACHE_SECONDS = 900;
 const ERROR_CACHE_SECONDS = 60;

@@ -856,7 +856,7 @@ export const DashboardPage = () => {
     ? assistantVariant
     : availableAssistantVariants.includes('standard')
       ? 'standard'
-      : (availableAssistantVariants[0] ?? 'nano');
+      : (availableAssistantVariants[0] ?? 'lite');
 
   const settingsSections = useMemo(
     () =>

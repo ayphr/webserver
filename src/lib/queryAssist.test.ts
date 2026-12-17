@@ -69,7 +69,7 @@ describe('prepareAssistedQuery', () => {
     })).toThrow('Iris returned an invalid time range');
     expect(() => prepareAssistedQuery({
       ...validResponse,
-      type: 'turbo',
+      type: 'plus',
     })).toThrow('Iris returned an invalid query mode');
   });
 
@@ -94,7 +94,7 @@ describe('prepareAssistedQuery', () => {
       ...validResponse,
       from: 'yesterday',
       to: null,
-      type: 'turbo',
+      type: 'plus',
     }, {
       from: validResponse.from,
       to: validResponse.to,

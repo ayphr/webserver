@@ -182,6 +182,7 @@ async function releaseInviteClaim(invite: TeamInvite, user: User, deps: InviteSe
  * mid-accept, clear `pendingSeatClaims` on that team document to recover.
  */
 async function reserveTeamSeat(team: Team, availableSeats: number, deps: InviteServiceDeps): Promise<void> {
+  if (!Number.isFinite(availableSeats)) return;
   const teams = await deps.teams();
   trackMongoOperation('findOneAndUpdate', TEAMS_COLLECTION);
   const reserved = await teams.findOneAndUpdate(

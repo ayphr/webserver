@@ -34,7 +34,7 @@ export const AssistantDropdown = ({
   const { hideTooltip } = useTooltip();
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+     
     if (value !== undefined) setInternal(value);
   }, [value]);
 

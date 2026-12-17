@@ -50,7 +50,7 @@ export function AssistantMemoriesPanel({ onLoadingChange }: AssistantMemoriesPan
   }, []);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+     
     void loadMemories(page);
   }, [loadMemories, page]);
 

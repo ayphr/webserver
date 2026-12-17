@@ -91,7 +91,7 @@ export const TooltipProvider = ({ children }: { children: ReactNode }) => {
     if (tooltip.anchorElement) {
       const anchor = tooltip.anchorElement;
       if (!anchor.isConnected) {
-        // eslint-disable-next-line react-hooks/set-state-in-effect
+         
         hideTooltip();
       } else {
         observer = new MutationObserver(() => {

@@ -19,7 +19,7 @@ const ROLE_OPTIONS = [
   { value: 'manager', label: 'Manager' },
 ];
 
-const PAID_TIERS: SubscriptionTier[] = ['lite', 'plus', 'ultra', 'team-lite', 'team-plus', 'team-ultra'];
+const PAID_TIERS: SubscriptionTier[] = ['plus', 'ultra'];
 const TEAM_LIMIT = 3;
 
 const INTERVAL_OPTIONS = [
@@ -32,8 +32,9 @@ function formatPlanPrice(plan: SubscriptionPlan): string {
   const amount = plan.amount / 100;
   return new Intl.NumberFormat(undefined, {
     style: 'currency',
-    currency: plan.currency ?? 'usd',
-    maximumFractionDigits: 0,
+    currency: plan.currency ?? 'aud',
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
   }).format(amount);
 }
 
@@ -102,7 +103,7 @@ export function TeamPanel({ isManager = false, userUuid, initialTab, onTabChange
 
   useEffect(() => {
     if (teamQuery.data) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
+       
       setTeam(teamQuery.data.team);
       setMembers(teamQuery.data.members);
       setTeamName(teamQuery.data.team.name ?? '');
@@ -110,7 +111,7 @@ export function TeamPanel({ isManager = false, userUuid, initialTab, onTabChange
   }, [teamQuery.data]);
   useEffect(() => {
     if (invitesQuery.data) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
+       
       setInvites(invitesQuery.data);
     }
   }, [invitesQuery.data]);
@@ -680,13 +681,17 @@ export function TeamPanel({ isManager = false, userUuid, initialTab, onTabChange
                       <span className="team-panel__plan-name">{PLAN_NAMES[plan.tier]}</span>
                       <span className="team-panel__plan-price">
                         {formatPlanPrice(plan)}
-                        {plan.amount != null && <span>/{plan.interval === 'year' ? 'yr' : 'mo'}/seat</span>}
+                        {plan.amount != null && <span>/{plan.interval === 'year' ? 'yr' : 'mo'}</span>}
                       </span>
                     </div>
                     <ul className="team-panel__plan-features">
-                      <li>{features.maxUsers} members</li>
+                      <li>
+                        {Number.isFinite(features.maxUsers)
+                          ? `${features.maxUsers} ${features.maxUsers === 1 ? 'member' : 'members'}`
+                          : 'Unlimited members'}
+                      </li>
                       <li>{features.maxDevices.toLocaleString()} devices</li>
-                      <li>{features.sharedMonthlyCreditsPerUser.toLocaleString()} credits / member</li>
+                      <li>{features.sharedMonthlyCreditsPerUser.toLocaleString()} credits / month</li>
                     </ul>
                     <Button
                       variant={isCurrent ? 'secondary' : 'primary'}

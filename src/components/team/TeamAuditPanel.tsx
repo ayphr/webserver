@@ -27,7 +27,7 @@ export function TeamAuditPanel() {
 
   useEffect(() => {
     if (auditQuery.data && page > Math.max(1, auditQuery.data.totalPages)) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
+       
       setPage(Math.max(1, auditQuery.data.totalPages));
     }
   }, [auditQuery.data, page]);

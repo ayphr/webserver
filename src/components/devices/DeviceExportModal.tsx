@@ -76,7 +76,7 @@ export const DeviceExportModal = ({
     const start = toLocalInput(new Date(now.getTime() - DAY_MS));
     const end = toLocalInput(now);
     // Each opening starts from a fresh last-24h range.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+     
     setFormat('csv');
     setFrom(start);
     setTo(end);

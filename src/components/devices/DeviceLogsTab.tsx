@@ -147,7 +147,7 @@ export function DeviceLogsTab({ serial }: Readonly<DeviceLogsTabProps>) {
 
   useEffect(() => {
     if (logsQuery.data && page > Math.max(1, logsQuery.data.totalPages)) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
+       
       setPage(Math.max(1, logsQuery.data.totalPages));
     }
   }, [logsQuery.data, page]);

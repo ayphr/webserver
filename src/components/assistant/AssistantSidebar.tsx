@@ -366,7 +366,7 @@ export const AssistantSidebar = ({
   useEffect(() => {
     if (hasSavedChats) return;
     // Reset local search state so it does not reappear when a chat is saved.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+     
     setQuery('');
   }, [hasSavedChats]);
 
@@ -398,7 +398,7 @@ export const AssistantSidebar = ({
   useEffect(() => {
     if (!isSearching) return;
     // Search results inside collapsed folders would otherwise be invisible.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+     
     setExpanded((previous) => {
       const next = new Set(previous);
       let changed = false;
@@ -464,7 +464,7 @@ export const AssistantSidebar = ({
     if (!activeGroupKey) return;
     // Keep a group open once its chat has been active, so starting a new chat
     // does not collapse the folder the previous chat lived in.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+     
     setExpanded((prev) => {
       if (prev.has(activeGroupKey)) return prev;
       const next = new Set(prev);

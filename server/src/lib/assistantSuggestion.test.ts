@@ -163,8 +163,8 @@ describe('generateAssistantSuggestion', () => {
 
     expect(result).toBe('Draft the rollout checklist');
     expect(requests).toHaveLength(1);
-    expect(requests[0]?.variant).toBe('nano');
-    expect(requests[0]?.modelId).toBe(ASSISTANT_DATA.nano.model);
+    expect(requests[0]?.variant).toBe('lite');
+    expect(requests[0]?.modelId).toBe(ASSISTANT_DATA.lite.model);
     expect(requests[0]?.disableTools).toBe(true);
     expect(requests[0]?.signal).toBe(controller.signal);
     expect(requests[0]?.usage.usedTokens).toBeGreaterThan(0);

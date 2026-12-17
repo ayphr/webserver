@@ -16,6 +16,6 @@ describe('Stripe helpers', () => {
   });
 
   test('returns null when no configured price matches', () => {
-    expect(getPriceIdForTier('lite', 'month')).toBeNull();
+    expect(getPriceIdForTier('plus', 'month')).toBeNull();
   });
 });

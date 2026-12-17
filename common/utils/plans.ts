@@ -41,41 +41,24 @@ export function getPlanSeats(user: PlanUser): number {
   return 1;
 }
 
-export function getPlanFeatures(plan: PlanTier | PlanUser, seatsOverride?: number): PlanFeatures {
+export function getPlanFeatures(plan: PlanTier | PlanUser, _seatsOverride?: number): PlanFeatures {
+  void _seatsOverride;
   if (typeof plan === 'string') {
-    const base = PLAN_FEATURES[plan];
-    if (typeof seatsOverride === 'number' && seatsOverride > 1) {
-      return {
-        ...base,
-        sharedMaxDataPointsPerUser: base.sharedMaxDataPointsPerUser * seatsOverride,
-        sharedQueryBoostLimitMonthlyPerUser: base.sharedQueryBoostLimitMonthlyPerUser * seatsOverride,
-        dataFillMaxPoints: base.dataFillMaxPoints * seatsOverride,
-      };
-    }
-    return base;
+    return PLAN_FEATURES[plan];
   }
 
-  return getPlanFeaturesForUser(plan, seatsOverride);
+  return getPlanFeaturesForUser(plan);
 }
 
-export function getPlanFeaturesForTier(tier: PlanTier, seats = 1): PlanFeatures {
-  return getPlanFeatures(tier, seats);
+export function getPlanFeaturesForTier(tier: PlanTier, _seats = 1): PlanFeatures {
+  void _seats;
+  return getPlanFeatures(tier);
 }
 
-export function getPlanFeaturesForUser(user: PlanUser, seatsOverride?: number): PlanFeatures {
+export function getPlanFeaturesForUser(user: PlanUser, _seatsOverride?: number): PlanFeatures {
+  void _seatsOverride;
   const tier = getPlanTier(user);
-  const base = PLAN_FEATURES[tier];
-  const seats = Math.max(1, seatsOverride ?? getPlanSeats(user));
-  if (seats <= 1) {
-    return base;
-  }
-
-  return {
-    ...base,
-    sharedMaxDataPointsPerUser: base.sharedMaxDataPointsPerUser * seats,
-    sharedQueryBoostLimitMonthlyPerUser: base.sharedQueryBoostLimitMonthlyPerUser * seats,
-    dataFillMaxPoints: base.dataFillMaxPoints * seats,
-  };
+  return PLAN_FEATURES[tier];
 }
 
 export function getUserPlanFeatures(user: PlanUser, seatsOverride?: number): PlanFeatures {

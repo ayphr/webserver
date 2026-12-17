@@ -7,8 +7,8 @@ import type {
 import type { RealtimeNotification } from './notification';
 import type { PolicyPublishedEvent } from './policies';
 
-export const ASSISTANT_VARIANTS: AssistantVariant[] = ['nano', 'lite', 'standard', 'plus', 'turbo'];
-export type AssistantVariant = 'nano' | 'lite' | 'standard' | 'plus' | 'turbo';
+export const ASSISTANT_VARIANTS: AssistantVariant[] = ['lite', 'standard', 'ultra'];
+export type AssistantVariant = 'lite' | 'standard' | 'ultra';
 export type AssistantSendShortcut = 'enter' | 'shift-enter';
 
 export const ASSISTANT_MODES: AssistantMode[] = ['chat', 'task'];
@@ -337,44 +337,28 @@ export type AssistantData = {
 };
 
 export const ASSISTANT_DATA: Record<AssistantVariant, AssistantData> = {
-  nano: {
+  lite: {
     model: 'gemini-3.5-flash-lite',
-    modelLabel: 'Gemini 3.5 Flash Lite (minimal)',
-    variantLabel: 'Nano',
+    modelLabel: 'Gemini 3.5 Flash-Lite (minimal)',
+    variantLabel: 'Lite',
     description: 'Fastest for quick questions',
     thinkingLevel: 'minimal',
     usageRateMultiplierFromBaseline: 1,
   },
-  lite: {
+  standard: {
     model: 'gemini-4-hydrogen',
     modelLabel: 'Gemini 4 Hydrogen (low)',
-    variantLabel: 'Lite',
-    description: 'Light reasoning, low cost',
+    variantLabel: 'Standard',
+    description: 'Balanced for everyday tasks',
     thinkingLevel: 'low',
     usageRateMultiplierFromBaseline: 5,
   },
-  standard: {
-    model: 'gemini-4-hydrogen',
-    modelLabel: 'Gemini 4 Hydrogen (medium)',
-    variantLabel: 'Standard',
-    description: 'Balanced for everyday tasks',
-    thinkingLevel: 'medium',
-    usageRateMultiplierFromBaseline: 6,
-  },
-  plus: {
+  ultra: {
     model: 'gemini-4-neon',
     modelLabel: 'Gemini 4 Neon (high)',
-    variantLabel: 'Plus',
+    variantLabel: 'Ultra',
     description: 'Deeper reasoning for hard problems',
     thinkingLevel: 'high',
     usageRateMultiplierFromBaseline: 25,
-  },
-  turbo: {
-    model: 'gemini-4-carbon',
-    modelLabel: 'Gemini 4 Carbon (high)',
-    variantLabel: 'Turbo',
-    description: 'Most capable, highest cost',
-    thinkingLevel: 'high',
-    usageRateMultiplierFromBaseline: 40,
   },
 };

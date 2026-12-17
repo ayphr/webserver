@@ -11,7 +11,6 @@ import {
 } from './stripe';
 import {
   getTeamById,
-  getTeamMembers,
   setTeamStripeCustomerId,
 } from './db/teams';
 import { getCollection } from './db/internal';
@@ -70,11 +69,6 @@ async function ensureCustomer(team: Team, user: User): Promise<string | null> {
   return customerId;
 }
 
-async function getTeamQuantity(teamId: string): Promise<number> {
-  const members = await getTeamMembers(teamId);
-  return Math.max(1, members.length);
-}
-
 export async function createTeamCheckout(
   team: Team,
   user: User,
@@ -84,7 +78,7 @@ export async function createTeamCheckout(
   const priceId = getPriceIdForTier(tier, interval);
   if (!priceId || !getStripe()) return { kind: 'unavailable' };
 
-  const quantity = await getTeamQuantity(team.id);
+  const quantity = 1;
   if (team.stripeSubscriptionId) {
     try {
       const updated = await changeTeamStripeSubscription(team.stripeSubscriptionId, priceId, quantity);

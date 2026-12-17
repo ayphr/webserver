@@ -96,7 +96,7 @@ export function ForecastTab({ serial, locked, onNavigate, isFullscreen }: Props)
 
   useEffect(() => {
     if (locked) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
+       
       setLoading(false);
       return;
     }
@@ -165,13 +165,13 @@ export function ForecastTab({ serial, locked, onNavigate, isFullscreen }: Props)
 
   // Reset calculated forecast when horizon changes so stale results aren't shown.
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+     
     setForecast(null);
   }, [horizonMinutes]);
 
   // Reset calculated forecast when the history window changes.
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+     
     setForecast(null);
   }, [historyPeriod]);
 

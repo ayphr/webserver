@@ -472,14 +472,14 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, credits: initial
   const selectedDeviceLocationId = selectedDevice?.locationId || '';
   useEffect(() => {
     if (selectedSerial === null) return;
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+     
     setSettingsName(selectedDeviceName);
     setSettingsLocationId(selectedDeviceLocationId);
     setSaveSuccess(false);
   }, [selectedSerial, selectedDeviceName, selectedDeviceLocationId]);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+     
     setHasLoadedInitialData(false);
   }, [selectedSerial]);
 

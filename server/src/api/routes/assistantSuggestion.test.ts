@@ -20,7 +20,7 @@ const state: AssistantState = {
 
 const generate = mock(async () => 'Draft the rollout checklist');
 const getAssistantState = mock(async () => state);
-const getTeamForUser = mock(async () => ({ tier: 'lite' }));
+const getTeamForUser = mock(async () => ({ tier: 'plus' }));
 
 mock.module('../auth', () => ({
   requireAuth: (handler: (...args: unknown[]) => unknown) =>

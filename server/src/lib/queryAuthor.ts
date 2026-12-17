@@ -25,7 +25,7 @@ import { getAssistantModelAdapter, type AssistantModelAdapter } from './assistan
 import { buildAssistantSystemPrompt } from './geminiAdapter';
 import { MAX_DEVICE_QUERY_LENGTH } from './deviceQueryService';
 
-const VARIANT: AssistantVariant = 'nano';
+const VARIANT: AssistantVariant = 'lite';
 export const QUERY_AUTHOR_MODEL_ID: AssistantModelId = ASSISTANT_DATA[VARIANT].model;
 export const QUERY_AUTHOR_OUTPUT_RESERVE_TOKENS = 4096;
 const MAX_ATTEMPTS = 2;

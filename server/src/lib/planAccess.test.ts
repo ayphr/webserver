@@ -13,17 +13,13 @@ function teamWithTier(tier: Team['tier']): Team {
 }
 
 describe('teamSupportsAlertsAndWebhooks', () => {
-  it('allows Plus, Ultra and every team plan', () => {
+  it('allows Plus and Ultra', () => {
     expect(teamSupportsAlertsAndWebhooks(teamWithTier('plus'))).toBe(true);
     expect(teamSupportsAlertsAndWebhooks(teamWithTier('ultra'))).toBe(true);
-    expect(teamSupportsAlertsAndWebhooks(teamWithTier('team-lite'))).toBe(true);
-    expect(teamSupportsAlertsAndWebhooks(teamWithTier('team-plus'))).toBe(true);
-    expect(teamSupportsAlertsAndWebhooks(teamWithTier('team-ultra'))).toBe(true);
   });
 
-  it('denies free, Lite and users without a team', () => {
+  it('denies free and users without a team', () => {
     expect(teamSupportsAlertsAndWebhooks(null)).toBe(false);
     expect(teamSupportsAlertsAndWebhooks(teamWithTier('free'))).toBe(false);
-    expect(teamSupportsAlertsAndWebhooks(teamWithTier('lite'))).toBe(false);
   });
 });

@@ -1,14 +1,11 @@
 import type { Team } from '@common';
 import { PLAN_FEATURES } from '@common';
 
-/** Pure plan/seat calculation — member count is kept for API compatibility. */
+/** Pure plan user-limit calculation (flat per-team subscription, not per-seat). */
 export function getTeamSeatLimit(team: Team, _memberCount?: number): number {
-  const planMax = PLAN_FEATURES[team.tier]?.maxUsers ?? 1;
-  if (team.seats && team.stripeSubscriptionId) return Math.min(team.seats, planMax);
-  return planMax;
+  return PLAN_FEATURES[team.tier]?.maxUsers ?? 1;
 }
 
-export function getSharedSeatCount(team: Team, memberCount: number): number {
-  if (team.seats && team.stripeSubscriptionId) return Math.max(1, team.seats);
+export function getSharedSeatCount(_team: Team, memberCount: number): number {
   return Math.max(1, memberCount);
 }

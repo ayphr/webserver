@@ -35,7 +35,7 @@ export const DataFillModal = ({ isOpen, onClose, serial, deviceName, onFilled, m
 
   useEffect(() => {
     if (!isOpen) return;
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+     
     setError(null);
     setIsSubmitting(false);
   }, [isOpen]);

@@ -2,29 +2,20 @@ import type { BadgeId } from './badges';
 
 export type SubscriptionTier = Extract<
   BadgeId,
-  'lite' | 'plus' | 'ultra' | 'team-lite' | 'team-plus' | 'team-ultra'
+  'plus' | 'ultra'
 >;
 
 export const SUBSCRIPTION_TIERS: readonly SubscriptionTier[] = [
-  'lite',
   'plus',
   'ultra',
-  'team-lite',
-  'team-plus',
-  'team-ultra',
 ];
 
 /**
- * Ranking used to compare tiers. Higher is better, matching the order:
- * lite < plus < ultra < team lite < team plus < team ultra.
+ * Ranking used to compare tiers. Higher is better: plus < ultra.
  */
 export const SUBSCRIPTION_TIER_RANK: Record<SubscriptionTier, number> = {
-  lite: 0,
-  plus: 1,
-  ultra: 2,
-  'team-lite': 3,
-  'team-plus': 4,
-  'team-ultra': 5,
+  plus: 0,
+  ultra: 1,
 };
 
 export function isSubscriptionTier(value: unknown): value is SubscriptionTier {
@@ -32,12 +23,8 @@ export function isSubscriptionTier(value: unknown): value is SubscriptionTier {
 }
 
 export const PURCHASABLE_SUBSCRIPTION_TIERS: readonly SubscriptionTier[] = [
-  'lite',
   'plus',
   'ultra',
-  'team-lite',
-  'team-plus',
-  'team-ultra',
 ];
 
 export function isPurchasableTier(value: unknown): value is SubscriptionTier {

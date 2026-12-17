@@ -210,7 +210,7 @@ export const AssistantInput = ({
   );
   const fallbackVariant = availableVariants.includes('standard')
     ? 'standard'
-    : (availableVariants[0] ?? 'nano');
+    : (availableVariants[0] ?? 'lite');
   const initialVariant =
     defaultVariant && availableVariants.includes(defaultVariant) ? defaultVariant : fallbackVariant;
   const [variant, setVariant] = useState<AssistantVariant>(initialVariant);
@@ -383,7 +383,7 @@ export const AssistantInput = ({
 
   useEffect(() => {
     if (!availableVariants.includes(variant)) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
+       
       setVariant(fallbackVariant);
     }
   }, [availableVariants, fallbackVariant, variant]);
@@ -411,7 +411,7 @@ export const AssistantInput = ({
 
   useEffect(() => {
     if (subtitleSequence.mode === state.activeMode) return;
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+     
     setSubtitleSequence({
       mode: state.activeMode,
       order: createShuffledOrder(subtitles.length),
@@ -423,7 +423,7 @@ export const AssistantInput = ({
   useEffect(() => {
     const chatId = state.activeChatId;
     if (isGenerating) return;
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+     
     setShowJumpToLatest(false);
     const chat = state.chats.find((item) => item.id === chatId);
     currentChatIdRef.current = chatId;
@@ -1043,7 +1043,7 @@ export const AssistantInput = ({
     if (!chatAction || chatAction.token === lastChatActionTokenRef.current) return;
     lastChatActionTokenRef.current = chatAction.token;
     if (chatAction.type === 'new') {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
+       
       handleNewChat();
     } else {
       handleOpenChat(chatAction.chatId);

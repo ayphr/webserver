@@ -109,7 +109,7 @@ export function AssistantAutomationsPanel({
   }, []);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+     
     void loadAutomations(true);
     const timer = window.setInterval(() => void loadAutomations(), 15_000);
     return () => window.clearInterval(timer);

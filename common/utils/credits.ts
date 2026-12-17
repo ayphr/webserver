@@ -98,15 +98,16 @@ export function resolveCreditBalance(
   plan: PlanTier,
   credits: TeamCredits | null | undefined,
   now: Date = new Date(),
-  seats: number = 1,
+  _seats: number = 1,
 ): CreditBalance {
+  void _seats;
   const features = getPlanFeatures(plan);
   const storedPeriodStart = credits?.periodStart ? new Date(credits.periodStart) : null;
   const periodIsCurrent = storedPeriodStart !== null
     && !Number.isNaN(storedPeriodStart.getTime())
     && isSameZonedMonth(storedPeriodStart, now);
 
-  const monthlyAllowance = toNonNegative(features.sharedMonthlyCreditsPerUser) * Math.max(1, seats);
+  const monthlyAllowance = toNonNegative(features.sharedMonthlyCreditsPerUser);
   const monthlyUsed = periodIsCurrent
     ? Math.min(toNonNegative(credits?.monthlyUsed), monthlyAllowance)
     : 0;
