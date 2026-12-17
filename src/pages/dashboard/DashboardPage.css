@@ -143,8 +143,21 @@
 .dashboard-panel__header-actions {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  flex-wrap: wrap;
+  gap: 12px;
   flex-shrink: 0;
+}
+
+.dashboard-panel__limit {
+  color: #a1a1a6;
+  font-family: var(--font-family-mono);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.dashboard-panel__limit-warning {
+  color: #fca5a5;
 }
 
 .dashboard-panel--centered .dashboard-panel__header {

@@ -367,13 +367,6 @@ export const LocationsPanel = ({ onDeviceNavigate, onNavigate, locationRoute, cr
           />
         </div>
 
-        {maxLocations !== null && (
-          <p className="locations__limit">
-            Locations: {locations.length} / {maxLocations.toLocaleString()}
-            {atLocationLimit && <span className="locations__limit-warning"> Location limit reached.</span>}
-          </p>
-        )}
-
         {filteredLocations.length === 0 ? (
           <div className="locations__empty">
             <p>{hasFilters ? 'No locations match your filters' : 'No locations yet.'}</p>

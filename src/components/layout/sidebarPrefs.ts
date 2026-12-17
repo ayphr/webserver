@@ -14,9 +14,14 @@ export const DEFAULT_SIDEBAR_TAB_ORDER = [
   'radio',
 ] as const;
 
+export type SidebarRecentWidgetId = 'devices' | 'chats';
+
+export const DEFAULT_RECENT_WIDGET_ORDER: readonly SidebarRecentWidgetId[] = ['devices', 'chats'];
+
 export type SidebarPrefs = {
   tabOrder: string[];
   hiddenTabs: string[];
+  recentOrder: SidebarRecentWidgetId[];
   showRecentActivity: boolean;
   showRecentDevices: boolean;
   recentDevicesLimit: number;
@@ -27,6 +32,7 @@ export type SidebarPrefs = {
 export const DEFAULT_SIDEBAR_PREFS: SidebarPrefs = {
   tabOrder: [...DEFAULT_SIDEBAR_TAB_ORDER],
   hiddenTabs: [],
+  recentOrder: [...DEFAULT_RECENT_WIDGET_ORDER],
   showRecentActivity: true,
   showRecentDevices: true,
   recentDevicesLimit: 4,
@@ -55,9 +61,18 @@ export function loadSidebarPrefs(): SidebarPrefs {
     ? saved.hiddenTabs.filter((id): id is string => typeof id === 'string')
     : [];
 
+  const savedRecentOrder = Array.isArray(saved.recentOrder)
+    ? saved.recentOrder.filter((id): id is SidebarRecentWidgetId => id === 'devices' || id === 'chats')
+    : [];
+  const recentOrder: SidebarRecentWidgetId[] = [
+    ...savedRecentOrder.filter((id, index) => savedRecentOrder.indexOf(id) === index),
+    ...DEFAULT_RECENT_WIDGET_ORDER.filter((id) => !savedRecentOrder.includes(id)),
+  ];
+
   return {
     tabOrder: mergedOrder,
     hiddenTabs,
+    recentOrder,
     showRecentActivity: typeof saved.showRecentActivity === 'boolean' ? saved.showRecentActivity : true,
     showRecentDevices: typeof saved.showRecentDevices === 'boolean' ? saved.showRecentDevices : true,
     recentDevicesLimit: clampLimit(saved.recentDevicesLimit, DEFAULT_SIDEBAR_PREFS.recentDevicesLimit),

@@ -3,42 +3,76 @@
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 12px;
-  padding: 8px 12px;
-  border: 1px solid var(--border-hairline);
+  gap: 8px 12px;
+  min-height: 40px;
+  padding: 4px 12px;
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius-md);
-  background: var(--bg-surface);
-  transition:
-    background-color 150ms var(--ease-out-expo),
-    border-color 150ms var(--ease-out-expo);
-}
-
-.bulk-action-bar.is-active {
   background: var(--bg-elevated);
-  border-color: var(--border-strong);
 }
 
 .bulk-action-bar__left {
   display: flex;
   align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
+  gap: 10px;
+  min-height: 30px;
 }
 
-.bulk-action-bar__label {
-  color: var(--text-secondary);
-  font-size: 13px;
+.bulk-action-bar__count {
+  color: var(--text-primary);
+  font-family: var(--font-family-mono);
+  font-size: 12px;
+  font-weight: var(--font-weight-md);
+  line-height: 16px;
   font-variant-numeric: tabular-nums;
 }
 
-.bulk-action-bar.is-active .bulk-action-bar__label {
-  color: var(--text-primary);
+.bulk-action-bar__clear {
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: var(--font-family-base);
+  font-size: 12px;
   font-weight: var(--font-weight-md);
+  cursor: pointer;
+  transition:
+    color 150ms var(--ease-out-expo),
+    background-color 150ms var(--ease-out-expo),
+    border-color 150ms var(--ease-out-expo);
+}
+
+.bulk-action-bar__clear:hover:not(:disabled) {
+  color: var(--text-primary);
+  background: var(--surface-hover-subtle);
+  border-color: var(--border-hairline);
+}
+
+.bulk-action-bar__clear:focus-visible {
+  outline: none;
+  border-color: var(--border-focus);
+}
+
+.bulk-action-bar__clear:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 .bulk-action-bar__actions {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   flex-wrap: wrap;
+}
+
+.bulk-action-bar__actions .button {
+  min-height: 30px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  font-size: 13px;
+  gap: 6px;
 }

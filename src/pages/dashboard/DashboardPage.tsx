@@ -23,7 +23,22 @@ import { useAssistantState } from '../../components/assistant/useAssistantState'
 import { NotificationToastStack } from '../../components/notifications';
 import { AssistantMemoriesLoadingStatus, AssistantMemoriesSkeleton } from '../../components/assistant/AssistantMemoriesSkeleton';
 import type { AssistantChatAction, AssistantRunActivity } from '../../components/assistant/types';
+import {
+  DndContext,
+  DragOverlay,
+  KeyboardSensor,
+  PointerSensor,
+  closestCenter,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+  type DragStartEvent,
+} from '@dnd-kit/core';
+import { arrayMove, sortableKeyboardCoordinates } from '@dnd-kit/sortable';
 import { Sidebar } from '../../components/layout';
+import { SidebarCustomisePage } from '../../components/layout/SidebarCustomisePage';
+import { loadSidebarPrefs, saveSidebarPrefs, type SidebarPrefs, type SidebarRecentWidgetId } from '../../components/layout/sidebarPrefs';
+import { getAvailableSidebarTabs, sidebarIconFor } from '../../components/layout/sidebarTabs';
 import { SessionsModal, PasskeysModal, ChangePasswordModal, ChangeEmailModal, ChangeUsernameModal } from '../../components/settings';
 import { SettingsPanel } from '../../components/settings';
 import { OverviewPanel } from '../../components/overview/OverviewPanel';
@@ -31,6 +46,8 @@ import { DashboardContentSkeleton, DashboardLoadingSkeleton } from './DashboardL
 import { useDashboardClock } from './useDashboardClock';
 import { buildSettingsSections } from './dashboardSettings';
 import { useDashboardUser } from './useDashboardUser';
+import { useDevicesMine } from '../../lib/query/hooks/useDevices';
+import { useLocationsMine } from '../../lib/query/hooks/useLocations';
 import { useTemperatureUnit } from '../../context';
 import { STORAGE_KEYS, readStorage, writeStorage, removeStorage } from '../../lib/storage';
 import { useQueryClient } from '@tanstack/react-query';
@@ -226,8 +243,31 @@ export const DashboardPage = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const legacyTab = searchParams.get('tab');
   const inviteToken = searchParams.get('invite');
+  const [isCustomisingSidebar, setIsCustomisingSidebar] = useState(false);
+  const [sidebarPrefs, setSidebarPrefs] = useState<SidebarPrefs>(loadSidebarPrefs);
+  const [activeSidebarDragId, setActiveSidebarDragId] = useState<string | null>(null);
+  const sidebarDndSensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  );
+  const emptySensors = useSensors();
+
+  const updateSidebarPrefs = (next: SidebarPrefs) => {
+    setSidebarPrefs(next);
+    saveSidebarPrefs(next);
+  };
+
   const isStaff = user?.role === 'staff';
   const isTeamMember = Boolean(user?.teamId);
+  const devicesQuery = useDevicesMine();
+  const locationsQuery = useLocationsMine();
+  const planFeatures = user ? getPlanFeaturesForUser(user) : null;
+  const devicesCount = devicesQuery.data?.length ?? 0;
+  const locationsCount = locationsQuery.data?.length ?? 0;
+  const maxDevices = planFeatures?.maxDevices ?? null;
+  const maxLocations = planFeatures?.maxLocations ?? null;
+  const atDeviceLimit = maxDevices !== null && devicesCount >= maxDevices;
+  const atLocationLimit = maxLocations !== null && locationsCount >= maxLocations;
   const [defaultTab, setDefaultTab] = useState<DashboardTab>(getStoredDefaultTab);
   // A stored preference for a tab the account cannot open falls back to Overview.
   const preferredDefaultTab: DashboardTab = defaultTab === 'team' && !isTeamMember
@@ -975,6 +1015,122 @@ export const DashboardPage = () => {
     );
   }
 
+  const availableSidebarTabs = getAvailableSidebarTabs({
+    isTeamMember,
+    canUseAlertsAndWebhooks,
+    isStaff,
+  });
+
+  const handleSidebarDragStart = (event: DragStartEvent) => {
+    setActiveSidebarDragId(String(event.active.id));
+  };
+
+  const handleSidebarDragEnd = (event: DragEndEvent) => {
+    setActiveSidebarDragId(null);
+    const { active, over } = event;
+    if (!over) return;
+
+    const activeId = String(active.id);
+    const overId = String(over.id);
+    if (activeId === overId) return;
+
+    const visibleTabIds = sidebarPrefs.tabOrder.filter(
+      (id) => availableSidebarTabs.some((t) => t.id === id) && !sidebarPrefs.hiddenTabs.includes(id),
+    );
+
+    // 1. Tab dragged from store onto sidebar
+    if (activeId.startsWith('store-tab:')) {
+      const tabId = activeId.slice('store-tab:'.length);
+      if (overId !== 'sidebar-tabs' && !overId.startsWith('sidebar-tab:')) return;
+
+      const nextHidden = sidebarPrefs.hiddenTabs.filter((id) => id !== tabId);
+      let nextOrder = sidebarPrefs.tabOrder.filter((id) => id !== tabId);
+      if (overId.startsWith('sidebar-tab:')) {
+        const targetTabId = overId.slice('sidebar-tab:'.length);
+        const targetIdx = nextOrder.indexOf(targetTabId);
+        if (targetIdx >= 0) {
+          nextOrder = [...nextOrder.slice(0, targetIdx), tabId, ...nextOrder.slice(targetIdx)];
+        } else {
+          nextOrder.push(tabId);
+        }
+      } else {
+        nextOrder.push(tabId);
+      }
+      updateSidebarPrefs({ ...sidebarPrefs, tabOrder: nextOrder, hiddenTabs: nextHidden });
+      return;
+    }
+
+    // 2. Tab dragged on sidebar (reorder or drag off to store)
+    if (activeId.startsWith('sidebar-tab:')) {
+      const tabId = activeId.slice('sidebar-tab:'.length);
+      if (overId === 'widget-store') {
+        if (visibleTabIds.length <= 1) return;
+        if (!sidebarPrefs.hiddenTabs.includes(tabId)) {
+          updateSidebarPrefs({
+            ...sidebarPrefs,
+            hiddenTabs: [...sidebarPrefs.hiddenTabs, tabId],
+          });
+        }
+        return;
+      }
+      if (overId.startsWith('sidebar-tab:')) {
+        const targetTabId = overId.slice('sidebar-tab:'.length);
+        const oldIndex = sidebarPrefs.tabOrder.indexOf(tabId);
+        const newIndex = sidebarPrefs.tabOrder.indexOf(targetTabId);
+        if (oldIndex >= 0 && newIndex >= 0) {
+          updateSidebarPrefs({
+            ...sidebarPrefs,
+            tabOrder: arrayMove(sidebarPrefs.tabOrder, oldIndex, newIndex),
+          });
+        }
+      }
+      return;
+    }
+
+    // 3. Activity widget dragged from store onto sidebar
+    if (activeId.startsWith('store-widget:')) {
+      const widgetId = activeId.slice('store-widget:'.length) as SidebarRecentWidgetId;
+      if (overId !== 'sidebar-widgets' && !overId.startsWith('sidebar-widget:')) return;
+
+      const nextOrder: SidebarRecentWidgetId[] = overId.startsWith('sidebar-widget:')
+        ? [widgetId, ...sidebarPrefs.recentOrder.filter((w) => w !== widgetId)]
+        : sidebarPrefs.recentOrder;
+
+      updateSidebarPrefs({
+        ...sidebarPrefs,
+        showRecentActivity: true,
+        recentOrder: nextOrder,
+        showRecentDevices: widgetId === 'devices' ? true : sidebarPrefs.showRecentDevices,
+        showRecentChats: widgetId === 'chats' ? true : sidebarPrefs.showRecentChats,
+      });
+      return;
+    }
+
+    // 4. Activity widget dragged on sidebar (reorder or drag off to store)
+    if (activeId.startsWith('sidebar-widget:')) {
+      const widgetId = activeId.slice('sidebar-widget:'.length) as SidebarRecentWidgetId;
+      if (overId === 'widget-store') {
+        updateSidebarPrefs({
+          ...sidebarPrefs,
+          showRecentDevices: widgetId === 'devices' ? false : sidebarPrefs.showRecentDevices,
+          showRecentChats: widgetId === 'chats' ? false : sidebarPrefs.showRecentChats,
+        });
+        return;
+      }
+      if (overId.startsWith('sidebar-widget:')) {
+        const targetWidgetId = overId.slice('sidebar-widget:'.length) as SidebarRecentWidgetId;
+        const oldIndex = sidebarPrefs.recentOrder.indexOf(widgetId);
+        const newIndex = sidebarPrefs.recentOrder.indexOf(targetWidgetId);
+        if (oldIndex >= 0 && newIndex >= 0) {
+          updateSidebarPrefs({
+            ...sidebarPrefs,
+            recentOrder: arrayMove(sidebarPrefs.recentOrder, oldIndex, newIndex),
+          });
+        }
+      }
+    }
+  };
+
   return (
     <div className={`dashboard-layout`}>
       <a className="sr-only skip-link" href="#main-content">Skip to content</a>
@@ -985,41 +1141,64 @@ export const DashboardPage = () => {
           The dashboard is built for larger screens. Open Ayphr on a desktop or laptop to view and manage your devices.
         </p>
       </div>
-      <Sidebar
-        activeTab={activePage}
-        onChange={changeTab}
-        username={user.username}
-        email={user.email}
-        badges={user.badges}
-        country={user.country}
-        avatarUrl={user.avatarUrl}
-        isSuspended={isSuspended}
-        isStaff={isStaff}
-        isTeamMember={isTeamMember}
-        teamId={user.teamId}
-        canUseAlertsAndWebhooks={canUseAlertsAndWebhooks}
-        pinned={sidebarPinned}
-        onTogglePinned={() => setSidebarPinned((value) => !value)}
-        searchFocusToken={searchFocusToken}
-        onRequestExpand={() => setSidebarPinned(true)}
-        credits={credits}
-        accounts={accounts}
-        activeToken={api.getAuthToken()}
-        onSwitchAccount={handleSwitchAccount}
-        onLogoutAccount={handleLogoutAccount}
-        unreadNotifications={unreadNotifications}
-        onOpenKeyboardShortcuts={() => setIsKeyboardShortcutsOpen(true)}
-        onOpenDevice={openDevice}
-        onOpenLocation={(id) => navigateToDashboard({ tab: 'locations', location: { id } })}
-        onOpenChat={handleSidebarOpenChat}
-        chats={assistant.state.chats.map((chat) => ({ id: chat.id, title: chat.title, updatedAt: chat.updatedAt }))}
-      />
-      <main
-        className={`dashboard-main${activePage === 'assistant' ? ' dashboard-main--assistant' : ''}`}
-        id="main-content"
-        ref={mainRef}
-        tabIndex={-1}
+      <DndContext
+        sensors={isCustomisingSidebar ? sidebarDndSensors : emptySensors}
+        collisionDetection={closestCenter}
+        onDragStart={handleSidebarDragStart}
+        onDragEnd={handleSidebarDragEnd}
+        onDragCancel={() => setActiveSidebarDragId(null)}
       >
+        <Sidebar
+          activeTab={activePage}
+          onChange={changeTab}
+          username={user.username}
+          email={user.email}
+          badges={user.badges}
+          country={user.country}
+          avatarUrl={user.avatarUrl}
+          isSuspended={isSuspended}
+          isStaff={isStaff}
+          isTeamMember={isTeamMember}
+          teamId={user.teamId}
+          canUseAlertsAndWebhooks={canUseAlertsAndWebhooks}
+          pinned={sidebarPinned}
+          onTogglePinned={() => setSidebarPinned((value) => !value)}
+          searchFocusToken={searchFocusToken}
+          onRequestExpand={() => setSidebarPinned(true)}
+          credits={credits}
+          accounts={accounts}
+          activeToken={api.getAuthToken()}
+          onSwitchAccount={handleSwitchAccount}
+          onLogoutAccount={handleLogoutAccount}
+          unreadNotifications={unreadNotifications}
+          onOpenKeyboardShortcuts={() => setIsKeyboardShortcutsOpen(true)}
+          onOpenDevice={openDevice}
+          onOpenLocation={(id) => navigateToDashboard({ tab: 'locations', location: { id } })}
+          onOpenChat={handleSidebarOpenChat}
+          chats={assistant.state.chats.map((chat) => ({ id: chat.id, title: chat.title, updatedAt: chat.updatedAt }))}
+          isCustomising={isCustomisingSidebar}
+          onStartCustomising={() => {
+            setSidebarPinned(true);
+            setIsCustomisingSidebar(true);
+          }}
+          sidebarPrefs={sidebarPrefs}
+          onSidebarPrefsChange={updateSidebarPrefs}
+        />
+        <main
+          className={`dashboard-main${!isCustomisingSidebar && activePage === 'assistant' ? ' dashboard-main--assistant' : ''}`}
+          id="main-content"
+          ref={mainRef}
+          tabIndex={-1}
+        >
+        {isCustomisingSidebar ? (
+          <SidebarCustomisePage
+            availableTabs={availableSidebarTabs}
+            prefs={sidebarPrefs}
+            onChange={updateSidebarPrefs}
+            onDone={() => setIsCustomisingSidebar(false)}
+          />
+        ) : (
+          <>
         {(activePage === 'assistant' || activePage === 'queries') && (
           <h1 className="sr-only">
             {activePage === 'queries'
@@ -1214,13 +1393,21 @@ export const DashboardPage = () => {
                 description="Ayphr devices registered to your account"
                 className="dashboard-panel--devices"
                 actions={!activeDevice ? (
-                  <Button
-                    variant="primary"
-                    onClick={() => window.open(EXTERNAL_URLS.link, '_blank', 'noopener,noreferrer')}
-                  >
-                    <IconExternalLink aria-hidden="true" size={16} strokeWidth={1.75} />
-                    Add device
-                  </Button>
+                  <>
+                    {maxDevices !== null && (
+                      <span className="dashboard-panel__limit">
+                        Devices: {devicesCount} / {maxDevices.toLocaleString()}
+                        {atDeviceLimit && <span className="dashboard-panel__limit-warning"> · Limit reached</span>}
+                      </span>
+                    )}
+                    <Button
+                      variant="primary"
+                      onClick={() => window.open(EXTERNAL_URLS.link, '_blank', 'noopener,noreferrer')}
+                    >
+                      <IconExternalLink aria-hidden="true" size={16} strokeWidth={1.75} />
+                      Add device
+                    </Button>
+                  </>
                 ) : undefined}
               >
                 <Suspense fallback={<DashboardContentSkeleton />}>
@@ -1251,13 +1438,21 @@ export const DashboardPage = () => {
                 description="Group your devices into locations"
                 className="dashboard-panel--wide"
                 actions={!dashboardRoute.location ? (
-                  <Button
-                    variant="primary"
-                    onClick={() => setCreateLocationToken((value) => value + 1)}
-                  >
-                    <IconPlus aria-hidden="true" size={16} strokeWidth={1.75} />
-                    Create location
-                  </Button>
+                  <>
+                    {maxLocations !== null && (
+                      <span className="dashboard-panel__limit">
+                        Locations: {locationsCount} / {maxLocations.toLocaleString()}
+                        {atLocationLimit && <span className="dashboard-panel__limit-warning"> · Limit reached</span>}
+                      </span>
+                    )}
+                    <Button
+                      variant="primary"
+                      onClick={() => setCreateLocationToken((value) => value + 1)}
+                    >
+                      <IconPlus aria-hidden="true" size={16} strokeWidth={1.75} />
+                      Create location
+                    </Button>
+                  </>
                 ) : undefined}
               >
                 <Suspense fallback={<DashboardContentSkeleton />}>
@@ -1587,7 +1782,34 @@ export const DashboardPage = () => {
           </>
         )}
         </ErrorBoundary>
-      </main>
+          </>
+        )}
+        </main>
+        <DragOverlay>
+          {activeSidebarDragId ? (() => {
+            if (activeSidebarDragId.startsWith('store-tab:') || activeSidebarDragId.startsWith('sidebar-tab:')) {
+              const tabId = activeSidebarDragId.split(':')[1];
+              const tab = availableSidebarTabs.find((t) => t.id === tabId);
+              if (!tab) return null;
+              return (
+                <div className="n-sidebar__tab n-sidebar__tab--customising" style={{ width: 200, pointerEvents: 'none' }}>
+                  <span className="n-sidebar__icon" aria-hidden="true">{sidebarIconFor(tab.id)}</span>
+                  <span className="n-sidebar__label">{tab.name}</span>
+                </div>
+              );
+            }
+            if (activeSidebarDragId.startsWith('store-widget:') || activeSidebarDragId.startsWith('sidebar-widget:')) {
+              const widgetId = activeSidebarDragId.split(':')[1];
+              return (
+                <div className="n-sidebar__tab n-sidebar__tab--customising" style={{ width: 200, pointerEvents: 'none' }}>
+                  <span className="n-sidebar__label">{widgetId === 'devices' ? 'Devices widget' : 'Chats widget'}</span>
+                </div>
+              );
+            }
+            return null;
+          })() : null}
+        </DragOverlay>
+      </DndContext>
       <SessionsModal isOpen={isSessionsOpen} onClose={() => setIsSessionsOpen(false)} />
       <PasskeysModal isOpen={isPasskeysOpen} onClose={() => setIsPasskeysOpen(false)} />
       {isChangePasswordOpen && (

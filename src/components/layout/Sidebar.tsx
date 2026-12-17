@@ -2,32 +2,25 @@ import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import './Sidebar.css';
 import logo from '../../assets/logo.svg';
 import {
-  IconLayoutGrid,
   IconSettings,
   IconUser,
   IconDatabase,
   IconMapPin,
-  IconPlaceholder,
-  IconBan,
-  IconUsers,
-  IconUsersGroup,
-  IconClipboardList,
   IconLogout,
-  IconDeviceGamepad2,
   IconCoin,
   IconMessage,
-  IconSparkle2,
   IconBell,
-  IconPlugConnected,
-  IconRadio,
-  IconTerminal2,
   IconKeyboard,
   IconChevronDown,
   IconArrowsExchange,
   IconSearch,
   IconLayoutSidebar,
+  IconGripVertical,
   IconX,
 } from '@tabler/icons-react';
+import { useDroppable } from '@dnd-kit/core';
+import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
 import { UsernameDisplay } from '../common';
 import { ConfirmDialog } from '../common/Dialog';
 
@@ -46,75 +39,12 @@ import { useTeamMembers } from '../../lib/query/hooks/useTeams';
 import { formatCredits } from '../../lib/credits';
 import type { BadgeId, CreditBalance } from '@common/types';
 import { preloadDashboardTab } from '../../lib/query/prefetch';
-import { loadSidebarPrefs, saveSidebarPrefs, type SidebarPrefs } from './sidebarPrefs';
-import { SidebarCustomiseModal } from './SidebarCustomiseModal';
+import { loadSidebarPrefs, saveSidebarPrefs, type SidebarPrefs, type SidebarRecentWidgetId } from './sidebarPrefs';
+import { ACCOUNT_NAV_TABS, getAvailableSidebarTabs, sidebarIconFor, type SidebarTabItem } from './sidebarTabs';
 
-type Tab = { id: string; name: string };
+type Tab = SidebarTabItem;
 
-const tabs: Tab[] = [
-  { id: 'overview', name: 'Overview' },
-  { id: 'devices', name: 'Devices' },
-  { id: 'queries', name: 'Queries' },
-  { id: 'locations', name: 'Locations' },
-  { id: 'games', name: 'Games' },
-  { id: 'radio', name: 'Radio' },
-  { id: 'assistant', name: 'Iris' },
-];
-
-const accountNavTabs: Tab[] = [
-  { id: 'profile', name: 'Profile' },
-  { id: 'settings', name: 'Settings' },
-  { id: 'notifications', name: 'Notifications' },
-  { id: 'credits', name: 'Credits' },
-];
-
-const staffTabs: Tab[] = [
-  { id: 'users', name: 'Users' },
-  { id: 'appeals', name: 'Appeals' },
-];
-
-const iconFor = (id: string) => {
-  switch (id) {
-    case 'assistant':
-      return <IconSparkle2 size={16} strokeWidth={1.5} />;
-    case 'overview':
-      return <IconLayoutGrid size={16} strokeWidth={1.5} />;
-    case 'devices':
-      return <IconDatabase size={16} strokeWidth={1.5} />;
-    case 'queries':
-      return <IconTerminal2 size={16} strokeWidth={1.5} />;
-    case 'locations':
-      return <IconMapPin size={16} strokeWidth={1.5} />;
-    case 'games':
-      return <IconDeviceGamepad2 size={16} strokeWidth={1.5} />;
-    case 'radio':
-      return <IconRadio size={16} strokeWidth={1.5} />;
-    case 'users':
-      return <IconUsers size={16} strokeWidth={1.5} />;
-    case 'appeals':
-      return <IconMessage size={16} strokeWidth={1.5} />;
-    case 'team':
-      return <IconUsersGroup size={16} strokeWidth={1.5} />;
-    case 'team-audit':
-      return <IconClipboardList size={16} strokeWidth={1.5} />;
-    case 'integrations':
-      return <IconPlugConnected size={16} strokeWidth={1.5} />;
-    case 'suspension':
-      return <IconBan size={16} strokeWidth={1.5} />;
-    case 'appeal':
-      return <IconMessage size={16} strokeWidth={1.5} />;
-    case 'profile':
-      return <IconUser size={16} strokeWidth={1.5} />;
-    case 'settings':
-      return <IconSettings size={16} strokeWidth={1.5} />;
-    case 'notifications':
-      return <IconBell size={16} strokeWidth={1.5} />;
-    case 'credits':
-      return <IconCoin size={16} strokeWidth={1.5} />;
-    default:
-      return <IconPlaceholder size={16} strokeWidth={1.5} />;
-  }
-};
+const iconFor = sidebarIconFor;
 
 type SearchResultItem = {
   id: string;
@@ -153,9 +83,117 @@ type Props = {
   onOpenChat?: (id: string) => void;
   onOpenLocation?: (id: string) => void;
   chats?: Array<{ id: string; title: string; updatedAt: number }>;
+  isCustomising?: boolean;
+  onStartCustomising?: () => void;
+  sidebarPrefs?: SidebarPrefs;
+  onSidebarPrefsChange?: (next: SidebarPrefs) => void;
 };
 
 const DOT_PALETTE = ['#4ade80', '#60a5fa', '#f59e0b', '#f472b6', '#a78bfa'];
+
+function SortableSidebarTab({
+  tab,
+  canRemove,
+  onRemove,
+}: {
+  tab: Tab;
+  canRemove: boolean;
+  onRemove: (id: string) => void;
+}) {
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
+    id: `sidebar-tab:${tab.id}`,
+  });
+
+  return (
+    <div
+      ref={setNodeRef}
+      style={{
+        transform: CSS.Translate.toString(transform),
+        transition,
+      }}
+      className={`n-sidebar__tab n-sidebar__tab--customising${isDragging ? ' is-dragging' : ''}`}
+    >
+      <button
+        type="button"
+        ref={setActivatorNodeRef}
+        className="n-sidebar__dragHandle"
+        aria-label={`Drag to reorder ${tab.name}`}
+        {...attributes}
+        {...listeners}
+      >
+        <IconGripVertical size={14} strokeWidth={1.5} aria-hidden="true" />
+      </button>
+      <span className="n-sidebar__icon" aria-hidden="true">{iconFor(tab.id)}</span>
+      <span className="n-sidebar__label">{tab.name}</span>
+      <button
+        type="button"
+        className="n-sidebar__removeBtn"
+        onClick={() => onRemove(tab.id)}
+        disabled={!canRemove}
+        aria-label={`Remove ${tab.name} from sidebar`}
+      >
+        <IconX size={14} strokeWidth={1.5} aria-hidden="true" />
+      </button>
+    </div>
+  );
+}
+
+function SortableSidebarWidget({
+  widgetId,
+  title,
+  meta,
+  onRemove,
+  children,
+}: {
+  widgetId: SidebarRecentWidgetId;
+  title: string;
+  meta?: string;
+  onRemove: (id: SidebarRecentWidgetId) => void;
+  children: React.ReactNode;
+}) {
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
+    id: `sidebar-widget:${widgetId}`,
+  });
+
+  return (
+    <div
+      ref={setNodeRef}
+      style={{
+        transform: CSS.Translate.toString(transform),
+        transition,
+      }}
+      className={`n-sidebar__recent n-sidebar__recent--customising${isDragging ? ' is-dragging' : ''}`}
+    >
+      <div className="n-sidebar__section-heading n-sidebar__section-heading--inner n-sidebar__section-heading--customising">
+        <div className="n-sidebar__sectionTitleGroup">
+          <button
+            type="button"
+            ref={setActivatorNodeRef}
+            className="n-sidebar__dragHandle"
+            aria-label={`Drag to reorder ${title} widget`}
+            {...attributes}
+            {...listeners}
+          >
+            <IconGripVertical size={14} strokeWidth={1.5} aria-hidden="true" />
+          </button>
+          <span>{title}</span>
+        </div>
+        <div className="n-sidebar__sectionActions">
+          {meta && <span className="n-sidebar__section-meta">{meta}</span>}
+          <button
+            type="button"
+            className="n-sidebar__removeBtn"
+            onClick={() => onRemove(widgetId)}
+            aria-label={`Remove ${title} widget from sidebar`}
+          >
+            <IconX size={14} strokeWidth={1.5} aria-hidden="true" />
+          </button>
+        </div>
+      </div>
+      {children}
+    </div>
+  );
+}
 
 export const Sidebar: React.FC<Props> = ({
   activeTab,
@@ -184,27 +222,34 @@ export const Sidebar: React.FC<Props> = ({
   onOpenChat,
   onOpenLocation,
   chats = [],
+  isCustomising = false,
+  onStartCustomising,
+  sidebarPrefs: controlledSidebarPrefs,
+  onSidebarPrefsChange,
 }) => {
-  const teamTabs: Tab[] = isTeamMember
-    ? [
-        { id: 'team', name: 'Team' },
-        ...(canUseAlertsAndWebhooks ? [{ id: 'integrations', name: 'Integrations' }] : []),
-      ]
-    : [];
-
-  const [sidebarPrefs, setSidebarPrefs] = useState<SidebarPrefs>(loadSidebarPrefs);
-  const [isCustomiseOpen, setIsCustomiseOpen] = useState(false);
+  const [internalSidebarPrefs, setInternalSidebarPrefs] = useState<SidebarPrefs>(loadSidebarPrefs);
+  const sidebarPrefs = controlledSidebarPrefs ?? internalSidebarPrefs;
 
   const updateSidebarPrefs = (next: SidebarPrefs) => {
-    setSidebarPrefs(next);
+    if (controlledSidebarPrefs === undefined) setInternalSidebarPrefs(next);
     saveSidebarPrefs(next);
+    onSidebarPrefsChange?.(next);
   };
 
-  const allTabs = [...tabs, ...teamTabs, ...(isStaff ? staffTabs : [])];
+  const allTabs = getAvailableSidebarTabs({ isTeamMember, canUseAlertsAndWebhooks, isStaff });
   const availablePrimaryTabs = sidebarPrefs.tabOrder
     .map((id) => allTabs.find((tab) => tab.id === id))
     .filter((tab): tab is Tab => Boolean(tab));
   const primaryTabs = availablePrimaryTabs.filter((tab) => !sidebarPrefs.hiddenTabs.includes(tab.id));
+
+  const { setNodeRef: setTabsDropRef, isOver: isOverTabs } = useDroppable({
+    id: 'sidebar-tabs',
+    disabled: !isCustomising,
+  });
+  const { setNodeRef: setWidgetsDropRef, isOver: isOverWidgets } = useDroppable({
+    id: 'sidebar-widgets',
+    disabled: !isCustomising,
+  });
 
   const { format: formatTemp } = useTemperatureUnit();
   const devicesQuery = useDevicesMine();
@@ -296,7 +341,7 @@ export const Sidebar: React.FC<Props> = ({
     if (!term) return [];
 
     const results: SearchResultItem[] = [];
-    const searchableTabs = [...primaryTabs, ...accountNavTabs, ...(isSuspended ? [{ id: 'appeal', name: 'Appeal' }] : [])];
+    const searchableTabs = [...primaryTabs, ...ACCOUNT_NAV_TABS, ...(isSuspended ? [{ id: 'appeal', name: 'Appeal' }] : [])];
 
     for (const tab of searchableTabs) {
       if (tab.name.toLowerCase().includes(term) || tab.id.toLowerCase().includes(term)) {
@@ -530,7 +575,11 @@ export const Sidebar: React.FC<Props> = ({
         <>
           <div className="n-sidebar__section-heading">Navigation</div>
 
-          <nav className="n-sidebar__tabs" aria-label="Primary">
+          <nav
+            ref={setTabsDropRef}
+            className={`n-sidebar__tabs${isCustomising && isOverTabs ? ' is-drop-target' : ''}`}
+            aria-label="Primary"
+          >
             {isSuspended ? (
               <>
                 <button
@@ -554,6 +603,26 @@ export const Sidebar: React.FC<Props> = ({
                   <span className="n-sidebar__label">Appeal</span>
                 </button>
               </>
+            ) : isCustomising ? (
+              <SortableContext
+                items={primaryTabs.map((t) => `sidebar-tab:${t.id}`)}
+                strategy={verticalListSortingStrategy}
+              >
+                {primaryTabs.map((t) => (
+                  <SortableSidebarTab
+                    key={t.id}
+                    tab={t}
+                    canRemove={primaryTabs.length > 1}
+                    onRemove={(id) => {
+                      if (primaryTabs.length <= 1 || sidebarPrefs.hiddenTabs.includes(id)) return;
+                      updateSidebarPrefs({
+                        ...sidebarPrefs,
+                        hiddenTabs: [...sidebarPrefs.hiddenTabs, id],
+                      });
+                    }}
+                  />
+                ))}
+              </SortableContext>
             ) : (
               primaryTabs.map((t) => {
                 const isActive = activeTab === t.id;
@@ -582,16 +651,25 @@ export const Sidebar: React.FC<Props> = ({
             )}
           </nav>
 
-          {(recentDevices.length > 0 || recentChats.length > 0) && (
-            <>
-              <div className="n-sidebar__recent">
-                <div className="n-sidebar__section-heading n-sidebar__section-heading--inner">
-                  <span>{recentDevices.length > 0 ? 'Sensors' : 'Recent'}</span>
-                  {recentDevices.length > 0 && (
-                    <span className="n-sidebar__section-meta">{onlineCount}/{devices.length}</span>
-                  )}
-                </div>
-                {recentDevices.map((device, index) => {
+          {(() => {
+            const activeWidgets: SidebarRecentWidgetId[] = isCustomising
+              ? sidebarPrefs.recentOrder.filter((widget) => (
+                sidebarPrefs.showRecentActivity
+                && (widget === 'devices' ? sidebarPrefs.showRecentDevices : sidebarPrefs.showRecentChats)
+              ))
+              : sidebarPrefs.recentOrder.filter((widget) => (
+                sidebarPrefs.showRecentActivity
+                && (widget === 'devices'
+                  ? sidebarPrefs.showRecentDevices && recentDevices.length > 0
+                  : sidebarPrefs.showRecentChats && recentChats.length > 0)
+              ));
+
+            const renderWidgetContent = (widget: SidebarRecentWidgetId) => {
+              if (widget === 'devices') {
+                if (recentDevices.length === 0) {
+                  return <div className="n-sidebar__recent-empty">No recent devices</div>;
+                }
+                return recentDevices.map((device, index) => {
                   const online = isDeviceOnline(device);
                   const dotColor = online ? DOT_PALETTE[index % DOT_PALETTE.length] : '#52525b';
                   const temp = device.latestDataPoint?.temperature;
@@ -601,8 +679,9 @@ export const Sidebar: React.FC<Props> = ({
                       key={`device:${device.serial}`}
                       type="button"
                       className="n-sidebar__recent-item sq-pill"
-                      onClick={() => onOpenDevice?.(device.serial)}
+                      onClick={() => !isCustomising && onOpenDevice?.(device.serial)}
                       title={device.name?.trim() || `Device ${device.serial}`}
+                      disabled={isCustomising}
                     >
                       <span
                         className="n-sidebar__dot"
@@ -613,22 +692,79 @@ export const Sidebar: React.FC<Props> = ({
                       <span className="n-sidebar__recent-count">{readingLabel}</span>
                     </button>
                   );
-                })}
-                {recentChats.map((chat) => (
-                  <button
-                    key={`chat:${chat.id}`}
-                    type="button"
-                    className="n-sidebar__recent-item sq-pill"
-                    onClick={() => onOpenChat?.(chat.id)}
-                    title={chat.title}
-                  >
-                    <span className="n-sidebar__dot" style={{ backgroundColor: '#a78bfa' }} aria-hidden="true" />
-                    <span className="n-sidebar__recent-label">{chat.title || 'Untitled chat'}</span>
-                  </button>
-                ))}
+                });
+              }
+
+              if (recentChats.length === 0) {
+                return <div className="n-sidebar__recent-empty">No recent chats</div>;
+              }
+              return recentChats.map((chat) => (
+                <button
+                  key={`chat:${chat.id}`}
+                  type="button"
+                  className="n-sidebar__recent-item sq-pill"
+                  onClick={() => !isCustomising && onOpenChat?.(chat.id)}
+                  title={chat.title}
+                  disabled={isCustomising}
+                >
+                  <span className="n-sidebar__dot" style={{ backgroundColor: '#a78bfa' }} aria-hidden="true" />
+                  <span className="n-sidebar__recent-label">{chat.title || 'Untitled chat'}</span>
+                </button>
+              ));
+            };
+
+            const removeWidget = (widget: SidebarRecentWidgetId) => {
+              if (widget === 'devices') {
+                updateSidebarPrefs({ ...sidebarPrefs, showRecentDevices: false });
+              } else {
+                updateSidebarPrefs({ ...sidebarPrefs, showRecentChats: false });
+              }
+            };
+
+            if (isCustomising) {
+              return (
+                <div
+                  ref={setWidgetsDropRef}
+                  className={`n-sidebar__widgetsZone${isOverWidgets ? ' is-drop-target' : ''}`}
+                >
+                  {activeWidgets.length === 0 ? (
+                    <div className="n-sidebar__widgetsDropHint">Drop activity widgets here</div>
+                  ) : (
+                    <SortableContext
+                      items={activeWidgets.map((w) => `sidebar-widget:${w}`)}
+                      strategy={verticalListSortingStrategy}
+                    >
+                      {activeWidgets.map((widget) => (
+                        <SortableSidebarWidget
+                          key={widget}
+                          widgetId={widget}
+                          title={widget === 'devices' ? 'Devices' : 'Chats'}
+                          meta={widget === 'devices' && devices.length > 0 ? `${onlineCount}/${devices.length}` : undefined}
+                          onRemove={removeWidget}
+                        >
+                          {renderWidgetContent(widget)}
+                        </SortableSidebarWidget>
+                      ))}
+                    </SortableContext>
+                  )}
+                </div>
+              );
+            }
+
+            if (activeWidgets.length === 0) return null;
+
+            return activeWidgets.map((widget) => (
+              <div key={widget} className="n-sidebar__recent">
+                <div className="n-sidebar__section-heading n-sidebar__section-heading--inner">
+                  <span>{widget === 'devices' ? 'Devices' : 'Chats'}</span>
+                  {widget === 'devices' && (
+                    <span className="n-sidebar__section-meta">{onlineCount}/{devices.length}</span>
+                  )}
+                </div>
+                {renderWidgetContent(widget)}
               </div>
-            </>
-          )}
+            ));
+          })()}
         </>
       )}
 
@@ -733,18 +869,20 @@ export const Sidebar: React.FC<Props> = ({
                   <span>Keyboard shortcuts</span>
                 </button>
               )}
-              <button
-                type="button"
-                role="menuitem"
-                className="n-sidebar__accountMenuItem sq-pill"
-                onClick={() => {
-                  setIsAccountMenuOpen(false);
-                  setIsCustomiseOpen(true);
-                }}
-              >
-                <IconLayoutSidebar size={16} strokeWidth={1.5} />
-                <span>Customise sidebar</span>
-              </button>
+              {onStartCustomising && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="n-sidebar__accountMenuItem sq-pill"
+                  onClick={() => {
+                    setIsAccountMenuOpen(false);
+                    onStartCustomising();
+                  }}
+                >
+                  <IconLayoutSidebar size={16} strokeWidth={1.5} />
+                  <span>Customise sidebar</span>
+                </button>
+              )}
             </div>
 
             {switchableAccounts.length > 0 && (
@@ -823,18 +961,6 @@ export const Sidebar: React.FC<Props> = ({
           </p>
         )}
       </ConfirmDialog>
-
-      <SidebarCustomiseModal
-        isOpen={isCustomiseOpen}
-        onClose={() => setIsCustomiseOpen(false)}
-        tabs={availablePrimaryTabs.map((tab) => ({
-          id: tab.id,
-          name: tab.name,
-          icon: iconFor(tab.id),
-        }))}
-        prefs={sidebarPrefs}
-        onChange={updateSidebarPrefs}
-      />
     </aside>
   );
 };

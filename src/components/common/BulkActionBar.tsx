@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react';
-import { Button } from './Button';
 import { Checkbox } from './Checkbox';
 import './BulkActionBar.css';
 
@@ -22,11 +21,11 @@ export function BulkActionBar({
   disabled = false,
   children,
 }: BulkActionBarProps) {
-  if (totalCount === 0) return null;
+  if (totalCount === 0 || selectedCount === 0) return null;
 
   return (
     <div
-      className={`bulk-action-bar${selectedCount > 0 ? ' is-active' : ''}`}
+      className="bulk-action-bar"
       role="region"
       aria-label="Bulk selection"
     >
@@ -36,24 +35,21 @@ export function BulkActionBar({
           onChange={onToggleAll}
           disabled={disabled}
           label={
-            <span className="bulk-action-bar__label">
-              {selectedCount > 0
-                ? `${selectedCount} of ${totalCount} selected`
-                : `Select all (${totalCount})`}
+            <span className="bulk-action-bar__count">
+              {selectedCount}/{totalCount} selected
             </span>
           }
         />
-        {selectedCount > 0 && (
-          <Button
-            variant="secondary"
-            onClick={onClear}
-            disabled={disabled}
-          >
-            Clear
-          </Button>
-        )}
+        <button
+          type="button"
+          className="bulk-action-bar__clear"
+          onClick={onClear}
+          disabled={disabled}
+        >
+          Clear
+        </button>
       </div>
-      {selectedCount > 0 && children && (
+      {children && (
         <div className="bulk-action-bar__actions">
           {children}
         </div>

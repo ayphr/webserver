@@ -261,14 +261,12 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, credits: initial
   const credits = creditsOverride ?? meQuery.data?.credits ?? null;
   const planFeatures = user ? getPlanFeaturesForUser(user) : null;
   const canUseAlertsAndWebhooks = planFeatures?.alertsAndWebhooks ?? false;
-  const maxDevices = planFeatures?.maxDevices ?? null;
   const requestedDetailTab: DetailTab = activeDevice?.detailTab ?? 'graphs';
   const detailTab: DetailTab = requestedDetailTab === 'alerts' && !canUseAlertsAndWebhooks
     ? 'graphs'
     : requestedDetailTab;
   const detailTabIdPrefix = useId();
   const visibleDetailTabs = DETAIL_TABS.filter((tab) => tab !== 'alerts' || canUseAlertsAndWebhooks);
-  const atDeviceLimit = maxDevices !== null && devices.length >= maxDevices;
 
   // Telemetry graph state
   const [period, setPeriod] = useState<Period>(getStoredPeriod);
@@ -927,13 +925,6 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, credits: initial
               </Button>
             )}
           </div>
-        )}
-
-        {maxDevices !== null && (
-          <p className="devices__limit">
-            Devices: {devices.length} / {maxDevices.toLocaleString()}
-            {atDeviceLimit && <span className="devices__limit-warning"> Device limit reached.</span>}
-          </p>
         )}
 
         {error && (
