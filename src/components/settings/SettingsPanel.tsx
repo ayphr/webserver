@@ -177,6 +177,7 @@ export const SettingsPanel = ({ sections, defaultTab, onTabChange }: SettingsPan
 
       {activeSection && (
         <div
+          key={activeSection.id}
           className="ui-tab-panel"
           role="tabpanel"
           id={`${tabIdPrefix}-panel-${activeSection.id}`}

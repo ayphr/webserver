@@ -6,7 +6,6 @@ import {
   IconCheck,
   IconCopy,
   IconFileDownload,
-  IconRefresh,
   IconSearch,
 } from '@tabler/icons-react';
 import type { DeviceLog, DeviceLogEvent, DeviceLogLevel, DeviceLogListPayload } from '@common';
@@ -38,12 +37,6 @@ const LEVEL_OPTIONS = [
 const EVENT_OPTIONS = [
   { value: '', label: 'All events' },
   ...Object.entries(EVENT_LABELS).map(([value, label]) => ({ value, label })),
-];
-
-const REFRESH_OPTIONS = [
-  { value: '0', label: 'Auto-refresh: off' },
-  { value: '10', label: 'Auto-refresh: 10s' },
-  { value: '30', label: 'Auto-refresh: 30s' },
 ];
 
 function LevelIcon({ level }: Readonly<{ level: DeviceLogLevel }>) {
@@ -107,7 +100,6 @@ export function DeviceLogsTab({ serial }: Readonly<DeviceLogsTabProps>) {
   const [event, setEvent] = useState<DeviceLogEvent | ''>('');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
-  const [autoRefresh, setAutoRefresh] = useState<0 | 10 | 30>(0);
   const [isHidden, setIsHidden] = useState(() => document.visibilityState === 'hidden');
   const [isExporting, setIsExporting] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
@@ -142,7 +134,7 @@ export function DeviceLogsTab({ serial }: Readonly<DeviceLogsTabProps>) {
     pageSize: PAGE_SIZE,
     totalPages: 1,
   };
-  const isLoading = logsQuery.isFetching;
+  const isLoading = logsQuery.isPending;
   const error = rangeInvalid
     ? '"From" must be before "to".'
     : logsQuery.error instanceof Error
@@ -166,10 +158,10 @@ export function DeviceLogsTab({ serial }: Readonly<DeviceLogsTabProps>) {
   }, []);
 
   useEffect(() => {
-    if (autoRefresh === 0 || isHidden || logsQuery.isFetching) return;
-    const timer = window.setInterval(() => { void logsQuery.refetch(); }, autoRefresh * 1000);
+    if (isHidden || logsQuery.isFetching) return;
+    const timer = window.setInterval(() => { void logsQuery.refetch(); }, 10_000);
     return () => window.clearInterval(timer);
-  }, [autoRefresh, isHidden, logsQuery]);
+  }, [isHidden, logsQuery]);
 
   useEffect(() => () => {
     if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
@@ -239,23 +231,9 @@ export function DeviceLogsTab({ serial }: Readonly<DeviceLogsTabProps>) {
       <div className="device-logs__toolbar">
         <span className="device-logs__summary">
           Recent activity · retained for 30 days · {data.total} entr{data.total === 1 ? 'y' : 'ies'}
-          {autoRefresh > 0 && isHidden && ' · auto-refresh paused while hidden'}
+          {isHidden && ' · auto-refresh paused while hidden'}
         </span>
         <div className="device-logs__toolbar-actions">
-          <Select
-            value={String(autoRefresh)}
-            onChange={(change) => setAutoRefresh(Number(change.target.value) as 0 | 10 | 30)}
-            aria-label="Auto-refresh interval"
-            options={REFRESH_OPTIONS}
-          />
-          <Button
-            variant="secondary"
-            onClick={() => { void logsQuery.refetch(); }}
-            disabled={isLoading || isExporting}
-          >
-            <IconRefresh size={15} strokeWidth={1.8} />
-            Refresh
-          </Button>
           <Button
             variant="secondary"
             onClick={() => void handleExport('csv')}

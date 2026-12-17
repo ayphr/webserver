@@ -1,0 +1,143 @@
+/* Global fluid motion system for Ayphr.
+ * Refined, restrained easing without bouncy overshoot or hard layout snaps.
+ */
+
+:root {
+  --ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-out-soft: cubic-bezier(0.16, 1, 0.3, 1);
+  --motion-fast: 150ms;
+  --motion-base: 240ms;
+  --motion-slow: 360ms;
+}
+
+/* Native cross-document View Transitions (progressive enhancement) */
+@view-transition {
+  navigation: auto;
+}
+
+@keyframes ayphr-view-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes ayphr-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Smooth base transitions for all interactive elements */
+a {
+  transition:
+    color var(--motion-fast) var(--ease-out-expo),
+    opacity var(--motion-fast) var(--ease-out-expo),
+    background-color var(--motion-fast) var(--ease-out-expo),
+    border-color var(--motion-fast) var(--ease-out-expo),
+    text-decoration-color var(--motion-fast) var(--ease-out-expo);
+}
+
+button,
+[role='button'],
+[role='tab'],
+select,
+input,
+textarea {
+  transition:
+    background-color var(--motion-fast) var(--ease-out-expo),
+    border-color var(--motion-fast) var(--ease-out-expo),
+    color var(--motion-fast) var(--ease-out-expo),
+    opacity var(--motion-fast) var(--ease-out-expo),
+    box-shadow var(--motion-base) var(--ease-out-expo),
+    transform 140ms var(--ease-out-expo);
+}
+
+/* Subtle tactile press feedback on clickable controls */
+a:active,
+[role='tab']:active {
+  transform: scale(0.985);
+}
+
+/* Smooth width/geometry transitions for dashboard containers */
+.dashboard-panel {
+  transition: max-width var(--motion-slow) var(--ease-out-expo);
+}
+
+.dashboard-panel__header {
+  animation: ayphr-view-in var(--motion-base) var(--ease-out-expo) both;
+}
+
+.dashboard-panel__content,
+.dashboard-panel--overview,
+.dashboard-assistant {
+  animation: ayphr-view-in var(--motion-base) var(--ease-out-expo) both;
+}
+
+/* Smooth entrance for every tab panel and inner view switch */
+.ui-tab-panel,
+.devices,
+.devices__panel-body,
+.devices__graphs,
+.devices__settings,
+.devices__empty,
+.locations,
+.locations__overview,
+.locations__devices,
+.locations__settings,
+.locations__empty,
+.credits,
+.team,
+.settings,
+.notifications,
+.queries,
+.integrations,
+.staff-users,
+.games,
+.radio,
+.device-logs,
+.assistant-memories,
+.assistant-automations {
+  animation: ayphr-view-in var(--motion-base) var(--ease-out-expo) both;
+}
+
+/* Smooth card & list-item updates */
+.ov-stat,
+.ov-card,
+.ov-device-row,
+.devices__card,
+.devices__chart-card,
+.locations__location-card,
+.locations__device-item,
+.device-logs__item,
+.assistant-automations__item,
+.dashboard-page__appeal-item {
+  transition:
+    background-color var(--motion-fast) var(--ease-out-expo),
+    border-color var(--motion-fast) var(--ease-out-expo),
+    box-shadow var(--motion-base) var(--ease-out-expo),
+    transform var(--motion-fast) var(--ease-out-expo),
+    opacity var(--motion-base) var(--ease-out-expo);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  @view-transition {
+    navigation: none;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -132,7 +132,7 @@ type DashboardPanelProps = {
 };
 
 const DashboardPanel = ({ title, description, className = '', children }: DashboardPanelProps) => (
-  <section className={`dashboard-panel ${className}`}>
+  <section key={title} className={`dashboard-panel ${className}`}>
     <header className="dashboard-panel__header">
       <h1>{title}</h1>
       {description && <p>{description}</p>}

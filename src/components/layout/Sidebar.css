@@ -94,11 +94,13 @@
   transition: opacity 160ms var(--sidebar-ease);
 }
 
+.n-sidebar--collapsed:hover .n-sidebar__logo,
 .n-sidebar__brand--expand:hover .n-sidebar__logo,
 .n-sidebar__brand--expand:focus-visible .n-sidebar__logo {
   opacity: 0;
 }
 
+.n-sidebar--collapsed:hover .n-sidebar__expand-icon,
 .n-sidebar__brand--expand:hover .n-sidebar__expand-icon,
 .n-sidebar__brand--expand:focus-visible .n-sidebar__expand-icon {
   opacity: 1;
@@ -486,7 +488,7 @@
   --sq-r: 9px;
   background: transparent;
   border: 0;
-  padding: 7px;
+  padding: 6px;
   cursor: pointer;
   width: 100%;
   text-align: left;
@@ -509,12 +511,21 @@
   flex: 1 1 auto;
   min-width: 0;
   overflow: hidden;
+  transition: gap var(--sidebar-dur) var(--sidebar-ease);
+}
+
+.n-sidebar__accountButton .username-display > :first-child {
+  flex-shrink: 0;
 }
 
 .n-sidebar__accountButton .username-display__username,
 .n-sidebar__accountButton .username-display__icons,
 .n-sidebar__accountButton .username-display__flag {
-  transition: opacity 0.14s ease;
+  overflow: hidden;
+  max-width: 200px;
+  transition:
+    opacity 0.14s ease,
+    max-width var(--sidebar-dur) var(--sidebar-ease);
 }
 
 .n-sidebar__accountChevron {
@@ -523,7 +534,12 @@
   align-items: center;
   color: var(--text-dim);
   opacity: 1;
-  transition: transform 0.2s var(--sidebar-ease), opacity 0.14s ease;
+  overflow: hidden;
+  max-width: 24px;
+  transition:
+    transform 0.2s var(--sidebar-ease),
+    opacity 0.14s ease,
+    max-width var(--sidebar-dur) var(--sidebar-ease);
 }
 
 .n-sidebar__accountChevron.is-open {
@@ -713,8 +729,18 @@
 
 .n-sidebar--collapsed .n-sidebar__search,
 .n-sidebar--collapsed .n-sidebar__tab,
-.n-sidebar--collapsed .n-sidebar__accountButton {
+.n-sidebar--collapsed .n-sidebar__accountButton,
+.n-sidebar--collapsed .n-sidebar__accountButton .username-display {
   gap: 0;
+}
+
+.n-sidebar--collapsed .n-sidebar__accountChevron,
+.n-sidebar--collapsed .n-sidebar__accountButton .username-display__username,
+.n-sidebar--collapsed .n-sidebar__accountButton .username-display__icons,
+.n-sidebar--collapsed .n-sidebar__accountButton .username-display__flag {
+  max-width: 0;
+  flex-shrink: 1;
+  min-width: 0;
 }
 
 .n-sidebar--collapsed .n-sidebar__section-heading {
@@ -760,6 +786,10 @@
   .n-sidebar__count,
   .n-sidebar__recent,
   .n-sidebar__accountButton,
+  .n-sidebar__accountButton .username-display,
+  .n-sidebar__accountButton .username-display__username,
+  .n-sidebar__accountButton .username-display__icons,
+  .n-sidebar__accountButton .username-display__flag,
   .n-sidebar__accountChevron {
     transition: none;
   }

@@ -877,3 +877,32 @@
     gap: 8px;
   }
 }
+
+.devices__inline-link,
+.devices__meta-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  text-decoration: none;
+  text-underline-offset: 3px;
+  transition: color 150ms var(--ease-out-expo, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+.devices__inline-link:hover,
+.devices__meta-link:hover {
+  color: var(--text-primary);
+  text-decoration: underline;
+}
+
+.devices__inline-link:focus-visible,
+.devices__meta-link:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+  border-radius: 4px;
+}

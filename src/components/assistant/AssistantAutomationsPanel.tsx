@@ -221,9 +221,6 @@ export function AssistantAutomationsPanel({
             </p>
           </div>
           <div className="assistant-automations__header-actions">
-            <button type="button" className="assistant-automations__refresh" onClick={() => void loadAutomations()}>
-              Refresh
-            </button>
             <Button type="button" onClick={openCreateForm} disabled={automations.length >= 20}>
               Create automation
             </Button>

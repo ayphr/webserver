@@ -537,3 +537,29 @@
     opacity: 0.75;
   }
 }
+
+.ov-overview__alert-device {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  color: var(--text-primary);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: rgba(237, 237, 237, 0.3);
+  text-underline-offset: 3px;
+  transition: color 150ms var(--ease-out-expo, cubic-bezier(0.22, 1, 0.36, 1)),
+    text-decoration-color 150ms var(--ease-out-expo, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+.ov-overview__alert-device:hover {
+  color: #ffffff;
+  text-decoration-color: #ffffff;
+}
+
+.ov-overview__alert-device:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+  border-radius: 3px;
+}

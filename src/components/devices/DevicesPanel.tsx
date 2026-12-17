@@ -1,5 +1,5 @@
 import type React from 'react';
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   IconAlertCircle,
   IconArrowLeft,
@@ -14,7 +14,6 @@ import {
   IconMapPin,
   IconMaximize,
   IconMinimize,
-  IconRefresh,
   IconSearch,
   IconThermometer,
   IconTrash,
@@ -271,7 +270,6 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, credits: initial
   const locationsData = locationsQuery.data;
   const devices = useMemo(() => devicesData ?? [], [devicesData]);
   const locations = useMemo(() => locationsData ?? [], [locationsData]);
-  const isRefreshing = (devicesQuery.isFetching || locationsQuery.isFetching || meQuery.isFetching) && !!devicesData;
   const user = meQuery.data?.user ?? null;
   const credits = creditsOverride ?? meQuery.data?.credits ?? null;
   const planFeatures = user ? getPlanFeaturesForUser(user) : null;
@@ -399,19 +397,6 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, credits: initial
     if (saveSuccessTimeoutRef.current) clearTimeout(saveSuccessTimeoutRef.current);
   }, []);
 
-  const loadAll = useCallback(async () => {
-    setError(null);
-    try {
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: queryKeys.devicesMine() }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.locationsMine() }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.bootstrap() }),
-      ]);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load devices');
-    }
-  }, [queryClient]);
-
   const effectiveIsLoading = !devicesQuery.data && devicesQuery.isPending;
 
   const selectedDevice = useMemo(
@@ -510,14 +495,16 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, credits: initial
     setHasLoadedInitialData(false);
   }, [selectedDevice]);
 
-  // Load telemetry data points when a device is selected and tab is 'graphs'
+  // Load telemetry data points when a device is selected and tab is 'graphs', and poll automatically while visible.
   useEffect(() => {
     if (!selectedDevice || view !== 'detail' || selectedSerial === null || detailTab !== 'graphs') return;
     let cancelled = false;
 
-    const run = async () => {
-      setIsFetchingData(true);
-      setDataError(null);
+    const run = async (initial = false) => {
+      if (initial) {
+        setIsFetchingData(true);
+        setDataError(null);
+      }
       try {
         const res = await api.devices.getDataPoints(selectedSerial, { period });
         if (!cancelled) {
@@ -525,20 +512,26 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, credits: initial
           setHasLoadedInitialData(true);
         }
       } catch (err) {
-        if (!cancelled) {
+        if (!cancelled && initial) {
           setDataError(err instanceof Error ? err.message : 'Failed to load telemetry data');
         }
       } finally {
-        if (!cancelled) {
+        if (!cancelled && initial) {
           setIsFetchingData(false);
         }
       }
     };
 
-    void run();
+    void run(true);
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        void run(false);
+      }
+    }, 30_000);
 
     return () => {
       cancelled = true;
+      window.clearInterval(timer);
     };
   }, [selectedDevice, view, selectedSerial, detailTab, period]);
 
@@ -546,30 +539,20 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, credits: initial
   useEffect(() => {
     if (!selectedDevice || view !== 'detail' || selectedSerial === null) return;
     let cancelled = false;
-    void api.devices.getUptime(selectedSerial)
-      .then((value) => { if (!cancelled) setUptime(value); })
-      .catch(() => { if (!cancelled) setUptime(null); });
-    return () => { cancelled = true; };
+    const fetchUptime = () => {
+      void api.devices.getUptime(selectedSerial)
+        .then((value) => { if (!cancelled) setUptime(value); })
+        .catch(() => { if (!cancelled) setUptime(null); });
+    };
+    fetchUptime();
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') fetchUptime();
+    }, 30_000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
   }, [selectedDevice, view, selectedSerial]);
-
-  const handleRefresh = async () => {
-    await loadAll();
-    if (selectedDevice && selectedSerial !== null) {
-      try {
-        setUptime(await api.devices.getUptime(selectedSerial));
-      } catch {
-        // Keep the last known uptime if the refresh fails.
-      }
-    }
-    if (selectedSerial !== null && detailTab === 'graphs') {
-      try {
-        const res = await api.devices.getDataPoints(selectedSerial, { period });
-        setDataPoints(res.dataPoints);
-      } catch (err) {
-        setDataError(err instanceof Error ? err.message : 'Failed to load telemetry data');
-      }
-    }
-  };
 
   const handleSelectDevice = (device: DeviceSummary) => {
     setIsExportOpen(false);
@@ -827,13 +810,9 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, credits: initial
   // LIST VIEW (the detail-with-missing-device case is handled above)
   if (view === 'list' || !selectedDevice) {
     return (
-      <div className="devices">
+      <div key="list" className="devices">
         <div className="devices__toolbar">
           <div className="devices__actions">
-            <Button variant="secondary" onClick={() => void handleRefresh()} isLoading={isRefreshing}>
-              <IconRefresh aria-hidden="true" size={16} strokeWidth={1.75} />
-              Refresh
-            </Button>
             <Button
               variant="primary"
               onClick={() => window.open(EXTERNAL_URLS.link, '_blank', 'noopener,noreferrer')}
@@ -970,10 +949,24 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, credits: initial
                   </div>
 
                   <div className="devices__card-footer">
-                    <span className="devices__card-location">
-                      <IconMapPin aria-hidden="true" size={13} strokeWidth={1.75} />
-                      {deviceLoc ? deviceLoc.name : 'Unassigned location'}
-                    </span>
+                    {deviceLoc ? (
+                      <button
+                        type="button"
+                        className="devices__card-location devices__inline-link"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onNavigate?.({ tab: 'locations', location: { id: deviceLoc.id } });
+                        }}
+                      >
+                        <IconMapPin aria-hidden="true" size={13} strokeWidth={1.75} />
+                        {deviceLoc.name}
+                      </button>
+                    ) : (
+                      <span className="devices__card-location">
+                        <IconMapPin aria-hidden="true" size={13} strokeWidth={1.75} />
+                        Unassigned location
+                      </span>
+                    )}
                     <span className="devices__card-lastseen">
                       <IconClock aria-hidden="true" size={13} strokeWidth={1.75} />
                       {formatDeviceRelativeTime(device.lastUploadAt)}
@@ -984,7 +977,7 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, credits: initial
             })}
           </div>
         )}
-        <Pagination page={currentDevicePage} totalPages={deviceTotalPages} onPageChange={setDevicePage} disabled={isRefreshing} />
+        <Pagination page={currentDevicePage} totalPages={deviceTotalPages} onPageChange={setDevicePage} />
       </div>
     );
   }
@@ -997,7 +990,7 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, credits: initial
     (detailTab === 'graphs' && dataPoints.length > 0 && enabledDefs.length > 0 && graphMode !== 'summary');
 
   return (
-    <div className="devices devices--detail">
+    <div key={`detail-${selectedDevice.serial}`} className="devices devices--detail">
       {error && (
         <div className="devices__error" role="alert">
           <IconAlertCircle aria-hidden="true" size={16} strokeWidth={1.75} />
@@ -1047,10 +1040,6 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, credits: initial
               Export
             </Button>
           )}
-          <Button variant="secondary" onClick={() => void handleRefresh()} isLoading={isRefreshing}>
-            <IconRefresh aria-hidden="true" size={16} strokeWidth={1.75} />
-            Refresh
-          </Button>
         </div>
       </div>
 
@@ -1074,11 +1063,30 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, credits: initial
 
         <div className="devices__detail-data-row">
           <div className="devices__detail-meta">
-            <span>
-              <IconMapPin aria-hidden="true" size={14} strokeWidth={1.75} />
-              {selectedLocation?.name ?? 'No location'}
-            </span>
-            <span>
+            {selectedLocation ? (
+              <button
+                type="button"
+                className="devices__meta-link"
+                onClick={() => onNavigate?.({ tab: 'locations', location: { id: selectedLocation.id } })}
+              >
+                <IconMapPin aria-hidden="true" size={14} strokeWidth={1.75} />
+                {selectedLocation.name}
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="devices__meta-link"
+                onClick={() => onNavigate?.({ tab: 'locations' })}
+              >
+                <IconMapPin aria-hidden="true" size={14} strokeWidth={1.75} />
+                No location
+              </button>
+            )}
+            <button
+              type="button"
+              className="devices__meta-link"
+              onClick={() => selectDetailTab('graphs')}
+            >
               <IconDatabase aria-hidden="true" size={14} strokeWidth={1.75} />
               <span
                 style={
@@ -1090,7 +1098,7 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, credits: initial
                 {selectedDevice.dataPointCount.toLocaleString()}
               </span>{' '}
               data points
-            </span>
+            </button>
             <span>
               <IconClock aria-hidden="true" size={14} strokeWidth={1.75} />
               {online
@@ -1139,6 +1147,7 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, credits: initial
       </div>
 
       <div
+        key={detailTab}
         className="devices__panel-body"
         role="tabpanel"
         id={`${detailTabIdPrefix}-panel`}

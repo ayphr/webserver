@@ -1,10 +1,9 @@
-import { useCallback, useEffect, useId, useMemo, useState, type ChangeEvent, type KeyboardEvent } from 'react';
+import { useEffect, useId, useMemo, useState, type ChangeEvent, type KeyboardEvent } from 'react';
 import {
   IconAlertCircle,
   IconArrowLeft,
   IconMapPin,
   IconPlus,
-  IconRefresh,
   IconSearch,
   IconTrash,
   IconWifi,
@@ -85,7 +84,6 @@ export const LocationsPanel = ({ onDeviceNavigate, onNavigate, locationRoute }: 
   const [filter, setFilter] = useState<LocationFilter>('all');
   const [sort, setSort] = useState<LocationSort>('name');
   const isLoading = (!locationsData && locationsQuery.isPending) || (!devicesData && devicesQuery.isPending);
-  const isRefreshing = (locationsQuery.isFetching || devicesQuery.isFetching) && !isLoading;
   const [actionError, setActionError] = useState<string | null>(null);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [createName, setCreateName] = useState('');
@@ -101,15 +99,6 @@ export const LocationsPanel = ({ onDeviceNavigate, onNavigate, locationRoute }: 
 
   const queryError = locationsQuery.error ?? devicesQuery.error;
   const error = actionError ?? (queryError instanceof Error ? queryError.message : queryError ? 'Failed to load locations' : null);
-
-  const load = useCallback(async () => {
-    setActionError(null);
-    await Promise.all([
-      queryClient.invalidateQueries({ queryKey: queryKeys.locationsMine() }),
-      queryClient.invalidateQueries({ queryKey: queryKeys.devicesMine() }),
-      queryClient.invalidateQueries({ queryKey: queryKeys.bootstrap() }),
-    ]);
-  }, [queryClient]);
 
   // A stale location deep link falls back to the canonical plain locations route.
   useEffect(() => {
@@ -212,10 +201,6 @@ export const LocationsPanel = ({ onDeviceNavigate, onNavigate, locationRoute }: 
     setLocationDevicePage(1);
   }
 
-  const handleRefresh = async () => {
-    await load();
-  };
-
   const clearFilters = () => {
     setSearch('');
     setFilter('all');
@@ -309,7 +294,7 @@ export const LocationsPanel = ({ onDeviceNavigate, onNavigate, locationRoute }: 
 
   if (locationRoute === null || !selectedLocation) {
     return (
-      <div className="locations">
+      <div key="list" className="locations">
         {error && (
           <div className="locations__error" role="alert">
             <IconAlertCircle aria-hidden="true" size={16} strokeWidth={1.75} />
@@ -318,10 +303,6 @@ export const LocationsPanel = ({ onDeviceNavigate, onNavigate, locationRoute }: 
         )}
 
         <div className="locations__toolbar">
-          <Button variant="secondary" onClick={() => void handleRefresh()} isLoading={isRefreshing}>
-            <IconRefresh aria-hidden="true" size={16} strokeWidth={1.75} />
-            Refresh
-          </Button>
           <Button variant="primary" onClick={() => setIsCreateOpen(true)} disabled={atLocationLimit}>
             <IconPlus aria-hidden="true" size={16} strokeWidth={1.75} />
             Create location
@@ -408,7 +389,7 @@ export const LocationsPanel = ({ onDeviceNavigate, onNavigate, locationRoute }: 
             })}
           </div>
         )}
-        <Pagination page={currentLocationPage} totalPages={locationTotalPages} onPageChange={setLocationPage} disabled={isRefreshing} />
+        <Pagination page={currentLocationPage} totalPages={locationTotalPages} onPageChange={setLocationPage} />
 
         <Modal
           isOpen={isCreateOpen}
@@ -432,7 +413,7 @@ export const LocationsPanel = ({ onDeviceNavigate, onNavigate, locationRoute }: 
   }
 
   return (
-    <div className="locations">
+    <div key={selectedLocation.id} className="locations">
       {error && (
         <div className="locations__error" role="alert">
           <IconAlertCircle aria-hidden="true" size={16} strokeWidth={1.75} />
@@ -444,10 +425,6 @@ export const LocationsPanel = ({ onDeviceNavigate, onNavigate, locationRoute }: 
         <Button variant="secondary" onClick={() => onNavigate({ tab: 'locations' })}>
           <IconArrowLeft aria-hidden="true" size={16} strokeWidth={1.75} />
           Back to locations
-        </Button>
-        <Button variant="secondary" onClick={() => void handleRefresh()} isLoading={isRefreshing}>
-          <IconRefresh aria-hidden="true" size={16} strokeWidth={1.75} />
-          Refresh
         </Button>
       </div>
 
@@ -473,6 +450,7 @@ export const LocationsPanel = ({ onDeviceNavigate, onNavigate, locationRoute }: 
       </div>
 
       <div
+        key={detailTab}
         className="ui-tab-panel"
         role="tabpanel"
         id={`${tabIdPrefix}-panel`}
@@ -482,18 +460,30 @@ export const LocationsPanel = ({ onDeviceNavigate, onNavigate, locationRoute }: 
         {detailTab === 'overview' && (
           <div className="locations__overview">
             <div className="locations__stat-grid">
-              <div className="locations__stat">
+              <button
+                type="button"
+                className="locations__stat locations__stat--interactive"
+                onClick={() => selectTab('devices')}
+              >
                 <span className="locations__stat-label">Devices</span>
                 <span className="locations__stat-value">{stats.deviceCount}</span>
-              </div>
-              <div className="locations__stat">
+              </button>
+              <button
+                type="button"
+                className="locations__stat locations__stat--interactive"
+                onClick={() => selectTab('devices')}
+              >
                 <span className="locations__stat-label">Online</span>
                 <span className="locations__stat-value">{stats.onlineCount}</span>
-              </div>
-              <div className="locations__stat">
+              </button>
+              <button
+                type="button"
+                className="locations__stat locations__stat--interactive"
+                onClick={() => selectTab('devices')}
+              >
                 <span className="locations__stat-label">Offline</span>
                 <span className="locations__stat-value">{stats.offlineCount}</span>
-              </div>
+              </button>
               <div className="locations__stat">
                 <span className="locations__stat-label">Avg temp</span>
                 <span className="locations__stat-value">
@@ -550,7 +540,6 @@ export const LocationsPanel = ({ onDeviceNavigate, onNavigate, locationRoute }: 
               page={currentLocationDevicePage}
               totalPages={locationDeviceTotalPages}
               onPageChange={setLocationDevicePage}
-              disabled={isRefreshing}
             />
           </div>
         )}

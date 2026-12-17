@@ -371,3 +371,28 @@
     height: 260px;
   }
 }
+
+.locations__stat--interactive {
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+  transition:
+    background-color 150ms var(--ease-out-expo, cubic-bezier(0.22, 1, 0.36, 1)),
+    border-color 150ms var(--ease-out-expo, cubic-bezier(0.22, 1, 0.36, 1)),
+    transform 140ms var(--ease-out-expo, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+.locations__stat--interactive:hover {
+  background: var(--surface-hover-subtle);
+  border-color: var(--border-strong);
+}
+
+.locations__stat--interactive:active {
+  transform: scale(0.985);
+}
+
+.locations__stat--interactive:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}

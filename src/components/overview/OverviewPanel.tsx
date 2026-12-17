@@ -206,7 +206,13 @@ export const OverviewPanel = ({ credits, onNavigate, onDeviceNavigate }: Props) 
           <p>
             <strong>{offlineDevices.length} {offlineDevices.length === 1 ? 'device' : 'devices'} offline</strong>
             {' · '}
-            {deviceLabel(offlineDevices[0])}
+            <button
+              type="button"
+              className="ov-overview__alert-device"
+              onClick={() => onDeviceNavigate(offlineDevices[0].serial)}
+            >
+              {deviceLabel(offlineDevices[0])}
+            </button>
             {offlineDevices[0].lastUploadAt
               ? ` last reported ${formatDeviceRelativeTime(offlineDevices[0].lastUploadAt).toLowerCase()}`
               : ' has not reported yet'}

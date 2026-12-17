@@ -6,11 +6,9 @@ import {
   IconCoin,
   IconLock,
   IconPlus,
-  IconRefresh,
 } from '@tabler/icons-react';
 import { PLAN_NAMES, type CreditBalance } from '@common';
 import { formatCreditDateTime, formatCredits } from '../../lib/credits';
-import { Button } from '../common';
 import { useCreditsMe } from '../../lib/query/hooks/useCredits';
 import './CreditsPanel.css';
 
@@ -23,16 +21,12 @@ export const CreditsPanel = ({ initialCredits = null, onCreditsChange }: Props) 
   const creditsQuery = useCreditsMe(initialCredits);
   const credits = creditsQuery.data ?? initialCredits;
   const isLoading = !credits && creditsQuery.isPending;
-  const isRefreshing = creditsQuery.isFetching && !!credits;
   const error = creditsQuery.error instanceof Error ? creditsQuery.error.message : creditsQuery.error ? 'Failed to load your credits' : null;
 
   useEffect(() => {
     if (creditsQuery.data) onCreditsChange?.(creditsQuery.data);
   }, [creditsQuery.data, onCreditsChange]);
 
-  const refresh = async () => {
-    await creditsQuery.refetch();
-  };
 
   if (isLoading && !credits) {
     return (<div style={{ display: 'flex', flexDirection: 'column', gap: 16 }} aria-busy="true" aria-label="Loading credits"><SkeletonCards count={3} height={96} /><Skeleton height={220} radius={14} /></div>);
@@ -71,16 +65,6 @@ export const CreditsPanel = ({ initialCredits = null, onCreditsChange }: Props) 
             {PLAN_NAMES[credits.plan]} plan · {formatCredits(credits.total)} total owned
           </span>
         </div>
-        <Button
-          variant="secondary"
-          className="credits__refresh"
-          onClick={() => void refresh()}
-          isLoading={isRefreshing}
-          disabled={isRefreshing}
-        >
-          <IconRefresh aria-hidden="true" size={16} />
-          Refresh
-        </Button>
       </div>
 
       <div className="credits__grid">
