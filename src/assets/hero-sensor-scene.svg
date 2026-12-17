@@ -61,7 +61,4 @@
     <circle cx="40" cy="40" r="3" fill="#8a958e" opacity="0.3" />
     <circle cx="400" cy="222" r="3" fill="#8a958e" opacity="0.22" />
   </g>
-
-  <path d="M1414 472 C 1486 492, 1512 552, 1518 654" fill="none" stroke="#1d211f" stroke-width="14" stroke-linecap="round" />
-  <path d="M1414 472 C 1486 492, 1512 552, 1518 654" fill="none" stroke="#4a534d" stroke-opacity="0.32" stroke-width="3" stroke-linecap="round" />
 </svg>

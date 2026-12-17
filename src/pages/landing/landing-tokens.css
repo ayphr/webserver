@@ -1,0 +1,76 @@
+/* Isolated landing page design tokens.
+   Kept completely separate from src/index.css. */
+
+html:has(.landing-page) {
+  height: auto;
+  min-height: 100%;
+  overflow-x: clip;
+  overflow-y: auto;
+  scroll-behavior: smooth;
+  color-scheme: dark;
+  background-color: #0b0c0e;
+}
+
+body:has(.landing-page),
+#root:has(.landing-page) {
+  height: auto;
+  min-height: 100dvh;
+  overflow: visible;
+  background-color: #0b0c0e;
+  color: #ededed;
+}
+
+.landing-page {
+  /* Graphite neutral ramp */
+  --lp-bg-deep: #0b0c0e;
+  --lp-bg: #111214;
+  --lp-surface: #16171a;
+  --lp-surface-raised: #1e2024;
+  --lp-hairline: rgba(237, 237, 237, 0.08);
+  --lp-hairline-strong: rgba(237, 237, 237, 0.14);
+
+  /* Text roles */
+  --lp-text: #ededed;
+  --lp-text-secondary: #a1a1a6;
+  --lp-text-muted: #76767d;
+
+  /* Single product accent (Geo sensor LED phosphor green) */
+  --lp-accent: #4ade80;
+  --lp-accent-ink: #07130c;
+  --lp-accent-soft: rgba(74, 222, 128, 0.12);
+  --lp-accent-border: rgba(74, 222, 128, 0.35);
+
+  /* Semantic */
+  --lp-warn: #f59e0b;
+  --lp-warn-soft: rgba(245, 158, 11, 0.1);
+  --lp-warn-border: rgba(245, 158, 11, 0.28);
+
+  /* Typography */
+  --lp-font-sans: 'DM Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --lp-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+  /* Radii (nested scale) */
+  --lp-radius-sm: 6px;
+  --lp-radius-md: 8px;
+  --lp-radius-lg: 12px;
+  --lp-radius-xl: 16px;
+
+  /* Layout & Motion */
+  --lp-container: 1520px;
+  --lp-pad-x: 40px;
+  --lp-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --lp-z-sticky: 50;
+  --lp-z-skip: 11000;
+}
+
+@media (max-width: 960px) {
+  .landing-page {
+    --lp-pad-x: 32px;
+  }
+}
+
+@media (max-width: 640px) {
+  .landing-page {
+    --lp-pad-x: 16px;
+  }
+}

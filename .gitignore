@@ -33,3 +33,6 @@ requests/
 
 # Local worktrees
 .worktrees/
+
+# Superpowers
+docs/
