@@ -56,8 +56,32 @@ const PAGE_SIZE_OPTIONS = [25, 50, 100];
 const MAX_JSON_PREVIEW_CHARS = 100_000;
 const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}(?:[T ].*)?$/;
 const IS_MAC = typeof navigator !== 'undefined' && /Mac|iPod|iPhone|iPad/.test(navigator.platform);
+const COPY_FEEDBACK_MS = 1400;
 
 type SortState = { column: string; direction: 'asc' | 'desc' } | null;
+type RangePreset = '1h' | '24h' | '7d' | '30d' | 'custom';
+
+const RANGE_PRESETS: ReadonlyArray<{ id: Exclude<RangePreset, 'custom'>; label: string; ms: number }> = [
+  { id: '1h', label: '1h', ms: 60 * 60 * 1000 },
+  { id: '24h', label: '24h', ms: 24 * 60 * 60 * 1000 },
+  { id: '7d', label: '7d', ms: 7 * 24 * 60 * 60 * 1000 },
+  { id: '30d', label: '30d', ms: 30 * 24 * 60 * 60 * 1000 },
+];
+
+const STARTER_QUERIES: ReadonlyArray<{ label: string; query: string }> = [
+  {
+    label: 'Latest 100',
+    query: 'findAll()\n  then sortDescending(p -> { p.timestamp })\n  then limit(100)',
+  },
+  {
+    label: 'Warm > 25°',
+    query: 'findAll(p -> { p.temperature > 25 })\n  then sortDescending(p -> { p.timestamp })\n  then limit(50)',
+  },
+  {
+    label: 'Hourly avg',
+    query: "findAll()\n  then window('1h', 'avg', p -> { p.temperature })\n  then sortAscending(p -> { p.timestamp })",
+  },
+];
 
 export interface QueriesPanelProps {
   user: SelfUser;
@@ -100,7 +124,6 @@ function isNullish(value: unknown): value is null | undefined {
   return value === null || value === undefined;
 }
 
-/** Dates (including ISO date strings) compare by time; everything else falls back to text. */
 function dateTimeValue(value: unknown): number | null {
   if (value instanceof Date) {
     const time = value.getTime();
@@ -166,7 +189,6 @@ function deviceOptionLabel(device: DeviceSummary): string {
   return name ? `${name} (${device.serial})` : `Device ${device.serial}`;
 }
 
-/** Device label for the context picker: name only, with a serial added only for duplicate names. */
 function buildDeviceOptions(devices: DeviceSummary[]): string[] {
   const baseLabels = devices.map((device) => device.name?.trim() || `Device ${device.serial}`);
   const occurrences = new Map<string, number>();
@@ -188,14 +210,13 @@ function formatQueryDuration(durationMs: number): string {
   return `${minutes}m ${(seconds - minutes * 60).toFixed(1)}s`;
 }
 
-/** Copy via the Clipboard API, falling back to execCommand when it is unavailable or blocked. */
 async function copyToClipboard(value: string): Promise<void> {
   if (navigator.clipboard?.writeText) {
     try {
       await navigator.clipboard.writeText(value);
       return;
     } catch {
-      // Fall back to the legacy copy path below.
+      // Fall back to execCommand below.
     }
   }
 
@@ -214,7 +235,7 @@ async function copyToClipboard(value: string): Promise<void> {
   try {
     copied = document.execCommand('copy');
   } catch {
-    // Leave copied as false when the browser blocks legacy copying.
+    // Leave copied as false if clipboard access is blocked.
   } finally {
     textarea.remove();
   }
@@ -226,8 +247,6 @@ type CopyFeedbackButtonProps = {
   label: string;
   className?: string;
 };
-
-const COPY_FEEDBACK_MS = 1400;
 
 function CopyFeedbackButton({ value, label, className = '' }: CopyFeedbackButtonProps) {
   const [copied, setCopied] = useState(false);
@@ -244,7 +263,7 @@ function CopyFeedbackButton({ value, label, className = '' }: CopyFeedbackButton
       setCopied(true);
       timeoutRef.current = setTimeout(() => setCopied(false), COPY_FEEDBACK_MS);
     } catch {
-      // Leave the normal icon in place if the browser blocks clipboard access.
+      // Leave normal icon in place if clipboard access fails.
     }
   };
 
@@ -270,7 +289,9 @@ export const QueriesPanel = ({ user, credits, onCreditsChange, onNavigate }: Que
   const devicesQuery = useDevicesMine();
   const devices = useMemo(() => devicesQuery.data ?? [], [devicesQuery.data]);
   const isDevicesLoading = !devicesQuery.data && devicesQuery.isPending;
+
   const [draft, setDraft] = useState<QueryDraft>(() => createQueryDraft());
+  const [rangePreset, setRangePreset] = useState<RangePreset>('24h');
   const [isRunning, setIsRunning] = useState(false);
   const [result, setResult] = useState<DeviceQueryPayload | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -279,12 +300,14 @@ export const QueriesPanel = ({ user, credits, onCreditsChange, onNavigate }: Que
   const [sort, setSort] = useState<SortState>(null);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(PAGE_SIZE_OPTIONS[0]);
+
   const [isAssistOpen, setIsAssistOpen] = useState(false);
   const [assistPrompt, setAssistPrompt] = useState('');
   const [isAssisting, setIsAssisting] = useState(false);
   const [assistExplanation, setAssistExplanation] = useState<string | null>(null);
   const [assistError, setAssistError] = useState<string | null>(null);
   const [assistCost, setAssistCost] = useState<number | null>(null);
+
   const searchInputId = useId();
   const assistInputId = useId();
   const assistHeadingId = useId();
@@ -302,21 +325,19 @@ export const QueriesPanel = ({ user, credits, onCreditsChange, onNavigate }: Que
   const selectedSerialsKey = selectedSerials.join(',');
 
   useEffect(() => {
-    /* eslint-disable react-hooks/set-state-in-effect */
     if (devices.length === 0) return;
     setDraft((current) => (
       current.context.serials.length > 0
         ? current
         : { ...current, context: { serials: devices.map((device) => device.serial) } }
     ));
-    /* eslint-enable react-hooks/set-state-in-effect */
   }, [devices]);
 
   const rangeError = useMemo(() => {
-    if (!draft.range.from || !draft.range.to) return 'Select both a start and an end date';
+    if (!draft.range.from || !draft.range.to) return 'Select start and end dates';
     const from = Date.parse(draft.range.from);
     const to = Date.parse(draft.range.to);
-    if (!Number.isFinite(from) || !Number.isFinite(to)) return 'Enter valid start and end dates';
+    if (!Number.isFinite(from) || !Number.isFinite(to)) return 'Enter valid dates';
     if (from > to) return 'Start must be before end';
     return null;
   }, [draft.range.from, draft.range.to]);
@@ -343,7 +364,7 @@ export const QueriesPanel = ({ user, credits, onCreditsChange, onNavigate }: Que
 
   const trimmedQuery = draft.query.trim();
   const validation = useMemo(() => {
-    if (!trimmedQuery) return { valid: false, error: 'Enter a TQL query before running it' };
+    if (!trimmedQuery) return { valid: false, error: 'Enter a TQL query' };
     return validateQuery(trimmedQuery);
   }, [trimmedQuery]);
 
@@ -378,7 +399,7 @@ export const QueriesPanel = ({ user, credits, onCreditsChange, onNavigate }: Que
   );
 
   const tooManyPointsMessage = pointCount !== null && pointCount > MAX_BOOST_QUERY_POINTS
-    ? `This range contains ${pointCount.toLocaleString()} data points. Narrow it to ${MAX_BOOST_QUERY_POINTS.toLocaleString()} or fewer.`
+    ? `Range has ${pointCount.toLocaleString()} points. Narrow it to ${MAX_BOOST_QUERY_POINTS.toLocaleString()} or fewer.`
     : null;
   const boostStepMessage = draft.type === 'standard' && boostOnlySteps.length > 0
     ? formatBoostRequiredMessage(boostOnlySteps)
@@ -386,41 +407,37 @@ export const QueriesPanel = ({ user, credits, onCreditsChange, onNavigate }: Que
   const pointsBoostMessage = draft.type === 'standard'
     && pointCount !== null
     && pointCount > MAX_STANDARD_QUERY_POINTS
-    ? `This range contains ${pointCount.toLocaleString()} data points. Switch to Boost to continue.`
+    ? `Range has ${pointCount.toLocaleString()} points. Switch to Boost to run.`
     : null;
   const boostRequiredMessage = !tooManyPointsMessage
     ? boostStepMessage ?? pointsBoostMessage
     : null;
   const noPointsMessage = pointCount === 0
-    ? 'No data points in the selected range for the selected devices'
+    ? 'No data points in this range'
     : null;
 
-  const errors = useMemo(() => {
-    const list: string[] = [];
-    if (error) list.push(error);
-    if (!selectedSerialsKey && !isDevicesLoading) list.push('Select at least one device context');
-    if (noPointsMessage) list.push(noPointsMessage);
-    if (rangeError) list.push(rangeError);
-    if (!validation.valid) list.push(validation.error ?? 'This TQL query is invalid');
-    if (exceedsComputeLimit) {
-      list.push(`Query exceeds your plan's compute limit of ${planFeatures.queryComputeUnitLimit} CU`);
-    }
-    if (credits && credits.available < creditCost) {
-      list.push('Not enough credits to run this query');
-    }
-    return list.filter((message, index) => list.indexOf(message) === index);
+  const blockerMessage = useMemo(() => {
+    if (error) return error;
+    if (!selectedSerialsKey && !isDevicesLoading) return 'Select at least one device';
+    if (rangeError) return rangeError;
+    if (noPointsMessage) return noPointsMessage;
+    if (exceedsComputeLimit) return `Exceeds plan limit of ${planFeatures.queryComputeUnitLimit} CU`;
+    if (credits && credits.available < creditCost) return 'Not enough credits';
+    if (!validation.valid && trimmedQuery) return validation.error ?? 'Check query syntax';
+    return null;
   }, [
     error,
     selectedSerialsKey,
     isDevicesLoading,
-    noPointsMessage,
     rangeError,
-    validation.valid,
-    validation.error,
+    noPointsMessage,
     exceedsComputeLimit,
     planFeatures.queryComputeUnitLimit,
     credits,
     creditCost,
+    validation.valid,
+    validation.error,
+    trimmedQuery,
   ]);
 
   const canRun = validation.valid
@@ -435,28 +452,36 @@ export const QueriesPanel = ({ user, credits, onCreditsChange, onNavigate }: Que
     && !isRunning;
 
   const assistUnavailableReason = isDevicesLoading
-    ? 'Waiting for devices'
+    ? 'Loading devices'
     : selectedSerials.length === 0
-      ? 'Select at least one device first'
-      : rangeError
-        ? rangeError
-        : null;
+      ? 'Select a device first'
+      : rangeError ?? null;
   const canAssist = !assistUnavailableReason && Boolean(assistPrompt.trim()) && !isAssisting;
 
-  const editorStatus = !trimmedQuery
-    ? 'empty'
-    : validation.valid
-      ? 'ready'
-      : 'error';
+  const editorStatus = !trimmedQuery ? 'empty' : validation.valid ? 'ready' : 'error';
   const editorStatusLabel = editorStatus === 'ready'
-    ? 'Valid syntax'
+    ? 'Ready'
     : editorStatus === 'error'
-      ? 'Syntax issue'
-      : 'Empty query';
+      ? 'Check syntax'
+      : 'Empty';
 
   const patchDraft = (patch: Partial<QueryDraft>) => {
     setDraft((current) => ({ ...current, ...patch }));
     setError(null);
+  };
+
+  const selectRangePreset = (preset: RangePreset) => {
+    setRangePreset(preset);
+    if (preset === 'custom') return;
+    const match = RANGE_PRESETS.find((item) => item.id === preset);
+    if (!match) return;
+    const now = new Date();
+    patchDraft({
+      range: {
+        from: new Date(now.getTime() - match.ms).toISOString(),
+        to: now.toISOString(),
+      },
+    });
   };
 
   const handleFormat = () => {
@@ -465,7 +490,7 @@ export const QueriesPanel = ({ user, credits, onCreditsChange, onNavigate }: Que
       const formatted = formatTql(trimmedQuery);
       if (formatted !== draft.query) patchDraft({ query: formatted });
     } catch {
-      // Leave the editor text untouched if formatting fails.
+      // Leave editor text untouched if formatting fails.
     }
   };
 
@@ -490,6 +515,7 @@ export const QueriesPanel = ({ user, credits, onCreditsChange, onNavigate }: Que
         to: draft.range.to,
         type: draft.type,
       });
+      setRangePreset('custom');
       patchDraft({
         query: prepared.query,
         range: { from: prepared.from, to: prepared.to },
@@ -503,7 +529,7 @@ export const QueriesPanel = ({ user, credits, onCreditsChange, onNavigate }: Que
         try {
           onCreditsChange(await api.credits.me());
         } catch {
-          // The query was generated successfully; ignore credit refresh failures.
+          // Ignore credit refresh failures after successful draft.
         }
       }
     } catch (err) {
@@ -514,7 +540,7 @@ export const QueriesPanel = ({ user, credits, onCreditsChange, onNavigate }: Que
   };
 
   const handleRun = async () => {
-    if (selectedSerials.length === 0 || isCountLoading || !validation.valid || !canRun) return;
+    if (!canRun) return;
     setIsRunning(true);
     setError(null);
     setResult(null);
@@ -533,7 +559,7 @@ export const QueriesPanel = ({ user, credits, onCreditsChange, onNavigate }: Que
           onCreditsChange(fresh);
           queryClient.setQueryData(queryKeys.creditsMe(), fresh);
         } catch {
-          // Ignore credit refresh failures; the query already succeeded.
+          // Ignore credit refresh failures; query already succeeded.
         }
       }
     } catch (err) {
@@ -554,6 +580,7 @@ export const QueriesPanel = ({ user, credits, onCreditsChange, onNavigate }: Que
   const columns = useMemo(() => joinColumns(rows), [rows]);
   const searchTerm = search.trim().toLowerCase();
   const filtersActive = searchTerm.length > 0 || sort !== null;
+
   const displayedRows = useMemo(() => {
     let next = rows;
     if (searchTerm) {
@@ -568,7 +595,6 @@ export const QueriesPanel = ({ user, credits, onCreditsChange, onNavigate }: Que
         const bValue = b[column];
         const aNullish = isNullish(aValue);
         const bNullish = isNullish(bValue);
-        // Nullish values always stay last, regardless of direction.
         if (aNullish || bNullish) {
           if (aNullish && bNullish) return 0;
           return aNullish ? 1 : -1;
@@ -579,11 +605,13 @@ export const QueriesPanel = ({ user, credits, onCreditsChange, onNavigate }: Que
     }
     return next;
   }, [rows, columns, searchTerm, sort]);
+
   const totalPages = Math.max(1, Math.ceil(displayedRows.length / pageSize));
   const currentPage = Math.min(page, totalPages);
   const startRow = displayedRows.length === 0 ? 0 : (currentPage - 1) * pageSize + 1;
   const endRow = Math.min(currentPage * pageSize, displayedRows.length);
   const pageRows = displayedRows.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+
   const primaryDevice = selectedSerials.length === 1
     ? devices.find((device) => device.serial === selectedSerials[0])
     : undefined;
@@ -637,9 +665,7 @@ export const QueriesPanel = ({ user, credits, onCreditsChange, onNavigate }: Que
         <header className="queries-panel__header">
           <div className="queries-panel__header-copy">
             <h1 className="queries-panel__title">Queries</h1>
-            <p className="queries-panel__subtitle">
-              Run TQL against your devices and inspect telemetry rows
-            </p>
+            <p className="queries-panel__subtitle">Query device telemetry with TQL</p>
           </div>
           <div className="queries-panel__header-actions">
             <a
@@ -648,8 +674,8 @@ export const QueriesPanel = ({ user, credits, onCreditsChange, onNavigate }: Que
               target="_blank"
               rel="noopener noreferrer"
             >
-              TQL docs
-              <IconExternalLink size={14} strokeWidth={1.5} aria-hidden="true" />
+              <span>TQL docs</span>
+              <IconExternalLink size={15} strokeWidth={1.5} aria-hidden="true" />
             </a>
             <button
               type="button"
@@ -659,7 +685,7 @@ export const QueriesPanel = ({ user, credits, onCreditsChange, onNavigate }: Que
               aria-controls={assistPanelId}
             >
               <IconWand size={15} strokeWidth={1.5} aria-hidden="true" />
-              <span>{isAssistOpen ? 'Close Iris' : 'Draft with Iris'}</span>
+              <span>{isAssistOpen ? 'Hide Iris' : 'Draft with Iris'}</span>
             </button>
             {getPlanTier(user) === 'free' && onNavigate && (
               <button
@@ -673,109 +699,6 @@ export const QueriesPanel = ({ user, credits, onCreditsChange, onNavigate }: Que
           </div>
         </header>
 
-        <section className="queries-panel__controls" aria-label="Query scope and execution">
-          <div className="queries-panel__controls-grid">
-            <ToggleDropdown
-              label="Devices"
-              options={isDevicesLoading ? [] : deviceOptions}
-              value={isDevicesLoading
-                ? []
-                : deviceOptions.filter((_, index) => selectedSerials.includes(devices[index]!.serial))}
-              onChange={(labels) => patchDraft({
-                context: {
-                  serials: devices
-                    .filter((_, index) => labels.includes(deviceOptions[index]!))
-                    .map((device) => device.serial),
-                },
-              })}
-              placeholder="Select devices"
-              className="queries-panel__context"
-            />
-            <div className="queries-panel__range">
-              <Input
-                type="datetime-local"
-                label="From"
-                value={toDateTimeLocal(draft.range.from)}
-                onChange={(event) => patchDraft({
-                  range: { ...draft.range, from: fromDateTimeLocal(event.target.value) },
-                })}
-              />
-              <Input
-                type="datetime-local"
-                label="To"
-                value={toDateTimeLocal(draft.range.to)}
-                onChange={(event) => patchDraft({
-                  range: { ...draft.range, to: fromDateTimeLocal(event.target.value) },
-                })}
-              />
-            </div>
-          </div>
-
-          <div className="queries-panel__controls-footer">
-            <div className="queries-panel__scope-meta">
-              <div className="queries-panel__segmented" role="group" aria-label="Query type">
-                {(['standard', 'boost'] as QueryType[]).map((type) => (
-                  <button
-                    key={type}
-                    type="button"
-                    className={`queries-panel__segmented-btn ${draft.type === type ? 'is-active' : ''}`}
-                    onClick={() => patchDraft({ type })}
-                    aria-pressed={draft.type === type}
-                  >
-                    {type === 'boost' && <IconBolt size={14} strokeWidth={1.5} aria-hidden="true" />}
-                    <span>{type === 'standard' ? 'Standard' : 'Boost'}</span>
-                  </button>
-                ))}
-              </div>
-              <span className="queries-panel__meta-divider" aria-hidden="true" />
-              <span className="queries-panel__point-note">
-                {isCountLoading
-                  ? 'Counting points'
-                  : pointCount === null
-                    ? 'Count unavailable'
-                    : `${pointCount.toLocaleString()} points`}
-              </span>
-            </div>
-
-            <div className="queries-panel__run-group">
-              {computeEstimate && (
-                <div className="queries-panel__estimate">
-                  <Tooltip content="Credits this query will cost">
-                    <span className="queries-panel__estimate-item">
-                      {formatCredits(creditCost)} credits
-                    </span>
-                  </Tooltip>
-                  <span className="queries-panel__meta-dot" aria-hidden="true" />
-                  <Tooltip content="Relative compute cost of this query">
-                    <span className="queries-panel__estimate-item">
-                      {computeEstimate.units} CU
-                    </span>
-                  </Tooltip>
-                </div>
-              )}
-              <Button
-                variant="primary"
-                className="queries-panel__run-button"
-                onClick={() => void handleRun()}
-                isLoading={isRunning}
-                disabled={!canRun}
-              >
-                <IconPlayerPlay size={15} strokeWidth={1.75} aria-hidden="true" />
-                <span>Run</span>
-                <span
-                  className="queries-panel__keybind"
-                  aria-label={`${IS_MAC ? 'Command' : 'Control'} Enter`}
-                >
-                  {IS_MAC
-                    ? <IconCommand size={12} strokeWidth={1.5} aria-hidden="true" />
-                    : <IconKeyboard size={12} strokeWidth={1.5} aria-hidden="true" />}
-                  <IconCornerDownLeft size={12} strokeWidth={1.5} aria-hidden="true" />
-                </span>
-              </Button>
-            </div>
-          </div>
-        </section>
-
         {isAssistOpen && (
           <section
             id={assistPanelId}
@@ -785,27 +708,22 @@ export const QueriesPanel = ({ user, credits, onCreditsChange, onNavigate }: Que
             <div className="queries-panel__assist-heading">
               <div>
                 <h2 id={assistHeadingId}>Draft with Iris</h2>
-                <p>
-                  Describe what you want to find. Iris checks the selected devices and writes a TQL
-                  query with a range and mode that have data.
-                </p>
+                <p>Describe what you want to query and Iris will write the TQL</p>
               </div>
               <span
                 className="queries-panel__meta-label"
                 title={assistCost === null
-                  ? 'Charged from actual model usage, like chat'
-                  : 'Credits charged for the last query draft'}
+                  ? 'Charged from actual model usage'
+                  : 'Credits charged for the last draft'}
               >
-                {assistCost === null
-                  ? 'Usage-based'
-                  : `${formatCredits(assistCost)} credits`}
+                {assistCost === null ? 'Usage-based' : `${formatCredits(assistCost)} credits`}
               </span>
             </div>
             <form className="queries-panel__assist-form" onSubmit={(event) => void handleAssist(event)}>
               <Input
                 id={assistInputId}
-                label="Prompt"
-                placeholder="Describe the readings you want to find"
+                aria-label="Prompt"
+                placeholder="e.g. Average temperature per hour over the last 24h"
                 value={assistPrompt}
                 maxLength={QUERY_ASSIST_PROMPT_MAX_LENGTH}
                 disabled={isAssisting}
@@ -824,10 +742,10 @@ export const QueriesPanel = ({ user, credits, onCreditsChange, onNavigate }: Que
                 variant="secondary"
                 isLoading={isAssisting}
                 disabled={!canAssist}
-                title={assistUnavailableReason ?? 'Draft a TQL query with Iris'}
+                title={assistUnavailableReason ?? 'Draft query with Iris'}
               >
                 <IconWand size={15} strokeWidth={1.5} aria-hidden="true" />
-                Draft
+                <span>Draft</span>
               </Button>
             </form>
             {assistExplanation && (
@@ -844,41 +762,109 @@ export const QueriesPanel = ({ user, credits, onCreditsChange, onNavigate }: Que
           </section>
         )}
 
-        {(boostRequiredMessage || tooManyPointsMessage) && (
-          <div className="queries-panel__banner queries-panel__banner--warning" role="alert">
-            <IconAlertCircle aria-hidden="true" size={16} strokeWidth={1.5} />
-            <span className="queries-panel__banner-text">{boostRequiredMessage ?? tooManyPointsMessage}</span>
-            {boostRequiredMessage && (
-              <Button variant="secondary" onClick={() => patchDraft({ type: 'boost' })}>
-                <IconBolt size={14} strokeWidth={1.5} aria-hidden="true" />
-                Switch to Boost
-              </Button>
-            )}
-          </div>
-        )}
+        <section className="queries-panel__workbench" aria-label="TQL query workbench">
+          <div className="queries-panel__scope-bar">
+            <ToggleDropdown
+              label="Devices"
+              options={isDevicesLoading ? [] : deviceOptions}
+              value={isDevicesLoading
+                ? []
+                : deviceOptions.filter((_, index) => selectedSerials.includes(devices[index]!.serial))}
+              onChange={(labels) => patchDraft({
+                context: {
+                  serials: devices
+                    .filter((_, index) => labels.includes(deviceOptions[index]!))
+                    .map((device) => device.serial),
+                },
+              })}
+              placeholder="Select devices"
+              className="queries-panel__context"
+            />
 
-        {errors.length > 0 && (
-          <div className="queries-panel__banner queries-panel__banner--error" role="alert">
-            <IconAlertCircle aria-hidden="true" size={16} strokeWidth={1.5} />
-            <div className="queries-panel__error-list">
-              {errors.map((message) => (
-                <div key={message} className="queries-panel__error-item">{message}</div>
-              ))}
+            <div className="queries-panel__range-group">
+              <div className="queries-panel__segmented" role="group" aria-label="Time range">
+                {RANGE_PRESETS.map((preset) => (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    className={`queries-panel__segmented-btn ${rangePreset === preset.id ? 'is-active' : ''}`}
+                    onClick={() => selectRangePreset(preset.id)}
+                    aria-pressed={rangePreset === preset.id}
+                  >
+                    {preset.label}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  className={`queries-panel__segmented-btn ${rangePreset === 'custom' ? 'is-active' : ''}`}
+                  onClick={() => selectRangePreset('custom')}
+                  aria-pressed={rangePreset === 'custom'}
+                >
+                  Custom
+                </button>
+              </div>
+
+              <div className="queries-panel__segmented" role="group" aria-label="Query mode">
+                {(['standard', 'boost'] as QueryType[]).map((type) => (
+                  <button
+                    key={type}
+                    type="button"
+                    className={`queries-panel__segmented-btn ${draft.type === type ? 'is-active' : ''}`}
+                    onClick={() => patchDraft({ type })}
+                    aria-pressed={draft.type === type}
+                  >
+                    {type === 'boost' && <IconBolt size={14} strokeWidth={1.5} aria-hidden="true" />}
+                    <span>{type === 'standard' ? 'Standard' : 'Boost'}</span>
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
-        )}
 
-        <section className="queries-panel__workbench" aria-label="TQL query editor">
+          {rangePreset === 'custom' && (
+            <div className="queries-panel__custom-range">
+              <Input
+                type="datetime-local"
+                label="From"
+                value={toDateTimeLocal(draft.range.from)}
+                onChange={(event) => patchDraft({
+                  range: { ...draft.range, from: fromDateTimeLocal(event.target.value) },
+                })}
+              />
+              <Input
+                type="datetime-local"
+                label="To"
+                value={toDateTimeLocal(draft.range.to)}
+                onChange={(event) => patchDraft({
+                  range: { ...draft.range, to: fromDateTimeLocal(event.target.value) },
+                })}
+              />
+            </div>
+          )}
+
           <div className="queries-panel__workbench-bar">
             <div className="queries-panel__workbench-title">
               <span className={`queries-panel__status-dot is-${editorStatus}`} aria-hidden="true" />
               <span className="queries-panel__lang-label">TQL</span>
               <span className="queries-panel__status-text">{editorStatusLabel}</span>
             </div>
+
             <div className="queries-panel__workbench-actions">
-              <span className="queries-panel__shortcut-hint" aria-hidden="true">
-                {IS_MAC ? '⌘' : 'Ctrl'} + Enter to run
-              </span>
+              <div className="queries-panel__starters" role="group" aria-label="Starter queries">
+                {STARTER_QUERIES.map((starter) => (
+                  <button
+                    key={starter.label}
+                    type="button"
+                    className="queries-panel__starter-btn"
+                    onClick={() => {
+                      setAssistExplanation(null);
+                      patchDraft({ query: starter.query });
+                    }}
+                  >
+                    {starter.label}
+                  </button>
+                ))}
+              </div>
               <button
                 type="button"
                 className="queries-panel__format-button"
@@ -889,10 +875,11 @@ export const QueriesPanel = ({ user, credits, onCreditsChange, onNavigate }: Que
               </button>
             </div>
           </div>
+
           <div className="queries-panel__editor" onKeyDown={handleEditorKeyDown}>
             <CodeMirror
               value={draft.query}
-              height="264px"
+              height="220px"
               theme={oneDark}
               extensions={[
                 tqlLanguage,
@@ -915,7 +902,78 @@ export const QueriesPanel = ({ user, credits, onCreditsChange, onNavigate }: Que
               }}
             />
           </div>
+
+          <div className="queries-panel__workbench-footer">
+            <div className="queries-panel__footer-meta">
+              <span className="queries-panel__point-note">
+                {isCountLoading
+                  ? 'Counting points'
+                  : pointCount === null
+                    ? 'Count unavailable'
+                    : `${pointCount.toLocaleString()} points`}
+              </span>
+              {computeEstimate && (
+                <>
+                  <span className="queries-panel__meta-dot" aria-hidden="true" />
+                  <Tooltip content="Estimated credits for this query">
+                    <span className="queries-panel__estimate-item">
+                      {formatCredits(creditCost)} credits
+                    </span>
+                  </Tooltip>
+                  <span className="queries-panel__meta-dot" aria-hidden="true" />
+                  <Tooltip content="Relative compute cost">
+                    <span className="queries-panel__estimate-item">
+                      {computeEstimate.units} CU
+                    </span>
+                  </Tooltip>
+                </>
+              )}
+              {blockerMessage && (
+                <>
+                  <span className="queries-panel__meta-dot" aria-hidden="true" />
+                  <span className="queries-panel__footer-error" role="alert">
+                    {blockerMessage}
+                  </span>
+                </>
+              )}
+            </div>
+
+            <div className="queries-panel__run-group">
+              <Button
+                variant="primary"
+                className="queries-panel__run-button"
+                onClick={() => void handleRun()}
+                isLoading={isRunning}
+                disabled={!canRun}
+              >
+                <IconPlayerPlay size={15} strokeWidth={1.5} aria-hidden="true" />
+                <span>Run</span>
+                <span
+                  className="queries-panel__keybind"
+                  aria-label={`${IS_MAC ? 'Command' : 'Control'} Enter`}
+                >
+                  {IS_MAC
+                    ? <IconCommand size={12} strokeWidth={1.5} aria-hidden="true" />
+                    : <IconKeyboard size={12} strokeWidth={1.5} aria-hidden="true" />}
+                  <IconCornerDownLeft size={12} strokeWidth={1.5} aria-hidden="true" />
+                </span>
+              </Button>
+            </div>
+          </div>
         </section>
+
+        {(boostRequiredMessage || tooManyPointsMessage) && (
+          <div className="queries-panel__banner queries-panel__banner--warning" role="alert">
+            <IconAlertCircle aria-hidden="true" size={16} strokeWidth={1.5} />
+            <span className="queries-panel__banner-text">{boostRequiredMessage ?? tooManyPointsMessage}</span>
+            {boostRequiredMessage && (
+              <Button variant="secondary" onClick={() => patchDraft({ type: 'boost' })}>
+                <IconBolt size={14} strokeWidth={1.5} aria-hidden="true" />
+                <span>Switch to Boost</span>
+              </Button>
+            )}
+          </div>
+        )}
 
         {result && (
           <section className="queries-panel__results" aria-label="Query results">
@@ -957,11 +1015,11 @@ export const QueriesPanel = ({ user, credits, onCreditsChange, onNavigate }: Que
                 )}
                 <Button variant="secondary" onClick={() => handleExport('csv')} disabled={rows.length === 0}>
                   <IconDownload size={14} strokeWidth={1.5} aria-hidden="true" />
-                  CSV
+                  <span>CSV</span>
                 </Button>
                 <Button variant="secondary" onClick={() => handleExport('json')} disabled={rows.length === 0}>
                   <IconDownload size={14} strokeWidth={1.5} aria-hidden="true" />
-                  JSON
+                  <span>JSON</span>
                 </Button>
               </div>
             </div>
@@ -1020,8 +1078,8 @@ export const QueriesPanel = ({ user, credits, onCreditsChange, onNavigate }: Que
                                       title={`Sort by ${column}`}
                                     >
                                       <span>{column}</span>
-                                      {activeSort === 'asc' && <IconArrowUp size={12} strokeWidth={1.5} aria-hidden="true" />}
-                                      {activeSort === 'desc' && <IconArrowDown size={12} strokeWidth={1.5} aria-hidden="true" />}
+                                      {activeSort === 'asc' && <IconArrowUp size={14} strokeWidth={1.5} aria-hidden="true" />}
+                                      {activeSort === 'desc' && <IconArrowDown size={14} strokeWidth={1.5} aria-hidden="true" />}
                                     </button>
                                   </th>
                                 );
