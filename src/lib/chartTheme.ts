@@ -99,6 +99,7 @@ export function createLineGraphConfig({
       },
       legend: {
         display: showLegend,
+        onClick: () => {},
         ...(styledLegend
           ? { position: 'top' as const, labels: { color: resolveCssColor(CHART_COLORS.tooltipTitle), boxWidth: 16, padding: 14 } }
           : {}),

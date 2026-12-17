@@ -71,6 +71,7 @@ export type LineGraphConfig = ChartOptions<'line'> | {
     legend?: {
       display?: boolean;
       position?: 'top' | 'bottom' | 'left' | 'right';
+      onClick?: () => void;
       labels?: {
         color?: string;
         boxWidth?: number;

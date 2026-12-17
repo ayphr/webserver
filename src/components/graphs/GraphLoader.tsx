@@ -88,6 +88,7 @@ export function GraphLoader({ height = 280 }: Readonly<GraphLoaderProps>) {
       plugins: {
         legend: {
           display: true,
+          onClick: () => {},
           labels: {
             color: '#a1a1a6',
             boxWidth: 24,
