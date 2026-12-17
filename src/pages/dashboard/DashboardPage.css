@@ -597,9 +597,8 @@
 .dashboard-skeleton__line,
 .dashboard-skeleton__block {
   border-radius: var(--radius-sm);
-  background: linear-gradient(90deg, var(--bg-surface) 25%, var(--bg-elevated) 50%, var(--bg-surface) 75%);
-  background-size: 200% 100%;
-  animation: dashboard-skeleton-shimmer 1.4s ease-in-out infinite;
+  background: #191b1f;
+  animation: dashboard-skeleton-pulse 1.8s ease-in-out infinite;
 }
 
 .dashboard-skeleton__line {
@@ -631,12 +630,12 @@
   margin-top: 0.35rem;
 }
 
-@keyframes dashboard-skeleton-shimmer {
-  0% {
-    background-position: 200% 0;
+@keyframes dashboard-skeleton-pulse {
+  0%, 100% {
+    opacity: 0.55;
   }
-  100% {
-    background-position: -200% 0;
+  50% {
+    opacity: 1;
   }
 }
 

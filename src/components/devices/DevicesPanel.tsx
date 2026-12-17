@@ -33,7 +33,7 @@ import { STORAGE_KEYS, readStorage, writeStorage } from '../../lib/storage';
 import { toDate } from '../../lib/date';
 import { formatDeviceRelativeTime, isDeviceOnline } from '../../lib/deviceActivity';
 import { Button, Card, ConfirmDialog, createTabKeyDownHandler, Input, Pagination, Select, ToggleDropdown, Tooltip } from '../common';
-import { LineGraph } from '../graphs';
+import { LineGraph, GraphLoader } from '../graphs';
 import type { LineGraphScale } from '../graphs/types';
 import { SERIES_DEFINITIONS, type SeriesId, useEnabledSeries, getSeriesDefinition } from '../../lib/series';
 import { DEVICE_PERIODS, type DevicePeriod } from '../../lib/devicePeriod';
@@ -1232,11 +1232,10 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, credits: initial
               </div>
             )}
 
-            {/* If initial load has not finished yet, show initial placeholder with stable height */}
+            {/* If initial load has not finished yet, show animated graph loader with stable height */}
             {!hasLoadedInitialData && isFetchingData ? (
-              <div className="devices__chart-card devices__loading-box">
-                <IconRefresh className="devices__spin-icon" size={24} strokeWidth={2} aria-hidden="true" />
-                <Skeleton height={340} radius={12} />
+              <div className="devices__chart-card">
+                <GraphLoader height={340} />
               </div>
             ) : dataPoints.length === 0 || enabledDefs.length === 0 ? (
               <div className="devices__empty">

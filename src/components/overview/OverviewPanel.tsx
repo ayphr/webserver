@@ -17,6 +17,7 @@ import { useDeviceUploadActivity, useDevicesMine } from '../../lib/query/hooks/u
 import { useLocationsMine } from '../../lib/query/hooks/useLocations';
 import { useTemperatureUnit } from '../../context';
 import { buildUploadActivity, lastReadingLabel, latestDeviceReading } from './overviewUtils';
+import { GraphLoader } from '../graphs';
 import './OverviewPanel.css';
 
 type Props = {
@@ -300,7 +301,7 @@ export const OverviewPanel = ({ credits, onNavigate, onDeviceNavigate }: Props) 
 
           <div className="ov-chart-wrap">
             {uploadActivityQuery.isPending ? (
-              <div className="ov-chart-skel" aria-busy="true" aria-label="Loading activity"><span className="ov-skel ov-skel--chart" /></div>
+              <GraphLoader height={280} />
             ) : uploadActivityQuery.error ? (
               <div className="ov-chart-empty">Upload activity unavailable</div>
             ) : (

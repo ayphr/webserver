@@ -3,9 +3,8 @@
   width: 100%;
   height: 16px;
   border-radius: 6px;
-  background: linear-gradient(90deg, #16171a 25%, #202227 50%, #16171a 75%);
-  background-size: 200% 100%;
-  animation: ui-skeleton-shimmer 1.4s ease-in-out infinite;
+  background: #191b1f;
+  animation: ui-skeleton-pulse 1.8s ease-in-out infinite;
 }
 
 .ui-skeleton-rows {
@@ -38,14 +37,14 @@
   }
 }
 
-@keyframes ui-skeleton-shimmer {
-  0% { background-position: 200% 0; }
-  100% { background-position: -200% 0; }
+@keyframes ui-skeleton-pulse {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .ui-skeleton {
     animation: none;
-    background: #16171a;
+    opacity: 0.75;
   }
 }
