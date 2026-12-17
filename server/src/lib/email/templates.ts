@@ -312,8 +312,8 @@ export function buildPolicyUpdateEmail(params: {
       return `
       <tr>
         <td style="padding:6px 32px;text-align:left;">
-          <div style="padding:12px 14px;background-color:${COLORS.elevated};border:1px solid ${COLORS.border};border-radius:8px;">
-            <a href="${escapeHtml(url)}" style="font-family:${FONT_BASE};font-size:14px;font-weight:600;color:${COLORS.accentGreen};text-decoration:none;">${escapeHtml(meta.title)}</a>
+          <div style="padding:12px 16px;background-color:${COLORS.elevated};border:1px solid ${COLORS.borderSubtle};border-radius:10px;">
+            <a href="${escapeHtml(url)}" style="font-family:${FONT_BASE};font-size:14px;font-weight:600;color:${COLORS.textPrimary};text-decoration:underline;">${escapeHtml(meta.title)}</a>
             <div style="margin-top:4px;font-family:${FONT_BASE};font-size:12px;color:${COLORS.textMuted};">Updated ${escapeHtml(policy.updatedDate)} (v${policy.version})</div>
           </div>
         </td>
@@ -332,7 +332,7 @@ export function buildPolicyUpdateEmail(params: {
     ${itemsHtml}
     <tr>
       <td style="padding:18px 32px 24px;text-align:center;">
-        <a href="${escapeHtml(policiesUrl)}" style="display:inline-block;padding:10px 18px;background-color:${COLORS.accentGreen};color:${COLORS.page};font-family:${FONT_BASE};font-size:14px;font-weight:600;text-decoration:none;border-radius:8px;">Review Policies</a>
+        <a href="${escapeHtml(policiesUrl)}" style="display:inline-block;padding:10px 18px;background-color:${COLORS.textPrimary};color:${COLORS.page};font-family:${FONT_BASE};font-size:14px;font-weight:600;text-decoration:none;border-radius:8px;">Review Policies</a>
       </td>
     </tr>
   `;
