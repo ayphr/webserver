@@ -46,6 +46,8 @@ import { useTeamMembers } from '../../lib/query/hooks/useTeams';
 import { formatCredits } from '../../lib/credits';
 import type { BadgeId, CreditBalance } from '@common/types';
 import { preloadDashboardTab } from '../../lib/query/prefetch';
+import { loadSidebarPrefs, saveSidebarPrefs, type SidebarPrefs } from './sidebarPrefs';
+import { SidebarCustomiseModal } from './SidebarCustomiseModal';
 
 type Tab = { id: string; name: string };
 
@@ -190,11 +192,19 @@ export const Sidebar: React.FC<Props> = ({
       ]
     : [];
 
+  const [sidebarPrefs, setSidebarPrefs] = useState<SidebarPrefs>(loadSidebarPrefs);
+  const [isCustomiseOpen, setIsCustomiseOpen] = useState(false);
+
+  const updateSidebarPrefs = (next: SidebarPrefs) => {
+    setSidebarPrefs(next);
+    saveSidebarPrefs(next);
+  };
+
   const allTabs = [...tabs, ...teamTabs, ...(isStaff ? staffTabs : [])];
-  const orderedTabIds = ['overview', 'devices', 'queries', 'locations', 'assistant', 'team', 'integrations', 'users', 'appeals', 'games', 'radio'];
-  const primaryTabs = orderedTabIds
+  const availablePrimaryTabs = sidebarPrefs.tabOrder
     .map((id) => allTabs.find((tab) => tab.id === id))
     .filter((tab): tab is Tab => Boolean(tab));
+  const primaryTabs = availablePrimaryTabs.filter((tab) => !sidebarPrefs.hiddenTabs.includes(tab.id));
 
   const { format: formatTemp } = useTemperatureUnit();
   const devicesQuery = useDevicesMine();
@@ -226,12 +236,16 @@ export const Sidebar: React.FC<Props> = ({
     appeals: staffAppealsQuery.data?.length ?? 0,
   };
   const onlineCount = devices.filter(isDeviceOnline).length;
-  const recentDevices = [...devices]
-    .sort((a, b) => toDate(b.lastUploadAt ?? b.registeredAt).getTime() - toDate(a.lastUploadAt ?? a.registeredAt).getTime())
-    .slice(0, 4);
-  const recentChats = [...chats]
-    .sort((a, b) => b.updatedAt - a.updatedAt)
-    .slice(0, 2);
+  const recentDevices = sidebarPrefs.showRecentActivity && sidebarPrefs.showRecentDevices
+    ? [...devices]
+        .sort((a, b) => toDate(b.lastUploadAt ?? b.registeredAt).getTime() - toDate(a.lastUploadAt ?? a.registeredAt).getTime())
+        .slice(0, sidebarPrefs.recentDevicesLimit)
+    : [];
+  const recentChats = sidebarPrefs.showRecentActivity && sidebarPrefs.showRecentChats
+    ? [...chats]
+        .sort((a, b) => b.updatedAt - a.updatedAt)
+        .slice(0, sidebarPrefs.recentChatsLimit)
+    : [];
 
   const [searchQuery, setSearchQuery] = useState('');
   const [searchActiveIndex, setSearchActiveIndex] = useState(0);
@@ -719,6 +733,18 @@ export const Sidebar: React.FC<Props> = ({
                   <span>Keyboard shortcuts</span>
                 </button>
               )}
+              <button
+                type="button"
+                role="menuitem"
+                className="n-sidebar__accountMenuItem sq-pill"
+                onClick={() => {
+                  setIsAccountMenuOpen(false);
+                  setIsCustomiseOpen(true);
+                }}
+              >
+                <IconLayoutSidebar size={16} strokeWidth={1.5} />
+                <span>Customise sidebar</span>
+              </button>
             </div>
 
             {switchableAccounts.length > 0 && (
@@ -797,6 +823,18 @@ export const Sidebar: React.FC<Props> = ({
           </p>
         )}
       </ConfirmDialog>
+
+      <SidebarCustomiseModal
+        isOpen={isCustomiseOpen}
+        onClose={() => setIsCustomiseOpen(false)}
+        tabs={availablePrimaryTabs.map((tab) => ({
+          id: tab.id,
+          name: tab.name,
+          icon: iconFor(tab.id),
+        }))}
+        prefs={sidebarPrefs}
+        onChange={updateSidebarPrefs}
+      />
     </aside>
   );
 };
