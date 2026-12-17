@@ -2,7 +2,7 @@ import { SkeletonRows } from '../common/Skeleton';
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../lib/api';
-import { Button, Input, Select, Modal, Checkbox, Tooltip } from '../common';
+import { BulkActionBar, Button, Checkbox, ConfirmDialog, Input, Modal, Select, Tooltip, useBulkSelection } from '../common';
 import { IconPlugConnected, IconBrandDiscord, IconBrandSlack, IconPlus, IconTrash, IconEdit, IconSend } from '@tabler/icons-react';
 import type { Integration, IntegrationProvider, IntegrationCreateRequest, IntegrationUpdateRequest } from '@common';
 import './IntegrationsPanel.css';
@@ -50,6 +50,9 @@ export function IntegrationsPanel({ isManager = false }: { isManager?: boolean }
   const [testingId, setTestingId] = useState<string | null>(null);
   const [testResult, setTestResult] = useState<Record<string, string>>({});
   const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
+  const integrationSelection = useBulkSelection<string>();
+  const [isBulkDeleteOpen, setIsBulkDeleteOpen] = useState(false);
+  const [isBulkWorking, setIsBulkWorking] = useState(false);
 
   const refresh = async () => {
     setError(null);
@@ -143,6 +146,48 @@ export function IntegrationsPanel({ isManager = false }: { isManager?: boolean }
     }
   };
 
+  const integrationIds = integrations.map((item) => item.id);
+  const allIntegrationsSelected = integrationIds.length > 0 && integrationIds.every((id) => integrationSelection.isSelected(id));
+
+  const handleBulkToggle = async (enabled: boolean) => {
+    const ids = Array.from(integrationSelection.selectedIds);
+    if (ids.length === 0) return;
+    setIsBulkWorking(true);
+    setError(null);
+    const results = await Promise.allSettled(
+      ids.map((id) => api.integrations.update(id, { enabled })),
+    );
+    const failed = ids.filter((_, index) => results[index]?.status === 'rejected');
+    await queryClient.invalidateQueries({ queryKey: ['integrations', 'mine'] });
+    if (failed.length > 0) {
+      integrationSelection.setSelectedIds(new Set(failed));
+      setError(`Failed to update ${failed.length} of ${ids.length} integrations`);
+    } else {
+      integrationSelection.clear();
+    }
+    setIsBulkWorking(false);
+  };
+
+  const handleBulkDelete = async () => {
+    const ids = Array.from(integrationSelection.selectedIds);
+    if (ids.length === 0) return;
+    setIsBulkWorking(true);
+    setError(null);
+    const results = await Promise.allSettled(
+      ids.map((id) => api.integrations.remove(id)),
+    );
+    const failed = ids.filter((_, index) => results[index]?.status === 'rejected');
+    await queryClient.invalidateQueries({ queryKey: ['integrations', 'mine'] });
+    if (failed.length > 0) {
+      integrationSelection.setSelectedIds(new Set(failed));
+      setError(`Failed to delete ${failed.length} of ${ids.length} integrations`);
+    } else {
+      integrationSelection.clear();
+    }
+    setIsBulkDeleteOpen(false);
+    setIsBulkWorking(false);
+  };
+
   const handleTest = async (item: Integration) => {
     setTestingId(item.id);
     setTestResult((prev) => ({ ...prev, [item.id]: 'Sending test…' }));
@@ -182,16 +227,47 @@ export function IntegrationsPanel({ isManager = false }: { isManager?: boolean }
       {integrations.length === 0 ? (
         <p className="integrations-panel__empty">No integrations yet.</p>
       ) : (
-        <div className="integrations-panel__list">
-          {integrations.map((item) => (
-            <div key={item.id} className="integrations-panel__card">
-              <div className="integrations-panel__card-header">
-                <div className="integrations-panel__card-meta">
-                  <span className="integrations-panel__name">{item.name}</span>
-                  <span className="integrations-panel__provider">
-                    {providerIcon(item.provider)} {item.provider}
-                  </span>
-                </div>
+        <>
+          {isManager && (
+            <BulkActionBar
+              selectedCount={integrationSelection.count}
+              totalCount={integrations.length}
+              allSelected={allIntegrationsSelected}
+              onToggleAll={() => integrationSelection.toggleAll(integrationIds)}
+              onClear={integrationSelection.clear}
+              disabled={isBulkWorking}
+            >
+              <Button variant="secondary" onClick={() => void handleBulkToggle(true)} disabled={isBulkWorking}>
+                Enable
+              </Button>
+              <Button variant="secondary" onClick={() => void handleBulkToggle(false)} disabled={isBulkWorking}>
+                Disable
+              </Button>
+              <Button variant="danger" onClick={() => setIsBulkDeleteOpen(true)} disabled={isBulkWorking}>
+                <IconTrash size={14} /> Delete
+              </Button>
+            </BulkActionBar>
+          )}
+          <div className="integrations-panel__list">
+            {integrations.map((item) => (
+              <div
+                key={item.id}
+                className={`integrations-panel__card${integrationSelection.isSelected(item.id) ? ' integrations-panel__card--selected' : ''}`}
+              >
+                <div className="integrations-panel__card-header">
+                  {isManager && (
+                    <Checkbox
+                      checked={integrationSelection.isSelected(item.id)}
+                      onChange={() => integrationSelection.toggle(item.id)}
+                      aria-label={`Select ${item.name}`}
+                    />
+                  )}
+                  <div className="integrations-panel__card-meta">
+                    <span className="integrations-panel__name">{item.name}</span>
+                    <span className="integrations-panel__provider">
+                      {providerIcon(item.provider)} {item.provider}
+                    </span>
+                  </div>
                 <div className="integrations-panel__card-actions">
                   <Tooltip content={isManager ? 'Enabled' : 'Manager only'}>
                     <Checkbox
@@ -224,8 +300,21 @@ export function IntegrationsPanel({ isManager = false }: { isManager?: boolean }
               )}
             </div>
           ))}
-        </div>
+          </div>
+        </>
       )}
+
+      <ConfirmDialog
+        isOpen={isBulkDeleteOpen}
+        onCancel={() => setIsBulkDeleteOpen(false)}
+        onConfirm={() => void handleBulkDelete()}
+        title={`Delete ${integrationSelection.count} integration${integrationSelection.count === 1 ? '' : 's'}?`}
+        confirmText={isBulkWorking ? 'Deleting...' : 'Delete'}
+        cancelText="Cancel"
+        isDangerous
+      >
+        <p>Selected webhook integrations will stop receiving alerts.</p>
+      </ConfirmDialog>
 
       <Modal
         isOpen={isModalOpen}

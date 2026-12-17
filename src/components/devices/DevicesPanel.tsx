@@ -30,7 +30,7 @@ import { queryKeys } from '../../lib/query';
 import { STORAGE_KEYS, readStorage, writeStorage } from '../../lib/storage';
 import { toDate } from '../../lib/date';
 import { formatDeviceRelativeTime, isDeviceOnline } from '../../lib/deviceActivity';
-import { Button, Card, ConfirmDialog, createTabKeyDownHandler, Input, Pagination, Select, ToggleDropdown, Tooltip } from '../common';
+import { BulkActionBar, Button, Card, Checkbox, ConfirmDialog, createTabKeyDownHandler, Input, Modal, Pagination, Select, ToggleDropdown, Tooltip, useBulkSelection } from '../common';
 import { LineGraph, GraphLoader } from '../graphs';
 import type { LineGraphScale } from '../graphs/types';
 import { SERIES_DEFINITIONS, type SeriesId, useEnabledSeries, getSeriesDefinition } from '../../lib/series';
@@ -247,6 +247,11 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, credits: initial
   const [isDataFillOpen, setIsDataFillOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [creditsOverride, setCreditsOverride] = useState<CreditBalance | null>(initialCredits);
+  const deviceSelection = useBulkSelection<number>();
+  const [isBulkMoveOpen, setIsBulkMoveOpen] = useState(false);
+  const [bulkMoveLocationId, setBulkMoveLocationId] = useState('');
+  const [isBulkUnlinkOpen, setIsBulkUnlinkOpen] = useState(false);
+  const [isBulkWorking, setIsBulkWorking] = useState(false);
 
   const devicesData = devicesQuery.data;
   const locationsData = locationsQuery.data;
@@ -466,6 +471,50 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, credits: initial
     () => filteredDevices.slice((currentDevicePage - 1) * PAGE_SIZE, currentDevicePage * PAGE_SIZE),
     [currentDevicePage, filteredDevices],
   );
+  const visibleSerials = visibleDevices.map((device) => device.serial);
+  const allVisibleDevicesSelected = visibleSerials.length > 0 && visibleSerials.every((serial) => deviceSelection.isSelected(serial));
+
+  const handleBulkMoveDevices = async () => {
+    const serials = Array.from(deviceSelection.selectedIds);
+    if (serials.length === 0 || !bulkMoveLocationId) return;
+    setIsBulkWorking(true);
+    setError(null);
+    const results = await Promise.allSettled(
+      serials.map((serial) => api.devices.update(serial, { locationId: bulkMoveLocationId })),
+    );
+    const failed = serials.filter((_, index) => results[index]?.status === 'rejected');
+    await queryClient.invalidateQueries({ queryKey: queryKeys.devicesMine() });
+    await queryClient.invalidateQueries({ queryKey: queryKeys.locationsMine() });
+    if (failed.length > 0) {
+      deviceSelection.setSelectedIds(new Set(failed));
+      setError(`Failed to move ${failed.length} of ${serials.length} devices`);
+    } else {
+      deviceSelection.clear();
+      setIsBulkMoveOpen(false);
+    }
+    setIsBulkWorking(false);
+  };
+
+  const handleBulkUnlinkDevices = async () => {
+    const serials = Array.from(deviceSelection.selectedIds);
+    if (serials.length === 0) return;
+    setIsBulkWorking(true);
+    setError(null);
+    const results = await Promise.allSettled(
+      serials.map((serial) => api.devices.unlink(serial)),
+    );
+    const failed = serials.filter((_, index) => results[index]?.status === 'rejected');
+    await queryClient.invalidateQueries({ queryKey: queryKeys.devicesMine() });
+    await queryClient.invalidateQueries({ queryKey: queryKeys.locationsMine() });
+    if (failed.length > 0) {
+      deviceSelection.setSelectedIds(new Set(failed));
+      setError(`Failed to unlink ${failed.length} of ${serials.length} devices`);
+    } else {
+      deviceSelection.clear();
+    }
+    setIsBulkUnlinkOpen(false);
+    setIsBulkWorking(false);
+  };
 
   // Sync settings form fields when selected device changes
   const selectedDeviceName = selectedDevice?.name?.trim() || '';
@@ -908,26 +957,66 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, credits: initial
             <Button variant="secondary" onClick={clearDeviceFilters}>Clear filters</Button>
           </div>
         ) : (
-          <div className="devices__grid">
-            {visibleDevices.map((device) => {
-              const deviceLoc = locations.find((l) => l.id === device.locationId);
-              const online = isDeviceOnline(device);
-              const reading = device.latestDataPoint;
-
-              return (
-                <Card
-                  key={device.serial}
-                  elevated
-                  className="devices__card"
-                  onClick={() => handleSelectDevice(device)} role="button" tabIndex={0} onKeyDown={(e: React.KeyboardEvent<HTMLDivElement>) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleSelectDevice(device); } }}
+          <>
+            <BulkActionBar
+              selectedCount={deviceSelection.count}
+              totalCount={visibleDevices.length}
+              allSelected={allVisibleDevicesSelected}
+              onToggleAll={() => deviceSelection.toggleAll(visibleSerials)}
+              onClear={deviceSelection.clear}
+              disabled={isBulkWorking}
+            >
+              {locations.length > 0 && (
+                <Button
+                  variant="secondary"
+                  onClick={() => {
+                    setBulkMoveLocationId(locations[0]?.id ?? '');
+                    setIsBulkMoveOpen(true);
+                  }}
+                  disabled={isBulkWorking}
                 >
-                  <div className="devices__card-header">
-                    <div className="devices__card-title-group">
-                      <span className="devices__card-name">{deviceLabel(device)}</span>
-                      {device.name?.trim() && (
-                        <Tooltip content={`Device serial number: ${device.serial}`}><span className="devices__serial-pill">#{device.serial}</span></Tooltip>
-                      )}
-                    </div>
+                  <IconMapPin size={16} /> Move to location
+                </Button>
+              )}
+              <Button
+                variant="danger"
+                onClick={() => setIsBulkUnlinkOpen(true)}
+                disabled={isBulkWorking}
+              >
+                <IconTrash size={16} /> Unlink
+              </Button>
+            </BulkActionBar>
+            <div className="devices__grid">
+              {visibleDevices.map((device) => {
+                const deviceLoc = locations.find((l) => l.id === device.locationId);
+                const online = isDeviceOnline(device);
+                const reading = device.latestDataPoint;
+
+                return (
+                  <Card
+                    key={device.serial}
+                    elevated
+                    className={`devices__card${deviceSelection.isSelected(device.serial) ? ' devices__card--selected' : ''}`}
+                    onClick={() => handleSelectDevice(device)} role="button" tabIndex={0} onKeyDown={(e: React.KeyboardEvent<HTMLDivElement>) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleSelectDevice(device); } }}
+                  >
+                    <div className="devices__card-header">
+                      <div className="devices__card-title-group">
+                        <span
+                          className="devices__card-select"
+                          onClick={(e) => e.stopPropagation()}
+                          onKeyDown={(e) => e.stopPropagation()}
+                        >
+                          <Checkbox
+                            checked={deviceSelection.isSelected(device.serial)}
+                            onChange={() => deviceSelection.toggle(device.serial)}
+                            aria-label={`Select ${deviceLabel(device)}`}
+                          />
+                        </span>
+                        <span className="devices__card-name">{deviceLabel(device)}</span>
+                        {device.name?.trim() && (
+                          <Tooltip content={`Device serial number: ${device.serial}`}><span className="devices__serial-pill">#{device.serial}</span></Tooltip>
+                        )}
+                      </div>
                     <Tooltip content={online ? 'Online' : 'Offline'}>
                       <span
                         className={`devices__connection-icon ${online ? 'is-online' : 'is-offline'}`}
@@ -969,9 +1058,40 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, credits: initial
                 </Card>
               );
             })}
-          </div>
+            </div>
+          </>
         )}
         <Pagination page={currentDevicePage} totalPages={deviceTotalPages} onPageChange={setDevicePage} />
+
+        <Modal
+          isOpen={isBulkMoveOpen}
+          onClose={() => setIsBulkMoveOpen(false)}
+          onConfirm={() => void handleBulkMoveDevices()}
+          title={`Move ${deviceSelection.count} device${deviceSelection.count === 1 ? '' : 's'}`}
+          confirmText="Move"
+          cancelText="Cancel"
+          confirmDisabled={!bulkMoveLocationId || isBulkWorking}
+        >
+          <Select
+            label="Target location"
+            value={bulkMoveLocationId}
+            onChange={(event) => setBulkMoveLocationId(event.target.value)}
+            options={locations.map((location) => ({ value: location.id, label: location.name }))}
+            fullWidth
+          />
+        </Modal>
+
+        <ConfirmDialog
+          isOpen={isBulkUnlinkOpen}
+          onCancel={() => setIsBulkUnlinkOpen(false)}
+          onConfirm={() => void handleBulkUnlinkDevices()}
+          title={`Unlink ${deviceSelection.count} device${deviceSelection.count === 1 ? '' : 's'}?`}
+          confirmText={isBulkWorking ? 'Unlinking...' : 'Unlink'}
+          cancelText="Cancel"
+          isDangerous
+        >
+          <p>Unlinking removes the selected devices from your account and stops them from sending data.</p>
+        </ConfirmDialog>
       </div>
     );
   }

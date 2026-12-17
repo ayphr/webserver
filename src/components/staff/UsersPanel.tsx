@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { IconEye, IconFilter, IconSearch, IconUser } from '@tabler/icons-react';
-import { useQuery } from '@tanstack/react-query';
+import { IconEye, IconFilter, IconSearch, IconTrash, IconUser } from '@tabler/icons-react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../../lib/api';
 import type {
@@ -10,7 +10,7 @@ import type {
   UserRole,
 } from '@common';
 import { BADGES, SUBSCRIPTION_TIERS } from '@common';
-import { Button, Input, Pagination, PunishModal, Select, Skeleton, SkeletonRows, UsernameDisplay } from '../common';
+import { BulkActionBar, Button, Checkbox, ConfirmDialog, Input, Modal, Pagination, PunishModal, Select, Skeleton, SkeletonRows, UsernameDisplay, useBulkSelection } from '../common';
 import { StaffUserDetailView } from './StaffUserDetailView';
 import { SetPasswordModal } from './SetPasswordModal';
 import { getBadgeIcon } from '../../lib/badges';
@@ -63,12 +63,22 @@ type Props = {
 
 export const UsersPanel = ({ routeUser, onRouteUserChange }: Props) => {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS);
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [page, setPage] = useState(1);
   const [punishTarget, setPunishTarget] = useState<PublicUser | null>(null);
   const routeUuid = routeUser?.uuid ?? null;
   const [passwordTarget, setPasswordTarget] = useState<PublicUser | null>(null);
+  const userSelection = useBulkSelection<string>();
+  const [bulkError, setBulkError] = useState<string | null>(null);
+  const [isBulkWorking, setIsBulkWorking] = useState(false);
+  const [isBulkRoleOpen, setIsBulkRoleOpen] = useState(false);
+  const [bulkRole, setBulkRole] = useState<UserRole>('user');
+  const [isBulkPunishOpen, setIsBulkPunishOpen] = useState(false);
+  const [bulkPunishReason, setBulkPunishReason] = useState('');
+  const [bulkPunishMinutes, setBulkPunishMinutes] = useState('60');
+  const [isBulkDeleteOpen, setIsBulkDeleteOpen] = useState(false);
 
   useEffect(() => {
     const handle = setTimeout(() => {
@@ -117,6 +127,76 @@ export const UsersPanel = ({ routeUser, onRouteUserChange }: Props) => {
 
   const replaceUser = () => {
     void listQuery.refetch();
+  };
+
+  const visibleUserIds = data.users.map((u) => u.uuid);
+  const allVisibleUsersSelected = visibleUserIds.length > 0 && visibleUserIds.every((id) => userSelection.isSelected(id));
+
+  const handleBulkRole = async () => {
+    const ids = Array.from(userSelection.selectedIds);
+    if (ids.length === 0) return;
+    setIsBulkWorking(true);
+    setBulkError(null);
+    const results = await Promise.allSettled(
+      ids.map((uuid) => api.staff.updateRole(uuid, { role: bulkRole })),
+    );
+    const failed = ids.filter((_, index) => results[index]?.status === 'rejected');
+    await queryClient.invalidateQueries({ queryKey: ['staff', 'users'] });
+    if (failed.length > 0) {
+      userSelection.setSelectedIds(new Set(failed));
+      setBulkError(`Failed to update role for ${failed.length} of ${ids.length} users`);
+    } else {
+      userSelection.clear();
+      setIsBulkRoleOpen(false);
+    }
+    setIsBulkWorking(false);
+  };
+
+  const handleBulkPunish = async () => {
+    const ids = Array.from(userSelection.selectedIds);
+    const reason = bulkPunishReason.trim();
+    const durationMinutes = Number(bulkPunishMinutes);
+    if (ids.length === 0 || !reason) return;
+    setIsBulkWorking(true);
+    setBulkError(null);
+    const results = await Promise.allSettled(
+      ids.map((userUuid) => api.staff.punishments.issue({
+        userUuid,
+        reason,
+        durationMinutes: Number.isFinite(durationMinutes) && durationMinutes > 0 ? durationMinutes : undefined,
+      })),
+    );
+    const failed = ids.filter((_, index) => results[index]?.status === 'rejected');
+    await queryClient.invalidateQueries({ queryKey: ['staff', 'users'] });
+    if (failed.length > 0) {
+      userSelection.setSelectedIds(new Set(failed));
+      setBulkError(`Failed to punish ${failed.length} of ${ids.length} users`);
+    } else {
+      userSelection.clear();
+      setBulkPunishReason('');
+      setIsBulkPunishOpen(false);
+    }
+    setIsBulkWorking(false);
+  };
+
+  const handleBulkDelete = async () => {
+    const ids = Array.from(userSelection.selectedIds);
+    if (ids.length === 0) return;
+    setIsBulkWorking(true);
+    setBulkError(null);
+    const results = await Promise.allSettled(
+      ids.map((uuid) => api.staff.deleteUser(uuid)),
+    );
+    const failed = ids.filter((_, index) => results[index]?.status === 'rejected');
+    await queryClient.invalidateQueries({ queryKey: ['staff', 'users'] });
+    if (failed.length > 0) {
+      userSelection.setSelectedIds(new Set(failed));
+      setBulkError(`Failed to delete ${failed.length} of ${ids.length} users`);
+    } else {
+      userSelection.clear();
+    }
+    setIsBulkDeleteOpen(false);
+    setIsBulkWorking(false);
   };
 
   if (routeUuid && !viewedUser) {
@@ -183,7 +263,7 @@ export const UsersPanel = ({ routeUser, onRouteUserChange }: Props) => {
         </div>
       </div>
 
-      {error && <div className="users-panel__error" role="alert">{error}</div>}
+      {(error || bulkError) && <div className="users-panel__error" role="alert">{bulkError ?? error}</div>}
 
       <div className="users-panel__summary">
         <span>
@@ -194,6 +274,27 @@ export const UsersPanel = ({ routeUser, onRouteUserChange }: Props) => {
         </span>
       </div>
 
+      {!isLoading && data.users.length > 0 && (
+        <BulkActionBar
+          selectedCount={userSelection.count}
+          totalCount={data.users.length}
+          allSelected={allVisibleUsersSelected}
+          onToggleAll={() => userSelection.toggleAll(visibleUserIds)}
+          onClear={userSelection.clear}
+          disabled={isBulkWorking}
+        >
+          <Button variant="secondary" onClick={() => setIsBulkRoleOpen(true)} disabled={isBulkWorking}>
+            Set role
+          </Button>
+          <Button variant="secondary" onClick={() => setIsBulkPunishOpen(true)} disabled={isBulkWorking}>
+            Punish
+          </Button>
+          <Button variant="danger" onClick={() => setIsBulkDeleteOpen(true)} disabled={isBulkWorking}>
+            <IconTrash size={16} /> Delete
+          </Button>
+        </BulkActionBar>
+      )}
+
       {isLoading ? (
         <div aria-busy="true" aria-label="Loading users"><SkeletonRows count={5} height={56} /></div>
       ) : data.users.length === 0 ? (
@@ -203,22 +304,32 @@ export const UsersPanel = ({ routeUser, onRouteUserChange }: Props) => {
       ) : (
         <ul className="users-panel__list">
           {data.users.map((user) => (
-            <li key={user.uuid} className="users-panel__item">
-              <div className="users-panel__identity">
-                <UsernameDisplay username={user.username} badges={user.badges} country={user.country} avatarUrl={user.avatarUrl} />
-                <span className="users-panel__uuid">{user.uuid}</span>
-                <div className="users-panel__meta">
-                  <span className={`users-panel__roleTag users-panel__roleTag--${user.role}`}>
-                    {user.role}
-                  </span>
-                  {user.subscription ? (
-                    <span className="users-panel__subscription">
-                      <span className="users-panel__subscriptionIcon">
-                        {getBadgeIcon(user.subscription.tier)}
-                      </span>
-                      {getTierName(user.subscription.tier)}
+            <li
+              key={user.uuid}
+              className={`users-panel__item${userSelection.isSelected(user.uuid) ? ' users-panel__item--selected' : ''}`}
+            >
+              <div className="users-panel__itemLeft">
+                <Checkbox
+                  checked={userSelection.isSelected(user.uuid)}
+                  onChange={() => userSelection.toggle(user.uuid)}
+                  aria-label={`Select ${user.username}`}
+                />
+                <div className="users-panel__identity">
+                  <UsernameDisplay username={user.username} badges={user.badges} country={user.country} avatarUrl={user.avatarUrl} />
+                  <span className="users-panel__uuid">{user.uuid}</span>
+                  <div className="users-panel__meta">
+                    <span className={`users-panel__roleTag users-panel__roleTag--${user.role}`}>
+                      {user.role}
                     </span>
-                  ) : null}
+                    {user.subscription ? (
+                      <span className="users-panel__subscription">
+                        <span className="users-panel__subscriptionIcon">
+                          {getBadgeIcon(user.subscription.tier)}
+                        </span>
+                        {getTierName(user.subscription.tier)}
+                      </span>
+                    ) : null}
+                  </div>
                 </div>
               </div>
 
@@ -274,6 +385,68 @@ export const UsersPanel = ({ routeUser, onRouteUserChange }: Props) => {
           }}
         />
       )}
+
+      <Modal
+        isOpen={isBulkRoleOpen}
+        onClose={() => setIsBulkRoleOpen(false)}
+        onConfirm={() => void handleBulkRole()}
+        title={`Set role for ${userSelection.count} user${userSelection.count === 1 ? '' : 's'}`}
+        confirmText={isBulkWorking ? 'Saving...' : 'Apply'}
+        cancelText="Cancel"
+        confirmDisabled={isBulkWorking}
+      >
+        <Select
+          label="Role"
+          value={bulkRole}
+          onChange={(event) => setBulkRole(event.target.value as UserRole)}
+          options={[
+            { value: 'user', label: 'User' },
+            { value: 'staff', label: 'Staff' },
+          ]}
+          fullWidth
+        />
+      </Modal>
+
+      <Modal
+        isOpen={isBulkPunishOpen}
+        onClose={() => setIsBulkPunishOpen(false)}
+        onConfirm={() => void handleBulkPunish()}
+        title={`Punish ${userSelection.count} user${userSelection.count === 1 ? '' : 's'}`}
+        confirmText={isBulkWorking ? 'Applying...' : 'Punish'}
+        cancelText="Cancel"
+        confirmDisabled={!bulkPunishReason.trim() || isBulkWorking}
+        isDangerous
+      >
+        <div className="users-panel__bulkForm">
+          <Input
+            label="Reason"
+            value={bulkPunishReason}
+            onChange={(event) => setBulkPunishReason(event.target.value)}
+            placeholder="Reason for punishment"
+            fullWidth
+          />
+          <Input
+            label="Duration (minutes, optional)"
+            type="number"
+            min={1}
+            value={bulkPunishMinutes}
+            onChange={(event) => setBulkPunishMinutes(event.target.value)}
+            fullWidth
+          />
+        </div>
+      </Modal>
+
+      <ConfirmDialog
+        isOpen={isBulkDeleteOpen}
+        onCancel={() => setIsBulkDeleteOpen(false)}
+        onConfirm={() => void handleBulkDelete()}
+        title={`Delete ${userSelection.count} user${userSelection.count === 1 ? '' : 's'}?`}
+        confirmText={isBulkWorking ? 'Deleting...' : 'Delete'}
+        cancelText="Cancel"
+        isDangerous
+      >
+        <p>This permanently deletes the selected accounts and cannot be undone.</p>
+      </ConfirmDialog>
     </div>
   );
 };

@@ -88,6 +88,16 @@
 
 .devices__empty h3 {
   margin: 8px 0 0;
+}
+
+.devices__card--selected {
+  border-color: rgba(237, 237, 237, 0.28);
+}
+
+.devices__card-select {
+  display: inline-flex;
+  align-items: center;
+}
   color: #ededed;
   font-size: 16px;
   font-weight: 500;

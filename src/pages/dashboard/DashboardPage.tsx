@@ -18,7 +18,7 @@ import type { Appeal, AssistantVariant, AssistantSendShortcut, RealtimeNotificat
 import { ASSISTANT_VARIANTS, getPlanFeaturesForUser, getPlanTier } from '@common';
 
 import logo from '../../assets/logo.svg';
-import { ProfileCard, Button, ConfirmDialog, Pagination, ProgressBar, ErrorBoundary, KeyboardShortcutsDialog } from '../../components/common';
+import { BulkActionBar, Checkbox, ProfileCard, Button, ConfirmDialog, Pagination, ProgressBar, ErrorBoundary, KeyboardShortcutsDialog, useBulkSelection } from '../../components/common';
 import { useAssistantState } from '../../components/assistant/useAssistantState';
 import { NotificationToastStack } from '../../components/notifications';
 import { AssistantMemoriesLoadingStatus, AssistantMemoriesSkeleton } from '../../components/assistant/AssistantMemoriesSkeleton';
@@ -217,6 +217,9 @@ export const DashboardPage = () => {
   const appealsTotalPages = Math.max(1, Math.ceil(staffAppeals.length / APPEALS_PAGE_SIZE));
   const safeAppealsPage = Math.min(appealsPage, appealsTotalPages);
   const [isAppealsLoading, setIsAppealsLoading] = useState(false);
+  const appealSelection = useBulkSelection<string>();
+  const [bulkAppealAction, setBulkAppealAction] = useState<'lift' | 'deny' | 'delete' | null>(null);
+  const [isBulkAppealsWorking, setIsBulkAppealsWorking] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
   const mainRef = useRef<HTMLElement>(null);
@@ -565,6 +568,42 @@ export const DashboardPage = () => {
     } finally {
       setResolvingAppealId(null);
     }
+  };
+
+  const visibleAppeals = staffAppeals.slice(
+    (safeAppealsPage - 1) * APPEALS_PAGE_SIZE,
+    safeAppealsPage * APPEALS_PAGE_SIZE,
+  );
+  const visibleAppealIds = visibleAppeals.map((appeal) => appeal.id);
+  const allVisibleAppealsSelected = visibleAppealIds.length > 0 && visibleAppealIds.every((id) => appealSelection.isSelected(id));
+
+  const handleBulkAppealAction = async () => {
+    const action = bulkAppealAction;
+    const ids = Array.from(appealSelection.selectedIds);
+    if (!action || ids.length === 0) return;
+    setIsBulkAppealsWorking(true);
+    setAppealsError(null);
+    const results = await Promise.allSettled(
+      ids.map((id) => (
+        action === 'delete'
+          ? api.staff.appeals.delete(id)
+          : api.staff.appeals.resolve(id, action)
+      )),
+    );
+    const succeeded = new Set(ids.filter((_, index) => results[index]?.status === 'fulfilled'));
+    const failed = ids.filter((_, index) => results[index]?.status === 'rejected');
+    if (succeeded.size > 0) {
+      setStaffAppeals((prev) => prev.filter((appeal) => !succeeded.has(appeal.id)));
+      void queryClient.invalidateQueries({ queryKey: queryKeys.staffAppeals() });
+    }
+    if (failed.length > 0) {
+      appealSelection.setSelectedIds(new Set(failed));
+      setAppealsError(`Failed to process ${failed.length} of ${ids.length} appeals`);
+    } else {
+      appealSelection.clear();
+    }
+    setBulkAppealAction(null);
+    setIsBulkAppealsWorking(false);
   };
 
   const retryInvite = () => {
@@ -1442,14 +1481,50 @@ export const DashboardPage = () => {
                   !appealsError && <p>No pending appeals.</p>
                 ) : (
                   <>
+                    <BulkActionBar
+                      selectedCount={appealSelection.count}
+                      totalCount={visibleAppeals.length}
+                      allSelected={allVisibleAppealsSelected}
+                      onToggleAll={() => appealSelection.toggleAll(visibleAppealIds)}
+                      onClear={appealSelection.clear}
+                      disabled={isBulkAppealsWorking || resolvingAppealId !== null}
+                    >
+                      <Button
+                        variant="primary"
+                        onClick={() => setBulkAppealAction('lift')}
+                        disabled={isBulkAppealsWorking}
+                      >
+                        Remove punishments
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        onClick={() => setBulkAppealAction('deny')}
+                        disabled={isBulkAppealsWorking}
+                      >
+                        Deny
+                      </Button>
+                      <Button
+                        variant="danger"
+                        onClick={() => setBulkAppealAction('delete')}
+                        disabled={isBulkAppealsWorking}
+                      >
+                        Delete
+                      </Button>
+                    </BulkActionBar>
                     <div className="dashboard-page__appeals-list">
-                      {staffAppeals
-                        .slice((safeAppealsPage - 1) * APPEALS_PAGE_SIZE, safeAppealsPage * APPEALS_PAGE_SIZE)
-                        .map((appeal) => (
-                          <div key={appeal.id} className="dashboard-page__appeal-item">
-                            <div className="dashboard-page__appeal-item__header">
-                              <span className="dashboard-page__appeal-item__user">{appeal.userUsername}</span>
-                            </div>
+                      {visibleAppeals.map((appeal) => (
+                        <div
+                          key={appeal.id}
+                          className={`dashboard-page__appeal-item${appealSelection.isSelected(appeal.id) ? ' dashboard-page__appeal-item--selected' : ''}`}
+                        >
+                          <div className="dashboard-page__appeal-item__header">
+                            <Checkbox
+                              checked={appealSelection.isSelected(appeal.id)}
+                              onChange={() => appealSelection.toggle(appeal.id)}
+                              aria-label={`Select appeal from ${appeal.userUsername}`}
+                            />
+                            <span className="dashboard-page__appeal-item__user">{appeal.userUsername}</span>
+                          </div>
                             <p className="dashboard-page__appeal-item__text">{appeal.text}</p>
                             {appealResolveErrors[appeal.id] && (
                               <p className="dashboard-page__error" role="alert">{appealResolveErrors[appeal.id]}</p>
@@ -1482,6 +1557,29 @@ export const DashboardPage = () => {
                         ))}
                     </div>
                     <Pagination page={safeAppealsPage} totalPages={appealsTotalPages} onPageChange={setAppealsPage} />
+                    <ConfirmDialog
+                      isOpen={bulkAppealAction !== null}
+                      onCancel={() => setBulkAppealAction(null)}
+                      onConfirm={() => void handleBulkAppealAction()}
+                      title={
+                        bulkAppealAction === 'lift'
+                          ? `Remove punishments for ${appealSelection.count} appeal${appealSelection.count === 1 ? '' : 's'}?`
+                          : bulkAppealAction === 'deny'
+                            ? `Deny ${appealSelection.count} appeal${appealSelection.count === 1 ? '' : 's'}?`
+                            : `Delete ${appealSelection.count} appeal${appealSelection.count === 1 ? '' : 's'}?`
+                      }
+                      confirmText={isBulkAppealsWorking ? 'Processing...' : 'Confirm'}
+                      cancelText="Cancel"
+                      isDangerous={bulkAppealAction === 'delete'}
+                    >
+                      <p>
+                        {bulkAppealAction === 'lift'
+                          ? 'Selected users will have their active suspensions lifted.'
+                          : bulkAppealAction === 'deny'
+                            ? 'Selected appeals will be marked as denied.'
+                            : 'Selected appeals will be permanently deleted.'}
+                      </p>
+                    </ConfirmDialog>
                   </>
                 )}
               </DashboardPanel>

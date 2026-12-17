@@ -104,6 +104,24 @@
   border-color: rgba(237, 237, 237, 0.14);
 }
 
+.users-panel__item--selected {
+  border-color: rgba(237, 237, 237, 0.28);
+}
+
+.users-panel__itemLeft {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  flex: 1;
+}
+
+.users-panel__bulkForm {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
 .users-panel__identity {
   display: flex;
   flex-direction: column;

@@ -503,10 +503,14 @@
   border-radius: 14px;
 }
 
+.dashboard-page__appeal-item--selected {
+  border-color: rgba(237, 237, 237, 0.28);
+}
+
 .dashboard-page__appeal-item__header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 8px;
 }
 
 .dashboard-page__appeal-item__user {

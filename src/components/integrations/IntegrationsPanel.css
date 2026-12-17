@@ -47,6 +47,10 @@
   background: #191b1f;
 }
 
+.integrations-panel__card--selected {
+  border-color: rgba(237, 237, 237, 0.28);
+}
+
 .integrations-panel__card-header {
   display: flex;
   align-items: center;

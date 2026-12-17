@@ -85,6 +85,15 @@
   color: #fca5a5;
 }
 
+.locations__location-card--selected {
+  border-color: rgba(237, 237, 237, 0.28);
+}
+
+.locations__location-card__select {
+  display: inline-flex;
+  align-items: center;
+}
+
 .locations__list {
   list-style: none;
   padding: 0;

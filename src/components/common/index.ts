@@ -1,4 +1,6 @@
 export { Button, type ButtonProps } from './Button';
+export { BulkActionBar, type BulkActionBarProps } from './BulkActionBar';
+export { useBulkSelection } from './useBulkSelection';
 export { Card, CardHeader, CardBody, CardFooter, type CardProps, type CardHeaderProps, type CardBodyProps, type CardFooterProps } from './Card';
 export { Input, type InputProps } from './Input';
 export { Select, type SelectProps, type SelectOption } from './Select';
