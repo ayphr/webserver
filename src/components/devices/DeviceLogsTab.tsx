@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import {
   IconAlertCircle,
   IconAlertTriangle,
+  IconCalendar,
   IconCheck,
   IconCopy,
   IconFileDownload,
@@ -100,6 +101,7 @@ export function DeviceLogsTab({ serial }: Readonly<DeviceLogsTabProps>) {
   const [event, setEvent] = useState<DeviceLogEvent | ''>('');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
+  const [showDateRange, setShowDateRange] = useState(false);
   const [isHidden, setIsHidden] = useState(() => document.visibilityState === 'hidden');
   const [isExporting, setIsExporting] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
@@ -254,62 +256,84 @@ export function DeviceLogsTab({ serial }: Readonly<DeviceLogsTabProps>) {
       </div>
 
       <div className="device-logs__filters">
-        <div className="device-logs__filter-search">
-          <IconSearch size={15} strokeWidth={1.8} aria-hidden="true" />
-          <Input
-            type="search"
-            value={query}
+        <div className="device-logs__filter-row">
+          <div className="device-logs__filter-search">
+            <IconSearch size={15} strokeWidth={1.8} aria-hidden="true" />
+            <Input
+              type="search"
+              value={query}
+              onChange={(change) => {
+                setQuery(change.target.value);
+                setPage(1);
+              }}
+              placeholder="Search logs…"
+              aria-label="Search device logs"
+            />
+          </div>
+          <Select
+            value={level}
             onChange={(change) => {
-              setQuery(change.target.value);
+              setLevel(change.target.value as DeviceLogLevel | '');
               setPage(1);
             }}
-            placeholder="Search messages and details"
-            aria-label="Search device logs"
+            aria-label="Filter by level"
+            options={LEVEL_OPTIONS}
           />
+          <Select
+            value={event}
+            onChange={(change) => {
+              setEvent(change.target.value as DeviceLogEvent | '');
+              setPage(1);
+            }}
+            aria-label="Filter by event"
+            options={EVENT_OPTIONS}
+          />
+          <button
+            type="button"
+            className={`device-logs__date-toggle${showDateRange || from || to ? ' is-active' : ''}`}
+            onClick={() => setShowDateRange((open) => !open)}
+            aria-expanded={showDateRange}
+          >
+            <IconCalendar size={14} strokeWidth={1.8} aria-hidden="true" />
+            <span>Date</span>
+          </button>
+          {hasFilters && (
+            <button type="button" className="device-logs__clear-btn" onClick={clearFilters}>
+              Clear
+            </button>
+          )}
         </div>
-        <Select
-          value={level}
-          onChange={(change) => {
-            setLevel(change.target.value as DeviceLogLevel | '');
-            setPage(1);
-          }}
-          aria-label="Filter by level"
-          options={LEVEL_OPTIONS}
-        />
-        <Select
-          value={event}
-          onChange={(change) => {
-            setEvent(change.target.value as DeviceLogEvent | '');
-            setPage(1);
-          }}
-          aria-label="Filter by event"
-          options={EVENT_OPTIONS}
-        />
-        <label className="device-logs__date-field">
-          <span>From</span>
-          <Input
-            type="datetime-local"
-            value={from}
-            onChange={(change) => {
-              setFrom(change.target.value);
-              setPage(1);
-            }}
-          />
-        </label>
-        <label className="device-logs__date-field">
-          <span>To</span>
-          <Input
-            type="datetime-local"
-            value={to}
-            onChange={(change) => {
-              setTo(change.target.value);
-              setPage(1);
-            }}
-          />
-        </label>
-        {hasFilters && (
-          <Button variant="secondary" onClick={clearFilters}>Clear filters</Button>
-        )}
+        <div
+          className={`device-logs__date-collapse${showDateRange ? ' is-open' : ''}`}
+          aria-hidden={!showDateRange}
+        >
+          <div className="device-logs__date-row">
+            <label className="device-logs__date-field">
+              <span>From</span>
+              <Input
+                type="datetime-local"
+                value={from}
+                tabIndex={showDateRange ? 0 : -1}
+                onChange={(change) => {
+                  setFrom(change.target.value);
+                  setPage(1);
+                }}
+              />
+            </label>
+            <label className="device-logs__date-field">
+              <span>To</span>
+              <Input
+                type="datetime-local"
+                value={to}
+                tabIndex={showDateRange ? 0 : -1}
+                onChange={(change) => {
+                  setTo(change.target.value);
+                  setPage(1);
+                }}
+              />
+            </label>
+          </div>
+        </div>
       </div>
 
       {exportError && (

@@ -24,7 +24,6 @@ export function AssistantMemoriesSkeleton() {
           <ul className="assistant-memories__skeleton-list" aria-hidden="true">
             {SKELETON_ROWS.map((row) => (
               <li key={row} className="assistant-memories__skeleton-item">
-                <div className="assistant-memories__skeleton-line" />
                 <div className="assistant-memories__skeleton-line assistant-memories__skeleton-line--short" />
                 <div className="assistant-memories__footer">
                   <div className="assistant-memories__skeleton-meta" />

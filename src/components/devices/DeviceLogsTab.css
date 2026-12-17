@@ -37,13 +37,15 @@
 
 .device-logs__filters {
   display: flex;
-  align-items: flex-end;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.device-logs__filter-row {
+  display: flex;
+  align-items: center;
   flex-wrap: wrap;
   gap: 0.5rem;
-  padding: 0.75rem;
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  background: var(--bg-surface);
 }
 
 .device-logs__filter-search {
@@ -51,35 +53,96 @@
   display: flex;
   align-items: center;
   flex: 1 1 14rem;
-  min-width: 12rem;
+  min-width: 11rem;
 }
 
 .device-logs__filter-search > svg {
   position: absolute;
-  left: 0.65rem;
+  left: 0.7rem;
   color: var(--text-dim);
   pointer-events: none;
+  z-index: 2;
 }
 
 .device-logs__filter-search .input {
   width: 100%;
-  padding-left: 2.1rem;
+  padding-left: 2.15rem;
 }
 
 .device-logs__filters .select-wrapper {
-  min-width: 9rem;
+  min-width: 7.75rem;
+}
+
+.device-logs__date-toggle,
+.device-logs__clear-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  height: 36px;
+  padding: 0 0.7rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text-muted);
+  font-family: var(--font-family-base);
+  font-size: 0.8125rem;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.device-logs__date-toggle:hover,
+.device-logs__clear-btn:hover {
+  color: var(--text-primary);
+  border-color: var(--border-strong);
+  background: var(--surface-hover-subtle);
+}
+
+.device-logs__date-toggle.is-active {
+  color: var(--text-primary);
+  border-color: rgba(237, 237, 237, 0.28);
+  background: var(--bg-surface);
+}
+
+.device-logs__clear-btn {
+  border-color: transparent;
+  padding-inline: 0.55rem;
+}
+
+.device-logs__date-collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    grid-template-rows var(--motion-base, 240ms) var(--ease-out-expo, ease),
+    opacity var(--motion-fast, 150ms) var(--ease-out-expo, ease);
+}
+
+.device-logs__date-collapse.is-open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.device-logs__date-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  overflow: hidden;
+  min-height: 0;
+  padding-top: 0.15rem;
 }
 
 .device-logs__date-field {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
 }
 
 .device-logs__date-field > span {
-  color: var(--text-muted);
+  color: var(--text-dim);
   font-size: 0.75rem;
-  font-weight: var(--font-weight-md);
 }
 
 .device-logs__date-field .input {

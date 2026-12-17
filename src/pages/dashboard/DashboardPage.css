@@ -127,7 +127,28 @@
   max-width: 1140px;
 }
 
+.dashboard-panel__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.dashboard-panel__header-text {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.dashboard-panel__header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
 .dashboard-panel--centered .dashboard-panel__header {
+  justify-content: center;
   text-align: center;
 }
 

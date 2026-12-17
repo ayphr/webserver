@@ -3,7 +3,6 @@ import {
   IconAlertCircle,
   IconArrowLeft,
   IconMapPin,
-  IconPlus,
   IconSearch,
   IconTrash,
   IconWifi,
@@ -65,9 +64,10 @@ type Props = {
   onDeviceNavigate: (serial: number) => void;
   onNavigate: (target: DashboardTarget) => void;
   locationRoute?: LocationRouteState | null;
+  createLocationToken?: number;
 };
 
-export const LocationsPanel = ({ onDeviceNavigate, onNavigate, locationRoute }: Props) => {
+export const LocationsPanel = ({ onDeviceNavigate, onNavigate, locationRoute, createLocationToken = 0 }: Props) => {
   const queryClient = useQueryClient();
   const { format: formatTemp } = useTemperatureUnit();
   const locationsQuery = useLocationsMine();
@@ -189,6 +189,12 @@ export const LocationsPanel = ({ onDeviceNavigate, onNavigate, locationRoute }: 
   const maxLocations = planFeatures?.maxLocations ?? null;
   const atLocationLimit = maxLocations !== null && locations.length >= maxLocations;
 
+  useEffect(() => {
+    if (createLocationToken > 0 && !atLocationLimit) {
+      setIsCreateOpen(true);
+    }
+  }, [createLocationToken, atLocationLimit]);
+
   const [prevLocationId, setPrevLocationId] = useState<string | null>(null);
   if (selectedLocation && selectedLocation.id !== prevLocationId) {
     setPrevLocationId(selectedLocation.id);
@@ -301,13 +307,6 @@ export const LocationsPanel = ({ onDeviceNavigate, onNavigate, locationRoute }: 
             <span>{error}</span>
           </div>
         )}
-
-        <div className="locations__toolbar">
-          <Button variant="primary" onClick={() => setIsCreateOpen(true)} disabled={atLocationLimit}>
-            <IconPlus aria-hidden="true" size={16} strokeWidth={1.75} />
-            Create location
-          </Button>
-        </div>
 
         <div className="locations__filters">
           <div className="locations__filter-search">

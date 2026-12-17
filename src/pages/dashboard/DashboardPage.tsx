@@ -1,10 +1,11 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { IconAlertCircle, IconCheck, IconClock, IconX, IconSend, IconChevronDown, IconChevronUp, IconGavel } from '@tabler/icons-react';
+import { IconAlertCircle, IconCheck, IconClock, IconX, IconSend, IconChevronDown, IconChevronUp, IconGavel, IconExternalLink, IconPlus } from '@tabler/icons-react';
 import { api } from '../../lib/api';
 import { NotificationStreamClient } from '../../lib/notificationStream';
 import { getStoredAccounts, removeStoredAccount, setActiveToken, updateStoredAccount } from '../../lib/accounts';
 import { formatDisplayDate, toDate } from '../../lib/date';
+import { EXTERNAL_URLS } from '../../lib/externalUrls';
 import {
   DASHBOARD_TABS,
   dashboardPath,
@@ -130,15 +131,19 @@ function setAcceptedInviteToken(token: string | null): void {
 type DashboardPanelProps = {
   title: string;
   description?: string;
+  actions?: ReactNode;
   className?: string;
   children: ReactNode;
 };
 
-const DashboardPanel = ({ title, description, className = '', children }: DashboardPanelProps) => (
+const DashboardPanel = ({ title, description, actions, className = '', children }: DashboardPanelProps) => (
   <section key={title} className={`dashboard-panel ${className}`}>
     <header className="dashboard-panel__header">
-      <h1>{title}</h1>
-      {description && <p>{description}</p>}
+      <div className="dashboard-panel__header-text">
+        <h1>{title}</h1>
+        {description && <p>{description}</p>}
+      </div>
+      {actions && <div className="dashboard-panel__header-actions">{actions}</div>}
     </header>
     <div className="dashboard-panel__content">{children}</div>
   </section>
@@ -252,6 +257,7 @@ export const DashboardPage = () => {
   const [isChangePasswordOpen, setIsChangePasswordOpen] = useState(false);
   const [isChangeEmailOpen, setIsChangeEmailOpen] = useState(false);
   const [isChangeUsernameOpen, setIsChangeUsernameOpen] = useState(false);
+  const [createLocationToken, setCreateLocationToken] = useState(0);
   const [searchFocusToken, setSearchFocusToken] = useState(0);
   const [isKeyboardShortcutsOpen, setIsKeyboardShortcutsOpen] = useState(false);
   const [sidebarPinned, setSidebarPinned] = useState(true);
@@ -1131,6 +1137,15 @@ export const DashboardPage = () => {
                 title="Devices"
                 description="Ayphr devices registered to your account"
                 className="dashboard-panel--devices"
+                actions={!activeDevice ? (
+                  <Button
+                    variant="primary"
+                    onClick={() => window.open(EXTERNAL_URLS.link, '_blank', 'noopener,noreferrer')}
+                  >
+                    <IconExternalLink aria-hidden="true" size={16} strokeWidth={1.75} />
+                    Add device
+                  </Button>
+                ) : undefined}
               >
                 <Suspense fallback={<DashboardContentSkeleton />}>
                   <DevicesPanel
@@ -1159,12 +1174,22 @@ export const DashboardPage = () => {
                 title="Locations"
                 description="Group your devices into locations"
                 className="dashboard-panel--wide"
+                actions={!dashboardRoute.location ? (
+                  <Button
+                    variant="primary"
+                    onClick={() => setCreateLocationToken((value) => value + 1)}
+                  >
+                    <IconPlus aria-hidden="true" size={16} strokeWidth={1.75} />
+                    Create location
+                  </Button>
+                ) : undefined}
               >
                 <Suspense fallback={<DashboardContentSkeleton />}>
                   <LocationsPanel
                     onDeviceNavigate={openDevice}
                     onNavigate={navigateToDashboard}
                     locationRoute={dashboardRoute.location ?? null}
+                    createLocationToken={createLocationToken}
                   />
                 </Suspense>
               </DashboardPanel>

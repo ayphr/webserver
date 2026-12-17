@@ -1,6 +1,6 @@
 import { SkeletonRows } from '../common/Skeleton';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { IconPencil, IconPlayerPause, IconPlayerPlay, IconTrash } from '@tabler/icons-react';
+import { IconChevronRight, IconPencil, IconPlayerPause, IconPlayerPlay, IconTrash } from '@tabler/icons-react';
 import {
   ASSISTANT_AUTOMATION_DELIVERIES,
   ASSISTANT_AUTOMATION_INTERVALS,
@@ -326,8 +326,16 @@ export function AssistantAutomationsPanel({
                 {automation.runs.length > 0 && (
                   <details className="assistant-automations__history">
                     <summary>
-                      Recent runs ({Math.min(automation.runs.length, 5)}
-                      {automation.runs.length > 5 ? ` of ${automation.runs.length}` : ''})
+                      <IconChevronRight
+                        size={13}
+                        strokeWidth={2}
+                        aria-hidden="true"
+                        className="assistant-automations__history-chevron"
+                      />
+                      <span>
+                        Recent runs ({Math.min(automation.runs.length, 5)}
+                        {automation.runs.length > 5 ? ` of ${automation.runs.length}` : ''})
+                      </span>
                     </summary>
                     <ol>
                       {[...automation.runs].reverse().slice(0, 5).map((run) => (

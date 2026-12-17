@@ -8,7 +8,6 @@ import {
   IconCpu,
   IconDatabase,
   IconDroplet,
-  IconExternalLink,
   IconFileDownload,
   IconGauge,
   IconMapPin,
@@ -36,7 +35,6 @@ import { LineGraph, GraphLoader } from '../graphs';
 import type { LineGraphScale } from '../graphs/types';
 import { SERIES_DEFINITIONS, type SeriesId, useEnabledSeries, getSeriesDefinition } from '../../lib/series';
 import { DEVICE_PERIODS, type DevicePeriod } from '../../lib/devicePeriod';
-import { EXTERNAL_URLS } from '../../lib/externalUrls';
 import { CHART_COLORS, createLineGraphConfig, resolveCssColor } from '../../lib/chartTheme';
 import type { DashboardTarget, DeviceDetailTab, DeviceRouteState } from '../../lib/dashboardRoutes';
 import { DeviceExportModal } from './DeviceExportModal';
@@ -811,18 +809,6 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, credits: initial
   if (view === 'list' || !selectedDevice) {
     return (
       <div key="list" className="devices">
-        <div className="devices__toolbar">
-          <div className="devices__actions">
-            <Button
-              variant="primary"
-              onClick={() => window.open(EXTERNAL_URLS.link, '_blank', 'noopener,noreferrer')}
-            >
-              <IconExternalLink aria-hidden="true" size={16} strokeWidth={1.75} />
-              Add device
-            </Button>
-          </div>
-        </div>
-
         {devices.length > 0 && (
           <div className="devices__filters">
             <div className="devices__filter-search">

@@ -14,7 +14,7 @@
 }
 
 .assistant-input__box:focus-within {
-  border-color: var(--border-focus);
+  border-color: rgba(237, 237, 237, 0.32);
 }
 
 .assistant-input__box--multiline {
@@ -25,7 +25,7 @@
 
 .assistant-input__box--drag-active {
   border-style: dashed;
-  border-color: var(--border-focus);
+  border-color: rgba(237, 237, 237, 0.36);
 }
 
 .assistant-input__box--multiline .assistant-input__footer {
@@ -69,14 +69,14 @@
   position: absolute;
   inset: 0;
   display: flex;
-  align-items: baseline;
-  gap: 0.5rem;
+  align-items: center;
+  gap: 0.45rem;
   padding: 0.25rem;
   pointer-events: none;
   color: var(--text-dim);
   font-size: 1rem;
   line-height: 1.5;
-  white-space: pre-wrap;
+  white-space: nowrap;
   overflow: hidden;
 }
 
@@ -84,6 +84,7 @@
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+  line-height: 1.5;
 }
 
 .assistant-input__suggestion-tab {
@@ -91,15 +92,16 @@
   align-items: center;
   justify-content: center;
   flex: 0 0 auto;
-  align-self: baseline;
-  padding: 0.05rem 0.4rem;
+  align-self: center;
+  height: 1.35rem;
+  padding: 0 0.4rem;
   border: 1px solid var(--border-subtle);
-  border-radius: 0.4rem;
+  border-radius: 0.375rem;
   background: transparent;
   color: var(--text-muted);
-  font-size: 0.72rem;
-  font-family: inherit;
-  line-height: 1.5;
+  font-size: 0.7rem;
+  font-family: var(--font-family-mono, inherit);
+  line-height: 1;
   pointer-events: auto;
   cursor: pointer;
 }
@@ -111,7 +113,7 @@
 
 .assistant-input__suggestion-tab:focus-visible {
   outline: none;
-  border-color: var(--border-focus);
+  border-color: rgba(237, 237, 237, 0.32);
   color: var(--text-primary);
 }
 

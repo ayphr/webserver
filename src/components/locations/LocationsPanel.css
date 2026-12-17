@@ -31,8 +31,8 @@
 .locations__filters {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
-  align-items: flex-end;
+  gap: 8px;
+  align-items: center;
 }
 
 .locations__filter-search {
