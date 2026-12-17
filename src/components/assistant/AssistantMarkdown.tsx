@@ -2,6 +2,7 @@ import { memo } from 'react';
 import ReactMarkdown from 'react-markdown';
 import rehypeHighlight from 'rehype-highlight';
 import remarkGfm from 'remark-gfm';
+import { remarkAssistantDateTime } from './assistantDateTime';
 import { MARKDOWN_COMPONENTS } from './assistantMarkdownComponents';
 import { MarkdownToolSlotsContext, type MarkdownToolSlot } from './assistantMarkdownContext';
 import { buildToolSlotMarkdown } from './utils';
@@ -14,7 +15,7 @@ export interface AssistantMarkdownProps {
   toolSlots?: Record<string, AssistantToolSlot>;
 }
 
-const REMARK_PLUGINS = [remarkGfm];
+const REMARK_PLUGINS = [remarkGfm, remarkAssistantDateTime];
 const REHYPE_PLUGINS = [rehypeHighlight];
 
 export const AssistantMarkdown = memo(({ content, toolSlots }: AssistantMarkdownProps) => {

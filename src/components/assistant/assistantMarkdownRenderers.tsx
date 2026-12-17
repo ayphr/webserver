@@ -10,6 +10,7 @@ import {
 } from 'react';
 import { IconCheck, IconCopy } from '@tabler/icons-react';
 import { MarkdownToolSlotsContext } from './assistantMarkdownContext';
+import { formatAssistantDateTime } from './assistantDateTime';
 import { TOOL_SLOT_PATTERN } from './utils';
 
 const getCodeText = (node: ReactNode): string => {
@@ -82,4 +83,39 @@ export const Paragraph = ({
 export const Pre = ({ children, node, ...props }: HTMLAttributes<HTMLPreElement> & { node?: unknown }) => {
   void node;
   return <CodeBlock {...props}>{children}</CodeBlock>;
+};
+
+type DateTimeProps = {
+  'data-date'?: string;
+  'data-time'?: string;
+  'data-tz'?: string;
+  node?: unknown;
+};
+
+export const DateTimeBadge = ({ node, ...props }: DateTimeProps) => {
+  void node;
+  const date = props['data-date'];
+  const time = props['data-time'];
+  const tz = props['data-tz'] ?? 'UTC';
+  if (!date && !time) return null;
+
+  const formatted = formatAssistantDateTime({
+    ...(date ? { date } : {}),
+    ...(time ? { time } : {}),
+    tz,
+  });
+
+  if (!formatted) {
+    return <span className="assistant-datetime">{[date, time, tz].filter(Boolean).join(' ')}</span>;
+  }
+
+  return (
+    <time
+      className="assistant-datetime"
+      dateTime={formatted.iso}
+      title={formatted.title}
+    >
+      {formatted.text}
+    </time>
+  );
 };
