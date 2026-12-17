@@ -1,5 +1,5 @@
 import {
-  ASSISTANT_DATA,
+  getAssistantData,
   getAssistantInputBudget,
   getAssistantModel,
   type AssistantChat,
@@ -99,7 +99,7 @@ export function planAssistantContext({
   thresholdRatio = ASSISTANT_CONTEXT_THRESHOLD_RATIO,
   recentMessageCount = ASSISTANT_CONTEXT_RECENT_MESSAGES,
 }: AssistantContextPlanInput): AssistantContextPlan {
-  const modelId = ASSISTANT_DATA[variant].model;
+  const modelId = getAssistantData(variant).model;
   const model = getAssistantModel(modelId);
   const budgetTokens = getAssistantInputBudget(modelId);
   const messages = chat?.messages ?? [];

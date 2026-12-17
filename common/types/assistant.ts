@@ -362,3 +362,23 @@ export const ASSISTANT_DATA: Record<AssistantVariant, AssistantData> = {
     usageRateMultiplierFromBaseline: 25,
   },
 };
+
+const LEGACY_VARIANT_MAP: Record<string, AssistantVariant> = {
+  nano: 'lite',
+  lite: 'lite',
+  standard: 'standard',
+  plus: 'ultra',
+  turbo: 'ultra',
+  ultra: 'ultra',
+};
+
+export function normalizeAssistantVariant(variant: unknown): AssistantVariant {
+  if (typeof variant === 'string' && variant in LEGACY_VARIANT_MAP) {
+    return LEGACY_VARIANT_MAP[variant]!;
+  }
+  return 'standard';
+}
+
+export function getAssistantData(variant: unknown): AssistantData {
+  return ASSISTANT_DATA[normalizeAssistantVariant(variant)];
+}

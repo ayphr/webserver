@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { IconChevronDown, IconLock } from '@tabler/icons-react';
-import { ASSISTANT_DATA, ASSISTANT_VARIANTS, type AssistantVariant } from '@common';
+import { ASSISTANT_DATA, ASSISTANT_VARIANTS, getAssistantData, normalizeAssistantVariant, type AssistantVariant } from '@common';
 import { useDismiss } from '../../hooks/useDismiss';
 import { Tooltip } from './Tooltip';
 import { useTooltip } from '../../context';
@@ -51,7 +51,7 @@ export const AssistantDropdown = ({
     prevOpenRef.current = open;
   }, [open, hideTooltip]);
 
-  const current = internal;
+  const current = normalizeAssistantVariant(internal);
 
   const handleSelect = (variant: AssistantVariant) => {
     if (disabled) return;
@@ -77,7 +77,7 @@ export const AssistantDropdown = ({
         }}
       >
         <span className="assistant-dropdown__value">
-          <span className="assistant-dropdown__name">{ASSISTANT_DATA[current].variantLabel}</span>
+          <span className="assistant-dropdown__name">{getAssistantData(current).variantLabel}</span>
         </span>
         <IconChevronDown
           size={14}

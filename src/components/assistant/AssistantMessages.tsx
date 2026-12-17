@@ -46,7 +46,7 @@ import {
   IconPresentation,
 } from '@tabler/icons-react';
 import {
-  ASSISTANT_DATA,
+  getAssistantData,
   formatCreditCost,
   formatTokenCount,
   type AssistantChecklist,
@@ -1055,7 +1055,7 @@ export const AssistantMessages = forwardRef<AssistantMessagesHandle, AssistantMe
                             : 'Settled response details.'}
                         </span>
                         <span title={isStreaming ? 'Model variant in use' : 'Model variant used'}>
-                          {ASSISTANT_DATA[message.variant ?? fallbackVariant].variantLabel}
+                          {getAssistantData(message.variant ?? fallbackVariant).variantLabel}
                           {isStreaming ? ' (draft)' : ''}
                         </span>
                         <span title={isEstimate ? 'Estimated elapsed time' : 'Total time'}>

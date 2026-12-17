@@ -3,7 +3,7 @@ import type { AssistantSendShortcut } from '../../components/common';
 import type { SettingsSection } from '../../lib/settings';
 import type { DashboardTab } from '../../lib/dashboardRoutes';
 import type { SelfUser , CreditBalance, AssistantVariant } from '@common';
-import { ASSISTANT_DATA } from '@common';
+import { getAssistantData } from '@common';
 import type { NavigateFunction } from 'react-router-dom';
 import { NotificationPreferencesSettings } from '../../components/notifications/NotificationPreferencesSettings';
 import { TEMPERATURE_UNIT_OPTIONS, type TemperatureUnit } from '../../lib/temperature';
@@ -287,7 +287,7 @@ export function buildSettingsSections(params: SettingsSectionsParams): SettingsS
           value: assistantVariant,
           options: availableAssistantVariants.map((variant) => ({
             value: variant,
-            label: ASSISTANT_DATA[variant].variantLabel,
+            label: getAssistantData(variant).variantLabel,
           })),
           onChange: (value) => setAssistantVariantPref(value as AssistantVariant),
         },
