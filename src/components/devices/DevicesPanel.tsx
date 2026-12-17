@@ -7,6 +7,7 @@ import {
   IconClock,
   IconCpu,
   IconDatabase,
+  IconDownload,
   IconDroplet,
   IconFileDownload,
   IconGauge,
@@ -28,8 +29,10 @@ import { useDevicesMine } from '../../lib/query/hooks/useDevices';
 import { useLocationsMine } from '../../lib/query/hooks/useLocations';
 import { queryKeys } from '../../lib/query';
 import { STORAGE_KEYS, readStorage, writeStorage } from '../../lib/storage';
-import { toDate } from '../../lib/date';
+import { toDate, formatDisplayDate } from '../../lib/date';
 import { formatDeviceRelativeTime, isDeviceOnline } from '../../lib/deviceActivity';
+import { exportGraph, type GraphExportFormat } from '../../lib/graphExport';
+import { useDismiss } from '../../hooks/useDismiss';
 import { BulkActionBar, Button, Card, Checkbox, ConfirmDialog, createTabKeyDownHandler, Input, Modal, Pagination, Select, ToggleDropdown, Tooltip, useBulkSelection } from '../common';
 import { LineGraph, GraphLoader } from '../graphs';
 import type { LineGraphScale } from '../graphs/types';
@@ -150,7 +153,8 @@ function TelemetryChips({ reading }: Readonly<{ reading: DataPoint | null }>) {
 }
 
 type Period = DevicePeriod;
-const GRAPH_MODES = ['combined', 'separate', 'summary'] as const;
+const GRAPH_MODES = ['combined', 'separate', 'summary', 'table'] as const;
+const TABLE_PAGE_SIZE = 50;
 type GraphMode = (typeof GRAPH_MODES)[number];
 type DetailTab = DeviceDetailTab;
 
@@ -272,6 +276,13 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, credits: initial
   const [period, setPeriod] = useState<Period>(getStoredPeriod);
   const [graphMode, setGraphMode] = useState<GraphMode>(getStoredGraphMode);
   const [isGraphFullscreen, setIsGraphFullscreen] = useState(false);
+  const [tablePage, setTablePage] = useState(1);
+  const [tableSortDesc, setTableSortDesc] = useState(true);
+  const [isGraphExportMenuOpen, setIsGraphExportMenuOpen] = useState(false);
+  const [isExportingGraph, setIsExportingGraph] = useState(false);
+  const graphBodyRef = useRef<HTMLDivElement>(null);
+  const graphExportMenuRef = useRef<HTMLDivElement>(null);
+  useDismiss(graphExportMenuRef, () => setIsGraphExportMenuOpen(false), { enabled: isGraphExportMenuOpen });
   const { enabled: enabledSeries, setEnabled: setEnabledSeries } = useEnabledSeries();
 
 
@@ -1092,7 +1103,33 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, credits: initial
   const latest = selectedDevice.latestDataPoint;
   const canFullscreenGraph =
     detailTab === 'forecasts' ||
-    (detailTab === 'graphs' && dataPoints.length > 0 && enabledDefs.length > 0 && graphMode !== 'summary');
+    (detailTab === 'graphs' && dataPoints.length > 0 && enabledDefs.length > 0 && (graphMode === 'combined' || graphMode === 'separate'));
+  const canExportGraphImage =
+    detailTab === 'graphs' && dataPoints.length > 0 && enabledDefs.length > 0 && (graphMode === 'combined' || graphMode === 'separate');
+
+  const handleExportGraph = async (format: GraphExportFormat) => {
+    if (!graphBodyRef.current) return;
+    setIsGraphExportMenuOpen(false);
+    setIsExportingGraph(true);
+    setError(null);
+    try {
+      const safeName = deviceLabel(selectedDevice)
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-|-$/g, '') || `device-${selectedDevice.serial}`;
+      await exportGraph({
+        container: graphBodyRef.current,
+        format,
+        filenameBase: `${safeName}-${period}`,
+        title: deviceLabel(selectedDevice),
+        subtitle: `#${selectedDevice.serial} · ${period}`,
+      });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : `Failed to export graph as ${format.toUpperCase()}`);
+    } finally {
+      setIsExportingGraph(false);
+    }
+  };
 
   return (
     <div key={`detail-${selectedDevice.serial}`} className="devices devices--detail">
@@ -1332,6 +1369,16 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, credits: initial
                 >
                   Summary
                 </button>
+                <button
+                  type="button"
+                  className={`devices__control-btn ${graphMode === 'table' ? 'is-active' : ''}`}
+                  onClick={() => {
+                    setGraphMode('table');
+                    setTablePage(1);
+                  }}
+                >
+                  Table
+                </button>
               </div>
             </div>
 
@@ -1358,7 +1405,43 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, credits: initial
                 </p>
               </div>
             ) : (
-              <div className={`devices__graphs-body ${isFetchingData ? 'is-updating' : ''} ${isGraphFullscreen ? 'is-fullscreen' : ''}`}>
+              <div
+                ref={graphBodyRef}
+                className={`devices__graphs-body ${isFetchingData ? 'is-updating' : ''} ${isGraphFullscreen ? 'is-fullscreen' : ''}`}
+              >
+                {canExportGraphImage && (
+                  <div className="devices__export-menu" ref={graphExportMenuRef}>
+                    <Tooltip content="Export graph">
+                      <button
+                        type="button"
+                        className="devices__export-iconBtn"
+                        onClick={() => setIsGraphExportMenuOpen((open) => !open)}
+                        disabled={isExportingGraph}
+                        aria-label="Export graph"
+                        aria-expanded={isGraphExportMenuOpen}
+                        aria-haspopup="menu"
+                      >
+                        <IconDownload aria-hidden="true" size={16} strokeWidth={1.75} />
+                      </button>
+                    </Tooltip>
+                    {isGraphExportMenuOpen && (
+                      <div className="devices__export-popover" role="menu" aria-label="Export graph format">
+                        {(['png', 'jpg', 'webp', 'pdf'] as const).map((format) => (
+                          <button
+                            key={format}
+                            type="button"
+                            role="menuitem"
+                            className="devices__export-option"
+                            onClick={() => void handleExportGraph(format)}
+                          >
+                            <span>Export as {format.toUpperCase()}</span>
+                            <span className="devices__export-ext">.{format}</span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
                 {seriesStats.length > 0 && graphMode === 'summary' && (
                   <div className="devices__metrics-summary">
                     {seriesStats.map((s) => {
@@ -1445,7 +1528,66 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, credits: initial
                       </div>
                     ))}
                   </div>
-                ) : null}
+                ) : graphMode === 'table' ? (() => {
+                  const orderedRows = tableSortDesc ? [...sortedDataPoints].reverse() : sortedDataPoints;
+                  const totalTablePages = Math.max(1, Math.ceil(orderedRows.length / TABLE_PAGE_SIZE));
+                  const safeTablePage = Math.min(tablePage, totalTablePages);
+                  const visibleRows = orderedRows.slice(
+                    (safeTablePage - 1) * TABLE_PAGE_SIZE,
+                    safeTablePage * TABLE_PAGE_SIZE,
+                  );
+
+                  return (
+                    <div className="devices__table-wrap">
+                      <div className="devices__table-scroll">
+                        <table className="devices__table">
+                          <thead>
+                            <tr>
+                              <th>
+                                <button
+                                  type="button"
+                                  className="devices__table-sort"
+                                  onClick={() => {
+                                    setTableSortDesc((desc) => !desc);
+                                    setTablePage(1);
+                                  }}
+                                >
+                                  Timestamp {tableSortDesc ? '↓' : '↑'}
+                                </button>
+                              </th>
+                              {enabledDefs.map((def) => (
+                                <th key={def.id} className="is-numeric">
+                                  {def.shortLabel} ({def.unit})
+                                </th>
+                              ))}
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {visibleRows.map((row, index) => (
+                              <tr key={`${String(row.point.timestamp)}-${index}`}>
+                                <td className="devices__table-time">{formatDisplayDate(row.point.timestamp)}</td>
+                                {enabledDefs.map((def) => {
+                                  const val = def.getValue(row.point);
+                                  const prec = precisionFor(def);
+                                  return (
+                                    <td key={def.id} className="is-numeric">
+                                      {Number.isFinite(val) ? val.toFixed(prec) : '—'}
+                                    </td>
+                                  );
+                                })}
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                      <Pagination
+                        page={safeTablePage}
+                        totalPages={totalTablePages}
+                        onPageChange={setTablePage}
+                      />
+                    </div>
+                  );
+                })() : null}
 
               </div>
             )}

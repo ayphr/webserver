@@ -75,16 +75,6 @@
   font-size: 13px;
 }
 
-.locations__limit {
-  font-size: 13px;
-  color: #a1a1a6;
-  font-variant-numeric: tabular-nums;
-}
-
-.locations__limit-warning {
-  color: #fca5a5;
-}
-
 .locations__location-card--selected {
   border-color: rgba(237, 237, 237, 0.28);
 }

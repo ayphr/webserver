@@ -18,6 +18,21 @@
   min-height: 30px;
 }
 
+.bulk-action-bar .checkbox {
+  align-items: center;
+  gap: 8px;
+}
+
+.bulk-action-bar .checkbox__box {
+  margin-top: 0;
+}
+
+.bulk-action-bar .checkbox__label {
+  display: inline-flex;
+  align-items: center;
+  line-height: 16px;
+}
+
 .bulk-action-bar__count {
   color: var(--text-primary);
   font-family: var(--font-family-mono);
