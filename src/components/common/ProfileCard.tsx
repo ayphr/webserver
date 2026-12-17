@@ -10,6 +10,7 @@ import {
   IconBrandInstagram,
   IconBrandTiktok,
   IconWorld,
+  IconX,
 } from '@tabler/icons-react';
 import type { ReactNode } from 'react';
 import { api } from '../../lib/api';
@@ -38,20 +39,22 @@ const SOCIAL_LINK_FIELDS: Array<{ key: SocialLinkType; label: string }> = SOCIAL
 }));
 
 const SOCIAL_LINK_ICONS: Record<SocialLinkType, { label: string; icon: ReactNode }> = {
-  website: { label: 'Website', icon: <IconWorld size={18} /> },
-  youtube: { label: 'YouTube', icon: <IconBrandYoutube size={18} /> },
-  github: { label: 'GitHub', icon: <IconBrandGithub size={18} /> },
-  bluesky: { label: 'Bluesky', icon: <IconBrandBluesky size={18} /> },
-  reddit: { label: 'Reddit', icon: <IconBrandReddit size={18} /> },
-  x: { label: 'X', icon: <IconBrandX size={18} /> },
-  facebook: { label: 'Facebook', icon: <IconBrandFacebook size={18} /> },
-  instagram: { label: 'Instagram', icon: <IconBrandInstagram size={18} /> },
-  tiktok: { label: 'TikTok', icon: <IconBrandTiktok size={18} /> },
+  website: { label: 'Website', icon: <IconWorld size={16} stroke={1.5} /> },
+  youtube: { label: 'YouTube', icon: <IconBrandYoutube size={16} stroke={1.5} /> },
+  github: { label: 'GitHub', icon: <IconBrandGithub size={16} stroke={1.5} /> },
+  bluesky: { label: 'Bluesky', icon: <IconBrandBluesky size={16} stroke={1.5} /> },
+  reddit: { label: 'Reddit', icon: <IconBrandReddit size={16} stroke={1.5} /> },
+  x: { label: 'X', icon: <IconBrandX size={16} stroke={1.5} /> },
+  facebook: { label: 'Facebook', icon: <IconBrandFacebook size={16} stroke={1.5} /> },
+  instagram: { label: 'Instagram', icon: <IconBrandInstagram size={16} stroke={1.5} /> },
+  tiktok: { label: 'TikTok', icon: <IconBrandTiktok size={16} stroke={1.5} /> },
 };
 
-function getInitialSocialLinkKey(links: SocialLinks): SocialLinkType {
-  const first = Object.entries(links).find(([, value]) => typeof value === 'string' && value.trim().length > 0)?.[0];
-  return (first as SocialLinkType) ?? 'website';
+function getPopulatedSocialKeys(links: SocialLinks): SocialLinkType[] {
+  return SOCIAL_LINK_TYPES.filter((key) => {
+    const value = links[key];
+    return typeof value === 'string' && value.trim().length > 0;
+  });
 }
 
 export interface ProfileCardProps {
@@ -84,8 +87,7 @@ export const ProfileCard: React.FC<ProfileCardProps> = ({
   const [selectedCountry, setSelectedCountry] = useState('');
   const [bio, setBio] = useState('');
   const [socialLinks, setSocialLinks] = useState<SocialLinks>({});
-  const [selectedSocialKey, setSelectedSocialKey] = useState<SocialLinkType>('website');
-  const [selectedSocialValue, setSelectedSocialValue] = useState('');
+  const [activeSocialKeys, setActiveSocialKeys] = useState<SocialLinkType[]>([]);
   const [isSaving, setIsSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
   const saveSuccessTimeoutRef = useRef<number | null>(null);
@@ -125,9 +127,7 @@ export const ProfileCard: React.FC<ProfileCardProps> = ({
         setBio(userData.user.bio ?? DEFAULT_BIO);
         const nextSocialLinks = userData.user.socialLinks ?? {};
         setSocialLinks(nextSocialLinks);
-        const initialSocialKey = getInitialSocialLinkKey(nextSocialLinks);
-        setSelectedSocialKey(initialSocialKey);
-        setSelectedSocialValue(nextSocialLinks[initialSocialKey] ?? '');
+        setActiveSocialKeys(getPopulatedSocialKeys(nextSocialLinks));
       } catch (err) {
         const message = err instanceof Error ? err.message : 'Failed to load profile';
         setError(message);
@@ -279,6 +279,10 @@ export const ProfileCard: React.FC<ProfileCardProps> = ({
     return href ? [{ key, label: SOCIAL_LINK_LABELS[key], href }] : [];
   });
 
+  const availableSocialFields = SOCIAL_LINK_FIELDS.filter(
+    (field) => !activeSocialKeys.includes(field.key),
+  );
+
   return (
     <div className="profile-card">
       <div className="profile-card__header">
@@ -291,7 +295,7 @@ export const ProfileCard: React.FC<ProfileCardProps> = ({
               onClick={() => setEditingProfile(true)}
               variant="primary"
             >
-              Edit Profile
+              Edit profile
             </Button>
           )}
           {canPunishThisProfile && !isEditingProfile && (
@@ -310,9 +314,7 @@ export const ProfileCard: React.FC<ProfileCardProps> = ({
                   setBio(user.bio ?? DEFAULT_BIO);
                   const nextSocialLinks = user.socialLinks ?? {};
                   setSocialLinks(nextSocialLinks);
-                  const initialSocialKey = getInitialSocialLinkKey(nextSocialLinks);
-                  setSelectedSocialKey(initialSocialKey);
-                  setSelectedSocialValue(nextSocialLinks[initialSocialKey] ?? '');
+                  setActiveSocialKeys(getPopulatedSocialKeys(nextSocialLinks));
                   setError(null);
                 }}
                 disabled={isSaving}
@@ -333,7 +335,7 @@ export const ProfileCard: React.FC<ProfileCardProps> = ({
       </div>
 
       <div className="profile-card__body">
-        {saveSuccess && <p className="profile-card__save-success">Profile saved.</p>}
+        {saveSuccess && <p className="profile-card__save-success">Profile saved</p>}
         {!isEditingProfile ? (
           <>
             <div className="profile-card__bio">
@@ -344,80 +346,84 @@ export const ProfileCard: React.FC<ProfileCardProps> = ({
                 Member since {getRelativeTime(user.createdAt, { detailed: true })} ({formatDisplayDate(user.createdAt)})
               </p>
             </div>
-            <div className="profile-card__footerRow">
-              {user.country && (
-                <div className="profile-card__country">
-                  <EmojiText>
-                    {countryCodeToFlag(user.country)
-                      ? `${countryCodeToFlag(user.country)} ${countries.find((c) => c.code === user.country)?.name || 'Unknown'}`
-                      : 'Not set'}
-                  </EmojiText>
-                </div>
-              )}
-              {renderedSocialLinks.length > 0 && (
-                <div className="profile-card__socials" aria-label="Social links">
-                  {renderedSocialLinks.map(({ key, label, href }) => (
-                    <Tooltip content={label}>
-                      <a
-                        key={key}
-                        className="profile-card__social-iconLink"
-                        href={href}
-                        target="_blank"
-                        rel="noreferrer"
-                        aria-label={label}
-                      >
-                        <span className="profile-card__social-icon">{SOCIAL_LINK_ICONS[key].icon}</span>
-                      </a>
-                    </Tooltip>
-                  ))}
-                </div>
-              )}
-              {renderedSocialLinks.some(({ key }) => key === 'website' && user.socialLinkVerified?.website === false) && (
-                <div className="profile-card__form-error">
-                  Website ownership unverified.{' '}
-                  <Button type="button" onClick={() => void openDnsModal()} disabled={isDnsChecking} isLoading={isDnsChecking} variant="secondary">
-                    Verify
-                  </Button>
-                </div>
-              )}
-            </div>
+            {(user.country || renderedSocialLinks.length > 0) && (
+              <div className="profile-card__footerRow">
+                {user.country && (
+                  <div className="profile-card__country">
+                    <EmojiText>
+                      {countryCodeToFlag(user.country)
+                        ? `${countryCodeToFlag(user.country)} ${countries.find((c) => c.code === user.country)?.name || 'Unknown'}`
+                        : 'Not set'}
+                    </EmojiText>
+                  </div>
+                )}
+                {renderedSocialLinks.length > 0 && (
+                  <div className="profile-card__socials" aria-label="Social links">
+                    {renderedSocialLinks.map(({ key, label, href }) => (
+                      <Tooltip key={key} content={label}>
+                        <a
+                          className="profile-card__social-iconLink"
+                          href={href}
+                          target="_blank"
+                          rel="noreferrer"
+                          aria-label={label}
+                        >
+                          <span className="profile-card__social-icon">{SOCIAL_LINK_ICONS[key].icon}</span>
+                        </a>
+                      </Tooltip>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+            {renderedSocialLinks.some(({ key }) => key === 'website' && user.socialLinkVerified?.website === false) && (
+              <div className="profile-card__verify-banner">
+                <span>Website ownership unverified</span>
+                <Button type="button" onClick={() => void openDnsModal()} disabled={isDnsChecking} isLoading={isDnsChecking} variant="secondary">
+                  Verify
+                </Button>
+              </div>
+            )}
           </>
         ) : (
           <div className="profile-card__edit-form">
-            <div className="profile-card__form-group profile-card__avatar-group">
+            <div className="profile-card__form-group">
               <label className="profile-card__form-label">Avatar</label>
               <div className="profile-card__avatar-row">
-                <Avatar username={user.username} avatarUrl={user.avatarUrl} size={72} />
-                <div className="profile-card__avatar-actions">
-                  <input
-                    ref={avatarInputRef}
-                    type="file"
-                    accept="image/png,image/jpeg,image/webp,image/gif"
-                    className="profile-card__avatar-input"
-                    onChange={(event) => {
-                      const file = event.target.files?.[0];
-                      event.target.value = '';
-                      void handleAvatarFileChange(file);
-                    }}
-                    disabled={isUpdatingAvatar}
-                  />
-                  <Button
-                    variant="secondary"
-                    onClick={() => avatarInputRef.current?.click()}
-                    isLoading={isUpdatingAvatar}
-                    disabled={isUpdatingAvatar}
-                  >
-                    Change photo
-                  </Button>
-                  {user.avatarUrl && (
+                <Avatar username={user.username} avatarUrl={user.avatarUrl} size={64} />
+                <div className="profile-card__avatar-controls">
+                  <div className="profile-card__avatar-actions">
+                    <input
+                      ref={avatarInputRef}
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp,image/gif"
+                      className="profile-card__avatar-input"
+                      onChange={(event) => {
+                        const file = event.target.files?.[0];
+                        event.target.value = '';
+                        void handleAvatarFileChange(file);
+                      }}
+                      disabled={isUpdatingAvatar}
+                    />
                     <Button
-                      variant="danger"
-                      onClick={() => void handleAvatarRemove()}
+                      variant="secondary"
+                      onClick={() => avatarInputRef.current?.click()}
+                      isLoading={isUpdatingAvatar}
                       disabled={isUpdatingAvatar}
                     >
-                      Remove
+                      Change photo
                     </Button>
-                  )}
+                    {user.avatarUrl && (
+                      <Button
+                        variant="danger"
+                        onClick={() => void handleAvatarRemove()}
+                        disabled={isUpdatingAvatar}
+                      >
+                        Remove
+                      </Button>
+                    )}
+                  </div>
+                  <span className="profile-card__form-hint">PNG, JPEG, WebP, or GIF</span>
                 </div>
               </div>
               {avatarError && <p className="profile-card__form-error">{avatarError}</p>}
@@ -438,103 +444,101 @@ export const ProfileCard: React.FC<ProfileCardProps> = ({
               {bioError && <p className="profile-card__form-error">{bioError}</p>}
             </div>
 
-            <div className="profile-card__socials-form">
+            <div className="profile-card__form-group">
               <div className="profile-card__socials-formHeader">
                 <label className="profile-card__form-label">Social links</label>
-                <button
-                  type="button"
-                  className="profile-card__socials-clearButton"
-                  onClick={() => {
-                    setSocialLinks({});
-                    setSelectedSocialValue('');
-                  }}
-                  disabled={isSaving}
-                >
-                  Clear all
-                </button>
-              </div>
-
-              <div className="profile-card__socialEditor">
-                <div className="profile-card__socialPickerRow">
-                  <select
-                    className="profile-card__socialTypeSelect"
-                    value={selectedSocialKey}
-                    onChange={(event) => {
-                      const nextKey = event.target.value as SocialLinkType;
-                      setSelectedSocialKey(nextKey);
-                      setSelectedSocialValue(socialLinks[nextKey] ?? '');
+                {activeSocialKeys.length > 0 && (
+                  <button
+                    type="button"
+                    className="profile-card__socials-clearButton"
+                    onClick={() => {
+                      setSocialLinks({});
+                      setActiveSocialKeys([]);
                     }}
                     disabled={isSaving}
                   >
-                    {SOCIAL_LINK_FIELDS.map((field) => (
+                    Clear all
+                  </button>
+                )}
+              </div>
+
+              <div className="profile-card__socialEditor">
+                {activeSocialKeys.map((key) => {
+                  const value = socialLinks[key] ?? '';
+                  const isRowInvalid = value.trim().length > 0 && normalizeSocialHandle(key, value) === null;
+                  const label = SOCIAL_LINK_LABELS[key];
+
+                  return (
+                    <div key={key} className="profile-card__socialRow">
+                      <div className="profile-card__socialPlatform">
+                        <span className="profile-card__socialPlatformIcon">{SOCIAL_LINK_ICONS[key].icon}</span>
+                        <span className="profile-card__socialPlatformLabel">{label}</span>
+                      </div>
+
+                      <input
+                        className={`profile-card__socialValueInput${isRowInvalid ? ' is-invalid' : ''}`}
+                        type="text"
+                        inputMode="text"
+                        autoComplete="off"
+                        spellCheck={false}
+                        aria-label={`${label} handle`}
+                        aria-invalid={isRowInvalid}
+                        value={value}
+                        placeholder={SOCIAL_LINK_HANDLE_HINTS[key]}
+                        onChange={(event) => {
+                          const nextValue = event.target.value;
+                          setSocialLinks((current) => ({
+                            ...current,
+                            [key]: nextValue,
+                          }));
+                        }}
+                        disabled={isSaving}
+                      />
+
+                      <button
+                        type="button"
+                        className="profile-card__socialRemoveButton"
+                        aria-label={`Remove ${label}`}
+                        onClick={() => {
+                          setSocialLinks((current) => {
+                            const next = { ...current };
+                            delete next[key];
+                            return next;
+                          });
+                          setActiveSocialKeys((current) => current.filter((item) => item !== key));
+                        }}
+                        disabled={isSaving}
+                      >
+                        <IconX size={16} stroke={1.5} />
+                      </button>
+                    </div>
+                  );
+                })}
+
+                {availableSocialFields.length > 0 && (
+                  <select
+                    className="profile-card__socialAddSelect"
+                    aria-label="Add social link"
+                    value=""
+                    onChange={(event) => {
+                      const nextKey = event.target.value as SocialLinkType;
+                      if (!nextKey) return;
+                      setActiveSocialKeys((current) => (current.includes(nextKey) ? current : [...current, nextKey]));
+                    }}
+                    disabled={isSaving}
+                  >
+                    <option value="">Add social link</option>
+                    {availableSocialFields.map((field) => (
                       <option key={field.key} value={field.key}>
                         {field.label}
                       </option>
                     ))}
                   </select>
-
-                  <input
-                    className="profile-card__socialValueInput"
-                    type="text"
-                    inputMode="text"
-                    autoComplete="off"
-                    spellCheck={false}
-                    value={selectedSocialValue}
-                    placeholder={SOCIAL_LINK_HANDLE_HINTS[selectedSocialKey]}
-                    onChange={(event) => {
-                      const value = event.target.value;
-                      setSelectedSocialValue(value);
-                      setSocialLinks((current) => ({
-                        ...current,
-                        [selectedSocialKey]: value,
-                      }));
-                    }}
-                    disabled={isSaving}
-                  />
-
-                  <button
-                    type="button"
-                    className="profile-card__socialRemoveButton"
-                    onClick={() => {
-                      setSocialLinks((current) => {
-                        const next = { ...current };
-                        delete next[selectedSocialKey];
-                        return next;
-                      });
-                      setSelectedSocialValue('');
-                    }}
-                    disabled={isSaving || !socialLinks[selectedSocialKey]}
-                  >
-                    Remove
-                  </button>
-                </div>
+                )}
 
                 {socialHandleError && (
                   <p className="profile-card__form-error">{socialHandleError}</p>
                 )}
-
-                <div className="profile-card__socialPreviewRow" aria-label="Saved social links">
-                  {SOCIAL_LINK_FIELDS.map((field) => {
-                    const value = socialLinks[field.key];
-                    if (!value || !normalizeSocialHandle(field.key, value)) return null;
-
-                    return (
-                      <button
-                        key={field.key}
-                        type="button"
-                        className={`profile-card__socialChip ${selectedSocialKey === field.key ? 'is-active' : ''}`}
-                        onClick={() => {
-                          setSelectedSocialKey(field.key);
-                          setSelectedSocialValue(value);
-                        }}
-                        disabled={isSaving}
-                      >
-                        <span className="profile-card__socialChipIcon">{SOCIAL_LINK_ICONS[field.key].icon}</span>
-                        <span>{field.label}</span>
-                      </button>
-                    );
-                  })}
-                </div>
               </div>
             </div>
 
@@ -549,7 +553,7 @@ export const ProfileCard: React.FC<ProfileCardProps> = ({
                 onChange={(event) => setSelectedCountry(event.target.value)}
                 disabled={isSaving}
               >
-                <option value="">Select a country</option>
+                <option value="">Select country</option>
                 {countries.map((country) => (
                   <option key={country.code} value={country.code}>
                     {country.name}{countryCodeToFlag(country.code) ? ` ${countryCodeToFlag(country.code)}` : ''}

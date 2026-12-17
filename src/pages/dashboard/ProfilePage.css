@@ -6,19 +6,70 @@
   justify-content: flex-start;
   overflow: hidden;
   padding: 0;
-  background: var(--bg-base);
+  background: var(--bg-deep);
 }
 
 .profile-main {
   flex: 1;
   min-height: 0;
   display: flex;
-  padding: 2rem 1rem;
+  padding: 32px 24px;
   overflow-y: auto;
+  background: var(--bg-deep);
 }
 
-.profile-page__card {
+.profile-page__container {
   width: 100%;
   max-width: 800px;
-  margin: auto;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.profile-page__header {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.profile-page__header h1 {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 24px;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+.profile-page__header p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.profile-page__skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-lg);
+}
+
+.profile-page__error {
+  padding: 24px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-lg);
+  color: var(--status-error);
+  font-size: 14px;
+}
+
+@media (max-width: 720px) {
+  .profile-main {
+    padding: 20px 16px;
+  }
 }
