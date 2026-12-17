@@ -13,11 +13,10 @@
   padding: 16px;
   display: flex;
   flex-direction: column;
+  overflow-y: auto;
+  overflow-x: hidden;
   background: var(--bg-sidebar, #0e0f11);
   border-right: 1px solid var(--border-hairline);
-  position: relative;
-  z-index: var(--z-raised);
-  overflow: visible;
   transition:
     width var(--sidebar-dur) var(--sidebar-ease),
     min-width var(--sidebar-dur) var(--sidebar-ease);
@@ -682,14 +681,14 @@
   --sq-bg: #16171a;
   --sq-border-color: rgba(237, 237, 237, 0.12);
   position: absolute;
-  bottom: 0;
-  left: calc(100% + 12px);
-  width: 224px;
+  bottom: calc(100% + 8px);
+  left: 0;
+  right: 0;
   z-index: var(--z-dropdown);
   padding: 6px;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
   box-shadow: var(--modal-shadow);
   animation: ayphr-menu-in var(--motion-fast, 160ms) var(--sidebar-ease) both;
 }
@@ -934,14 +933,5 @@
   .n-sidebar__unread-dot,
   .n-sidebar__unread-count {
     animation: none;
-  }
-}
-
-@media (max-width: 768px) {
-  .n-sidebar__accountMenu {
-    left: 0;
-    right: 0;
-    bottom: calc(100% + 8px);
-    width: auto;
   }
 }

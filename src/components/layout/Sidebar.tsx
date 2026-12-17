@@ -28,7 +28,7 @@ import {
   IconLayoutSidebar,
   IconX,
 } from '@tabler/icons-react';
-import { UsernameDisplay, Avatar } from '../common';
+import { UsernameDisplay } from '../common';
 import { ConfirmDialog } from '../common/Dialog';
 
 import { useQuery } from '@tanstack/react-query';
@@ -159,7 +159,6 @@ export const Sidebar: React.FC<Props> = ({
   activeTab,
   onChange,
   username = 'unknown',
-  email,
   badges = [],
   country,
   avatarUrl,
@@ -692,16 +691,6 @@ export const Sidebar: React.FC<Props> = ({
             role="menu"
             aria-label="Account menu"
           >
-            <div className="n-sidebar__accountMenuHeader">
-              <span className="n-sidebar__accountAvatar">
-                <Avatar username={username} avatarUrl={avatarUrl} size={28} />
-              </span>
-              <div className="n-sidebar__accountMenuIdentity">
-                <span className="n-sidebar__accountMenuName">{username}</span>
-                {email && <span className="n-sidebar__accountMenuEmail">{email}</span>}
-              </div>
-            </div>
-
             <div className="n-sidebar__accountMenuSection">
               <button type="button" role="menuitem" className="n-sidebar__accountMenuItem sq-pill" onClick={() => { onChange('profile'); setIsAccountMenuOpen(false); }}>
                 <IconUser size={16} strokeWidth={1.5} />
