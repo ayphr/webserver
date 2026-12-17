@@ -18,4 +18,7 @@ export const queryKeys = {
   deviceLogs: (serial: number) => ['deviceLogs', serial] as const,
   deviceAlerts: (serial: number) => ['deviceAlerts', serial] as const,
   teamAudit: (teamId: string) => ['teamAudit', teamId] as const,
+  integrationsMine: () => ['integrations', 'mine'] as const,
+  staffSummary: () => ['staff', 'summary'] as const,
+  staffAppeals: () => ['staff', 'appeals'] as const,
 };

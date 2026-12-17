@@ -1,7 +1,7 @@
 .link-page__error {
   display: flex;
   align-items: center;
-  gap: 0.55rem;
+  gap: 8px;
 }
 
 .link-page__error svg {
@@ -11,11 +11,11 @@
 .link-page__code-group {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: 8px;
 }
 
 .link-page__code-label {
-  font-size: 0.82rem;
+  font-size: 0.8125rem;
   font-weight: 500;
   color: var(--text-secondary);
 }
@@ -23,27 +23,26 @@
 .link-page__code {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 0.5rem;
+  gap: 8px;
 }
 
 .link-page__slot {
   --sq-r: 10px;
   --sq-bg: #16171a;
   --sq-border-color: rgba(237, 237, 237, 0.12);
-  height: 54px;
+  height: 52px;
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: --sq-border-color 150ms var(--ease-out-expo), --sq-bg 150ms var(--ease-out-expo);
 }
 
 .link-page__slot:focus-within {
-  --sq-bg: #1b1d21;
-  --sq-border-color: #4ade80;
+  --sq-bg: #1c1e22;
+  --sq-border-color: #ededed;
 }
 
 .link-page__slot.is-filled:not(:focus-within) {
-  --sq-border-color: rgba(237, 237, 237, 0.24);
+  --sq-border-color: rgba(237, 237, 237, 0.28);
 }
 
 .link-page__code-input {
@@ -53,22 +52,58 @@
   background: transparent;
   text-align: center;
   font-size: 1.25rem;
-  font-weight: 600;
+  font-weight: 500;
   font-family: var(--font-family-mono);
   text-transform: uppercase;
   color: var(--text-primary);
-  caret-color: #4ade80;
+  caret-color: #ededed;
 }
 
 .link-page__code-input:focus {
   outline: none;
 }
 
+.link-page__summary {
+  --sq-r: 12px;
+  --sq-bg: #16171a;
+  --sq-border-color: rgba(237, 237, 237, 0.1);
+  display: flex;
+  flex-direction: column;
+  padding: 4px 16px;
+}
+
+.link-page__summary-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 0;
+  font-size: 0.875rem;
+}
+
+.link-page__summary-row + .link-page__summary-row {
+  border-top: 1px solid var(--border-hairline);
+}
+
+.link-page__summary-label {
+  color: var(--text-dim);
+}
+
+.link-page__summary-value {
+  color: var(--text-primary);
+  font-weight: 500;
+}
+
+.link-page__summary-code {
+  font-family: var(--font-family-mono);
+  letter-spacing: 0.02em;
+}
+
 .link-page__accounts {
   display: flex;
   flex-direction: column;
-  gap: 0.85rem;
-  margin-top: 0.35rem;
+  gap: 12px;
+  margin-top: 4px;
 }
 
 .link-page__row-arrow {
@@ -78,7 +113,7 @@
 
 @media (max-width: 420px) {
   .link-page__code {
-    gap: 0.35rem;
+    gap: 4px;
   }
 
   .link-page__slot {

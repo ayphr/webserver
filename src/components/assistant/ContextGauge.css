@@ -75,7 +75,7 @@
   background: var(--bg-elevated);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
-  box-shadow: var(--shadow-lg, 0 12px 28px -16px rgba(0, 0, 0, 0.65));
+  /* flat hairline popover */
 }
 
 .context-gauge__header {
@@ -90,6 +90,7 @@
   color: var(--text-primary);
   font-size: 0.9rem;
   font-weight: var(--font-weight-md);
+  font-variant-numeric: tabular-nums;
 }
 
 .context-gauge__percent--low {

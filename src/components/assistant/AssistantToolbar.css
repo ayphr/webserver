@@ -143,7 +143,7 @@
   background-color: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   border-radius: 0.875rem;
-  box-shadow: var(--container-shadow);
+  /* flat hairline surface */
   animation: assistant-toolbar-menu-in 0.14s ease;
 }
 

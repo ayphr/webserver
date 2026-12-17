@@ -90,10 +90,11 @@
 .game-memory__status {
   display: flex;
   align-items: center;
-  gap: 1.5rem;
+  gap: 24px;
   flex-wrap: wrap;
   justify-content: center;
   color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
 }
 
 .game-memory__grid {
@@ -145,7 +146,7 @@
   background: var(--bg-elevated);
   color: var(--text-muted);
   font-size: 1.5rem;
-  font-weight: var(--font-weight-hv);
+  font-weight: var(--font-weight-md);
 }
 
 .memory-card__face--front {
@@ -209,10 +210,11 @@
 .game-minesweeper__status {
   display: flex;
   align-items: center;
-  gap: 1.5rem;
+  gap: 24px;
   flex-wrap: wrap;
   justify-content: center;
   color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
 }
 
 .game-minesweeper__hint {

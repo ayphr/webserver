@@ -1,85 +1,102 @@
 .integrations-panel {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: 16px;
 }
 
 .integrations-panel__header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
+  gap: 16px;
 }
 
 .integrations-panel__title {
   margin: 0;
-  font-size: 1.1rem;
+  font-size: 16px;
+  font-weight: 500;
+  color: #ededed;
 }
 
 .integrations-panel__empty {
-  color: var(--text-muted);
+  padding: 32px 16px;
+  border: 1px solid rgba(237, 237, 237, 0.08);
+  border-radius: 14px;
+  background: #141518;
+  color: #a1a1a6;
+  font-size: 13px;
+  text-align: center;
 }
 
 .integrations-panel__list {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: 8px;
 }
 
 .integrations-panel__card {
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  padding: 0.75rem 1rem;
-  background: var(--bg-surface);
+  border: 1px solid rgba(237, 237, 237, 0.08);
+  border-radius: 12px;
+  padding: 16px;
+  background: #141518;
+  transition: border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.integrations-panel__card:hover {
+  border-color: rgba(237, 237, 237, 0.14);
+  background: #191b1f;
 }
 
 .integrations-panel__card-header {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: 12px;
   flex-wrap: wrap;
 }
 
 .integrations-panel__card-meta {
   display: flex;
   flex-direction: column;
+  gap: 2px;
   flex: 1;
   min-width: 0;
 }
 
 .integrations-panel__name {
-  font-weight: var(--font-weight-md);
+  font-size: 14px;
+  font-weight: 500;
+  color: #ededed;
 }
 
 .integrations-panel__provider {
   display: flex;
   align-items: center;
-  gap: 0.35rem;
-  font-size: 0.85rem;
-  color: var(--text-muted);
+  gap: 6px;
+  font-size: 12px;
+  color: #a1a1a6;
 }
 
 .integrations-panel__card-actions {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 8px;
   flex-wrap: wrap;
 }
 
 .integrations-panel__test-result {
-  margin: 0.5rem 0 0;
-  font-size: 0.85rem;
-  color: var(--text-muted);
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: #a1a1a6;
 }
 
 .integrations-panel__form {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: 12px;
 }
 
 .integrations-panel__error {
-  color: var(--status-error);
-  font-size: 0.85rem;
+  color: #fca5a5;
+  font-size: 13px;
   margin: 0;
 }

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { IconAlertCircle, IconArrowRight, IconCheck, IconDeviceDesktop } from '@tabler/icons-react';
+import { IconAlertCircle, IconArrowLeft, IconArrowRight } from '@tabler/icons-react';
 import { api } from '../../lib/api';
 import { Select, UsernameDisplay } from '../../components/common';
 import { getActiveToken, getStoredAccounts, isStoredAccountExpired, setActiveToken, type StoredAccount } from '../../lib/accounts';
@@ -8,6 +8,8 @@ import { PAIRING_CODE_LENGTH, type Location } from '@common';
 import logo from '../../assets/logo.svg';
 import '../auth/AuthPage.css';
 import './LinkPage.css';
+
+type LinkStage = 'code' | 'details' | 'done';
 
 export const LinkPage = () => {
   const navigate = useNavigate();
@@ -25,12 +27,14 @@ export const LinkPage = () => {
       window.removeEventListener('focus', refresh);
     };
   }, []);
+
   const [isCheckingAuth, setIsCheckingAuth] = useState(true);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [currentUsername, setCurrentUsername] = useState('');
+  const [stage, setStage] = useState<LinkStage>('code');
   const [code, setCode] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [result, setResult] = useState<{ linked: boolean } | null>(null);
   const [locations, setLocations] = useState<Location[]>([]);
   const [selectedLocationId, setSelectedLocationId] = useState('');
 
@@ -63,6 +67,7 @@ export const LinkPage = () => {
             navigate('/dashboard', { replace: true });
             return;
           }
+          setCurrentUsername(user.username);
           setIsAuthenticated(true);
           setIsCheckingAuth(false);
         }
@@ -70,8 +75,7 @@ export const LinkPage = () => {
         if (!active) return;
         setIsAuthenticated(false);
         setIsCheckingAuth(false);
-        const hasEligibleAccount = getStoredAccounts().some((account) => !isStoredAccountExpired(account));
-        if (!hasEligibleAccount) {
+        if (getStoredAccounts().length === 0) {
           navigate(`/auth/login?redirect=${encodeURIComponent('/link')}`, { replace: true });
         }
       }
@@ -82,35 +86,37 @@ export const LinkPage = () => {
     };
   }, [navigate, activeTokenState]);
 
-  useEffect(() => {
-    if (!isCheckingAuth && !isAuthenticated) {
-      const hasEligibleAccount = storedAccounts.some((account) => !isStoredAccountExpired(account));
-      if (!hasEligibleAccount) {
-        navigate(`/auth/login?redirect=${encodeURIComponent('/link')}`, { replace: true });
-      }
-    }
-  }, [isCheckingAuth, isAuthenticated, storedAccounts, navigate]);
-
   const handleChooseAccount = (token: string) => {
     setActiveToken(token);
     setActiveTokenState(token);
     setStoredAccounts(getStoredAccounts());
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleCodeContinue = (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-
     const trimmed = code.trim().toUpperCase();
     if (trimmed.length !== PAIRING_CODE_LENGTH) {
-      setError(`Enter the ${PAIRING_CODE_LENGTH}-character code from your device.`);
+      setError(`Enter the ${PAIRING_CODE_LENGTH}-character code from your device`);
+      return;
+    }
+    setStage('details');
+  };
+
+  const handleLinkSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    const trimmed = code.trim().toUpperCase();
+    if (trimmed.length !== PAIRING_CODE_LENGTH) {
+      setStage('code');
+      setError(`Enter the ${PAIRING_CODE_LENGTH}-character code from your device`);
       return;
     }
 
     setIsLoading(true);
     try {
       await api.devices.linkByCode(trimmed, selectedLocationId || undefined);
-      setResult({ linked: true });
+      setStage('done');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to link device');
     } finally {
@@ -126,6 +132,7 @@ export const LinkPage = () => {
   const eligibleAccounts = storedAccounts.filter((account) => !isStoredAccountExpired(account));
   const visibleAccounts = eligibleAccounts.filter((account) => account.token !== activeTokenState);
   const accountsToShow = visibleAccounts.length > 0 ? visibleAccounts : eligibleAccounts;
+  const selectedLocation = locations.find((loc) => loc.id === selectedLocationId);
 
   useEffect(() => {
     if (code === lastEmittedCode.current) return;
@@ -193,9 +200,10 @@ export const LinkPage = () => {
     }
   };
 
+  const formattedCode = code.trim().toUpperCase();
+
   return (
     <div className="auth-shell">
-      <div className="auth-shell__glow" aria-hidden="true" />
       <main className="auth-shell__main">
         <Link to="/" className="auth-brand">
           <img src={logo} alt="Ayphr" className="auth-brand__logo" />
@@ -206,17 +214,14 @@ export const LinkPage = () => {
           <div className="auth-stage">
             <div className="auth-stage__heading">
               <h1>Link a device</h1>
-              <p>Checking your session…</p>
+              <p>Checking your session</p>
             </div>
           </div>
         ) : !isAuthenticated ? (
           <div className="auth-stage">
-            <div className="auth-hero-icon sq-border" aria-hidden="true">
-              <IconDeviceDesktop size={24} strokeWidth={1.6} />
-            </div>
             <div className="auth-stage__heading">
               <h1>Link a device</h1>
-              <p>Choose an account to pair this device with.</p>
+              <p>Choose an account to pair this device with</p>
             </div>
             {eligibleAccounts.length > 0 ? (
               <>
@@ -236,7 +241,7 @@ export const LinkPage = () => {
                           avatarSize={28}
                         />
                       </button>
-                      <IconArrowRight size={15} className="link-page__row-arrow" aria-hidden="true" />
+                      <IconArrowRight size={16} strokeWidth={1.5} className="link-page__row-arrow" aria-hidden="true" />
                     </div>
                   ))}
                 </div>
@@ -250,58 +255,51 @@ export const LinkPage = () => {
                 </button>
               </>
             ) : (
-              <p className="auth-stage__meta">Redirecting to sign in…</p>
+              <p className="auth-stage__meta">Redirecting to sign in</p>
             )}
           </div>
-        ) : result ? (
+        ) : stage === 'done' ? (
           <div className="auth-stage">
-            <div className="auth-hero-icon auth-hero-icon--success sq-border" aria-hidden="true">
-              <IconCheck size={24} strokeWidth={2} />
+            <div className="auth-steps" aria-label="Step 2 of 2">
+              <span className="auth-steps__dot is-done" />
+              <span className="auth-steps__dot is-active" />
             </div>
             <div className="auth-stage__heading">
               <h1>Device linked</h1>
-              <p>Your device is connected. On your device, select <strong>I linked it</strong> to receive the upload token.</p>
+              <p>
+                Code <strong>{formattedCode}</strong> is now paired
+                {selectedLocation ? <> to <strong>{selectedLocation.name}</strong></> : null}.
+                {' '}Select <strong>I linked it</strong> on your device to receive the upload token.
+              </p>
             </div>
             <button
               type="button"
-              className="auth-btn auth-btn--primary sq-surface"
+              className="auth-btn auth-btn--primary sq-btn"
               onClick={() => navigate('/dashboard/devices')}
             >
-              Go to devices
-              <IconArrowRight size={16} strokeWidth={1.8} />
+              <span>Go to devices</span>
+              <IconArrowRight size={16} strokeWidth={1.5} aria-hidden="true" />
             </button>
           </div>
-        ) : (
-          <div className="auth-stage">
-            <div className="auth-hero-icon sq-border" aria-hidden="true">
-              <IconDeviceDesktop size={24} strokeWidth={1.6} />
+        ) : stage === 'code' ? (
+          <div className="auth-stage" key="link-code">
+            <div className="auth-steps" aria-label="Step 1 of 2">
+              <span className="auth-steps__dot is-active" />
+              <span className="auth-steps__dot" />
             </div>
             <div className="auth-stage__heading">
               <h1>Link a device</h1>
-              <p>Enter the {PAIRING_CODE_LENGTH}-character code displayed on your sensor to connect it to your account.</p>
+              <p>Enter the {PAIRING_CODE_LENGTH}-character code displayed on your sensor</p>
             </div>
 
             {error && (
               <div className="auth-banner auth-banner--error sq-border link-page__error" role="alert">
-                <IconAlertCircle aria-hidden="true" size={16} strokeWidth={1.75} />
+                <IconAlertCircle aria-hidden="true" size={16} strokeWidth={1.5} />
                 <span>{error}</span>
               </div>
             )}
 
-            <form onSubmit={handleSubmit} className="auth-form">
-              {locations.length > 0 && (
-                <Select
-                  label="Location"
-                  value={selectedLocationId}
-                  onChange={(event) => setSelectedLocationId(event.target.value)}
-                  options={locations.map((location) => ({
-                    value: location.id,
-                    label: location.name,
-                  }))}
-                  fullWidth
-                />
-              )}
-
+            <form onSubmit={handleCodeContinue} className="auth-form">
               <div className="link-page__code-group">
                 <span className="link-page__code-label">Pairing code</span>
                 <div className="link-page__code" role="group" aria-label="Device pairing code">
@@ -325,6 +323,7 @@ export const LinkPage = () => {
                         onPaste={(e) => handlePaste(i, e)}
                         onKeyDown={(e) => handleKeyDown(i, e)}
                         aria-label={`Character ${i + 1}`}
+                        autoFocus={i === 0}
                       />
                     </div>
                   ))}
@@ -333,11 +332,77 @@ export const LinkPage = () => {
 
               <button
                 type="submit"
-                className="auth-btn auth-btn--primary sq-surface"
-                disabled={isLoading || code.trim().length !== PAIRING_CODE_LENGTH}
+                className="auth-btn auth-btn--primary sq-btn"
+                disabled={formattedCode.length !== PAIRING_CODE_LENGTH}
               >
-                {isLoading ? 'Linking…' : 'Link device'}
-                {!isLoading && <IconArrowRight size={16} strokeWidth={1.8} />}
+                <span>Continue</span>
+                <IconArrowRight size={16} strokeWidth={1.5} aria-hidden="true" />
+              </button>
+            </form>
+          </div>
+        ) : (
+          <div className="auth-stage" key="link-details">
+            <div className="auth-steps" aria-label="Step 2 of 2">
+              <span className="auth-steps__dot is-done" />
+              <span className="auth-steps__dot is-active" />
+            </div>
+
+            <button
+              type="button"
+              className="auth-back"
+              onClick={() => {
+                setError(null);
+                setStage('code');
+              }}
+            >
+              <IconArrowLeft size={16} strokeWidth={1.5} aria-hidden="true" />
+              <span>Change code</span>
+            </button>
+
+            <div className="auth-stage__heading">
+              <h1>Confirm device details</h1>
+              <p>Choose where to assign this sensor before pairing</p>
+            </div>
+
+            {error && (
+              <div className="auth-banner auth-banner--error sq-border link-page__error" role="alert">
+                <IconAlertCircle aria-hidden="true" size={16} strokeWidth={1.5} />
+                <span>{error}</span>
+              </div>
+            )}
+
+            <div className="link-page__summary sq-border">
+              <div className="link-page__summary-row">
+                <span className="link-page__summary-label">Pairing code</span>
+                <span className="link-page__summary-value link-page__summary-code">{formattedCode}</span>
+              </div>
+              <div className="link-page__summary-row">
+                <span className="link-page__summary-label">Account</span>
+                <span className="link-page__summary-value">{currentUsername || 'Current account'}</span>
+              </div>
+            </div>
+
+            <form onSubmit={handleLinkSubmit} className="auth-form">
+              {locations.length > 0 && (
+                <Select
+                  label="Location"
+                  value={selectedLocationId}
+                  onChange={(event) => setSelectedLocationId(event.target.value)}
+                  options={locations.map((location) => ({
+                    value: location.id,
+                    label: location.name,
+                  }))}
+                  fullWidth
+                />
+              )}
+
+              <button
+                type="submit"
+                className="auth-btn auth-btn--primary sq-btn"
+                disabled={isLoading}
+              >
+                <span>{isLoading ? 'Linking' : 'Link device'}</span>
+                {!isLoading && <IconArrowRight size={16} strokeWidth={1.5} aria-hidden="true" />}
               </button>
             </form>
 
@@ -360,7 +425,7 @@ export const LinkPage = () => {
                           avatarSize={24}
                         />
                       </button>
-                      <IconArrowRight size={14} className="link-page__row-arrow" aria-hidden="true" />
+                      <IconArrowRight size={16} strokeWidth={1.5} className="link-page__row-arrow" aria-hidden="true" />
                     </div>
                   ))}
                 </div>
@@ -370,9 +435,11 @@ export const LinkPage = () => {
         )}
 
         <footer className="auth-shell__footer">
-          <Link to="/dashboard">Dashboard</Link>
+          <Link to="/policies/terms">Terms</Link>
           <span aria-hidden="true">·</span>
-          <Link to="/policies">Policies</Link>
+          <Link to="/policies/privacy">Privacy</Link>
+          <span aria-hidden="true">·</span>
+          <span>&copy; {new Date().getFullYear()} Ayphr</span>
         </footer>
       </main>
     </div>

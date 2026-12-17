@@ -29,7 +29,7 @@
 
 .ui-tab--active {
   color: var(--text-primary);
-  font-weight: var(--font-weight-hv);
+  font-weight: var(--font-weight-md);
 }
 
 .ui-tab:focus-visible {

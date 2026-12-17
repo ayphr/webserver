@@ -423,7 +423,7 @@ function MinesweeperGame() {
         <span>Time: {elapsed}s</span>
         <span>Best: {bestTime !== null ? `${bestTime}s` : '-'}</span>
         <span>
-          {status === 'won' ? 'You won!' : status === 'lost' ? 'Game over' : 'Playing'}
+          {status === 'won' ? 'You won' : status === 'lost' ? 'Game over' : 'Playing'}
         </span>
         <Button variant="secondary" onClick={reset}>
           Reset

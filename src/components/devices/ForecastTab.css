@@ -110,13 +110,9 @@
   transition: width 0.3s ease-out;
 }
 
-@keyframes forecast-progress {
-  0% { transform: translateX(-100%); }
-  100% { transform: translateX(350%); }
-}
-
 .forecast-tab__progress-caption {
   margin: 0;
-  font-size: 0.9rem;
+  font-size: 0.875rem;
   color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
 }

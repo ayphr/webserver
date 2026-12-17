@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { IconArrowRight, IconFileText, IconScale, IconShield } from '@tabler/icons-react';
+import { IconArrowRight } from '@tabler/icons-react';
 import { POLICIES_VERSIONS_URL } from '@common';
+import logo from '../../assets/logo.svg';
 import './Policies.css';
 
 interface PoliciesVersions {
@@ -18,22 +19,19 @@ const POLICY_ITEMS = [
     key: 'tos' as const,
     to: '/policies/terms',
     title: 'Terms of Service',
-    description: 'Rules, responsibilities, and acceptable use for Ayphr.',
-    Icon: IconScale,
+    description: 'Rules, responsibilities, and acceptable use for Ayphr',
   },
   {
     key: 'privacy' as const,
     to: '/policies/privacy',
     title: 'Privacy Policy',
-    description: 'How we collect, use, store, and protect your data.',
-    Icon: IconShield,
+    description: 'How we collect, use, store, and protect your data',
   },
   {
     key: 'refund' as const,
     to: '/policies/refunds',
     title: 'Refund & Shipping Policy',
-    description: 'Refund eligibility, timelines, and shipping terms.',
-    Icon: IconFileText,
+    description: 'Refund eligibility, timelines, and shipping terms',
   },
 ];
 
@@ -60,31 +58,40 @@ export const PoliciesPage = () => {
     <div className="policies-page">
       <div className="policies-index">
         <header className="policies-index__header">
+          <Link to="/" className="policies-brand">
+            <img src={logo} alt="Ayphr" className="policies-brand__logo" />
+            <span>Ayphr</span>
+          </Link>
           <h1 className="policies-index__title">Policies</h1>
           <p className="policies-index__lead">
             Clear terms for how Ayphr works, how data is handled, and what to expect.
           </p>
         </header>
 
-        <div className="policies-index__list" aria-busy={loading}>
-          {POLICY_ITEMS.map(({ key, to, title, description, Icon }) => (
+        <nav className="policies-index__list" aria-label="Policies" aria-busy={loading}>
+          {POLICY_ITEMS.map(({ key, to, title, description }) => (
             <Link key={key} to={to} className="policies-index__item">
-              <div className="policies-index__icon" aria-hidden="true">
-                <Icon size={20} strokeWidth={1.75} />
-              </div>
               <div className="policies-index__body">
-                <div className="policies-index__item-title-row">
-                  <h2 className="policies-index__item-title">{title}</h2>
-                  <IconArrowRight className="policies-index__arrow" aria-hidden="true" size={18} strokeWidth={2} />
-                </div>
+                <h2 className="policies-index__item-title">{title}</h2>
                 <p className="policies-index__item-desc">{description}</p>
-                <p className="policies-index__item-meta">
-                  {loading ? 'Loading date…' : `Last updated ${versions?.policies[key].updated_date_formatted ?? '—'}`}
-                </p>
+              </div>
+              <div className="policies-index__meta-col">
+                <span className="policies-index__item-meta">
+                  {loading ? 'Loading' : versions?.policies[key].updated_date_formatted ?? '—'}
+                </span>
+                <IconArrowRight className="policies-index__arrow" aria-hidden="true" size={16} strokeWidth={1.5} />
               </div>
             </Link>
           ))}
-        </div>
+        </nav>
+
+        <footer className="policies-footer">
+          <Link to="/policies/terms">Terms</Link>
+          <span aria-hidden="true">·</span>
+          <Link to="/policies/privacy">Privacy</Link>
+          <span aria-hidden="true">·</span>
+          <span>&copy; {new Date().getFullYear()} Ayphr</span>
+        </footer>
       </div>
     </div>
   );

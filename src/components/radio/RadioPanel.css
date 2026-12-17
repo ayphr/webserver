@@ -38,8 +38,8 @@
 
 .radio__art-caption {
   font-size: 0.75rem;
-  font-weight: var(--font-weight-li);
-  letter-spacing: 0.12em;
+  font-weight: 400;
+  color: var(--text-muted);
 }
 
 .radio__program {
@@ -69,11 +69,12 @@
 }
 
 .radio__play:hover:not(:disabled) {
-  transform: translateY(-2px);
+  border-color: var(--border-focus);
+  background: var(--bg-input);
 }
 
 .radio__play:active:not(:disabled) {
-  transform: translateY(1px) scale(0.98);
+  transform: scale(0.98);
 }
 
 .radio__play:focus-visible {
@@ -85,7 +86,7 @@
 .radio__play--active {
   border-color: var(--text-primary);
   background: var(--text-primary);
-  color: var(--bg-base);
+  color: #0b0c0e;
 }
 
 .radio__play:disabled {
@@ -104,6 +105,7 @@
   justify-content: space-between;
   color: var(--text-muted);
   font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .radio__volume .slider__header {

@@ -6,12 +6,12 @@
 
 .data-fill__warning {
   display: flex;
-  gap: 10px;
+  gap: 12px;
   align-items: flex-start;
   padding: 12px;
-  border-radius: 8px;
-  background: var(--surface-overlay);
-  border: 1px solid var(--surface-overlay-border);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
   color: var(--text-primary);
   font-size: 0.9rem;
   line-height: 1.45;
@@ -45,25 +45,28 @@
 }
 
 .data-fill__input {
-  padding: 8px 10px;
-  border-radius: 6px;
-  border: 1px solid var(--surface-overlay-border);
-  background: var(--surface-overlay);
-  color: inherit;
-  font-size: 0.95rem;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-input-off);
+  color: var(--text-primary);
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .data-fill__summary {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 10px 12px;
-  border-radius: 6px;
-  background: var(--surface-overlay);
+  padding: 12px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
 }
 
 .data-fill__value {
   font-weight: var(--font-weight-md);
+  font-variant-numeric: tabular-nums;
 }
 
 .data-fill__error-text {

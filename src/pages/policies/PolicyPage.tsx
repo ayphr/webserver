@@ -120,7 +120,7 @@ export const PolicyPage = ({ title, policyKey }: PolicyPageProps) => {
       <div className="policy-viewer">
         <header className="policy-viewer__header">
           <Link to="/policies" className="policy-viewer__back">
-            <IconArrowLeft aria-hidden="true" size={16} strokeWidth={2} />
+            <IconArrowLeft aria-hidden="true" size={16} strokeWidth={1.5} />
             <span>Policies</span>
           </Link>
           <h1 className="policy-viewer__title">{title}</h1>
@@ -134,7 +134,7 @@ export const PolicyPage = ({ title, policyKey }: PolicyPageProps) => {
               <Link
                 key={link.key}
                 to={link.to}
-                className={`policy-viewer__link${link.key === policyKey ? ' policy-viewer__link--active' : ''}`}
+                className={`policy-viewer__link sq-border${link.key === policyKey ? ' policy-viewer__link--active' : ''}`}
                 aria-current={link.key === policyKey ? 'page' : undefined}
               >
                 {link.label}
@@ -147,7 +147,7 @@ export const PolicyPage = ({ title, policyKey }: PolicyPageProps) => {
           <aside className="policy-viewer__toc" aria-label="Table of contents">
             <div className="policy-viewer__toc-inner">
               <div className="policy-viewer__toc-title">
-                <IconList aria-hidden="true" size={14} strokeWidth={2} />
+                <IconList aria-hidden="true" size={16} strokeWidth={1.5} />
                 <span>On this page</span>
               </div>
               {headings.length > 0 ? (
@@ -192,6 +192,14 @@ export const PolicyPage = ({ title, policyKey }: PolicyPageProps) => {
             )}
           </main>
         </div>
+
+        <footer className="policies-footer">
+          <Link to="/policies/terms">Terms</Link>
+          <span aria-hidden="true">·</span>
+          <Link to="/policies/privacy">Privacy</Link>
+          <span aria-hidden="true">·</span>
+          <span>&copy; {new Date().getFullYear()} Ayphr</span>
+        </footer>
       </div>
     </div>
   );

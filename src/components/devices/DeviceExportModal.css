@@ -70,6 +70,7 @@
   color: var(--text-primary);
   font-family: var(--font-family-mono);
   font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -153,9 +154,10 @@
 }
 
 .device-export__empty {
-  padding: 1.25rem;
-  border: 1px dashed var(--border-subtle);
+  padding: 20px;
+  border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
+  background: var(--bg-surface);
   color: var(--text-muted);
   font-size: 0.85rem;
   text-align: center;

@@ -164,19 +164,19 @@ export const OverviewPanel = ({ credits, onNavigate, onDeviceNavigate }: Props) 
   };
 
   return (
-    <div className="ember-overview">
-      <div className="ember-overview__breadcrumb">
+    <div className="ov-overview">
+      <div className="ov-overview__breadcrumb">
         <IconLayoutGrid size={16} strokeWidth={1.5} aria-hidden="true" />
         <span>Overview</span>
       </div>
 
-      <header className="ember-overview__header">
-        <div className="ember-overview__title-group">
-          <h1 className="ember-overview__title">
-            <span className="ember-overview__title-main">{monthLabel}</span>{' '}
-            <span className="ember-overview__title-sub">{yearLabel}</span>
+      <header className="ov-overview__header">
+        <div className="ov-overview__title-group">
+          <h1 className="ov-overview__title">
+            <span className="ov-overview__title-main">{monthLabel}</span>{' '}
+            <span className="ov-overview__title-sub">{yearLabel}</span>
           </h1>
-          <p className="ember-overview__subtitle" aria-live="polite">
+          <p className="ov-overview__subtitle" aria-live="polite">
             {devicesLoading
               ? 'Loading fleet status'
               : devicesError
@@ -189,7 +189,7 @@ export const OverviewPanel = ({ credits, onNavigate, onDeviceNavigate }: Props) 
 
         <button
           type="button"
-          className="ember-overview__cta sq-border"
+          className="ov-overview__cta sq-border"
           onClick={() => onNavigate('devices')}
         >
           <IconPlus size={16} strokeWidth={1.5} aria-hidden="true" />
@@ -198,8 +198,8 @@ export const OverviewPanel = ({ credits, onNavigate, onDeviceNavigate }: Props) 
       </header>
 
       {offlineDevices.length > 0 && (
-        <div className="ember-overview__alert sq-border" role="status">
-          <span className="ember-overview__alert-dot" aria-hidden="true" />
+        <div className="ov-overview__alert sq-border" role="status">
+          <span className="ov-overview__alert-dot" aria-hidden="true" />
           <IconAlertTriangle size={16} strokeWidth={1.5} aria-hidden="true" />
           <p>
             <strong>{offlineDevices.length} {offlineDevices.length === 1 ? 'device' : 'devices'} offline</strong>
@@ -211,7 +211,7 @@ export const OverviewPanel = ({ credits, onNavigate, onDeviceNavigate }: Props) 
           </p>
           <button
             type="button"
-            className="ember-overview__alert-link"
+            className="ov-overview__alert-link"
             onClick={() => onNavigate('devices')}
           >
             View devices
@@ -219,17 +219,17 @@ export const OverviewPanel = ({ credits, onNavigate, onDeviceNavigate }: Props) 
         </div>
       )}
 
-      <section className="ember-overview__stats" aria-label="Key metrics">
+      <section className="ov-overview__stats" aria-label="Key metrics">
         <button
           type="button"
-          className="ember-stat sq-border"
+          className="ov-stat sq-border"
           onClick={() => onNavigate('devices')}
         >
-          <span className="ember-stat__label">Devices online</span>
-          <strong className="ember-stat__value">
+          <span className="ov-stat__label">Devices online</span>
+          <strong className="ov-stat__value">
             {devicesLoading ? '—' : String(onlineCount).padStart(2, '0')}
           </strong>
-          <span className="ember-stat__delta">
+          <span className="ov-stat__delta">
             <em className={offlineDevices.length === 0 ? 'is-positive' : 'is-warn'}>
               {devices.length === 0 ? '0 total' : `${devices.length} total`}
             </em>{' '}
@@ -239,18 +239,18 @@ export const OverviewPanel = ({ credits, onNavigate, onDeviceNavigate }: Props) 
 
         <button
           type="button"
-          className="ember-stat sq-border"
+          className="ov-stat sq-border"
           onClick={() => (featuredDevice ? onDeviceNavigate(featuredDevice.serial) : onNavigate('devices'))}
         >
-          <span className="ember-stat__label">
+          <span className="ov-stat__label">
             {featuredDevice ? `${deviceLabel(featuredDevice)} temperature` : 'Latest reading'}
           </span>
-          <strong className="ember-stat__value">
+          <strong className="ov-stat__value">
             {typeof featuredDevice?.latestDataPoint?.temperature === 'number'
               ? `${featuredDevice.latestDataPoint.temperature.toFixed(1)}°`
               : '—'}
           </strong>
-          <span className="ember-stat__delta">
+          <span className="ov-stat__delta">
             <em className="is-positive">
               {typeof featuredDevice?.latestDataPoint?.humidity === 'number'
                 ? `${featuredDevice.latestDataPoint.humidity.toFixed(0)}% RH`
@@ -262,77 +262,77 @@ export const OverviewPanel = ({ credits, onNavigate, onDeviceNavigate }: Props) 
 
         <button
           type="button"
-          className="ember-stat sq-border"
+          className="ov-stat sq-border"
           onClick={() => onNavigate('credits')}
         >
-          <span className="ember-stat__label">Credits available</span>
-          <strong className="ember-stat__value">
+          <span className="ov-stat__label">Credits available</span>
+          <strong className="ov-stat__value">
             {credits ? formatCredits(credits.available) : '—'}
           </strong>
-          <span className="ember-stat__delta">
+          <span className="ov-stat__delta">
             <em className="is-positive">{totalUploads7d.toLocaleString()}</em> uploads last 7 days
           </span>
         </button>
       </section>
 
-      <section className="ember-overview__grid">
-        <div className="ember-card ember-card--chart sq-border">
-          <div className="ember-card__top">
+      <section className="ov-overview__grid">
+        <div className="ov-card ov-card--chart sq-border">
+          <div className="ov-card__top">
             <div>
-              <span className="ember-card__eyebrow">Upload activity</span>
-              <div className="ember-card__big-row">
-                <strong className="ember-card__big-number">
+              <span className="ov-card__eyebrow">Upload activity</span>
+              <div className="ov-card__big-row">
+                <strong className="ov-card__big-number">
                   {totalUploads7d.toLocaleString()}
                 </strong>
-                <span className="ember-card__big-delta">
+                <span className="ov-card__big-delta">
                   <IconArrowUpRight size={16} strokeWidth={1.5} aria-hidden="true" />
                   <span>last 7 days</span>
                 </span>
               </div>
             </div>
             {peakDay && peakDay.count > 0 && (
-              <div className="ember-card__meta">
+              <div className="ov-card__meta">
                 Peak {peakDay.label} · {peakDay.count.toLocaleString()}
               </div>
             )}
           </div>
 
-          <div className="ember-chart-wrap">
+          <div className="ov-chart-wrap">
             {uploadActivityQuery.isPending ? (
-              <div className="ember-chart-empty">Loading activity</div>
+              <div className="ov-chart-empty">Loading activity</div>
             ) : uploadActivityQuery.error ? (
-              <div className="ember-chart-empty">Upload activity unavailable</div>
+              <div className="ov-chart-empty">Upload activity unavailable</div>
             ) : (
               <div
-                className="ember-chart-frame"
+                className="ov-chart-frame"
                 role="img"
                 aria-label={`Uploads over the last 7 days: ${uploadActivity.map((day) => `${day.label} ${day.count}`).join(', ')}`}
               >
-                <div className="ember-chart-yaxis" aria-hidden="true">
+                <div className="ov-chart-yaxis" aria-hidden="true">
                   {chartModel.ticks.map((tick, idx) => (
                     <span key={`${tick}-${idx}`}>{formatTick(tick)}</span>
                   ))}
                 </div>
-                <div className="ember-chart-plot">
-                  <div className="ember-chart-grid" aria-hidden="true">
+                <div className="ov-chart-plot">
+                  <div className="ov-chart-grid" aria-hidden="true">
                     {chartModel.ticks.map((_, idx) => (
-                      <span key={idx} className="ember-chart-gridline" />
+                      <span key={idx} className="ov-chart-gridline" />
                     ))}
                   </div>
                   <svg
-                    className="ember-chart"
+                    className="ov-chart"
                     viewBox={`0 0 ${chartModel.width} ${chartModel.height}`}
                     preserveAspectRatio="none"
                     aria-hidden="true"
                   >
                     <defs>
-                      <linearGradient id="ember-area-fill" x1="0" y1="0" x2="0" y2="1">
+                      <linearGradient id="ov-area-fill" x1="0" y1="0" x2="0" y2="1">
                         <stop offset="0%" stopColor="#4ade80" stopOpacity="0.16" />
                         <stop offset="100%" stopColor="#4ade80" stopOpacity="0" />
                       </linearGradient>
                     </defs>
                     {chartModel.areaPath && (
-                      <path d={chartModel.areaPath} fill="url(#ember-area-fill)" />
+                      <path d={chartModel.areaPath} fill="url(#ov-area-fill)" />
                     )}
                     {chartModel.linePath && (
                       <path
@@ -345,7 +345,7 @@ export const OverviewPanel = ({ credits, onNavigate, onDeviceNavigate }: Props) 
                       />
                     )}
                   </svg>
-                  <div className="ember-chart-xaxis" aria-hidden="true">
+                  <div className="ov-chart-xaxis" aria-hidden="true">
                     {uploadActivity.map((day) => (
                       <span key={day.key}>{day.label}</span>
                     ))}
@@ -356,15 +356,15 @@ export const OverviewPanel = ({ credits, onNavigate, onDeviceNavigate }: Props) 
           </div>
         </div>
 
-        <div className="ember-card ember-card--devices sq-border">
-          <div className="ember-card__top ember-card__top--compact">
+        <div className="ov-card ov-card--devices sq-border">
+          <div className="ov-card__top ov-card__top--compact">
             <div>
-              <span className="ember-card__eyebrow">Devices</span>
-              <h2 className="ember-card__title">Live fleet</h2>
+              <span className="ov-card__eyebrow">Devices</span>
+              <h2 className="ov-card__title">Live fleet</h2>
             </div>
             <button
               type="button"
-              className="ember-card__action"
+              className="ov-card__action"
               onClick={() => onNavigate('devices')}
             >
               <span>All</span>
@@ -373,32 +373,32 @@ export const OverviewPanel = ({ credits, onNavigate, onDeviceNavigate }: Props) 
           </div>
 
           {devicesLoading ? (
-            <p className="ember-empty">Loading devices</p>
+            <p className="ov-empty">Loading devices</p>
           ) : devicesError ? (
-            <div className="ember-empty">
+            <div className="ov-empty">
               <p>{devicesError}</p>
               <button
                 type="button"
-                className="ember-card__action"
+                className="ov-card__action"
                 onClick={() => void devicesQuery.refetch()}
               >
                 Retry
               </button>
             </div>
           ) : recentDevices.length === 0 ? (
-            <div className="ember-empty">
+            <div className="ov-empty">
               <IconDatabase size={16} strokeWidth={1.5} aria-hidden="true" />
               <p>No devices connected yet</p>
               <button
                 type="button"
-                className="ember-card__action"
+                className="ov-card__action"
                 onClick={() => onNavigate('devices')}
               >
                 Connect your first device
               </button>
             </div>
           ) : (
-            <div className="ember-device-list">
+            <div className="ov-device-list">
               {recentDevices.map((device, idx) => {
                 const online = isDeviceOnline(device);
                 const color = online ? SERIES_COLORS[idx % SERIES_COLORS.length] : '#52525b';
@@ -407,22 +407,22 @@ export const OverviewPanel = ({ credits, onNavigate, onDeviceNavigate }: Props) 
                   <button
                     key={device.serial}
                     type="button"
-                    className="ember-device-row sq-pill"
+                    className="ov-device-row sq-pill"
                     onClick={() => onDeviceNavigate(device.serial)}
                   >
                     <span
-                      className="ember-device-row__dot"
+                      className="ov-device-row__dot"
                       style={{ backgroundColor: color }}
                       aria-hidden="true"
                     />
-                    <span className="ember-device-row__main">
-                      <span className="ember-device-row__name">{deviceLabel(device)}</span>
-                      <span className="ember-device-row__meta">
+                    <span className="ov-device-row__main">
+                      <span className="ov-device-row__name">{deviceLabel(device)}</span>
+                      <span className="ov-device-row__meta">
                         {online ? 'Reporting' : 'Offline'}
                         {device.lastUploadAt ? ` · ${formatDeviceRelativeTime(device.lastUploadAt)}` : ''}
                       </span>
                     </span>
-                    <span className="ember-device-row__value">
+                    <span className="ov-device-row__value">
                       {typeof temp === 'number' ? `${temp.toFixed(1)}°C` : `#${device.serial}`}
                     </span>
                   </button>
@@ -434,23 +434,23 @@ export const OverviewPanel = ({ credits, onNavigate, onDeviceNavigate }: Props) 
       </section>
 
       {pendingInvites.length > 0 && (
-        <section className="ember-card sq-border" aria-label="Pending team invites">
-          <div className="ember-card__top ember-card__top--compact">
+        <section className="ov-card sq-border" aria-label="Pending team invites">
+          <div className="ov-card__top ov-card__top--compact">
             <div>
-              <span className="ember-card__eyebrow">Team invitations</span>
-              <h2 className="ember-card__title">Pending invites</h2>
+              <span className="ov-card__eyebrow">Team invitations</span>
+              <h2 className="ov-card__title">Pending invites</h2>
             </div>
           </div>
-          {inviteError && <p className="ember-overview__invite-error" role="alert">{inviteError}</p>}
-          <div className="ember-device-list">
+          {inviteError && <p className="ov-overview__invite-error" role="alert">{inviteError}</p>}
+          <div className="ov-device-list">
             {pendingInvites.map((invite) => (
-              <div key={invite.token} className="ember-invite-row">
+              <div key={invite.token} className="ov-invite-row">
                 <span>
                   Invited to <strong>{invite.teamName}</strong>
                 </span>
                 <button
                   type="button"
-                  className="ember-overview__cta sq-border"
+                  className="ov-overview__cta sq-border"
                   onClick={() => void handleAcceptInvite(invite.token)}
                 >
                   Accept

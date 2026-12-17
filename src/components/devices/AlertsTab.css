@@ -69,13 +69,14 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 0.45rem;
-  padding: 0.55rem 0.8rem;
+  gap: 8px;
+  padding: 8px 12px;
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
   background: var(--bg-surface);
   color: var(--text-muted);
   font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .alerts-tab__summary-dot {
@@ -329,9 +330,10 @@
 }
 
 .alerts-tab__logic {
-  padding: 0.25rem 0.5rem;
-  border: 1px dashed var(--border);
+  padding: 4px 8px;
+  border: 1px solid var(--border-subtle);
   border-radius: 999px;
+  background: var(--bg-input-off);
   color: var(--text-muted);
   font-size: 0.7rem;
   font-weight: var(--font-weight-md);
@@ -361,7 +363,6 @@
 .alerts-tab__meta-empty {
   color: var(--text-muted);
   font-size: 0.82rem;
-  font-style: italic;
 }
 
 .alerts-tab__destinations {
@@ -387,10 +388,11 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5rem;
+  gap: 8px;
   flex-wrap: wrap;
   color: var(--text-muted);
   font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .alerts-tab__repeat,

@@ -1,64 +1,65 @@
 .passkeys-modal__status {
-  color: var(--text-muted);
-  font-size: 0.95rem;
-  padding: 0.5rem 0;
+  color: #a1a1a6;
+  font-size: 14px;
+  padding: 8px 0;
 }
 
 .passkeys-modal__error {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.75rem 1rem;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--status-error);
-  background-color: var(--status-error-bg);
-  color: var(--status-error);
-  font-size: 0.9rem;
+  gap: 8px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  border: 1px solid rgba(248, 113, 113, 0.35);
+  background-color: #141518;
+  color: #fca5a5;
+  font-size: 13px;
 }
 
 .passkeys-modal__notice {
-  padding: 0.75rem 1rem;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border-subtle);
-  background: var(--bg-elevated);
-  color: var(--text-muted);
-  font-size: 0.9rem;
+  padding: 12px 16px;
+  border-radius: 12px;
+  border: 1px solid rgba(237, 237, 237, 0.08);
+  background: #141518;
+  color: #a1a1a6;
+  font-size: 13px;
 }
 
 .passkeys-modal__note {
-  margin-top: 0.75rem;
-  color: var(--text-muted);
-  font-size: 0.85rem;
+  margin-top: 12px;
+  color: #76767d;
+  font-size: 12px;
 }
 
 .passkeys-modal__bulk {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.75rem;
-  margin-bottom: 0.75rem;
+  gap: 12px;
+  margin-bottom: 12px;
 }
 
 .passkeys-modal__count {
-  color: var(--text-muted);
-  font-size: 0.85rem;
+  color: #a1a1a6;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
 }
 
 .passkeys-modal__list {
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: 8px;
 }
 
 .passkeys-modal__item {
   display: flex;
   align-items: flex-start;
-  gap: 1rem;
-  padding: 1rem;
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  background: var(--bg-surface);
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid rgba(237, 237, 237, 0.08);
+  border-radius: 12px;
+  background: #141518;
 }
 
 .passkeys-modal__icon {
@@ -66,17 +67,18 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  width: 2.25rem;
-  height: 2.25rem;
-  border-radius: var(--radius-md);
-  background: var(--bg-elevated);
-  color: var(--text-muted);
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: #1c1e22;
+  border: 1px solid rgba(237, 237, 237, 0.08);
+  color: #a1a1a6;
 }
 
 .passkeys-modal__details {
   display: flex;
   flex-direction: column;
-  gap: 0.3rem;
+  gap: 4px;
   min-width: 0;
   flex: 1;
 }
@@ -84,31 +86,32 @@
 .passkeys-modal__title-row {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 8px;
   flex-wrap: wrap;
 }
 
 .passkeys-modal__title {
-  color: var(--text-primary);
-  font-weight: var(--font-weight-md);
-  font-size: 0.95rem;
+  color: #ededed;
+  font-weight: 500;
+  font-size: 14px;
 }
 
 .passkeys-modal__badge {
-  padding: 0.1rem 0.5rem;
+  padding: 2px 8px;
   border-radius: 999px;
-  background: var(--accent-green);
-  color: var(--text-primary);
-  font-size: 0.7rem;
-  font-weight: var(--font-weight-md);
+  border: 1px solid rgba(74, 222, 128, 0.3);
+  background: rgba(74, 222, 128, 0.12);
+  color: #86efac;
+  font-size: 11px;
+  font-weight: 500;
 }
 
 .passkeys-modal__meta {
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
-  color: var(--text-muted);
-  font-size: 0.85rem;
+  gap: 6px;
+  color: #a1a1a6;
+  font-size: 12px;
 }
 
 .passkeys-modal__actions {
@@ -116,12 +119,13 @@
   display: flex;
   align-items: center;
   align-self: center;
-  gap: 0.5rem;
+  gap: 8px;
 }
 
 .passkeys-modal__actions .button {
-  padding: 0.45rem 0.9rem;
-  font-size: 0.85rem;
+  padding: 6px 12px;
+  min-height: 32px;
+  font-size: 13px;
 }
 
 @media (max-width: 520px) {

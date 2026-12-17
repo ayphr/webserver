@@ -185,7 +185,7 @@
 
 .assistant-chat__message--queued .assistant-chat__user-wrap {
   padding: 0.6rem 0.9rem;
-  border: 1px dashed var(--border-subtle);
+  border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
   background-color: transparent;
 }
@@ -208,7 +208,6 @@
 .assistant-chat__queued-label {
   color: var(--text-muted);
   font-size: 0.72rem;
-  font-style: italic;
 }
 
 .assistant-chat__queued-actions {
@@ -404,7 +403,6 @@
   background-color: var(--bg-elevated);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
-  box-shadow: var(--container-shadow);
   transform-origin: top right;
   animation: assistant-menu-in 0.16s ease both;
   z-index: 10;
@@ -469,7 +467,6 @@
   margin: 0;
   color: var(--text-muted);
   font-size: 0.78rem;
-  font-style: italic;
 }
 
 .assistant-chat__toolbar {
@@ -513,7 +510,6 @@
   display: inline-block;
   color: var(--text-muted);
   font-size: 0.88rem;
-  font-style: italic;
   animation: assistant-pending-in 0.2s ease both;
 }
 
@@ -1123,7 +1119,6 @@
 .assistant-chat__tool-awaiting {
   color: var(--text-muted);
   font-size: 0.72rem;
-  font-style: italic;
 }
 
 .assistant-chat__tool-line--denied .assistant-chat__tool-line-icon,

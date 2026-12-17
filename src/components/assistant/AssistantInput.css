@@ -111,7 +111,7 @@
   width: 100%;
   margin: 0;
   padding-top: 0.75rem;
-  background: linear-gradient(to bottom, transparent, var(--bg-base) 0.75rem);
+  background: linear-gradient(to bottom, transparent, var(--bg-deep) 0.75rem);
   z-index: 3;
   overflow: visible;
 }
@@ -132,7 +132,7 @@
   padding: 0.85rem 1rem;
   border-radius: 0.75rem;
   background: var(--bg-elevated);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-subtle);
   color: var(--text-primary);
   font-size: 0.9rem;
 }
@@ -158,7 +158,7 @@
 
 .assistant-input__safety-lock-actions button {
   padding: 0.45rem 0.8rem;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-subtle);
   border-radius: var(--radius-sm);
   background: var(--bg-base);
   color: var(--text-primary);

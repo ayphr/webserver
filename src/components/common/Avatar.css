@@ -12,7 +12,7 @@
   background-color: var(--bg-input);
   border: 1px solid var(--border-subtle);
   color: var(--text-primary);
-  font-weight: var(--font-weight-hv);
+  font-weight: var(--font-weight-md);
   line-height: 1;
   user-select: none;
 }

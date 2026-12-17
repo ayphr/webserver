@@ -415,7 +415,7 @@
   overflow: hidden;
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
-  background: hsl(0, 0%, 10%);
+  background: var(--bg-input-off);
 }
 
 .queries-panel__editor:focus-within {
@@ -457,9 +457,8 @@ body .cm-tooltip:not(.cm-tooltip-autocomplete) {
   max-width: 340px;
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
-  background: hsl(0, 0%, 13%);
+  background: var(--bg-elevated);
   color: var(--text-primary);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
 }
 
 body .cm-tooltip.cm-tooltip-hover {
@@ -801,9 +800,10 @@ body .cm-tooltip-lint .cm-diagnostic:first-child {
   margin: 0;
   color: var(--text-muted);
   font-size: 0.8rem;
-  padding: 1.5rem;
-  border: 1px dashed var(--border-subtle);
+  padding: 24px;
+  border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
+  background: var(--bg-surface);
   text-align: center;
 }
 

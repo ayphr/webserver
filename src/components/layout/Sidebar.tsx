@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useRef, useState } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import './Sidebar.css';
 import logo from '../../assets/logo.svg';
 import {
@@ -21,21 +21,27 @@ import {
   IconPlugConnected,
   IconRadio,
   IconTerminal2,
-  IconDots,
   IconKeyboard,
   IconChevronDown,
   IconArrowsExchange,
   IconSearch,
   IconLayoutSidebar,
+  IconX,
 } from '@tabler/icons-react';
 import { UsernameDisplay, Avatar } from '../common';
 import { ConfirmDialog } from '../common/Dialog';
 
+import { useQuery } from '@tanstack/react-query';
 import { useDismiss } from '../../hooks/useDismiss';
 import { isStoredAccountExpired, type StoredAccount } from '../../lib/accounts';
+import { api } from '../../lib/api';
 import { isDeviceOnline } from '../../lib/deviceActivity';
 import { toDate } from '../../lib/date';
+import { formatCompactCount } from '../../lib/format';
+import { queryKeys } from '../../lib/query/keys';
 import { useDevicesMine } from '../../lib/query/hooks/useDevices';
+import { useLocationsMine } from '../../lib/query/hooks/useLocations';
+import { useTeamMembers } from '../../lib/query/hooks/useTeams';
 import { formatCredits } from '../../lib/credits';
 import type { BadgeId, CreditBalance } from '@common/types';
 import { preloadDashboardTab } from '../../lib/query/prefetch';
@@ -50,6 +56,13 @@ const tabs: Tab[] = [
   { id: 'games', name: 'Games' },
   { id: 'radio', name: 'Radio' },
   { id: 'assistant', name: 'Iris' },
+];
+
+const accountNavTabs: Tab[] = [
+  { id: 'profile', name: 'Profile' },
+  { id: 'settings', name: 'Settings' },
+  { id: 'notifications', name: 'Notifications' },
+  { id: 'credits', name: 'Credits' },
 ];
 
 const staffTabs: Tab[] = [
@@ -87,9 +100,26 @@ const iconFor = (id: string) => {
       return <IconBan size={16} strokeWidth={1.5} />;
     case 'appeal':
       return <IconMessage size={16} strokeWidth={1.5} />;
+    case 'profile':
+      return <IconUser size={16} strokeWidth={1.5} />;
+    case 'settings':
+      return <IconSettings size={16} strokeWidth={1.5} />;
+    case 'notifications':
+      return <IconBell size={16} strokeWidth={1.5} />;
+    case 'credits':
+      return <IconCoin size={16} strokeWidth={1.5} />;
     default:
       return <IconPlaceholder size={16} strokeWidth={1.5} />;
   }
+};
+
+type SearchResultItem = {
+  id: string;
+  label: string;
+  group: 'Pages' | 'Devices' | 'Locations' | 'Chats';
+  meta?: string;
+  icon: React.ReactNode;
+  onSelect: () => void;
 };
 
 type Props = {
@@ -103,6 +133,7 @@ type Props = {
   isSuspended?: boolean;
   isStaff?: boolean;
   isTeamMember?: boolean;
+  teamId?: string | null;
   canUseAlertsAndWebhooks?: boolean;
   credits?: CreditBalance | null;
   accounts?: StoredAccount[];
@@ -112,7 +143,8 @@ type Props = {
   unreadNotifications?: number;
   pinned?: boolean;
   onTogglePinned?: () => void;
-  onOpenSearch?: () => void;
+  searchFocusToken?: number;
+  onRequestExpand?: () => void;
   onOpenKeyboardShortcuts?: () => void;
   onOpenDevice?: (serial: number) => void;
   onOpenChat?: (id: string) => void;
@@ -133,6 +165,7 @@ export const Sidebar: React.FC<Props> = ({
   isSuspended = false,
   isStaff = false,
   isTeamMember = false,
+  teamId = null,
   canUseAlertsAndWebhooks = false,
   credits = null,
   accounts = [],
@@ -142,10 +175,12 @@ export const Sidebar: React.FC<Props> = ({
   unreadNotifications = 0,
   pinned = false,
   onTogglePinned,
-  onOpenSearch,
+  searchFocusToken = 0,
+  onRequestExpand,
   onOpenKeyboardShortcuts,
   onOpenDevice,
   onOpenChat,
+  onOpenLocation,
   chats = [],
 }) => {
   const teamTabs: Tab[] = isTeamMember
@@ -162,7 +197,33 @@ export const Sidebar: React.FC<Props> = ({
     .filter((tab): tab is Tab => Boolean(tab));
 
   const devicesQuery = useDevicesMine();
-  const devices = devicesQuery.data ?? [];
+  const locationsQuery = useLocationsMine();
+  const teamMembersQuery = useTeamMembers(isTeamMember && teamId ? teamId : undefined);
+  const integrationsQuery = useQuery({
+    queryKey: queryKeys.integrationsMine(),
+    queryFn: () => api.integrations.listMine(),
+    enabled: isTeamMember && canUseAlertsAndWebhooks,
+  });
+  const staffSummaryQuery = useQuery({
+    queryKey: queryKeys.staffSummary(),
+    queryFn: () => api.staff.summary(),
+    enabled: isStaff,
+  });
+  const staffAppealsQuery = useQuery({
+    queryKey: queryKeys.staffAppeals(),
+    queryFn: () => api.staff.appeals.list(),
+    enabled: isStaff,
+  });
+  const devices = useMemo(() => devicesQuery.data ?? [], [devicesQuery.data]);
+  const locations = useMemo(() => locationsQuery.data ?? [], [locationsQuery.data]);
+  const navCounts: Record<string, number> = {
+    devices: devices.length,
+    locations: locations.length,
+    team: teamMembersQuery.data?.length ?? 0,
+    integrations: integrationsQuery.data?.length ?? 0,
+    users: staffSummaryQuery.data?.userCount ?? 0,
+    appeals: staffAppealsQuery.data?.length ?? 0,
+  };
   const onlineCount = devices.filter(isDeviceOnline).length;
   const recentDevices = [...devices]
     .sort((a, b) => toDate(b.lastUploadAt ?? b.registeredAt).getTime() - toDate(a.lastUploadAt ?? a.registeredAt).getTime())
@@ -171,58 +232,144 @@ export const Sidebar: React.FC<Props> = ({
     .sort((a, b) => b.updatedAt - a.updatedAt)
     .slice(0, 2);
 
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchActiveIndex, setSearchActiveIndex] = useState(0);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+
   const [isAccountMenuOpen, setIsAccountMenuOpen] = useState(false);
   const [accountToLogout, setAccountToLogout] = useState<StoredAccount | null>(null);
-  const [isMoreOpen, setIsMoreOpen] = useState(false);
   const [isSwitchSubmenuOpen, setIsSwitchSubmenuOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const accountButtonRef = useRef<HTMLButtonElement>(null);
-  const moreButtonRef = useRef<HTMLButtonElement>(null);
-  const moreDialogRef = useRef<HTMLDivElement>(null);
-  const moreCloseButtonRef = useRef<HTMLButtonElement>(null);
   const accountMenuId = useId();
   const accountTooltip = `Account menu for ${username}`;
   const notificationsLabel = unreadNotifications > 0
     ? `Notifications (${unreadNotifications})`
     : 'Notifications';
+
   useDismiss(containerRef, () => setIsAccountMenuOpen(false), {
     enabled: isAccountMenuOpen,
     escape: false,
   });
 
   useEffect(() => {
-    if (!isMoreOpen) return;
+    if (searchFocusToken <= 0) return;
+    const frame = requestAnimationFrame(() => {
+      searchInputRef.current?.focus();
+      searchInputRef.current?.select();
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [searchFocusToken]);
 
-    const trigger = moreButtonRef.current;
-    const frame = requestAnimationFrame(() => moreCloseButtonRef.current?.focus());
-    return () => {
-      cancelAnimationFrame(frame);
-      trigger?.focus();
-    };
-  }, [isMoreOpen]);
+  const isSearching = searchQuery.trim().length > 0;
 
-  const handleMoreDialogKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+  const searchResults = useMemo<SearchResultItem[]>(() => {
+    const term = searchQuery.trim().toLowerCase();
+    if (!term) return [];
+
+    const results: SearchResultItem[] = [];
+    const searchableTabs = [...primaryTabs, ...accountNavTabs, ...(isSuspended ? [{ id: 'appeal', name: 'Appeal' }] : [])];
+
+    for (const tab of searchableTabs) {
+      if (tab.name.toLowerCase().includes(term) || tab.id.toLowerCase().includes(term)) {
+        results.push({
+          id: `tab:${tab.id}`,
+          label: tab.name,
+          group: 'Pages',
+          icon: iconFor(tab.id),
+          onSelect: () => {
+            onChange(tab.id);
+            setSearchQuery('');
+            setSearchActiveIndex(0);
+          },
+        });
+      }
+    }
+
+    for (const device of devices) {
+      const name = device.name?.trim() || `Device ${device.serial}`;
+      const match = name.toLowerCase().includes(term) || String(device.serial).includes(term);
+      if (match) {
+        const temp = device.latestDataPoint?.temperature;
+        results.push({
+          id: `device:${device.serial}`,
+          label: name,
+          group: 'Devices',
+          meta: typeof temp === 'number' ? `${temp.toFixed(1)}°` : `#${device.serial}`,
+          icon: <IconDatabase size={16} strokeWidth={1.5} />,
+          onSelect: () => {
+            onOpenDevice?.(device.serial);
+            setSearchQuery('');
+            setSearchActiveIndex(0);
+          },
+        });
+      }
+    }
+
+    for (const location of locations) {
+      if (location.name.toLowerCase().includes(term)) {
+        results.push({
+          id: `location:${location.id}`,
+          label: location.name,
+          group: 'Locations',
+          icon: <IconMapPin size={16} strokeWidth={1.5} />,
+          onSelect: () => {
+            if (onOpenLocation) onOpenLocation(location.id);
+            else onChange('locations');
+            setSearchQuery('');
+            setSearchActiveIndex(0);
+          },
+        });
+      }
+    }
+
+    for (const chat of chats) {
+      const label = chat.title?.trim() || 'Untitled chat';
+      if (label.toLowerCase().includes(term)) {
+        results.push({
+          id: `chat:${chat.id}`,
+          label,
+          group: 'Chats',
+          icon: <IconMessage size={16} strokeWidth={1.5} />,
+          onSelect: () => {
+            onOpenChat?.(chat.id);
+            setSearchQuery('');
+            setSearchActiveIndex(0);
+          },
+        });
+      }
+    }
+
+    return results.slice(0, 40);
+  }, [searchQuery, primaryTabs, isSuspended, devices, locations, chats, onChange, onOpenDevice, onOpenLocation, onOpenChat]);
+
+  const safeActiveIndex = searchResults.length > 0
+    ? Math.min(searchActiveIndex, searchResults.length - 1)
+    : -1;
+
+  const handleSearchKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
     if (event.key === 'Escape') {
       event.preventDefault();
-      event.stopPropagation();
-      setIsMoreOpen(false);
+      if (searchQuery) {
+        setSearchQuery('');
+        setSearchActiveIndex(0);
+      } else {
+        searchInputRef.current?.blur();
+      }
       return;
     }
 
-    if (event.key !== 'Tab') return;
-    const focusable = Array.from(
-      moreDialogRef.current?.querySelectorAll<HTMLElement>('button:not([disabled]):not([tabindex="-1"])') ?? [],
-    );
-    if (focusable.length === 0) return;
+    if (!isSearching || searchResults.length === 0) return;
 
-    const first = focusable[0];
-    const last = focusable[focusable.length - 1];
-    if (event.shiftKey && document.activeElement === first) {
+    if (event.key === 'ArrowDown') {
       event.preventDefault();
-      last.focus();
-    } else if (!event.shiftKey && document.activeElement === last) {
+      setSearchActiveIndex((safeActiveIndex + 1) % searchResults.length);
+    } else if (event.key === 'ArrowUp') {
       event.preventDefault();
-      first.focus();
+      setSearchActiveIndex((safeActiveIndex - 1 + searchResults.length) % searchResults.length);
+    } else if (event.key === 'Enter' && safeActiveIndex >= 0) {
+      event.preventDefault();
+      searchResults[safeActiveIndex]?.onSelect();
     }
   };
 
@@ -234,245 +381,223 @@ export const Sidebar: React.FC<Props> = ({
     }
   };
 
-  const triggerSearch = () => {
-    if (onOpenSearch) {
-      onOpenSearch();
-      return;
-    }
-    const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/i.test(navigator.platform);
-    window.dispatchEvent(new KeyboardEvent('keydown', {
-      key: 'k',
-      metaKey: isMac,
-      ctrlKey: !isMac,
-      bubbles: true,
-    }));
-  };
-
   return (
     <aside
-      className={`n-sidebar ${pinned ? 'n-sidebar--pinned' : 'n-sidebar--collapsed'} ${isAccountMenuOpen ? 'n-sidebar--menu-open' : ''}`}
+      className={`n-sidebar ${pinned ? 'n-sidebar--pinned' : 'n-sidebar--collapsed'} ${isAccountMenuOpen ? 'n-sidebar--menu-open' : ''} ${isSearching ? 'n-sidebar--searching' : ''}`}
       aria-label="Sidebar"
     >
       <div className="n-sidebar__top">
         <button
           type="button"
           className="n-sidebar__brand"
-          onClick={() => {
-            if (!pinned && onTogglePinned) {
-              onTogglePinned();
-              return;
-            }
-            onChange('overview');
-          }}
-          aria-label={!pinned ? 'Expand sidebar' : 'Ayphr overview'}
-          title={!pinned ? 'Expand sidebar' : 'Ayphr overview'}
+          onClick={() => onChange('overview')}
+          aria-label="Ayphr overview"
         >
-          <span className="n-sidebar__brand-icon">
-            <img src={logo} alt="" aria-hidden="true" className="n-sidebar__logo" />
-            {!pinned && onTogglePinned && (
-              <span className="n-sidebar__brand-expand" aria-hidden="true">
-                <IconLayoutSidebar size={16} strokeWidth={1.5} />
-              </span>
-            )}
-          </span>
+          <img src={logo} alt="Ayphr" className="n-sidebar__logo" />
           <span className="n-sidebar__title">Ayphr</span>
         </button>
-        {pinned && onTogglePinned && (
+        {onTogglePinned && (
           <button
             type="button"
             className="n-sidebar__collapse-btn sq-pill"
             onClick={onTogglePinned}
-            aria-label="Collapse sidebar"
-            title="Collapse sidebar"
+            aria-label={pinned ? 'Collapse sidebar' : 'Pin sidebar open'}
+            title={pinned ? 'Collapse sidebar' : 'Pin sidebar open'}
           >
             <IconLayoutSidebar size={16} strokeWidth={1.5} />
           </button>
         )}
       </div>
 
-      <button
-        type="button"
+      <div
         className="n-sidebar__search sq-border"
-        onClick={triggerSearch}
-        aria-label="Search commands and devices"
-        title="Search"
+        onClick={() => {
+          if (!pinned) onRequestExpand?.();
+          searchInputRef.current?.focus();
+        }}
       >
         <IconSearch size={16} strokeWidth={1.5} className="n-sidebar__search-icon" aria-hidden="true" />
-        <span className="n-sidebar__search-label">Search</span>
-        <span className="n-sidebar__search-kbd" aria-hidden="true">
-          <kbd>⌘</kbd>
-          <kbd>K</kbd>
-        </span>
-      </button>
-
-      <div className="n-sidebar__section-heading">Navigation</div>
-
-      <nav className="n-sidebar__tabs" aria-label="Primary">
-        {isSuspended ? (
-          <>
-            <button
-              className={`n-sidebar__tab ${activeTab === 'appeal' ? '' : 'active sq-border'}`}
-              type="button"
-              onClick={() => onChange('overview')}
-              aria-label="Suspension"
-              aria-current={activeTab !== 'appeal' ? 'page' : undefined}
-            >
-              <span className="n-sidebar__icon" aria-hidden="true">{iconFor('suspension')}</span>
-              <span className="n-sidebar__label">Suspension</span>
-            </button>
-            <button
-              className={`n-sidebar__tab ${activeTab === 'appeal' ? 'active sq-border' : ''}`}
-              type="button"
-              onClick={() => onChange('appeal')}
-              aria-label="Appeal"
-              aria-current={activeTab === 'appeal' ? 'page' : undefined}
-            >
-              <span className="n-sidebar__icon" aria-hidden="true">{iconFor('appeal')}</span>
-              <span className="n-sidebar__label">Appeal</span>
-            </button>
-          </>
-        ) : (
-          primaryTabs.map((t) => {
-            const isActive = activeTab === t.id;
-            return (
-              <button
-                key={t.id}
-                className={`n-sidebar__tab ${isActive ? 'active sq-border' : 'sq-pill'} ${t.id === 'assistant' ? 'n-sidebar__tab--iris' : ''}`}
-                onClick={() => onChange(t.id)}
-                type="button"
-                aria-label={t.name}
-                title={t.name}
-                aria-current={isActive ? 'page' : undefined}
-                onMouseEnter={() => preloadDashboardTab(t.id)}
-                onFocus={() => preloadDashboardTab(t.id)}
-              >
-                <span className="n-sidebar__icon" aria-hidden="true">{iconFor(t.id)}</span>
-                <span className="n-sidebar__label">{t.name}</span>
-                {t.id === 'devices' && devices.length > 0 && (
-                  <span className="n-sidebar__count">{devices.length}</span>
-                )}
-              </button>
-            );
-          })
-        )}
-        <button
-          ref={moreButtonRef}
-          type="button"
-          className="n-sidebar__more"
-          aria-label="More tabs"
-          aria-expanded={isMoreOpen}
-          onClick={() => setIsMoreOpen((open) => !open)}
-        >
-          <span className="n-sidebar__icon" aria-hidden="true"><IconDots size={16} strokeWidth={1.5} /></span>
-          <span className="n-sidebar__label">More</span>
-        </button>
-      </nav>
-
-      {isMoreOpen && (
-        <div
-          ref={moreDialogRef}
-          className="n-sidebar__more-sheet"
-          role="dialog"
-          aria-modal="true"
-          aria-label="All dashboard tabs"
-          onKeyDown={handleMoreDialogKeyDown}
-        >
+        <input
+          ref={searchInputRef}
+          type="search"
+          className="n-sidebar__search-input"
+          placeholder="Search"
+          value={searchQuery}
+          onChange={(event) => {
+            setSearchQuery(event.target.value);
+            setSearchActiveIndex(0);
+          }}
+          onFocus={() => {
+            if (!pinned) onRequestExpand?.();
+          }}
+          onKeyDown={handleSearchKeyDown}
+          aria-label="Search pages, devices, locations, and chats"
+        />
+        {isSearching ? (
           <button
             type="button"
-            className="n-sidebar__more-backdrop"
-            aria-label="Close all tabs menu"
-            tabIndex={-1}
-            onClick={() => setIsMoreOpen(false)}
-          />
-          <div className="n-sidebar__more-panel sq-border">
-            <button
-              ref={moreCloseButtonRef}
-              type="button"
-              className="n-sidebar__more-close"
-              onClick={() => setIsMoreOpen(false)}
-              aria-label="Close more menu"
-            >
-              Close
-            </button>
-            {primaryTabs.map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                className={`n-sidebar__more-item sq-pill ${activeTab === t.id ? 'is-active' : ''}`}
-                onClick={() => { onChange(t.id); setIsMoreOpen(false); }}
-                aria-current={activeTab === t.id ? 'page' : undefined}
-              >
-                <span className="n-sidebar__icon" aria-hidden="true">{iconFor(t.id)}</span>
-                <span>{t.name}</span>
-              </button>
-            ))}
-            {[
-              { id: 'profile', name: 'Profile' },
-              { id: 'settings', name: 'Settings' },
-              { id: 'notifications', name: 'Notifications' },
-            ].map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                className={`n-sidebar__more-item sq-pill ${activeTab === t.id ? 'is-active' : ''}`}
-                onClick={() => { onChange(t.id); setIsMoreOpen(false); }}
-                aria-current={activeTab === t.id ? 'page' : undefined}
-              >
-                <span className="n-sidebar__icon" aria-hidden="true">{iconFor(t.id)}</span>
-                <span>{t.name}</span>
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
+            className="n-sidebar__search-clear"
+            aria-label="Clear search"
+            onClick={(event) => {
+              event.stopPropagation();
+              setSearchQuery('');
+              setSearchActiveIndex(0);
+              searchInputRef.current?.focus();
+            }}
+          >
+            <IconX size={14} strokeWidth={1.5} />
+          </button>
+        ) : (
+          <span className="n-sidebar__search-kbd" aria-hidden="true">
+            <kbd>⌘</kbd>
+            <kbd>K</kbd>
+          </span>
+        )}
+      </div>
 
-      {(recentDevices.length > 0 || recentChats.length > 0) && (
-        <div className="n-sidebar__recent">
-          <div className="n-sidebar__section-heading n-sidebar__section-heading--inner">
-            <span>{recentDevices.length > 0 ? 'Sensors' : 'Recent'}</span>
-            {recentDevices.length > 0 && (
-              <span className="n-sidebar__section-meta">{onlineCount}/{devices.length}</span>
-            )}
-          </div>
-            {recentDevices.map((device, index) => {
-              const online = isDeviceOnline(device);
-              const dotColor = online ? DOT_PALETTE[index % DOT_PALETTE.length] : '#52525b';
-              const temp = device.latestDataPoint?.temperature;
-              const readingLabel = typeof temp === 'number' ? `${temp.toFixed(1)}°` : online ? 'Live' : 'Off';
+      <div className="n-sidebar__divider" aria-hidden="true" />
+
+      {isSearching ? (
+        <div className="n-sidebar__search-results" role="listbox" aria-label="Search results">
+          {searchResults.length === 0 ? (
+            <p className="n-sidebar__search-empty">No matches for “{searchQuery.trim()}”</p>
+          ) : (
+            searchResults.map((item, idx) => {
+              const showGroup = idx === 0 || searchResults[idx - 1]?.group !== item.group;
               return (
-                <button
-                  key={`device:${device.serial}`}
-                  type="button"
-                  className="n-sidebar__recent-item sq-pill"
-                  onClick={() => onOpenDevice?.(device.serial)}
-                  title={device.name?.trim() || `Device ${device.serial}`}
-                >
-                  <span
-                    className="n-sidebar__dot"
-                    style={{ backgroundColor: dotColor }}
-                    aria-hidden="true"
-                  />
-                  <span className="n-sidebar__recent-label">{device.name?.trim() || `Device ${device.serial}`}</span>
-                  <span className="n-sidebar__recent-count">{readingLabel}</span>
-                </button>
+                <React.Fragment key={item.id}>
+                  {showGroup && (
+                    <div className="n-sidebar__section-heading n-sidebar__section-heading--search">
+                      {item.group}
+                    </div>
+                  )}
+                  <button
+                    type="button"
+                    role="option"
+                    aria-selected={idx === safeActiveIndex}
+                    className={`n-sidebar__tab sq-pill ${idx === safeActiveIndex ? 'is-search-active' : ''}`}
+                    onMouseEnter={() => setSearchActiveIndex(idx)}
+                    onClick={item.onSelect}
+                  >
+                    <span className="n-sidebar__icon" aria-hidden="true">{item.icon}</span>
+                    <span className="n-sidebar__label">{item.label}</span>
+                    {item.meta && <span className="n-sidebar__count">{item.meta}</span>}
+                  </button>
+                </React.Fragment>
               );
-            })}
-            {recentChats.map((chat) => (
-              <button
-                key={`chat:${chat.id}`}
-                type="button"
-                className="n-sidebar__recent-item sq-pill"
-                onClick={() => onOpenChat?.(chat.id)}
-                title={chat.title}
-              >
-                <span className="n-sidebar__dot" style={{ backgroundColor: '#a78bfa' }} aria-hidden="true" />
-                <span className="n-sidebar__recent-label">{chat.title || 'Untitled chat'}</span>
-              </button>
-          ))}
+            })
+          )}
         </div>
+      ) : (
+        <>
+          <div className="n-sidebar__section-heading">Navigation</div>
+
+          <nav className="n-sidebar__tabs" aria-label="Primary">
+            {isSuspended ? (
+              <>
+                <button
+                  className={`n-sidebar__tab ${activeTab === 'appeal' ? '' : 'active sq-border'}`}
+                  type="button"
+                  onClick={() => onChange('overview')}
+                  aria-label="Suspension"
+                  aria-current={activeTab !== 'appeal' ? 'page' : undefined}
+                >
+                  <span className="n-sidebar__icon" aria-hidden="true">{iconFor('suspension')}</span>
+                  <span className="n-sidebar__label">Suspension</span>
+                </button>
+                <button
+                  className={`n-sidebar__tab ${activeTab === 'appeal' ? 'active sq-border' : ''}`}
+                  type="button"
+                  onClick={() => onChange('appeal')}
+                  aria-label="Appeal"
+                  aria-current={activeTab === 'appeal' ? 'page' : undefined}
+                >
+                  <span className="n-sidebar__icon" aria-hidden="true">{iconFor('appeal')}</span>
+                  <span className="n-sidebar__label">Appeal</span>
+                </button>
+              </>
+            ) : (
+              primaryTabs.map((t) => {
+                const isActive = activeTab === t.id;
+                return (
+                  <button
+                    key={t.id}
+                    className={`n-sidebar__tab ${isActive ? 'active sq-border' : 'sq-pill'} ${t.id === 'assistant' ? 'n-sidebar__tab--iris' : ''}`}
+                    onClick={() => onChange(t.id)}
+                    type="button"
+                    aria-label={t.name}
+                    title={t.name}
+                    aria-current={isActive ? 'page' : undefined}
+                    onMouseEnter={() => preloadDashboardTab(t.id)}
+                    onFocus={() => preloadDashboardTab(t.id)}
+                  >
+                    <span className="n-sidebar__icon" aria-hidden="true">{iconFor(t.id)}</span>
+                    <span className="n-sidebar__label">{t.name}</span>
+                    {(navCounts[t.id] ?? 0) > 0 && (
+                      <span className="n-sidebar__count" title={navCounts[t.id].toLocaleString()}>
+                        {formatCompactCount(navCounts[t.id])}
+                      </span>
+                    )}
+                  </button>
+                );
+              })
+            )}
+          </nav>
+
+          {(recentDevices.length > 0 || recentChats.length > 0) && (
+            <>
+              <div className="n-sidebar__divider" aria-hidden="true" />
+              <div className="n-sidebar__recent">
+                <div className="n-sidebar__section-heading n-sidebar__section-heading--inner">
+                  <span>{recentDevices.length > 0 ? 'Sensors' : 'Recent'}</span>
+                  {recentDevices.length > 0 && (
+                    <span className="n-sidebar__section-meta">{onlineCount}/{devices.length}</span>
+                  )}
+                </div>
+                {recentDevices.map((device, index) => {
+                  const online = isDeviceOnline(device);
+                  const dotColor = online ? DOT_PALETTE[index % DOT_PALETTE.length] : '#52525b';
+                  const temp = device.latestDataPoint?.temperature;
+                  const readingLabel = typeof temp === 'number' ? `${temp.toFixed(1)}°` : online ? 'Live' : 'Off';
+                  return (
+                    <button
+                      key={`device:${device.serial}`}
+                      type="button"
+                      className="n-sidebar__recent-item sq-pill"
+                      onClick={() => onOpenDevice?.(device.serial)}
+                      title={device.name?.trim() || `Device ${device.serial}`}
+                    >
+                      <span
+                        className="n-sidebar__dot"
+                        style={{ backgroundColor: dotColor }}
+                        aria-hidden="true"
+                      />
+                      <span className="n-sidebar__recent-label">{device.name?.trim() || `Device ${device.serial}`}</span>
+                      <span className="n-sidebar__recent-count">{readingLabel}</span>
+                    </button>
+                  );
+                })}
+                {recentChats.map((chat) => (
+                  <button
+                    key={`chat:${chat.id}`}
+                    type="button"
+                    className="n-sidebar__recent-item sq-pill"
+                    onClick={() => onOpenChat?.(chat.id)}
+                    title={chat.title}
+                  >
+                    <span className="n-sidebar__dot" style={{ backgroundColor: '#a78bfa' }} aria-hidden="true" />
+                    <span className="n-sidebar__recent-label">{chat.title || 'Untitled chat'}</span>
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+        </>
       )}
 
       <div className="n-sidebar__spacer" />
+
+      <div className="n-sidebar__divider n-sidebar__divider--footer" aria-hidden="true" />
 
       <div
         className="n-sidebar__accountDisplay n-sidebar__accountDisplay--clickable"

@@ -6,7 +6,6 @@ export { AssistantDropdown, type AssistantDropdownProps } from './AssistantDropd
 export type { AssistantSendShortcut } from '@common';
 export { Checkbox, type CheckboxProps } from './Checkbox';
 export { Modal, type ModalProps } from './Modal';
-export { CommandPalette, type CommandPaletteProps } from './CommandPalette';
 export { KeyboardShortcutsDialog } from './KeyboardShortcutsDialog';
 export { DnsChallengeModal, type DnsChallengeModalProps } from './DnsChallengeModal';
 export { CopyableField, type CopyableFieldProps } from './CopyableField';

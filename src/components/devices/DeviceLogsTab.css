@@ -32,6 +32,7 @@
 .device-logs__summary {
   color: var(--text-muted);
   font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .device-logs__filters {
@@ -101,10 +102,11 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.4rem;
-  padding: 2.5rem 1rem;
-  border: 1px dashed var(--border-subtle);
+  gap: 8px;
+  padding: 40px 16px;
+  border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
+  background: var(--bg-surface);
   text-align: center;
   color: var(--text-muted);
 }
@@ -198,6 +200,7 @@
 .device-logs__time {
   color: var(--text-dim);
   font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .device-logs__copy {

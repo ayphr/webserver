@@ -1,34 +1,34 @@
 .credits {
   display: flex;
   flex-direction: column;
-  gap: 1.5rem;
+  gap: 24px;
 }
 
 .credits__loading {
-  color: var(--text-muted);
-  font-size: 0.9rem;
+  color: #a1a1a6;
+  font-size: 14px;
 }
 
 .credits__error {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.75rem 0.9rem;
-  border: 1px solid var(--status-error);
-  border-radius: var(--radius-md);
-  background: rgba(255, 100, 100, 0.08);
-  color: var(--status-error);
-  font-size: 0.85rem;
+  gap: 8px;
+  padding: 12px 16px;
+  border: 1px solid rgba(248, 113, 113, 0.35);
+  border-radius: 12px;
+  background: #141518;
+  color: #fca5a5;
+  font-size: 13px;
 }
 
 .credits__hero {
   display: flex;
   align-items: center;
-  gap: 1rem;
-  padding: 1.5rem;
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-lg);
-  background: var(--bg-elevated);
+  gap: 16px;
+  padding: 24px;
+  border: 1px solid rgba(237, 237, 237, 0.08);
+  border-radius: 14px;
+  background: #141518;
 }
 
 .credits__hero-icon {
@@ -36,38 +36,40 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  width: 3.5rem;
-  height: 3.5rem;
-  border-radius: 50%;
-  background: var(--bg-input);
-  color: var(--text-muted);
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: #1c1e22;
+  border: 1px solid rgba(237, 237, 237, 0.08);
+  color: #ededed;
 }
 
 .credits__hero-info {
   display: flex;
   flex-direction: column;
-  gap: 0.15rem;
+  gap: 4px;
   min-width: 0;
   flex: 1;
 }
 
 .credits__hero-label {
-  color: var(--text-muted);
-  font-size: 0.75rem;
-  font-weight: var(--font-weight-md);
+  color: #a1a1a6;
+  font-size: 13px;
+  font-weight: 400;
 }
 
 .credits__hero-balance {
-  color: var(--text-primary);
-  font-size: 2rem;
-  font-weight: var(--font-weight-hv);
+  color: #ededed;
+  font-size: 32px;
+  font-weight: 500;
+  letter-spacing: -0.025em;
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
 }
 
 .credits__hero-meta {
-  color: var(--text-muted);
-  font-size: 0.85rem;
+  color: #76767d;
+  font-size: 13px;
 }
 
 .credits__refresh {
@@ -76,72 +78,74 @@
 
 .credits__grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
-  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(208px, 1fr));
+  gap: 12px;
 }
 
 .credits__stat {
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
-  padding: 1.1rem;
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-lg);
-  background: var(--bg-elevated);
+  gap: 8px;
+  padding: 20px;
+  border: 1px solid rgba(237, 237, 237, 0.08);
+  border-radius: 14px;
+  background: #141518;
 }
 
 .credits__stat-head {
   display: flex;
   align-items: center;
-  gap: 0.45rem;
+  gap: 8px;
 }
 
 .credits__stat-icon {
   display: inline-flex;
   align-items: center;
-  color: var(--text-muted);
+  color: #76767d;
 }
 
 .credits__stat-label {
-  color: var(--text-muted);
-  font-size: 0.75rem;
-  font-weight: var(--font-weight-md);
+  color: #a1a1a6;
+  font-size: 13px;
+  font-weight: 400;
 }
 
 .credits__stat-value {
-  color: var(--text-primary);
-  font-size: 1.5rem;
-  font-weight: var(--font-weight-hv);
+  color: #ededed;
+  font-size: 24px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
   line-height: 1.15;
   font-variant-numeric: tabular-nums;
 }
 
 .credits__stat-detail {
-  color: var(--text-muted);
-  font-size: 0.82rem;
+  color: #76767d;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
 }
 
 .credits__bar {
   width: 100%;
-  height: 0.4rem;
-  margin: 0.35rem 0 0.15rem;
+  height: 6px;
+  margin: 4px 0 2px;
   overflow: hidden;
   border-radius: 999px;
-  background: var(--bg-input);
+  background: #23252a;
 }
 
 .credits__bar-fill {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: var(--text-muted);
-  transition: width 0.3s ease;
+  background: #ededed;
+  transition: width 240ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .credits__note {
   margin: 0;
-  color: var(--text-muted);
-  font-size: 0.8rem;
+  color: #76767d;
+  font-size: 12px;
 }
 
 @media (max-width: 560px) {

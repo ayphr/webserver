@@ -62,7 +62,7 @@
 }
 
 .assistant-input__textarea::placeholder {
-  color: hsl(180, 67%, 99%, 0.45);
+  color: var(--text-dim);
 }
 
 .assistant-input__suggestion {
@@ -73,7 +73,7 @@
   gap: 0.5rem;
   padding: 0.25rem;
   pointer-events: none;
-  color: hsl(180, 67%, 99%, 0.45);
+  color: var(--text-dim);
   font-size: 1rem;
   line-height: 1.5;
   white-space: pre-wrap;
@@ -203,7 +203,7 @@
   margin: 0;
   border: none;
   border-radius: 0.6rem;
-  background-color: hsl(0, 0%, 18%);
+  background-color: var(--bg-elevated);
   color: var(--text-primary);
   cursor: pointer;
   transition: background-color 0.15s ease;
@@ -212,7 +212,7 @@
 
 
 .assistant-input__send:hover:not(:disabled) {
-  background-color: hsl(0, 0%, 24%);
+  background-color: var(--bg-input);
 }
 
 .assistant-input__send:focus-visible,
@@ -270,7 +270,7 @@
 }
 
 .assistant-input__send--stop {
-  background-color: hsl(0, 0%, 22%);
+  background-color: var(--bg-input);
 }
 
 
@@ -334,7 +334,9 @@
   border: 1px solid var(--border-focus);
 }
 .assistant-input__mic--listening {
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 35%, transparent);
+  border: 1px solid var(--border-focus);
+  background: var(--bg-elevated);
+  color: var(--text-primary);
 }
 
 .assistant-input__file-input {

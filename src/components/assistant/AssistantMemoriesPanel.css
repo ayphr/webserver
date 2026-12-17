@@ -49,7 +49,7 @@
   color: var(--text-primary);
   font-size: 1.35rem;
   font-weight: var(--font-weight-md);
-  letter-spacing: -0.01em;
+  letter-spacing: 0;
 }
 
 .assistant-memories__help {
@@ -201,6 +201,7 @@
   color: var(--text-muted);
   font-size: 0.78rem;
   line-height: 1.4;
+  font-variant-numeric: tabular-nums;
 }
 
 .assistant-memories__remove {

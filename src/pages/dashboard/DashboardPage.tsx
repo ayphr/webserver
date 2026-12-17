@@ -16,7 +16,8 @@ import {
 import type { Appeal, AssistantVariant, AssistantSendShortcut, RealtimeNotification } from '@common';
 import { ASSISTANT_VARIANTS, getPlanFeaturesForUser, getPlanTier } from '@common';
 
-import { ProfileCard, Button, ConfirmDialog, Pagination, ProgressBar, ErrorBoundary, CommandPalette, KeyboardShortcutsDialog } from '../../components/common';
+import logo from '../../assets/logo.svg';
+import { ProfileCard, Button, ConfirmDialog, Pagination, ProgressBar, ErrorBoundary, KeyboardShortcutsDialog } from '../../components/common';
 import { useAssistantState } from '../../components/assistant/useAssistantState';
 import { NotificationToastStack } from '../../components/notifications';
 import { AssistantMemoriesLoadingStatus, AssistantMemoriesSkeleton } from '../../components/assistant/AssistantMemoriesSkeleton';
@@ -247,7 +248,7 @@ export const DashboardPage = () => {
   const [isChangePasswordOpen, setIsChangePasswordOpen] = useState(false);
   const [isChangeEmailOpen, setIsChangeEmailOpen] = useState(false);
   const [isChangeUsernameOpen, setIsChangeUsernameOpen] = useState(false);
-  const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
+  const [searchFocusToken, setSearchFocusToken] = useState(0);
   const [isKeyboardShortcutsOpen, setIsKeyboardShortcutsOpen] = useState(false);
   const [sidebarPinned, setSidebarPinned] = useState(true);
   const assistant = useAssistantState();
@@ -630,7 +631,8 @@ export const DashboardPage = () => {
 
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault();
-        setIsCommandPaletteOpen(true);
+        setSidebarPinned(true);
+        setSearchFocusToken((token) => token + 1);
         return;
       }
 
@@ -859,6 +861,13 @@ export const DashboardPage = () => {
     return (
       <div className={`dashboard-layout`}>
         <a className="sr-only skip-link" href="#main-content">Skip to content</a>
+        <div className="dashboard-mobile-notice" role="region" aria-label="Larger screen required">
+          <img src={logo} alt="Ayphr" className="dashboard-mobile-notice__logo" />
+          <h1 className="dashboard-mobile-notice__title">Open on a larger screen</h1>
+          <p className="dashboard-mobile-notice__copy">
+            The dashboard is built for larger screens. Open Ayphr on a desktop or laptop to view and manage your devices.
+          </p>
+        </div>
         <Sidebar
           activeTab={activePage}
           onChange={changeTab}
@@ -867,7 +876,8 @@ export const DashboardPage = () => {
           canUseAlertsAndWebhooks={canUseAlertsAndWebhooks}
           pinned={sidebarPinned}
           onTogglePinned={() => setSidebarPinned((value) => !value)}
-          onOpenSearch={() => setIsCommandPaletteOpen(true)}
+          searchFocusToken={searchFocusToken}
+          onRequestExpand={() => setSidebarPinned(true)}
           credits={credits}
           onOpenKeyboardShortcuts={() => setIsKeyboardShortcutsOpen(true)}
         />
@@ -892,6 +902,13 @@ export const DashboardPage = () => {
   return (
     <div className={`dashboard-layout`}>
       <a className="sr-only skip-link" href="#main-content">Skip to content</a>
+      <div className="dashboard-mobile-notice" role="region" aria-label="Larger screen required">
+        <img src={logo} alt="Ayphr" className="dashboard-mobile-notice__logo" />
+        <h1 className="dashboard-mobile-notice__title">Open on a larger screen</h1>
+        <p className="dashboard-mobile-notice__copy">
+          The dashboard is built for larger screens. Open Ayphr on a desktop or laptop to view and manage your devices.
+        </p>
+      </div>
       <Sidebar
         activeTab={activePage}
         onChange={changeTab}
@@ -903,10 +920,12 @@ export const DashboardPage = () => {
         isSuspended={isSuspended}
         isStaff={isStaff}
         isTeamMember={isTeamMember}
+        teamId={user.teamId}
         canUseAlertsAndWebhooks={canUseAlertsAndWebhooks}
         pinned={sidebarPinned}
         onTogglePinned={() => setSidebarPinned((value) => !value)}
-        onOpenSearch={() => setIsCommandPaletteOpen(true)}
+        searchFocusToken={searchFocusToken}
+        onRequestExpand={() => setSidebarPinned(true)}
         credits={credits}
         accounts={accounts}
         activeToken={api.getAuthToken()}
@@ -915,6 +934,7 @@ export const DashboardPage = () => {
         unreadNotifications={unreadNotifications}
         onOpenKeyboardShortcuts={() => setIsKeyboardShortcutsOpen(true)}
         onOpenDevice={openDevice}
+        onOpenLocation={(id) => navigateToDashboard({ tab: 'locations', location: { id } })}
         onOpenChat={handleSidebarOpenChat}
         chats={assistant.state.chats.map((chat) => ({ id: chat.id, title: chat.title, updatedAt: chat.updatedAt }))}
       />
@@ -1465,15 +1485,7 @@ export const DashboardPage = () => {
           {punishmentToRemove?.id === activeSuspension?.id ? '.' : ' and mark the appeal as accepted.'}
         </p>
       </ConfirmDialog>
-      <CommandPalette
-        isOpen={isCommandPaletteOpen}
-        onClose={() => setIsCommandPaletteOpen(false)}
-        onNavigateTab={changeTab}
-        onOpenDevice={openDevice}
-        onOpenLocation={(id) => navigateToDashboard({ tab: 'locations', location: { id } })}
-        onOpenChat={handleSidebarOpenChat}
-        chats={assistant.state.chats.map((chat) => ({ id: chat.id, title: chat.title }))}
-      />
+
       <KeyboardShortcutsDialog
         isOpen={isKeyboardShortcutsOpen}
         onClose={() => setIsKeyboardShortcutsOpen(false)}

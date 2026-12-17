@@ -529,7 +529,7 @@ export function TeamPanel({ isManager = false, userUuid, initialTab, onTabChange
                       <div className="team-panel__member-actions">
                         <Button variant="secondary" onClick={() => void handleCopyInviteLink(invite)}>
                           <IconCopy size={16} />
-                          {copiedInviteId === invite.id ? 'Copied!' : 'Copy invite link'}
+                          {copiedInviteId === invite.id ? 'Copied' : 'Copy invite link'}
                         </Button>
                         {isManager && (
                           <Button

@@ -1,35 +1,39 @@
 .keyboard-shortcuts__label {
   display: block;
-  margin-bottom: 0.4rem;
-  color: var(--text-primary);
-  font-size: 0.875rem;
-  font-weight: var(--font-weight-md);
+  margin-bottom: 8px;
+  color: #ededed;
+  font-size: 14px;
+  font-weight: 500;
 }
 
 .keyboard-shortcuts__search {
   width: 100%;
   box-sizing: border-box;
-  padding: 0.65rem 0.75rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--bg-input);
-  color: var(--text-primary);
+  padding: 8px 12px;
+  min-height: 36px;
+  border: 1px solid rgba(237, 237, 237, 0.1);
+  border-radius: 10px;
+  background: #141518;
+  color: #ededed;
   font: inherit;
+  font-size: 14px;
+  transition: border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .keyboard-shortcuts__search::placeholder {
-  color: var(--text-dim);
+  color: #76767d;
 }
 
 .keyboard-shortcuts__search:focus-visible {
-  outline: 2px solid var(--border-focus);
-  outline-offset: 2px;
+  background: #191b1f;
+  border-color: rgba(237, 237, 237, 0.3);
+  outline: none;
 }
 
 .keyboard-shortcuts__hint {
-  margin: 0.6rem 0 1rem;
-  color: var(--text-muted);
-  font-size: 0.8rem;
+  margin: 8px 0 16px;
+  color: #a1a1a6;
+  font-size: 12px;
 }
 
 .keyboard-shortcuts__hint kbd,
@@ -37,35 +41,34 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 1.65rem;
-  min-height: 1.65rem;
-  padding: 0 0.4rem;
-  border: 1px solid var(--surface-overlay-border);
-  border-radius: var(--radius-sm);
-  background: var(--bg-elevated);
-  color: var(--text-primary);
+  min-width: 24px;
+  min-height: 24px;
+  padding: 0 6px;
+  border: 1px solid rgba(237, 237, 237, 0.12);
+  border-radius: 6px;
+  background: #1c1e22;
+  color: #ededed;
   font-family: var(--font-family-mono);
-  font-size: 0.75rem;
+  font-size: 11px;
   line-height: 1;
 }
 
 .keyboard-shortcuts__groups {
-  max-height: min(52vh, 30rem);
+  max-height: min(52vh, 480px);
   overflow-y: auto;
   overscroll-behavior: contain;
 }
 
 .keyboard-shortcuts__group + .keyboard-shortcuts__group {
-  margin-top: 1rem;
+  margin-top: 20px;
 }
 
 .keyboard-shortcuts__group h3 {
-  margin: 0 0 0.35rem;
-  color: var(--text-dim);
-  font-size: 0.75rem;
-  font-weight: var(--font-weight-md);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  margin: 0 0 8px;
+  color: #76767d;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0;
 }
 
 .keyboard-shortcuts__group ul {
@@ -78,29 +81,30 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
-  padding: 0.65rem 0;
+  gap: 16px;
+  padding: 10px 0;
 }
 
 .keyboard-shortcuts__row + .keyboard-shortcuts__row {
-  border-top: 1px solid var(--border-subtle);
+  border-top: 1px solid rgba(237, 237, 237, 0.06);
 }
 
 .keyboard-shortcuts__copy {
   display: flex;
   flex-direction: column;
+  gap: 2px;
   min-width: 0;
 }
 
 .keyboard-shortcuts__name {
-  color: var(--text-primary);
-  font-size: 0.875rem;
-  font-weight: var(--font-weight-md);
+  color: #ededed;
+  font-size: 14px;
+  font-weight: 500;
 }
 
 .keyboard-shortcuts__description {
-  color: var(--text-muted);
-  font-size: 0.78rem;
+  color: #a1a1a6;
+  font-size: 12px;
   text-wrap: pretty;
 }
 
@@ -108,17 +112,18 @@
   display: inline-flex;
   flex: 0 0 auto;
   align-items: center;
-  gap: 0.25rem;
+  gap: 4px;
 }
 
 .keyboard-shortcuts__separator {
-  color: var(--text-dim);
-  font-size: 0.7rem;
+  color: #76767d;
+  font-size: 11px;
 }
 
 .keyboard-shortcuts__empty {
-  margin: 1rem 0 0;
-  color: var(--text-muted);
+  margin: 16px 0 0;
+  color: #a1a1a6;
+  font-size: 13px;
   text-align: center;
 }
 
