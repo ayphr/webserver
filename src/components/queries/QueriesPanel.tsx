@@ -9,7 +9,6 @@ import {
   IconArrowUp,
   IconBolt,
   IconBraces,
-  IconCoin,
   IconCommand,
   IconCopy,
   IconCopyCheck,
@@ -19,9 +18,8 @@ import {
   IconKeyboard,
   IconPlayerPlay,
   IconSearch,
-  IconSparkle2,
-  IconWand,
   IconTable,
+  IconWand,
 } from '@tabler/icons-react';
 import {
   MAX_BOOST_QUERY_POINTS,
@@ -259,8 +257,8 @@ function CopyFeedbackButton({ value, label, className = '' }: CopyFeedbackButton
       title={copied ? 'Copied' : label}
     >
       <span className="queries-panel__copy-icons" aria-hidden="true">
-        <IconCopy className="queries-panel__copy-icon" size={14} strokeWidth={1.75} />
-        <IconCopyCheck className="queries-panel__copy-success-icon" size={14} strokeWidth={1.75} />
+        <IconCopy className="queries-panel__copy-icon" size={14} strokeWidth={1.5} />
+        <IconCopyCheck className="queries-panel__copy-success-icon" size={14} strokeWidth={1.5} />
       </span>
     </button>
   );
@@ -315,11 +313,11 @@ export const QueriesPanel = ({ user, credits, onCreditsChange, onNavigate }: Que
   }, [devices]);
 
   const rangeError = useMemo(() => {
-    if (!draft.range.from || !draft.range.to) return 'Select both a start and an end date.';
+    if (!draft.range.from || !draft.range.to) return 'Select both a start and an end date';
     const from = Date.parse(draft.range.from);
     const to = Date.parse(draft.range.to);
-    if (!Number.isFinite(from) || !Number.isFinite(to)) return 'Enter valid start and end dates.';
-    if (from > to) return 'Start must be before end.';
+    if (!Number.isFinite(from) || !Number.isFinite(to)) return 'Enter valid start and end dates';
+    if (from > to) return 'Start must be before end';
     return null;
   }, [draft.range.from, draft.range.to]);
 
@@ -345,7 +343,7 @@ export const QueriesPanel = ({ user, credits, onCreditsChange, onNavigate }: Que
 
   const trimmedQuery = draft.query.trim();
   const validation = useMemo(() => {
-    if (!trimmedQuery) return { valid: false, error: 'Enter a TQL query before running it.' };
+    if (!trimmedQuery) return { valid: false, error: 'Enter a TQL query before running it' };
     return validateQuery(trimmedQuery);
   }, [trimmedQuery]);
 
@@ -380,7 +378,7 @@ export const QueriesPanel = ({ user, credits, onCreditsChange, onNavigate }: Que
   );
 
   const tooManyPointsMessage = pointCount !== null && pointCount > MAX_BOOST_QUERY_POINTS
-    ? `This range contains ${pointCount.toLocaleString()} data points, which is too many. Narrow it to ${MAX_BOOST_QUERY_POINTS.toLocaleString()} points or fewer.`
+    ? `This range contains ${pointCount.toLocaleString()} data points. Narrow it to ${MAX_BOOST_QUERY_POINTS.toLocaleString()} or fewer.`
     : null;
   const boostStepMessage = draft.type === 'standard' && boostOnlySteps.length > 0
     ? formatBoostRequiredMessage(boostOnlySteps)
@@ -388,27 +386,27 @@ export const QueriesPanel = ({ user, credits, onCreditsChange, onNavigate }: Que
   const pointsBoostMessage = draft.type === 'standard'
     && pointCount !== null
     && pointCount > MAX_STANDARD_QUERY_POINTS
-    ? `This range contains ${pointCount.toLocaleString()} data points. Switch Query Type to Boost to continue.`
+    ? `This range contains ${pointCount.toLocaleString()} data points. Switch to Boost to continue.`
     : null;
   const boostRequiredMessage = !tooManyPointsMessage
     ? boostStepMessage ?? pointsBoostMessage
     : null;
   const noPointsMessage = pointCount === 0
-    ? 'There are no data points in the selected range for the selected devices.'
+    ? 'No data points in the selected range for the selected devices'
     : null;
 
   const errors = useMemo(() => {
     const list: string[] = [];
     if (error) list.push(error);
-    if (!selectedSerialsKey && !isDevicesLoading) list.push('Select at least one device context.');
+    if (!selectedSerialsKey && !isDevicesLoading) list.push('Select at least one device context');
     if (noPointsMessage) list.push(noPointsMessage);
     if (rangeError) list.push(rangeError);
-    if (!validation.valid) list.push(validation.error ?? 'This TQL query is invalid.');
+    if (!validation.valid) list.push(validation.error ?? 'This TQL query is invalid');
     if (exceedsComputeLimit) {
-      list.push(`This query exceeds your plan's compute unit limit of ${planFeatures.queryComputeUnitLimit}.`);
+      list.push(`Query exceeds your plan's compute limit of ${planFeatures.queryComputeUnitLimit} CU`);
     }
     if (credits && credits.available < creditCost) {
-      list.push('You do not have enough credits to run this query.');
+      list.push('Not enough credits to run this query');
     }
     return list.filter((message, index) => list.indexOf(message) === index);
   }, [
@@ -437,13 +435,24 @@ export const QueriesPanel = ({ user, credits, onCreditsChange, onNavigate }: Que
     && !isRunning;
 
   const assistUnavailableReason = isDevicesLoading
-    ? 'Waiting for devices…'
+    ? 'Waiting for devices'
     : selectedSerials.length === 0
-      ? 'Select at least one device for Iris to use.'
+      ? 'Select at least one device first'
       : rangeError
         ? rangeError
         : null;
   const canAssist = !assistUnavailableReason && Boolean(assistPrompt.trim()) && !isAssisting;
+
+  const editorStatus = !trimmedQuery
+    ? 'empty'
+    : validation.valid
+      ? 'ready'
+      : 'error';
+  const editorStatusLabel = editorStatus === 'ready'
+    ? 'Valid syntax'
+    : editorStatus === 'error'
+      ? 'Syntax issue'
+      : 'Empty query';
 
   const patchDraft = (patch: Partial<QueryDraft>) => {
     setDraft((current) => ({ ...current, ...patch }));
@@ -498,7 +507,7 @@ export const QueriesPanel = ({ user, credits, onCreditsChange, onNavigate }: Que
         }
       }
     } catch (err) {
-      setAssistError(err instanceof Error ? err.message : 'Iris could not write a query.');
+      setAssistError(err instanceof Error ? err.message : 'Iris could not write a query');
     } finally {
       setIsAssisting(false);
     }
@@ -625,10 +634,49 @@ export const QueriesPanel = ({ user, credits, onCreditsChange, onNavigate }: Que
   return (
     <div className="dashboard-queries">
       <div className="queries-panel__content">
-        <section className="queries-panel__settings">
-          <div className="queries-panel__settings-grid">
+        <header className="queries-panel__header">
+          <div className="queries-panel__header-copy">
+            <h1 className="queries-panel__title">Queries</h1>
+            <p className="queries-panel__subtitle">
+              Run TQL against your devices and inspect telemetry rows
+            </p>
+          </div>
+          <div className="queries-panel__header-actions">
+            <a
+              className="queries-panel__docs-link"
+              href={EXTERNAL_URLS.tqlDocs}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              TQL docs
+              <IconExternalLink size={14} strokeWidth={1.5} aria-hidden="true" />
+            </a>
+            <button
+              type="button"
+              className={`queries-panel__assist-toggle ${isAssistOpen ? 'is-active' : ''}`}
+              onClick={() => setIsAssistOpen((open) => !open)}
+              aria-expanded={isAssistOpen}
+              aria-controls={assistPanelId}
+            >
+              <IconWand size={15} strokeWidth={1.5} aria-hidden="true" />
+              <span>{isAssistOpen ? 'Close Iris' : 'Draft with Iris'}</span>
+            </button>
+            {getPlanTier(user) === 'free' && onNavigate && (
+              <button
+                type="button"
+                className="queries-panel__assist-upgrade"
+                onClick={() => onNavigate('credits')}
+              >
+                Upgrade
+              </button>
+            )}
+          </div>
+        </header>
+
+        <section className="queries-panel__controls" aria-label="Query scope and execution">
+          <div className="queries-panel__controls-grid">
             <ToggleDropdown
-              label="Query context"
+              label="Devices"
               options={isDevicesLoading ? [] : deviceOptions}
               value={isDevicesLoading
                 ? []
@@ -663,71 +711,43 @@ export const QueriesPanel = ({ user, credits, onCreditsChange, onNavigate }: Que
             </div>
           </div>
 
-          <div className="queries-panel__mode-row">
-            <div className="queries-panel__type" role="group" aria-label="Query type">
-              {(['standard', 'boost'] as QueryType[]).map((type) => (
-                <button
-                  key={type}
-                  type="button"
-                  className={`queries-panel__type-btn ${draft.type === type ? 'is-active' : ''}`}
-                  onClick={() => patchDraft({ type })}
-                  aria-pressed={draft.type === type}
-                >
-                  {type === 'boost' && <IconSparkle2 size={14} strokeWidth={1.75} />}
-                  {type === 'standard' ? 'Standard' : 'Boost'}
-                </button>
-              ))}
+          <div className="queries-panel__controls-footer">
+            <div className="queries-panel__scope-meta">
+              <div className="queries-panel__segmented" role="group" aria-label="Query type">
+                {(['standard', 'boost'] as QueryType[]).map((type) => (
+                  <button
+                    key={type}
+                    type="button"
+                    className={`queries-panel__segmented-btn ${draft.type === type ? 'is-active' : ''}`}
+                    onClick={() => patchDraft({ type })}
+                    aria-pressed={draft.type === type}
+                  >
+                    {type === 'boost' && <IconBolt size={14} strokeWidth={1.5} aria-hidden="true" />}
+                    <span>{type === 'standard' ? 'Standard' : 'Boost'}</span>
+                  </button>
+                ))}
+              </div>
+              <span className="queries-panel__meta-divider" aria-hidden="true" />
+              <span className="queries-panel__point-note">
+                {isCountLoading
+                  ? 'Counting points'
+                  : pointCount === null
+                    ? 'Count unavailable'
+                    : `${pointCount.toLocaleString()} points`}
+              </span>
             </div>
-            <span className="queries-panel__point-note">
-              {isCountLoading
-                ? 'Counting points…'
-                : pointCount === null
-                  ? 'Point count unavailable'
-                  : `${pointCount.toLocaleString()} points in range`}
-            </span>
+
             <div className="queries-panel__run-group">
-              <button
-                type="button"
-                className={`queries-panel__assist-toggle ${isAssistOpen ? 'is-active' : ''}`}
-                onClick={() => setIsAssistOpen((open) => !open)}
-                aria-expanded={isAssistOpen}
-                aria-controls={assistPanelId}
-                aria-label={isAssistOpen ? 'Hide Iris query writer' : 'Show Iris query writer'}
-                title={isAssistOpen ? 'Hide Iris query writer' : 'Write a query with Iris'}
-              >
-                <IconSparkle2 size={16} strokeWidth={1.75} />
-                <span>{isAssistOpen ? 'Hide Iris' : 'Write with Iris'}</span>
-              </button>
-              {getPlanTier(user) === 'free' && onNavigate && (
-                <button
-                  type="button"
-                  className="queries-panel__assist-upgrade"
-                  onClick={() => onNavigate('credits')}
-                  title="Upgrade for the Iris query writer"
-                >
-                  Upgrade
-                </button>
-              )}
-              <a
-                className="queries-panel__docs-link"
-                href={EXTERNAL_URLS.tqlDocs}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                TQL docs
-                <IconExternalLink size={13} strokeWidth={1.75} />
-              </a>
               {computeEstimate && (
-                <div className="queries-panel__cost">
-                  <Tooltip content="Credits this query will cost.">
-                    <span className="queries-panel__badge">
-                      <IconCoin size={13} strokeWidth={2} />
+                <div className="queries-panel__estimate">
+                  <Tooltip content="Credits this query will cost">
+                    <span className="queries-panel__estimate-item">
                       {formatCredits(creditCost)} credits
                     </span>
                   </Tooltip>
-                  <Tooltip content="Relative compute cost of this query. Higher means more work.">
-                    <span className="queries-panel__badge">
-                      <IconBolt size={13} strokeWidth={2} />
+                  <span className="queries-panel__meta-dot" aria-hidden="true" />
+                  <Tooltip content="Relative compute cost of this query">
+                    <span className="queries-panel__estimate-item">
                       {computeEstimate.units} CU
                     </span>
                   </Tooltip>
@@ -735,20 +755,21 @@ export const QueriesPanel = ({ user, credits, onCreditsChange, onNavigate }: Que
               )}
               <Button
                 variant="primary"
+                className="queries-panel__run-button"
                 onClick={() => void handleRun()}
                 isLoading={isRunning}
                 disabled={!canRun}
               >
-                <IconPlayerPlay size={15} strokeWidth={2} />
-                Run
+                <IconPlayerPlay size={15} strokeWidth={1.75} aria-hidden="true" />
+                <span>Run</span>
                 <span
                   className="queries-panel__keybind"
-                  aria-label={`${IS_MAC ? 'Command' : 'Keyboard'} then Enter`}
+                  aria-label={`${IS_MAC ? 'Command' : 'Control'} Enter`}
                 >
                   {IS_MAC
-                    ? <IconCommand size={12} strokeWidth={1.75} />
-                    : <IconKeyboard size={12} strokeWidth={1.75} />}
-                  <IconCornerDownLeft size={12} strokeWidth={1.75} />
+                    ? <IconCommand size={12} strokeWidth={1.5} aria-hidden="true" />
+                    : <IconKeyboard size={12} strokeWidth={1.5} aria-hidden="true" />}
+                  <IconCornerDownLeft size={12} strokeWidth={1.5} aria-hidden="true" />
                 </span>
               </Button>
             </div>
@@ -756,82 +777,80 @@ export const QueriesPanel = ({ user, credits, onCreditsChange, onNavigate }: Que
         </section>
 
         {isAssistOpen && (
-        <section
-          id={assistPanelId}
-          className="queries-panel__assist"
-          aria-labelledby={assistHeadingId}
-        >
-          <div className="queries-panel__assist-heading">
-            <div>
-              <h2 id={assistHeadingId}>Write with Iris</h2>
-              <p>
-                Describe what you need. Iris checks the selected devices’ readings and writes a query
-                with a time range and mode that have data.
-              </p>
+          <section
+            id={assistPanelId}
+            className="queries-panel__assist"
+            aria-labelledby={assistHeadingId}
+          >
+            <div className="queries-panel__assist-heading">
+              <div>
+                <h2 id={assistHeadingId}>Draft with Iris</h2>
+                <p>
+                  Describe what you want to find. Iris checks the selected devices and writes a TQL
+                  query with a range and mode that have data.
+                </p>
+              </div>
+              <span
+                className="queries-panel__meta-label"
+                title={assistCost === null
+                  ? 'Charged from actual model usage, like chat'
+                  : 'Credits charged for the last query draft'}
+              >
+                {assistCost === null
+                  ? 'Usage-based'
+                  : `${formatCredits(assistCost)} credits`}
+              </span>
             </div>
-            <span
-              className="queries-panel__badge"
-              title={assistCost === null
-                ? 'Charged from actual model usage, like chat.'
-                : 'Credits charged for the last query draft.'}
-            >
-              <IconCoin size={13} strokeWidth={2} />
-              {assistCost === null
-                ? 'Usage-based'
-                : `${formatCredits(assistCost)} credits`}
-            </span>
-          </div>
-          <form className="queries-panel__assist-form" onSubmit={(event) => void handleAssist(event)}>
-            <Input
-              id={assistInputId}
-              label="What should this query find?"
-              placeholder="e.g. Show the hottest readings from the last hour"
-              value={assistPrompt}
-              maxLength={QUERY_ASSIST_PROMPT_MAX_LENGTH}
-              disabled={isAssisting}
-              aria-describedby={[
-                assistError ? assistErrorId : null,
-                assistExplanation ? assistStatusId : null,
-              ].filter(Boolean).join(' ') || undefined}
-              onChange={(event) => {
-                setAssistError(null);
-                setAssistPrompt(event.target.value);
-              }}
-              fullWidth
-            />
-            <Button
-              type="submit"
-              variant="secondary"
-              isLoading={isAssisting}
-              disabled={!canAssist}
-              title={assistUnavailableReason ?? 'Draft a TQL query with Iris'}
-            >
-              <IconWand size={15} strokeWidth={1.75} />
-              Write with Iris
-            </Button>
-          </form>
-          {assistExplanation && (
-            <p id={assistStatusId} className="queries-panel__assist-status" role="status">
-              <IconSparkle2 size={14} strokeWidth={1.75} />
-              {assistExplanation}
-            </p>
-          )}
-          {assistError && (
-            <p id={assistErrorId} className="queries-panel__assist-error" role="alert">
-              <IconAlertCircle aria-hidden="true" size={14} strokeWidth={1.75} />
-              {assistError}
-            </p>
-          )}
-        </section>
+            <form className="queries-panel__assist-form" onSubmit={(event) => void handleAssist(event)}>
+              <Input
+                id={assistInputId}
+                label="Prompt"
+                placeholder="Describe the readings you want to find"
+                value={assistPrompt}
+                maxLength={QUERY_ASSIST_PROMPT_MAX_LENGTH}
+                disabled={isAssisting}
+                aria-describedby={[
+                  assistError ? assistErrorId : null,
+                  assistExplanation ? assistStatusId : null,
+                ].filter(Boolean).join(' ') || undefined}
+                onChange={(event) => {
+                  setAssistError(null);
+                  setAssistPrompt(event.target.value);
+                }}
+                fullWidth
+              />
+              <Button
+                type="submit"
+                variant="secondary"
+                isLoading={isAssisting}
+                disabled={!canAssist}
+                title={assistUnavailableReason ?? 'Draft a TQL query with Iris'}
+              >
+                <IconWand size={15} strokeWidth={1.5} aria-hidden="true" />
+                Draft
+              </Button>
+            </form>
+            {assistExplanation && (
+              <p id={assistStatusId} className="queries-panel__assist-status" role="status">
+                {assistExplanation}
+              </p>
+            )}
+            {assistError && (
+              <p id={assistErrorId} className="queries-panel__assist-error" role="alert">
+                <IconAlertCircle aria-hidden="true" size={15} strokeWidth={1.5} />
+                <span>{assistError}</span>
+              </p>
+            )}
+          </section>
         )}
 
         {(boostRequiredMessage || tooManyPointsMessage) && (
-          <div className="queries-panel__warning" role="alert">
-            <IconAlertCircle aria-hidden="true" size={17} strokeWidth={1.75} />
-            <span>{boostRequiredMessage ?? tooManyPointsMessage}</span>
+          <div className="queries-panel__banner queries-panel__banner--warning" role="alert">
+            <IconAlertCircle aria-hidden="true" size={16} strokeWidth={1.5} />
+            <span className="queries-panel__banner-text">{boostRequiredMessage ?? tooManyPointsMessage}</span>
             {boostRequiredMessage && (
               <Button variant="secondary" onClick={() => patchDraft({ type: 'boost' })}>
-                <IconSparkle2 size={14} strokeWidth={1.75} />
+                <IconBolt size={14} strokeWidth={1.5} aria-hidden="true" />
                 Switch to Boost
               </Button>
             )}
@@ -839,8 +858,8 @@ export const QueriesPanel = ({ user, credits, onCreditsChange, onNavigate }: Que
         )}
 
         {errors.length > 0 && (
-          <div className="queries-panel__error" role="alert">
-            <IconAlertCircle aria-hidden="true" size={17} strokeWidth={1.75} />
+          <div className="queries-panel__banner queries-panel__banner--error" role="alert">
+            <IconAlertCircle aria-hidden="true" size={16} strokeWidth={1.5} />
             <div className="queries-panel__error-list">
               {errors.map((message) => (
                 <div key={message} className="queries-panel__error-item">{message}</div>
@@ -849,71 +868,84 @@ export const QueriesPanel = ({ user, credits, onCreditsChange, onNavigate }: Que
           </div>
         )}
 
-        <div className="queries-panel__editor" onKeyDown={handleEditorKeyDown}>
-          <CodeMirror
-            value={draft.query}
-            height="260px"
-            theme={oneDark}
-            extensions={[
-              tqlLanguage,
-              tqlAutocompletion,
-              tqlLinter,
-              tqlHover,
-              tooltips({ parent: document.body }),
-              EditorView.contentAttributes.of({
-                spellcheck: 'false',
-                autocorrect: 'off',
-                autocapitalize: 'off',
-                translate: 'no',
-              }),
-              EditorView.lineWrapping,
-            ]}
-            basicSetup={{ autocompletion: false }}
-            onChange={(value) => {
-              setAssistExplanation(null);
-              patchDraft({ query: value });
-            }}
-          />
-        </div>
-
-        <div className="queries-panel__editor-actions">
-          <Button
-            variant="secondary"
-            className="queries-panel__format-button"
-            onClick={handleFormat}
-            disabled={!validation.valid}
-            title="Format TQL"
-          >
-            <IconWand size={14} strokeWidth={1.75} />
-            Format
-          </Button>
-        </div>
+        <section className="queries-panel__workbench" aria-label="TQL query editor">
+          <div className="queries-panel__workbench-bar">
+            <div className="queries-panel__workbench-title">
+              <span className={`queries-panel__status-dot is-${editorStatus}`} aria-hidden="true" />
+              <span className="queries-panel__lang-label">TQL</span>
+              <span className="queries-panel__status-text">{editorStatusLabel}</span>
+            </div>
+            <div className="queries-panel__workbench-actions">
+              <span className="queries-panel__shortcut-hint" aria-hidden="true">
+                {IS_MAC ? '⌘' : 'Ctrl'} + Enter to run
+              </span>
+              <button
+                type="button"
+                className="queries-panel__format-button"
+                onClick={handleFormat}
+                disabled={!validation.valid}
+              >
+                Format
+              </button>
+            </div>
+          </div>
+          <div className="queries-panel__editor" onKeyDown={handleEditorKeyDown}>
+            <CodeMirror
+              value={draft.query}
+              height="264px"
+              theme={oneDark}
+              extensions={[
+                tqlLanguage,
+                tqlAutocompletion,
+                tqlLinter,
+                tqlHover,
+                tooltips({ parent: document.body }),
+                EditorView.contentAttributes.of({
+                  spellcheck: 'false',
+                  autocorrect: 'off',
+                  autocapitalize: 'off',
+                  translate: 'no',
+                }),
+                EditorView.lineWrapping,
+              ]}
+              basicSetup={{ autocompletion: false }}
+              onChange={(value) => {
+                setAssistExplanation(null);
+                patchDraft({ query: value });
+              }}
+            />
+          </div>
+        </section>
 
         {result && (
-          <div className="queries-panel__results">
+          <section className="queries-panel__results" aria-label="Query results">
             <div className="queries-panel__results-header">
               <div className="queries-panel__results-stats">
-                <span>
-                  {result.totalCount.toLocaleString()} points queried in {formatQueryDuration(result.durationMs)}
+                <span className="queries-panel__results-count">
+                  {result.totalCount.toLocaleString()} points
+                </span>
+                <span className="queries-panel__meta-dot" aria-hidden="true" />
+                <span className="queries-panel__results-duration">
+                  {formatQueryDuration(result.durationMs)}
                 </span>
               </div>
               <div className="queries-panel__result-actions">
-                <div className="queries-panel__view-toggle" role="group" aria-label="Result view">
+                <div className="queries-panel__segmented" role="group" aria-label="Result view">
                   <button
                     type="button"
-                    className={`queries-panel__view-btn ${viewMode === 'table' ? 'is-active' : ''}`}
+                    className={`queries-panel__segmented-btn ${viewMode === 'table' ? 'is-active' : ''}`}
                     onClick={() => setViewMode('table')}
                   >
-                    <IconTable size={14} strokeWidth={2} />
-                    Table
+                    <IconTable size={14} strokeWidth={1.5} aria-hidden="true" />
+                    <span>Table</span>
                   </button>
                   <button
                     type="button"
-                    className={`queries-panel__view-btn ${viewMode === 'json' ? 'is-active' : ''}`}
+                    className={`queries-panel__segmented-btn ${viewMode === 'json' ? 'is-active' : ''}`}
                     onClick={() => setViewMode('json')}
                   >
-                    <IconBraces size={14} strokeWidth={2} />
-                    JSON
+                    <IconBraces size={14} strokeWidth={1.5} aria-hidden="true" />
+                    <span>JSON</span>
                   </button>
                 </div>
                 {viewMode === 'json' && !jsonTooLarge && (
@@ -924,11 +956,11 @@ export const QueriesPanel = ({ user, credits, onCreditsChange, onNavigate }: Que
                   />
                 )}
                 <Button variant="secondary" onClick={() => handleExport('csv')} disabled={rows.length === 0}>
-                  <IconDownload size={15} strokeWidth={1.75} />
+                  <IconDownload size={14} strokeWidth={1.5} aria-hidden="true" />
                   CSV
                 </Button>
                 <Button variant="secondary" onClick={() => handleExport('json')} disabled={rows.length === 0}>
-                  <IconDownload size={15} strokeWidth={1.75} />
+                  <IconDownload size={14} strokeWidth={1.5} aria-hidden="true" />
                   JSON
                 </Button>
               </div>
@@ -936,40 +968,38 @@ export const QueriesPanel = ({ user, credits, onCreditsChange, onNavigate }: Que
 
             {viewMode === 'table' ? (
               rows.length === 0 ? (
-                <div className="queries-panel__empty">The query returned no rows.</div>
+                <div className="queries-panel__empty">No rows returned</div>
               ) : (
-                <div className="queries-panel__table-section">
+                <div key="table" className="queries-panel__table-section">
                   <div className="queries-panel__table-toolbar">
-                    <div className="queries-panel__search">
-                      <label className="queries-panel__search-label" htmlFor={searchInputId}>
-                        Search results
-                      </label>
-                      <div className="queries-panel__search-control">
-                        <IconSearch className="queries-panel__search-icon" size={14} strokeWidth={1.75} aria-hidden="true" />
-                        <Input
-                          id={searchInputId}
-                          className="queries-panel__search-input"
-                          type="search"
-                          placeholder="Search all columns…"
-                          value={search}
-                          onChange={(event) => handleSearchChange(event.target.value)}
-                        />
-                      </div>
+                    <div className="queries-panel__search-control">
+                      <IconSearch className="queries-panel__search-icon" size={14} strokeWidth={1.5} aria-hidden="true" />
+                      <Input
+                        id={searchInputId}
+                        aria-label="Search results"
+                        className="queries-panel__search-input"
+                        type="search"
+                        placeholder="Search rows"
+                        value={search}
+                        onChange={(event) => handleSearchChange(event.target.value)}
+                      />
                     </div>
                     <span className="queries-panel__table-summary">
-                      Showing {startRow.toLocaleString()}–{endRow.toLocaleString()} of{' '}
-                      {displayedRows.length.toLocaleString()} rows{filtersActive ? ' (filtered)' : ''}
+                      {startRow.toLocaleString()}–{endRow.toLocaleString()} of {displayedRows.length.toLocaleString()}
+                      {filtersActive ? ' filtered' : ' rows'}
                     </span>
                     {filtersActive && (
-                      <Button variant="secondary" className="queries-panel__clear-filters" onClick={clearFilters}>
-                        Clear filters
-                      </Button>
+                      <button
+                        type="button"
+                        className="queries-panel__clear-filters"
+                        onClick={clearFilters}
+                      >
+                        Clear
+                      </button>
                     )}
                   </div>
                   {displayedRows.length === 0 ? (
-                    <div className="queries-panel__empty">
-                      No rows match your search. <IconSearch size={14} strokeWidth={1.75} aria-hidden="true" />
-                    </div>
+                    <div className="queries-panel__empty">No rows match your search</div>
                   ) : (
                     <>
                       <div className="queries-panel__table-wrap">
@@ -990,8 +1020,8 @@ export const QueriesPanel = ({ user, credits, onCreditsChange, onNavigate }: Que
                                       title={`Sort by ${column}`}
                                     >
                                       <span>{column}</span>
-                                      {activeSort === 'asc' && <IconArrowUp size={12} strokeWidth={2} aria-hidden="true" />}
-                                      {activeSort === 'desc' && <IconArrowDown size={12} strokeWidth={2} aria-hidden="true" />}
+                                      {activeSort === 'asc' && <IconArrowUp size={12} strokeWidth={1.5} aria-hidden="true" />}
+                                      {activeSort === 'desc' && <IconArrowDown size={12} strokeWidth={1.5} aria-hidden="true" />}
                                     </button>
                                   </th>
                                 );
@@ -1041,12 +1071,12 @@ export const QueriesPanel = ({ user, credits, onCreditsChange, onNavigate }: Que
               )
             ) : jsonTooLarge ? (
               <div className="queries-panel__empty">
-                JSON output is too large to display. Use the JSON download button above to save the full result.
+                JSON output is too large to preview. Download the JSON file above.
               </div>
             ) : (
-              <pre className="queries-panel__json">{jsonText}</pre>
+              <pre key="json" className="queries-panel__json">{jsonText}</pre>
             )}
-          </div>
+          </section>
         )}
       </div>
     </div>

@@ -181,17 +181,17 @@
   flex-direction: column;
   gap: 1.25rem;
   min-width: 0;
-  animation: dashboard-panel-in 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: dashboard-panel-in 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .dashboard-panel--overview > .overview {
-  animation: dashboard-panel-in 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: dashboard-panel-in 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @keyframes dashboard-panel-in {
   from {
     opacity: 0;
-    transform: translateY(4px);
+    transform: translateY(8px);
   }
   to {
     opacity: 1;

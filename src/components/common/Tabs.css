@@ -53,13 +53,13 @@
   flex-direction: column;
   gap: 0.85rem;
   padding: 0.25rem 0;
-  animation: ui-tab-fade-in 0.24s var(--ease-out-expo, cubic-bezier(0.22, 1, 0.36, 1)) both;
+  animation: ui-tab-fade-in 0.28s var(--ease-out-expo, cubic-bezier(0.22, 1, 0.36, 1)) both;
 }
 
 @keyframes ui-tab-fade-in {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateY(8px);
   }
   to {
     opacity: 1;

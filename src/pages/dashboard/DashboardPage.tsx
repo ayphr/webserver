@@ -1140,7 +1140,7 @@ export const DashboardPage = () => {
             )}
 
             {activePage === 'overview' && (
-              <section className="dashboard-panel dashboard-panel--overview" aria-label="Overview">
+              <section key="overview" className="dashboard-panel dashboard-panel--overview" aria-label="Overview">
                 <OverviewPanel
                   credits={credits}
                   onNavigate={changeTab}
