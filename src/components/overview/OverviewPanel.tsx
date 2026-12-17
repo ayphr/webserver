@@ -2,10 +2,12 @@ import { useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   IconAlertTriangle,
+  IconArrowDownRight,
   IconArrowRight,
   IconArrowUpRight,
   IconDatabase,
   IconLayoutGrid,
+  IconMinus,
   IconPlus,
 } from '@tabler/icons-react';
 import type { CreditBalance, DeviceSummary } from '@common';
@@ -297,7 +299,13 @@ export const OverviewPanel = ({ credits, onNavigate, onDeviceNavigate }: Props) 
                   if (totalUploads7d < 0) return 'ov-card__big-delta is-warn';
                   return 'ov-card__big-delta is-positive';
                 })()}>
-                  <IconArrowUpRight size={16} strokeWidth={1.5} aria-hidden="true" />
+                  {totalUploads7d === 0 ? (
+                    <IconMinus size={16} strokeWidth={1.5} aria-hidden="true" />
+                  ) : totalUploads7d < 0 ? (
+                    <IconArrowDownRight size={16} strokeWidth={1.5} aria-hidden="true" />
+                  ) : (
+                    <IconArrowUpRight size={16} strokeWidth={1.5} aria-hidden="true" />
+                  )}
                   <span>last 7 days</span>
                 </span>
               </div>
