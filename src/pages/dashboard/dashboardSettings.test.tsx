@@ -8,8 +8,6 @@ function params(overrides: Partial<SettingsSectionsParams> = {}): SettingsSectio
     defaultTab: 'overview',
     effectiveDefaultTab: 'overview',
     setDefaultTabPref: () => {},
-    sidebarPinned: true,
-    setSidebarPinnedPref: () => {},
     assistantVariant: 'standard',
     setAssistantVariantPref: () => {},
     availableAssistantVariants: ['standard'],
@@ -33,9 +31,10 @@ function params(overrides: Partial<SettingsSectionsParams> = {}): SettingsSectio
 }
 
 describe('dashboard settings', () => {
-  test('omits festive logo setting from preferences', () => {
+  test('omits removed sidebar/festive preference toggles', () => {
     const sections = buildSettingsSections(params());
     const preferences = sections.find((entry) => entry.id === 'preferences');
     expect(preferences?.options.some((option) => option.id === 'festive-changes')).toBe(false);
+    expect(preferences?.options.some((option) => option.id === 'sidebar-pinned')).toBe(false);
   });
 });

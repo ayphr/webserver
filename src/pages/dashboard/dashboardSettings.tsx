@@ -1,4 +1,4 @@
-import { IconFingerprint, IconKeyboard, IconLayoutDashboard, IconLayoutSidebar, IconLock, IconLogout, IconLogout2, IconMail, IconShieldLock, IconSparkle2, IconTrash, IconUser } from '@tabler/icons-react';
+import { IconFingerprint, IconKeyboard, IconLayoutDashboard, IconLock, IconLogout, IconLogout2, IconMail, IconShieldLock, IconSparkle2, IconTrash, IconUser } from '@tabler/icons-react';
 import type { AssistantSendShortcut } from '../../components/common';
 import type { SettingsSection } from '../../lib/settings';
 import type { DashboardTab } from '../../lib/dashboardRoutes';
@@ -25,9 +25,6 @@ export interface SettingsSectionsParams {
   defaultTab: string;
   effectiveDefaultTab: string;
   setDefaultTabPref: (value: string) => void;
-  sidebarPinned: boolean;
-  setSidebarPinnedPref: (checked: boolean) => void;
-
   assistantVariant: AssistantVariant;
   setAssistantVariantPref: (value: AssistantVariant) => void;
   availableAssistantVariants: readonly AssistantVariant[];
@@ -54,9 +51,6 @@ export function buildSettingsSections(params: SettingsSectionsParams): SettingsS
     defaultTab,
     effectiveDefaultTab,
     setDefaultTabPref,
-    sidebarPinned,
-    setSidebarPinnedPref,
-
     assistantVariant,
     setAssistantVariantPref,
     availableAssistantVariants,
@@ -256,16 +250,6 @@ export function buildSettingsSections(params: SettingsSectionsParams): SettingsS
           options: availableDefaultTabs,
           onChange: setDefaultTabPref,
         },
-        {
-          id: 'sidebar-pinned',
-          optionType: 'checkbox',
-          icon: <IconLayoutSidebar size={18} strokeWidth={1.75} />,
-          title: 'Keep sidebar open',
-          description: 'Always show the full sidebar instead of collapsing it to icons.',
-          checked: sidebarPinned,
-          onChange: setSidebarPinnedPref,
-        },
-
       ],
     },
     {

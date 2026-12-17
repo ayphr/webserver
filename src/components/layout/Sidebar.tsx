@@ -257,19 +257,33 @@ export const Sidebar: React.FC<Props> = ({
         <button
           type="button"
           className="n-sidebar__brand"
-          onClick={() => onChange('overview')}
-          aria-label="Ayphr overview"
+          onClick={() => {
+            if (!pinned && onTogglePinned) {
+              onTogglePinned();
+              return;
+            }
+            onChange('overview');
+          }}
+          aria-label={!pinned ? 'Expand sidebar' : 'Ayphr overview'}
+          title={!pinned ? 'Expand sidebar' : 'Ayphr overview'}
         >
-          <img src={logo} alt="Ayphr" className="n-sidebar__logo" />
+          <span className="n-sidebar__brand-icon">
+            <img src={logo} alt="" aria-hidden="true" className="n-sidebar__logo" />
+            {!pinned && onTogglePinned && (
+              <span className="n-sidebar__brand-expand" aria-hidden="true">
+                <IconLayoutSidebar size={16} strokeWidth={1.5} />
+              </span>
+            )}
+          </span>
           <span className="n-sidebar__title">Ayphr</span>
         </button>
-        {onTogglePinned && (
+        {pinned && onTogglePinned && (
           <button
             type="button"
             className="n-sidebar__collapse-btn sq-pill"
             onClick={onTogglePinned}
-            aria-label={pinned ? 'Collapse sidebar' : 'Pin sidebar open'}
-            title={pinned ? 'Collapse sidebar' : 'Pin sidebar open'}
+            aria-label="Collapse sidebar"
+            title="Collapse sidebar"
           >
             <IconLayoutSidebar size={16} strokeWidth={1.5} />
           </button>
@@ -281,6 +295,7 @@ export const Sidebar: React.FC<Props> = ({
         className="n-sidebar__search sq-border"
         onClick={triggerSearch}
         aria-label="Search commands and devices"
+        title="Search"
       >
         <IconSearch size={16} strokeWidth={1.5} className="n-sidebar__search-icon" aria-hidden="true" />
         <span className="n-sidebar__search-label">Search</span>
@@ -289,8 +304,6 @@ export const Sidebar: React.FC<Props> = ({
           <kbd>K</kbd>
         </span>
       </button>
-
-      <div className="n-sidebar__divider" aria-hidden="true" />
 
       <div className="n-sidebar__section-heading">Navigation</div>
 
@@ -393,7 +406,6 @@ export const Sidebar: React.FC<Props> = ({
                 <span>{t.name}</span>
               </button>
             ))}
-            <div className="n-sidebar__more-divider" />
             {[
               { id: 'profile', name: 'Profile' },
               { id: 'settings', name: 'Settings' },
@@ -415,15 +427,13 @@ export const Sidebar: React.FC<Props> = ({
       )}
 
       {(recentDevices.length > 0 || recentChats.length > 0) && (
-        <>
-          <div className="n-sidebar__divider" aria-hidden="true" />
-          <div className="n-sidebar__recent">
-            <div className="n-sidebar__section-heading n-sidebar__section-heading--inner">
-              <span>{recentDevices.length > 0 ? 'Sensors' : 'Recent'}</span>
-              {recentDevices.length > 0 && (
-                <span className="n-sidebar__section-meta">{onlineCount}/{devices.length}</span>
-              )}
-            </div>
+        <div className="n-sidebar__recent">
+          <div className="n-sidebar__section-heading n-sidebar__section-heading--inner">
+            <span>{recentDevices.length > 0 ? 'Sensors' : 'Recent'}</span>
+            {recentDevices.length > 0 && (
+              <span className="n-sidebar__section-meta">{onlineCount}/{devices.length}</span>
+            )}
+          </div>
             {recentDevices.map((device, index) => {
               const online = isDeviceOnline(device);
               const dotColor = online ? DOT_PALETTE[index % DOT_PALETTE.length] : '#52525b';
@@ -458,14 +468,11 @@ export const Sidebar: React.FC<Props> = ({
                 <span className="n-sidebar__dot" style={{ backgroundColor: '#a78bfa' }} aria-hidden="true" />
                 <span className="n-sidebar__recent-label">{chat.title || 'Untitled chat'}</span>
               </button>
-            ))}
-          </div>
-        </>
+          ))}
+        </div>
       )}
 
       <div className="n-sidebar__spacer" />
-
-      <div className="n-sidebar__divider n-sidebar__divider--footer" aria-hidden="true" />
 
       <div
         className="n-sidebar__accountDisplay n-sidebar__accountDisplay--clickable"

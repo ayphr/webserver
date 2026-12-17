@@ -249,12 +249,7 @@ export const DashboardPage = () => {
   const [isChangeUsernameOpen, setIsChangeUsernameOpen] = useState(false);
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
   const [isKeyboardShortcutsOpen, setIsKeyboardShortcutsOpen] = useState(false);
-  const [sidebarPinned, setSidebarPinned] = useState<boolean>(() => {
-    const stored = readStorage(STORAGE_KEYS.sidebarPinned, 'local');
-    if (stored === '1' || stored === '0') return stored === '1';
-    if (typeof window === 'undefined') return true;
-    return window.matchMedia('(hover: none)').matches || window.matchMedia('(max-width: 768px)').matches;
-  });
+  const [sidebarPinned, setSidebarPinned] = useState(true);
   const assistant = useAssistantState();
   const [chatAction, setChatAction] = useState<AssistantChatAction | null>(null);
   const [assistantActivities, setAssistantActivities] = useState<Map<string, AssistantRunActivity>>(
@@ -789,11 +784,6 @@ export const DashboardPage = () => {
     writeStorage(STORAGE_KEYS.defaultTab, next, 'local');
   };
 
-  const setSidebarPinnedPref = (checked: boolean) => {
-    setSidebarPinned(checked);
-    writeStorage(STORAGE_KEYS.sidebarPinned, checked ? '1' : '0', 'local');
-  };
-
   const assistantVariant = assistant.preferences.defaultVariant;
   const assistantSendShortcut = assistant.preferences.sendShortcut;
   const chatRetentionDays = assistant.preferences.chatRetentionDays ?? 0;
@@ -839,8 +829,6 @@ export const DashboardPage = () => {
         defaultTab,
         effectiveDefaultTab: preferredDefaultTab,
         setDefaultTabPref,
-        sidebarPinned,
-        setSidebarPinnedPref,
         assistantVariant: effectiveAssistantVariant,
         setAssistantVariantPref,
         availableAssistantVariants,
@@ -860,7 +848,7 @@ export const DashboardPage = () => {
         setIsChangeEmailOpen,
         setIsChangeUsernameOpen,
       }),
-    [credits, defaultTab, preferredDefaultTab, sidebarPinned, effectiveAssistantVariant, setAssistantVariantPref, availableAssistantVariants, assistantSendShortcut, setAssistantSendShortcutPref, chatRetentionDays, setChatRetentionDaysPref, piiRedactionEnabled, setPiiRedactionPref, navigate, isStaff, isTeamMember, user, now],
+    [credits, defaultTab, preferredDefaultTab, effectiveAssistantVariant, setAssistantVariantPref, availableAssistantVariants, assistantSendShortcut, setAssistantSendShortcutPref, chatRetentionDays, setChatRetentionDaysPref, piiRedactionEnabled, setPiiRedactionPref, navigate, isStaff, isTeamMember, user, now],
   );
 
   if (isLoading) {
@@ -878,7 +866,7 @@ export const DashboardPage = () => {
           isTeamMember={isTeamMember}
           canUseAlertsAndWebhooks={canUseAlertsAndWebhooks}
           pinned={sidebarPinned}
-          onTogglePinned={() => setSidebarPinnedPref(!sidebarPinned)}
+          onTogglePinned={() => setSidebarPinned((value) => !value)}
           onOpenSearch={() => setIsCommandPaletteOpen(true)}
           credits={credits}
           onOpenKeyboardShortcuts={() => setIsKeyboardShortcutsOpen(true)}
@@ -917,7 +905,7 @@ export const DashboardPage = () => {
         isTeamMember={isTeamMember}
         canUseAlertsAndWebhooks={canUseAlertsAndWebhooks}
         pinned={sidebarPinned}
-        onTogglePinned={() => setSidebarPinnedPref(!sidebarPinned)}
+        onTogglePinned={() => setSidebarPinned((value) => !value)}
         onOpenSearch={() => setIsCommandPaletteOpen(true)}
         credits={credits}
         accounts={accounts}

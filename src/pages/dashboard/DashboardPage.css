@@ -105,7 +105,7 @@
 
 .dashboard-panel--overview {
   max-width: 1240px;
-  margin-top: 0.5rem;
+  margin: auto;
 }
 
 .dashboard-panel--devices {

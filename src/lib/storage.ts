@@ -2,7 +2,6 @@ export const STORAGE_KEYS = {
   accounts: 'ayphr-accounts',
   activeToken: 'ayphr-api-token',
   defaultTab: 'ayphr-pref-default-tab',
-  sidebarPinned: 'ayphr-pref-sidebar-pinned',
   radioVolume: 'ayphr-pref-radio-volume',
   assistantFolders: 'ayphr-assistant-folders',
   assistantChats: 'ayphr-assistant-chats',
