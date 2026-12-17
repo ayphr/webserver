@@ -292,7 +292,11 @@ export const OverviewPanel = ({ credits, onNavigate, onDeviceNavigate }: Props) 
                 <strong className="ov-card__big-number">
                   {totalUploads7d.toLocaleString()}
                 </strong>
-                <span className="ov-card__big-delta">
+                <span className={(() => {
+                  if (totalUploads7d === 0) return 'ov-card__big-delta is-neutral';
+                  if (totalUploads7d < 0) return 'ov-card__big-delta is-warn';
+                  return 'ov-card__big-delta is-positive';
+                })()}>
                   <IconArrowUpRight size={16} strokeWidth={1.5} aria-hidden="true" />
                   <span>last 7 days</span>
                 </span>
@@ -368,7 +372,7 @@ export const OverviewPanel = ({ credits, onNavigate, onDeviceNavigate }: Props) 
           <div className="ov-card__top ov-card__top--compact">
             <div>
               <span className="ov-card__eyebrow">Devices</span>
-              <h2 className="ov-card__title">Live fleet</h2>
+              <h2 className="ov-card__title">Your fleet</h2>
             </div>
             <button
               type="button"
