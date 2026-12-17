@@ -41,4 +41,11 @@ describe('getPlanFeaturesForUser', () => {
     expect(PLAN_FEATURES.plus.alertsAndWebhooks).toBe(true);
     expect(PLAN_FEATURES.ultra.alertsAndWebhooks).toBe(true);
   });
+
+  it('normalizes legacy and unknown tiers safely', () => {
+    expect(getPlanFeaturesForUser({ subscription: { tier: 'team-ultra' as never, expiresAt: null } }).alertsAndWebhooks).toBe(true);
+    expect(getPlanFeaturesForUser({ subscription: { tier: 'team-plus' as never, expiresAt: null } }).alertsAndWebhooks).toBe(true);
+    expect(getPlanFeaturesForUser({ subscription: { tier: 'lite' as never, expiresAt: null } }).alertsAndWebhooks).toBe(false);
+    expect(getPlanFeaturesForUser('unknown' as never).alertsAndWebhooks).toBe(false);
+  });
 });

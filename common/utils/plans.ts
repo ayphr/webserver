@@ -7,12 +7,29 @@ export type PlanUser =
   | null
   | undefined;
 
+const LEGACY_TIER_MAP: Record<string, PlanTier> = {
+  free: 'free',
+  lite: 'free',
+  plus: 'plus',
+  ultra: 'ultra',
+  'team-lite': 'plus',
+  'team-plus': 'plus',
+  'team-ultra': 'ultra',
+};
+
+export function normalizePlanTier(tier: unknown): PlanTier {
+  if (typeof tier === 'string' && tier in LEGACY_TIER_MAP) {
+    return LEGACY_TIER_MAP[tier]!;
+  }
+  return 'free';
+}
+
 export function getPlanTier(user: PlanUser): PlanTier {
   if (!user) return 'free';
-  if (typeof user === 'string') return user;
+  if (typeof user === 'string') return normalizePlanTier(user);
 
   if ('subscription' in user) {
-    return user.subscription?.tier ?? 'free';
+    return normalizePlanTier(user.subscription?.tier);
   }
 
   return 'free';
@@ -44,7 +61,7 @@ export function getPlanSeats(user: PlanUser): number {
 export function getPlanFeatures(plan: PlanTier | PlanUser, _seatsOverride?: number): PlanFeatures {
   void _seatsOverride;
   if (typeof plan === 'string') {
-    return PLAN_FEATURES[plan];
+    return PLAN_FEATURES[normalizePlanTier(plan)];
   }
 
   return getPlanFeaturesForUser(plan);
