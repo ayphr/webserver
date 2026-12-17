@@ -533,9 +533,9 @@ export const DashboardPage = () => {
   // Dismiss only hides the failure; the token stays in the URL so a reload can retry.
   const dismissInvite = () => setDismissedInviteError(inviteError);
 
-  const retryAssistantSync = () => {
+  const retryAssistantError = () => {
     setDismissedAssistantSyncError(null);
-    assistant.retrySync();
+    assistant.retry();
   };
 
   const handleSwitchAccount = async (token: string) => {
@@ -667,7 +667,7 @@ export const DashboardPage = () => {
   }, [changeTab]);
 
   const handleSidebarNewChat = () => {
-    assistant.update((current) => ({ ...current, activeChatId: null }));
+    assistant.selectChat(null);
     chatActionTokenRef.current += 1;
     setChatAction({ type: 'new', token: chatActionTokenRef.current });
     navigateToDashboard({ tab: 'assistant' });
@@ -716,7 +716,7 @@ export const DashboardPage = () => {
 
     if (assistantView === 'memories') {
       if (assistant.state.activeChatId !== null) {
-        assistant.update((current) => ({ ...current, activeChatId: null }));
+        assistant.selectChat(null);
       }
       return;
     }
@@ -732,7 +732,7 @@ export const DashboardPage = () => {
         return;
       }
       if (assistant.state.activeChatId !== null) {
-        assistant.update((current) => ({ ...current, activeChatId: null }));
+        assistant.selectChat(null);
         chatActionTokenRef.current += 1;
         setChatAction({ type: 'new', token: chatActionTokenRef.current });
       }
@@ -745,14 +745,8 @@ export const DashboardPage = () => {
     }
 
     if (assistant.state.activeChatId !== routeChatId) {
-      assistant.update((current) => {
-        const chat = current.chats.find((item) => item.id === routeChatId);
-        return {
-          ...current,
-          activeChatId: routeChatId,
-          activeMode: chat?.mode ?? current.activeMode,
-        };
-      });
+      const chat = assistant.state.chats.find((item) => item.id === routeChatId);
+      assistant.selectChat(routeChatId, chat?.mode ?? assistant.state.activeMode);
       chatActionTokenRef.current += 1;
       setChatAction({ type: 'open', token: chatActionTokenRef.current, chatId: routeChatId });
     }
@@ -967,13 +961,13 @@ export const DashboardPage = () => {
             onDismiss={dismissInvite}
           />
         )}
-        {assistant.syncStatus === 'error' && assistant.syncError && dismissedAssistantSyncError !== assistant.syncError && (
+        {assistant.error && dismissedAssistantSyncError !== assistant.error && (
           <DashboardBanner
-            title="Iris could not sync"
-            message={assistant.syncError}
+            title="Iris could not save changes"
+            message={assistant.error}
             actionLabel="Retry"
-            onAction={retryAssistantSync}
-            onDismiss={() => setDismissedAssistantSyncError(assistant.syncError)}
+            onAction={retryAssistantError}
+            onDismiss={() => setDismissedAssistantSyncError(assistant.error)}
           />
         )}
         {isSuspended && activePage !== 'profile' && activePage !== 'settings' && activePage !== 'credits' && activePage !== 'appeal' && activePage !== 'notifications' ? (

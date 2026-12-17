@@ -3,13 +3,12 @@ import { ASSISTANT_TOOL_DEFINITIONS, ASSISTANT_TOOL_NAMES } from '../types';
 import { groupAssistantTools, normalizeAssistantToolInput } from './assistantTools';
 
 describe('assistant tool input normalization', () => {
-  it('groups sequential calls together even when their text offsets differ', () => {
-    const tools = [
-      { id: 'first', name: 'devices.list', status: 'done' as const, contentOffset: 12 },
-      { id: 'second', name: 'locations.list', status: 'done' as const, contentOffset: 42 },
-    ];
+  it('groups calls by text offset so tool groups appear where they ran', () => {
+    const first = { id: 'first', name: 'devices.list', status: 'done' as const, contentOffset: 12 };
+    const second = { id: 'second', name: 'devices.status', status: 'done' as const, contentOffset: 12 };
+    const third = { id: 'third', name: 'locations.list', status: 'done' as const, contentOffset: 42 };
 
-    expect(groupAssistantTools(tools)).toEqual([tools]);
+    expect(groupAssistantTools([first, second, third])).toEqual([[first, second], [third]]);
   });
 
   it('applies safe defaults to read tools', () => {

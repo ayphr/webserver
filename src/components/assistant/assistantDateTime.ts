@@ -7,7 +7,6 @@ export type AssistantDateTimeAttrs = {
 export type FormattedAssistantDateTime = {
   text: string;
   iso?: string;
-  title: string;
 };
 
 const DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
@@ -171,15 +170,13 @@ export function formatAssistantDateTime(
   const formatOptions: Intl.DateTimeFormatOptions = {
     ...(options?.timeZone ? { timeZone: options.timeZone } : {}),
     ...(hasDate ? { month: 'short', day: 'numeric', year: 'numeric' } : {}),
-    ...(hasTime ? { hour: 'numeric', minute: '2-digit', timeZoneName: 'short' } : {}),
+    ...(hasTime ? { hour: 'numeric', minute: '2-digit' } : {}),
   };
 
   const text = new Intl.DateTimeFormat(options?.locale, formatOptions).format(instant);
-  const sourceLabel = [attrs.date, attrs.time, attrs.tz].filter(Boolean).join(' ');
   return {
     text,
     iso: hasDate && hasTime ? instant.toISOString() : attrs.date ?? attrs.time,
-    title: `Source: ${sourceLabel} (shown in your local timezone)`,
   };
 }
 

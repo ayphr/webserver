@@ -7,6 +7,7 @@ import {
   prependAssistantChat,
   reorderAssistantFolders,
   type AssistantChat,
+  type AssistantMessageFeedback,
   type AssistantMode,
   type AssistantNotificationLevel,
   type AssistantPermissionLevel,
@@ -14,31 +15,27 @@ import {
   type AssistantState,
 } from '@common';
 import { api } from '../../lib/api';
-import { STORAGE_KEYS, readStorage, removeStorage, writeStorage } from '../../lib/storage';
+import { STORAGE_KEYS, removeStorage } from '../../lib/storage';
 import { queryKeys } from '../../lib/query';
-import { mergeAssistantState, type AssistantDirtyMeta } from '../../lib/query/assistantMerge';
-import { createId, toPersistableMessage } from './utils';
-
-export type AssistantSyncStatus = 'idle' | 'saving' | 'saved' | 'error';
+import { createId } from './utils';
 
 export type AssistantController = {
   state: AssistantState;
   preferences: AssistantPreferences;
   isLoading: boolean;
-  syncStatus: AssistantSyncStatus;
-  syncError: string | null;
-  retrySync: () => void;
-  /** Flush local saves and reload the authoritative state from the server. */
+  error: string | null;
+  retry: () => void;
+  /** Wait for pending CRUD mutations and reload the authoritative state from the server. */
   refresh: () => Promise<AssistantState>;
-  update: (updater: (current: AssistantState) => AssistantState) => void;
   updatePreferences: (patch: Partial<AssistantPreferences>) => void;
+  selectChat: (chatId: string | null, mode?: AssistantMode) => void;
   selectFolder: (folderId: string | null) => void;
   selectMode: (mode: AssistantMode) => void;
   selectPermissionLevel: (level: AssistantPermissionLevel) => void;
   selectNotificationLevel: (level: AssistantNotificationLevel) => void;
   allowTool: (name: string) => void;
   createFolder: (name: string) => void;
-  createChat: (folderId: string | null, mode: AssistantMode) => AssistantChat;
+  createChat: (folderId: string | null, mode: AssistantMode, title?: string) => AssistantChat;
   renameFolder: (id: string, name: string) => void;
   deleteFolder: (id: string) => void;
   renameChat: (id: string, title: string) => void;
@@ -46,10 +43,9 @@ export type AssistantController = {
   reorderFolders: (fromId: string, toId: string) => void;
   reorderChat: (chatId: string, folderId: string | null, targetIndex: number) => void;
   moveChat: (chatId: string, folderId: string | null, targetIndex: number) => void;
+  setMessageFeedback: (chatId: string, messageId: number, feedback: AssistantMessageFeedback) => void;
+  undoChatMessages: (chatId: string, fromMessageId: number) => void;
 };
-
-const SAVE_DELAY_MS = 500;
-const ASSISTANT_DIRTY_KEY = 'ayphr-assistant-dirty-v1';
 
 const LEGACY_ASSISTANT_STORAGE_KEYS = [
   STORAGE_KEYS.assistantFolders,
@@ -58,34 +54,8 @@ const LEGACY_ASSISTANT_STORAGE_KEYS = [
   STORAGE_KEYS.assistantActiveFolder,
   STORAGE_KEYS.assistantVariant,
   STORAGE_KEYS.assistantSendShortcut,
+  'ayphr-assistant-dirty-v1',
 ];
-
-const toPersistableState = (state: AssistantState): AssistantState => ({
-  ...state,
-  chats: state.chats.map((chat) => ({
-    ...chat,
-    messages: chat.messages.map(toPersistableMessage),
-  })),
-});
-
-function readDirtyMeta(): AssistantDirtyMeta {
-  try {
-    const raw = readStorage(ASSISTANT_DIRTY_KEY, 'local');
-    if (!raw) return { dirtyChatIds: [] };
-    const parsed = JSON.parse(raw) as AssistantDirtyMeta;
-    return { dirtyChatIds: Array.isArray(parsed.dirtyChatIds) ? parsed.dirtyChatIds : [], dirtyPreferences: !!parsed.dirtyPreferences, dirtyFolders: !!parsed.dirtyFolders };
-  } catch {
-    return { dirtyChatIds: [] };
-  }
-}
-
-function writeDirtyMeta(meta: AssistantDirtyMeta) {
-  if (!meta.dirtyChatIds.length && !meta.dirtyPreferences && !meta.dirtyFolders) {
-    removeStorage(ASSISTANT_DIRTY_KEY, 'local');
-    return;
-  }
-  writeStorage(ASSISTANT_DIRTY_KEY, JSON.stringify(meta), 'local');
-}
 
 export const useAssistantState = (): AssistantController => {
   const queryClient = useQueryClient();
@@ -95,17 +65,24 @@ export const useAssistantState = (): AssistantController => {
     staleTime: 30_000,
   });
 
-  const cached = queryClient.getQueryData<AssistantState>(queryKeys.assistantState()) ?? assistantQuery.data ?? createDefaultAssistantState();
+  const cached =
+    queryClient.getQueryData<AssistantState>(queryKeys.assistantState()) ??
+    assistantQuery.data ??
+    createDefaultAssistantState();
   const [state, setState] = useState<AssistantState>(cached);
-  const [syncStatus, setSyncStatus] = useState<AssistantSyncStatus>('idle');
-  const [syncError, setSyncError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const stateRef = useRef(state);
-  const pendingRef = useRef<AssistantState | null>(null);
-  const dirtyMetaRef = useRef<AssistantDirtyMeta>(readDirtyMeta());
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const saveQueueRef = useRef<Promise<void>>(Promise.resolve());
-  const saveGenerationRef = useRef(0);
+  const mutationQueueRef = useRef<Promise<void>>(Promise.resolve());
   const retryRef = useRef<(() => void) | null>(null);
+
+  const applyState = useCallback(
+    (next: AssistantState) => {
+      stateRef.current = next;
+      setState(next);
+      queryClient.setQueryData(queryKeys.assistantState(), next);
+    },
+    [queryClient],
+  );
 
   useEffect(() => {
     stateRef.current = state;
@@ -114,135 +91,109 @@ export const useAssistantState = (): AssistantController => {
   useEffect(() => {
     const incoming = assistantQuery.data;
     if (!incoming) return;
-    const dirty = dirtyMetaRef.current;
-    const hasDirty = dirty.dirtyChatIds.length > 0 || !!dirty.dirtyPreferences || !!dirty.dirtyFolders || !!pendingRef.current;
-    const next = hasDirty ? mergeAssistantState(stateRef.current, incoming, dirty) : incoming;
-    if (JSON.stringify(next) !== JSON.stringify(stateRef.current)) {
-      stateRef.current = next;
-      setState(next);
-      queryClient.setQueryData(queryKeys.assistantState(), next);
+    if (JSON.stringify(incoming) !== JSON.stringify(stateRef.current)) {
+      applyState(incoming);
     }
-  }, [assistantQuery.data, queryClient]);
+  }, [applyState, assistantQuery.data]);
 
-  const persist = useCallback(function persist(next: AssistantState): Promise<void> {
-    const generation = ++saveGenerationRef.current;
-    setSyncStatus('saving');
-    setSyncError(null);
-    const operation = saveQueueRef.current.then(async () => {
-      try {
-        const saved = await api.assistant.saveState(toPersistableState(next));
-        if (generation === saveGenerationRef.current) {
-          dirtyMetaRef.current = { dirtyChatIds: [] };
-          writeDirtyMeta(dirtyMetaRef.current);
-          pendingRef.current = null;
-          const merged = mergeAssistantState(stateRef.current, saved, dirtyMetaRef.current);
-          stateRef.current = merged;
-          setState(merged);
-          queryClient.setQueryData(queryKeys.assistantState(), merged);
-          setSyncStatus('saved');
-          setSyncError(null);
+  const runMutation = useCallback(
+    (
+      optimisticUpdater: (current: AssistantState) => AssistantState,
+      request: () => Promise<AssistantState>,
+      fallbackError: string,
+    ) => {
+      const next = optimisticUpdater(stateRef.current);
+      applyState(next);
+
+      const execute = async () => {
+        setError(null);
+        try {
+          const saved = await request();
+          applyState(saved);
           retryRef.current = null;
+        } catch (err) {
+          setError(err instanceof Error ? err.message : fallbackError);
+          retryRef.current = () => {
+            mutationQueueRef.current = mutationQueueRef.current.then(execute);
+          };
         }
-      } catch (err) {
-        if (generation === saveGenerationRef.current) {
-          setSyncStatus('error');
-          setSyncError(err instanceof Error ? err.message : 'Failed to save assistant data');
-          retryRef.current = () => persist(next);
-        }
-      }
-    });
-    saveQueueRef.current = operation;
-    return operation;
-  }, [queryClient]);
+      };
 
-  const flush = useCallback((): Promise<void> => {
-    if (timerRef.current) clearTimeout(timerRef.current);
-    timerRef.current = null;
-    const pending = pendingRef.current;
-    pendingRef.current = null;
-    return pending ? persist(pending) : Promise.resolve();
-  }, [persist]);
+      mutationQueueRef.current = mutationQueueRef.current.then(execute);
+    },
+    [applyState],
+  );
 
   const refresh = useCallback(async (): Promise<AssistantState> => {
-    await flush();
-    const res = await queryClient.fetchQuery({ queryKey: queryKeys.assistantState(), queryFn: () => api.assistant.getState(), staleTime: 0 });
-    const dirty = dirtyMetaRef.current;
-    const hasDirty = dirty.dirtyChatIds.length > 0 || !!dirty.dirtyPreferences || !!dirty.dirtyFolders;
-    const merged = hasDirty ? mergeAssistantState(stateRef.current, res, dirty) : res;
-    stateRef.current = merged;
-    setState(merged);
-    queryClient.setQueryData(queryKeys.assistantState(), merged);
-    return merged;
-  }, [flush, queryClient]);
+    await mutationQueueRef.current;
+    const res = await queryClient.fetchQuery({
+      queryKey: queryKeys.assistantState(),
+      queryFn: () => api.assistant.getState(),
+      staleTime: 0,
+    });
+    applyState(res);
+    return res;
+  }, [applyState, queryClient]);
 
-  const retrySync = useCallback(() => {
-    const retry = retryRef.current;
+  const retry = useCallback(() => {
+    const fn = retryRef.current;
     retryRef.current = null;
-    if (retry) retry();
-    else if (pendingRef.current) void flush();
-  }, [flush]);
-
-  const markDirty = useCallback((prev: AssistantState, next: AssistantState) => {
-    const dirty = dirtyMetaRef.current;
-    const dirtyChatIds = new Set(dirty.dirtyChatIds);
-    const prevChats = new Map(prev.chats.map((c) => [c.id, c]));
-    for (const chat of next.chats) {
-      if (JSON.stringify(prevChats.get(chat.id)) !== JSON.stringify(chat)) dirtyChatIds.add(chat.id);
-    }
-    for (const id of prevChats.keys()) {
-      if (!next.chats.some((c) => c.id === id)) dirtyChatIds.add(id);
-    }
-    dirtyMetaRef.current = {
-      dirtyChatIds: Array.from(dirtyChatIds),
-      dirtyPreferences: dirty.dirtyPreferences || JSON.stringify(prev.preferences) !== JSON.stringify(next.preferences),
-      dirtyFolders: dirty.dirtyFolders || JSON.stringify(prev.folders) !== JSON.stringify(next.folders),
-    };
-    writeDirtyMeta(dirtyMetaRef.current);
+    if (fn) fn();
   }, []);
-
-  const update = useCallback(
-    (updater: (current: AssistantState) => AssistantState) => {
-      const prev = stateRef.current;
-      const next = updater(prev);
-      markDirty(prev, next);
-      stateRef.current = next;
-      setState(next);
-      queryClient.setQueryData(queryKeys.assistantState(), next);
-      pendingRef.current = next;
-
-      if (timerRef.current) clearTimeout(timerRef.current);
-      timerRef.current = setTimeout(() => {
-        timerRef.current = null;
-        const pending = pendingRef.current;
-        pendingRef.current = null;
-        if (pending) void persist(pending);
-      }, SAVE_DELAY_MS);
-    },
-    [markDirty, persist, queryClient],
-  );
 
   const updatePreferences = useCallback(
     (patch: Partial<AssistantPreferences>) => {
-      update((current) => ({
-        ...current,
-        preferences: { ...current.preferences, ...patch },
-      }));
+      runMutation(
+        (current) => ({
+          ...current,
+          preferences: { ...current.preferences, ...patch },
+        }),
+        () => api.assistant.updatePreferences(patch),
+        'Failed to update assistant preferences',
+      );
     },
-    [update],
+    [runMutation],
+  );
+
+  const selectChat = useCallback(
+    (chatId: string | null, mode?: AssistantMode) => {
+      const selection =
+        mode !== undefined
+          ? { activeChatId: chatId, activeMode: mode }
+          : { activeChatId: chatId };
+      runMutation(
+        (current) => ({
+          ...current,
+          activeChatId: chatId,
+          ...(mode !== undefined ? { activeMode: mode } : {}),
+        }),
+        () => api.assistant.updateSelection(selection),
+        'Failed to select assistant chat',
+      );
+    },
+    [runMutation],
   );
 
   const selectFolder = useCallback(
     (folderId: string | null) => {
-      update((current) => ({ ...current, activeFolderId: folderId }));
+      runMutation(
+        (current) => ({ ...current, activeFolderId: folderId }),
+        () => api.assistant.updateSelection({ activeFolderId: folderId }),
+        'Failed to select folder',
+      );
     },
-    [update],
+    [runMutation],
   );
 
   const selectMode = useCallback(
     (mode: AssistantMode) => {
-      update((current) => ({ ...current, activeMode: mode }));
+      runMutation(
+        (current) => ({ ...current, activeMode: mode }),
+        () => api.assistant.updateSelection({ activeMode: mode }),
+        'Failed to select mode',
+      );
     },
-    [update],
+    [runMutation],
   );
 
   const selectPermissionLevel = useCallback(
@@ -262,191 +213,215 @@ export const useAssistantState = (): AssistantController => {
   const allowTool = useCallback(
     (name: string) => {
       const trimmed = name.trim();
-      if (!trimmed) return;
-      update((current) =>
-        current.preferences.allowedTools.includes(trimmed)
-          ? current
-          : {
-              ...current,
-              preferences: {
-                ...current.preferences,
-                allowedTools: [...current.preferences.allowedTools, trimmed],
-              },
-            },
-      );
+      if (!trimmed || stateRef.current.preferences.allowedTools.includes(trimmed)) return;
+      const nextAllowed = [...stateRef.current.preferences.allowedTools, trimmed];
+      updatePreferences({ allowedTools: nextAllowed });
     },
-    [update],
+    [updatePreferences],
   );
 
   const createFolder = useCallback(
     (name: string) => {
       const trimmed = name.trim();
       if (!trimmed) return;
-      const folder = { id: createId(), name: trimmed, createdAt: Date.now() };
-      update((current) => {
-        const firstOrder = current.folders.reduce(
-          (minimum, item) => Math.min(minimum, item.order ?? 0),
-          0,
-        );
-        return {
-          ...current,
-          folders: [{ ...folder, order: firstOrder - 1 }, ...current.folders],
-          activeFolderId: folder.id,
-        };
-      });
+      const id = createId();
+      const createdAt = Date.now();
+      runMutation(
+        (current) => {
+          const firstOrder = current.folders.reduce(
+            (minimum, item) => Math.min(minimum, item.order ?? 0),
+            0,
+          );
+          return {
+            ...current,
+            folders: [{ id, name: trimmed, createdAt, order: firstOrder - 1 }, ...current.folders],
+            activeFolderId: id,
+          };
+        },
+        () => api.assistant.createFolder({ id, name: trimmed }),
+        'Failed to create folder',
+      );
     },
-    [update],
+    [runMutation],
   );
 
   const createChat = useCallback(
-    (folderId: string | null, mode: AssistantMode) => {
+    (folderId: string | null, mode: AssistantMode, title?: string): AssistantChat => {
       const now = Date.now();
+      const resolvedTitle = title?.trim() || (mode === 'task' ? 'New task' : 'New chat');
       const chat: AssistantChat = {
         id: createId(),
-        title: mode === 'task' ? 'New task' : 'New chat',
+        title: resolvedTitle,
         folderId,
         mode,
         messages: [],
         createdAt: now,
         updatedAt: now,
       };
-      update((current) => ({
-        ...current,
-        chats: prependAssistantChat(current.chats, chat),
-        activeChatId: chat.id,
-        activeMode: mode,
-      }));
+      runMutation(
+        (current) => ({
+          ...current,
+          chats: prependAssistantChat(current.chats, chat),
+          activeChatId: chat.id,
+          activeMode: mode,
+        }),
+        () =>
+          api.assistant
+            .createChat({ id: chat.id, title: resolvedTitle, folderId, mode })
+            .then((res) => res.state),
+        'Failed to create chat',
+      );
       return chat;
     },
-    [update],
+    [runMutation],
   );
 
   const renameFolder = useCallback(
     (id: string, name: string) => {
       const trimmed = name.trim();
       if (!trimmed) return;
-      update((current) => ({
-        ...current,
-        folders: current.folders.map((folder) =>
-          folder.id === id ? { ...folder, name: trimmed } : folder,
-        ),
-      }));
+      runMutation(
+        (current) => ({
+          ...current,
+          folders: current.folders.map((folder) =>
+            folder.id === id ? { ...folder, name: trimmed } : folder,
+          ),
+        }),
+        () => api.assistant.renameFolder(id, trimmed),
+        'Failed to rename folder',
+      );
     },
-    [update],
+    [runMutation],
   );
 
   const deleteFolder = useCallback(
     (id: string) => {
-      update((current) => ({
-        ...current,
-        folders: current.folders.filter((folder) => folder.id !== id),
-        chats: moveAssistantChatsToFolder(current.chats, id, null),
-        activeFolderId: current.activeFolderId === id ? null : current.activeFolderId,
-      }));
+      runMutation(
+        (current) => ({
+          ...current,
+          folders: current.folders.filter((folder) => folder.id !== id),
+          chats: moveAssistantChatsToFolder(current.chats, id, null),
+          activeFolderId: current.activeFolderId === id ? null : current.activeFolderId,
+        }),
+        () => api.assistant.deleteFolder(id),
+        'Failed to delete folder',
+      );
     },
-    [update],
+    [runMutation],
   );
 
   const renameChat = useCallback(
     (id: string, title: string) => {
       const trimmed = title.trim();
       if (!trimmed) return;
-      update((current) => ({
-        ...current,
-        chats: current.chats.map((chat) =>
-          chat.id === id ? { ...chat, title: trimmed, updatedAt: Date.now() } : chat,
-        ),
-      }));
+      runMutation(
+        (current) => ({
+          ...current,
+          chats: current.chats.map((chat) =>
+            chat.id === id ? { ...chat, title: trimmed, updatedAt: Date.now() } : chat,
+          ),
+        }),
+        () => api.assistant.renameChat(id, trimmed),
+        'Failed to rename chat',
+      );
     },
-    [update],
+    [runMutation],
   );
-
-  const deleteChatRef = useRef<(id: string) => void>(() => {});
 
   const deleteChat = useCallback(
     (id: string) => {
-      update((current) => ({
-        ...current,
-        chats: current.chats.filter((chat) => chat.id !== id),
-        activeChatId: current.activeChatId === id ? null : current.activeChatId,
-      }));
-
-      const previousQueue = saveQueueRef.current;
-      const operation = (async () => {
-        try {
-          await previousQueue;
-          if (timerRef.current) { clearTimeout(timerRef.current); timerRef.current = null; }
-          const pending = pendingRef.current;
-          pendingRef.current = null;
-          if (pending) {
-            setSyncStatus('saving');
-            await api.assistant.saveState(toPersistableState(pending));
-          }
-          setSyncStatus('saving');
-          const saved = await api.assistant.deleteChat(id);
-          dirtyMetaRef.current = { dirtyChatIds: dirtyMetaRef.current.dirtyChatIds.filter((cid) => cid !== id), dirtyPreferences: dirtyMetaRef.current.dirtyPreferences, dirtyFolders: dirtyMetaRef.current.dirtyFolders };
-          writeDirtyMeta(dirtyMetaRef.current);
-          const merged = mergeAssistantState(stateRef.current, saved, dirtyMetaRef.current);
-          stateRef.current = merged;
-          setState(merged);
-          queryClient.setQueryData(queryKeys.assistantState(), merged);
-          setSyncStatus('saved');
-          setSyncError(null);
-          retryRef.current = null;
-        } catch (err) {
-          setSyncStatus('error');
-          setSyncError(err instanceof Error ? err.message : 'Failed to delete assistant chat');
-          retryRef.current = () => deleteChatRef.current(id);
-        }
-      })();
-
-      saveQueueRef.current = operation;
+      runMutation(
+        (current) => ({
+          ...current,
+          chats: current.chats.filter((chat) => chat.id !== id),
+          activeChatId: current.activeChatId === id ? null : current.activeChatId,
+        }),
+        () => api.assistant.deleteChat(id),
+        'Failed to delete assistant chat',
+      );
     },
-    [queryClient, update],
+    [runMutation],
   );
-
-  deleteChatRef.current = deleteChat;
 
   const reorderFolders = useCallback(
     (fromId: string, toId: string) => {
-      update((current) => {
-        const folders = reorderAssistantFolders(current.folders, fromId, toId);
-        return folders === current.folders ? current : { ...current, folders };
-      });
+      runMutation(
+        (current) => {
+          const folders = reorderAssistantFolders(current.folders, fromId, toId);
+          return folders === current.folders ? current : { ...current, folders };
+        },
+        () => api.assistant.reorderFolders(fromId, toId),
+        'Failed to reorder folders',
+      );
     },
-    [update],
+    [runMutation],
   );
 
-  const reorderChat = useCallback(
+  const moveOrReorderChat = useCallback(
     (chatId: string, folderId: string | null, targetIndex: number) => {
-      update((current) => {
-        const chats = placeAssistantChat(current.chats, chatId, folderId, targetIndex);
-        return chats === current.chats ? current : { ...current, chats };
-      });
+      runMutation(
+        (current) => {
+          const chats = placeAssistantChat(current.chats, chatId, folderId, targetIndex);
+          return chats === current.chats ? current : { ...current, chats };
+        },
+        () => api.assistant.moveChat(chatId, folderId, targetIndex),
+        'Failed to move chat',
+      );
     },
-    [update],
+    [runMutation],
   );
 
-  const moveChat = useCallback(
-    (chatId: string, folderId: string | null, targetIndex: number) => {
-      update((current) => {
-        const chats = placeAssistantChat(current.chats, chatId, folderId, targetIndex);
-        return chats === current.chats ? current : { ...current, chats };
-      });
+  const setMessageFeedback = useCallback(
+    (chatId: string, messageId: number, feedback: AssistantMessageFeedback) => {
+      runMutation(
+        (current) => ({
+          ...current,
+          chats: current.chats.map((chat) =>
+            chat.id === chatId
+              ? {
+                  ...chat,
+                  messages: chat.messages.map((msg) =>
+                    msg.id === messageId && msg.role === 'assistant'
+                      ? { ...msg, feedback }
+                      : msg,
+                  ),
+                  updatedAt: Date.now(),
+                }
+              : chat,
+          ),
+        }),
+        () => api.assistant.setMessageFeedback(chatId, messageId, feedback),
+        'Failed to save message feedback',
+      );
     },
-    [update],
+    [runMutation],
+  );
+
+  const undoChatMessages = useCallback(
+    (chatId: string, fromMessageId: number) => {
+      runMutation(
+        (current) => ({
+          ...current,
+          chats: current.chats.map((chat) =>
+            chat.id === chatId
+              ? {
+                  ...chat,
+                  messages: chat.messages.filter((msg) => msg.id < fromMessageId),
+                  updatedAt: Date.now(),
+                }
+              : chat,
+          ),
+        }),
+        () => api.assistant.undoChatMessages(chatId, fromMessageId),
+        'Failed to undo messages',
+      );
+    },
+    [runMutation],
   );
 
   useEffect(() => {
     for (const key of LEGACY_ASSISTANT_STORAGE_KEYS) removeStorage(key, 'local');
-    return () => { void flush(); };
-  }, [flush]);
-
-  useEffect(() => {
-    const handlePageHide = () => void flush();
-    window.addEventListener('pagehide', handlePageHide);
-    return () => window.removeEventListener('pagehide', handlePageHide);
-  }, [flush]);
+  }, []);
 
   const isLoading = !assistantQuery.data && assistantQuery.isPending;
 
@@ -455,12 +430,11 @@ export const useAssistantState = (): AssistantController => {
       state,
       preferences: state.preferences,
       isLoading,
-      syncStatus,
-      syncError,
-      retrySync,
+      error,
+      retry,
       refresh,
-      update,
       updatePreferences,
+      selectChat,
       selectFolder,
       selectMode,
       selectPermissionLevel,
@@ -473,18 +447,19 @@ export const useAssistantState = (): AssistantController => {
       renameChat,
       deleteChat,
       reorderFolders,
-      reorderChat,
-      moveChat,
+      reorderChat: moveOrReorderChat,
+      moveChat: moveOrReorderChat,
+      setMessageFeedback,
+      undoChatMessages,
     }),
     [
       state,
       isLoading,
-      syncStatus,
-      syncError,
-      retrySync,
+      error,
+      retry,
       refresh,
-      update,
       updatePreferences,
+      selectChat,
       selectFolder,
       selectMode,
       selectPermissionLevel,
@@ -497,8 +472,9 @@ export const useAssistantState = (): AssistantController => {
       renameChat,
       deleteChat,
       reorderFolders,
-      reorderChat,
-      moveChat,
+      moveOrReorderChat,
+      setMessageFeedback,
+      undoChatMessages,
     ],
   );
 };

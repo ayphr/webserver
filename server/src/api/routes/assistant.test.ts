@@ -1,106 +1,45 @@
 import { describe, expect, it } from 'bun:test';
-import type { AssistantState } from '@common';
-import * as assistantRoutes from './assistant';
+import { parsePreferencesPatch } from './assistant';
 
-const tool = {
-  id: 'call-position',
-  name: 'devices.list',
-  label: 'devices.list',
-  status: 'done',
-  detail: 'Found 0 devices',
-  contentOffset: 17,
-};
-
-const stateWithPlacedTool = {
-  chats: [
-    {
-      id: 'chat-1',
-      title: 'Chat',
-      folderId: null,
-      mode: 'task',
-      messages: [
-        { id: 1, role: 'user', content: 'check devices', createdAt: 1 },
-        {
-          id: 2,
-          role: 'assistant',
-          content: 'Checking devices.',
-          createdAt: 2,
-          tools: [tool],
-          toolGroups: [[tool]],
-        },
-      ],
-      createdAt: 1,
-      updatedAt: 2,
-    },
-  ],
-  folders: [],
-  activeChatId: 'chat-1',
-  activeFolderId: null,
-  activeMode: 'task',
-  preferences: {
-    defaultVariant: 'standard',
-    sendShortcut: 'enter',
-    permissionLevel: 'never-ask',
-    notificationLevel: 'always',
-    allowedTools: [],
-    chatRetentionDays: 0,
-    piiRedactionEnabled: true,
-  },
-};
-
-describe('assistant state parsing', () => {
-  it('preserves persisted tool offsets and groups', () => {
-    const parse = (assistantRoutes as Record<string, unknown>).parseAssistantState as
-      | ((value: unknown) => AssistantState)
-      | undefined;
-    expect(parse).toBeDefined();
-    if (!parse) return;
-
-    const parsed = parse(stateWithPlacedTool);
-    const assistant = parsed.chats[0]!.messages[1]!;
-    expect(assistant.tools?.[0]?.contentOffset).toBe(17);
-    expect(assistant.toolGroups?.[0]?.[0]?.contentOffset).toBe(17);
-  });
-
-  const compaction = {
-    createdAt: 3,
-    compactedThroughMessageId: 4,
-    beforeTokens: 344_000,
-    afterTokens: 12_000,
-  };
-
-  it('accepts persisted compaction events', () => {
-    const parse = (assistantRoutes as Record<string, unknown>).parseAssistantState as
-      | ((value: unknown) => AssistantState)
-      | undefined;
-    expect(parse).toBeDefined();
-    if (!parse) return;
-
-    const parsed = parse({
-      ...stateWithPlacedTool,
-      chats: [{ ...stateWithPlacedTool.chats[0]!, compactions: [compaction] }],
+describe('assistant CRUD preferences validation', () => {
+  it('accepts valid preference patches', () => {
+    const patch = parsePreferencesPatch({
+      defaultVariant: 'plus',
+      sendShortcut: 'shift-enter',
+      permissionLevel: 'sometimes-ask',
+      notificationLevel: 'never',
+      allowedTools: ['devices.list', 'locations.list'],
+      chatRetentionDays: 30,
+      piiRedactionEnabled: false,
     });
-    expect(parsed.chats[0]?.compactions).toEqual([compaction]);
+
+    expect(patch).toEqual({
+      defaultVariant: 'plus',
+      sendShortcut: 'shift-enter',
+      permissionLevel: 'sometimes-ask',
+      notificationLevel: 'never',
+      allowedTools: ['devices.list', 'locations.list'],
+      chatRetentionDays: 30,
+      piiRedactionEnabled: false,
+    });
   });
 
-  it('rejects malformed or oversized compaction events', () => {
-    const parse = (assistantRoutes as Record<string, unknown>).parseAssistantState as
-      | ((value: unknown) => AssistantState)
-      | undefined;
-    expect(parse).toBeDefined();
-    if (!parse) return;
+  it('rejects duplicate allowedTools or out-of-range retention days', () => {
+    expect(() =>
+      parsePreferencesPatch({ allowedTools: ['devices.list', 'devices.list'] }),
+    ).toThrow('duplicate allowed tool');
 
     expect(() =>
-      parse({
-        ...stateWithPlacedTool,
-        chats: [{ ...stateWithPlacedTool.chats[0]!, compactions: [{ ...compaction, beforeTokens: -1 }] }],
-      }),
-    ).toThrow();
+      parsePreferencesPatch({ chatRetentionDays: -1 }),
+    ).toThrow('invalid chatRetentionDays');
+
     expect(() =>
-      parse({
-        ...stateWithPlacedTool,
-        chats: [{ ...stateWithPlacedTool.chats[0]!, compactions: Array.from({ length: 51 }, () => compaction) }],
-      }),
-    ).toThrow();
+      parsePreferencesPatch({ chatRetentionDays: 4000 }),
+    ).toThrow('invalid chatRetentionDays');
+  });
+
+  it('rejects unknown variants or permission levels', () => {
+    expect(() => parsePreferencesPatch({ defaultVariant: 'ultra' })).toThrow('invalid defaultVariant');
+    expect(() => parsePreferencesPatch({ permissionLevel: 'root' })).toThrow('invalid permissionLevel');
   });
 });

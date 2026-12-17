@@ -5,9 +5,16 @@ import {
   ASSISTANT_VARIANTS,
   DEFAULT_ASSISTANT_PREFERENCES,
   createDefaultAssistantState,
+  moveAssistantChatsToFolder,
+  placeAssistantChat,
+  prependAssistantChat,
+  reorderAssistantFolders,
   type AssistantChat,
   type AssistantCompaction,
+  type AssistantFolder,
   type AssistantMessage,
+  type AssistantMessageFeedback,
+  type AssistantMode,
   type AssistantNotificationLevel,
   type AssistantPermissionLevel,
   type AssistantPreferences,
@@ -60,26 +67,6 @@ const normalizePreferences = (
     chatRetentionDays,
     piiRedactionEnabled,
   };
-};
-
-/**
- * Copy server-owned metadata onto a client chat. Fields absent from the stored
- * chat are removed so a client cannot reintroduce stale values.
- */
-export const serverOwnedChatFields = (
-  serverChat: AssistantChat | undefined,
-  clientChat: AssistantChat,
-): AssistantChat => {
-  const next = { ...clientChat };
-  if (serverChat?.contextSummary === undefined) delete next.contextSummary;
-  else next.contextSummary = serverChat.contextSummary;
-  if (serverChat?.compactedThroughMessageId === undefined) delete next.compactedThroughMessageId;
-  else next.compactedThroughMessageId = serverChat.compactedThroughMessageId;
-  if (serverChat?.compactions === undefined) delete next.compactions;
-  else next.compactions = serverChat.compactions;
-  if (serverChat?.checklist === undefined) delete next.checklist;
-  else next.checklist = serverChat.checklist;
-  return next;
 };
 
 /** Mongo field names cannot contain `.` or `$`. */
@@ -182,49 +169,326 @@ export async function getAssistantState(userUuid: string): Promise<AssistantStat
   return document ? stripStoredFields(document as AssistantStateDocument) : null;
 }
 
-export async function saveAssistantState(
+async function getOrCreateAssistantState(userUuid: string): Promise<AssistantState> {
+  return (await getAssistantState(userUuid)) ?? createDefaultAssistantState();
+}
+
+export async function updateAssistantPreferences(
   userUuid: string,
-  state: AssistantState,
+  patch: Partial<AssistantPreferences>,
+): Promise<AssistantState> {
+  const assistantStates = await getCollection('assistantStates');
+  const current = await getOrCreateAssistantState(userUuid);
+  const preferences = normalizePreferences({ ...current.preferences, ...patch });
+  trackMongoOperation('updateOne', ASSISTANT_STATES_COLLECTION);
+  await assistantStates.updateOne(
+    { userUuid },
+    {
+      $set: { preferences, updatedAt: new Date() },
+      $setOnInsert: { ...createDefaultAssistantState(), userUuid, preferences },
+    },
+    { upsert: true },
+  );
+  return { ...current, preferences };
+}
+
+export async function updateAssistantSelection(
+  userUuid: string,
+  selection: {
+    activeChatId?: string | null;
+    activeFolderId?: string | null;
+    activeMode?: AssistantMode;
+  },
+): Promise<AssistantState> {
+  const assistantStates = await getCollection('assistantStates');
+  const current = await getOrCreateAssistantState(userUuid);
+  const activeChatId =
+    selection.activeChatId !== undefined ? selection.activeChatId : current.activeChatId;
+  const activeFolderId =
+    selection.activeFolderId !== undefined ? selection.activeFolderId : current.activeFolderId;
+  const activeMode = selection.activeMode !== undefined ? selection.activeMode : current.activeMode;
+
+  if (activeChatId !== null && !current.chats.some((chat) => chat.id === activeChatId)) {
+    throw new Error('Assistant chat not found');
+  }
+  if (activeFolderId !== null && !current.folders.some((folder) => folder.id === activeFolderId)) {
+    throw new Error('Assistant folder not found');
+  }
+
+  trackMongoOperation('updateOne', ASSISTANT_STATES_COLLECTION);
+  await assistantStates.updateOne(
+    { userUuid },
+    {
+      $set: { activeChatId, activeFolderId, activeMode, updatedAt: new Date() },
+      $setOnInsert: { ...createDefaultAssistantState(), userUuid, activeChatId, activeFolderId, activeMode },
+    },
+    { upsert: true },
+  );
+  return { ...current, activeChatId, activeFolderId, activeMode };
+}
+
+export async function createAssistantFolder(
+  userUuid: string,
+  input: { id: string; name: string },
+): Promise<AssistantState> {
+  const assistantStates = await getCollection('assistantStates');
+  const current = await getOrCreateAssistantState(userUuid);
+  if (current.folders.some((folder) => folder.id === input.id)) {
+    throw new Error('Duplicate folder id');
+  }
+  const firstOrder = current.folders.reduce(
+    (minimum, item) => Math.min(minimum, item.order ?? 0),
+    0,
+  );
+  const folder: AssistantFolder = {
+    id: input.id,
+    name: input.name,
+    createdAt: Date.now(),
+    order: firstOrder - 1,
+  };
+  const folders = [folder, ...current.folders];
+  const activeFolderId = folder.id;
+  trackMongoOperation('updateOne', ASSISTANT_STATES_COLLECTION);
+  await assistantStates.updateOne(
+    { userUuid },
+    {
+      $set: { folders, activeFolderId, updatedAt: new Date() },
+      $setOnInsert: { ...createDefaultAssistantState(), userUuid, folders, activeFolderId },
+    },
+    { upsert: true },
+  );
+  return { ...current, folders, activeFolderId };
+}
+
+export async function renameAssistantFolder(
+  userUuid: string,
+  folderId: string,
+  name: string,
+): Promise<AssistantState> {
+  const assistantStates = await getCollection('assistantStates');
+  const current = await getOrCreateAssistantState(userUuid);
+  if (!current.folders.some((folder) => folder.id === folderId)) {
+    throw new Error('Assistant folder not found');
+  }
+  const folders = current.folders.map((folder) =>
+    folder.id === folderId ? { ...folder, name } : folder,
+  );
+  trackMongoOperation('updateOne', ASSISTANT_STATES_COLLECTION);
+  await assistantStates.updateOne(
+    { userUuid },
+    { $set: { folders, updatedAt: new Date() } },
+  );
+  return { ...current, folders };
+}
+
+export async function deleteAssistantFolder(
+  userUuid: string,
+  folderId: string,
+): Promise<AssistantState> {
+  const assistantStates = await getCollection('assistantStates');
+  const current = await getOrCreateAssistantState(userUuid);
+  const folders = current.folders.filter((folder) => folder.id !== folderId);
+  const chats = moveAssistantChatsToFolder(current.chats, folderId, null);
+  const activeFolderId = current.activeFolderId === folderId ? null : current.activeFolderId;
+  trackMongoOperation('updateOne', ASSISTANT_STATES_COLLECTION);
+  await assistantStates.updateOne(
+    { userUuid },
+    { $set: { folders, chats, activeFolderId, updatedAt: new Date() } },
+  );
+  return { ...current, folders, chats, activeFolderId };
+}
+
+export async function reorderAssistantFoldersForUser(
+  userUuid: string,
+  fromId: string,
+  toId: string,
+): Promise<AssistantState> {
+  const assistantStates = await getCollection('assistantStates');
+  const current = await getOrCreateAssistantState(userUuid);
+  const folders = reorderAssistantFolders(current.folders, fromId, toId);
+  if (folders !== current.folders) {
+    trackMongoOperation('updateOne', ASSISTANT_STATES_COLLECTION);
+    await assistantStates.updateOne(
+      { userUuid },
+      { $set: { folders, updatedAt: new Date() } },
+    );
+  }
+  return { ...current, folders };
+}
+
+export async function createAssistantChat(
+  userUuid: string,
+  input: { id: string; title: string; folderId: string | null; mode: AssistantMode },
+): Promise<{ state: AssistantState; chat: AssistantChat }> {
+  const assistantStates = await getCollection('assistantStates');
+  const current = await getOrCreateAssistantState(userUuid);
+  if (current.chats.some((chat) => chat.id === input.id)) {
+    throw new Error('Duplicate chat id');
+  }
+  if (input.folderId !== null && !current.folders.some((folder) => folder.id === input.folderId)) {
+    throw new Error('Assistant folder not found');
+  }
+  const now = Date.now();
+  const chat: AssistantChat = {
+    id: input.id,
+    title: input.title,
+    folderId: input.folderId,
+    mode: input.mode,
+    messages: [],
+    createdAt: now,
+    updatedAt: now,
+  };
+  const chats = prependAssistantChat(current.chats, chat);
+  const activeChatId = chat.id;
+  const activeMode = input.mode;
+  trackMongoOperation('updateOne', ASSISTANT_STATES_COLLECTION);
+  await assistantStates.updateOne(
+    { userUuid },
+    {
+      $set: { chats, activeChatId, activeMode, updatedAt: new Date(now) },
+      $setOnInsert: { ...createDefaultAssistantState(), userUuid, chats, activeChatId, activeMode },
+    },
+    { upsert: true },
+  );
+  return { state: { ...current, chats, activeChatId, activeMode }, chat };
+}
+
+export async function renameAssistantChat(
+  userUuid: string,
+  chatId: string,
+  title: string,
+): Promise<AssistantState> {
+  const assistantStates = await getCollection('assistantStates');
+  const current = await getOrCreateAssistantState(userUuid);
+  if (!current.chats.some((chat) => chat.id === chatId)) {
+    throw new Error('Assistant chat not found');
+  }
+  const now = Date.now();
+  const chats = current.chats.map((chat) =>
+    chat.id === chatId ? { ...chat, title, updatedAt: now } : chat,
+  );
+  trackMongoOperation('updateOne', ASSISTANT_STATES_COLLECTION);
+  await assistantStates.updateOne(
+    { userUuid },
+    { $set: { chats, updatedAt: new Date(now) } },
+  );
+  return { ...current, chats };
+}
+
+export async function moveAssistantChat(
+  userUuid: string,
+  chatId: string,
+  folderId: string | null,
+  targetIndex: number,
+): Promise<AssistantState> {
+  const assistantStates = await getCollection('assistantStates');
+  const current = await getOrCreateAssistantState(userUuid);
+  if (!current.chats.some((chat) => chat.id === chatId)) {
+    throw new Error('Assistant chat not found');
+  }
+  if (folderId !== null && !current.folders.some((folder) => folder.id === folderId)) {
+    throw new Error('Assistant folder not found');
+  }
+  const chats = placeAssistantChat(current.chats, chatId, folderId, targetIndex);
+  if (chats !== current.chats) {
+    trackMongoOperation('updateOne', ASSISTANT_STATES_COLLECTION);
+    await assistantStates.updateOne(
+      { userUuid },
+      { $set: { chats, updatedAt: new Date() } },
+    );
+  }
+  return { ...current, chats };
+}
+
+export async function setAssistantMessageFeedback(
+  userUuid: string,
+  chatId: string,
+  messageId: number,
+  feedback: AssistantMessageFeedback,
+): Promise<{ state: AssistantState; previousFeedback: AssistantMessageFeedback | undefined }> {
+  const assistantStates = await getCollection('assistantStates');
+  const current = await getOrCreateAssistantState(userUuid);
+  const chat = current.chats.find((item) => item.id === chatId);
+  if (!chat) throw new Error('Assistant chat not found');
+  const target = chat.messages.find(
+    (item) => item.id === messageId && item.role === 'assistant',
+  );
+  if (!target) throw new Error('Assistant message not found');
+  const previousFeedback = target.feedback;
+
+  const now = Date.now();
+  const chats = current.chats.map((item) =>
+    item.id === chatId
+      ? {
+          ...item,
+          messages: item.messages.map((msg) =>
+            msg.id === messageId && msg.role === 'assistant' ? { ...msg, feedback } : msg,
+          ),
+          updatedAt: now,
+        }
+      : item,
+  );
+  trackMongoOperation('updateOne', ASSISTANT_STATES_COLLECTION);
+  await assistantStates.updateOne(
+    { userUuid },
+    { $set: { chats, updatedAt: new Date(now) } },
+  );
+  return { state: { ...current, chats }, previousFeedback };
+}
+
+export async function undoAssistantChatMessages(
+  userUuid: string,
+  chatId: string,
+  fromMessageId: number,
 ): Promise<AssistantState> {
   const assistantStates = await getCollection('assistantStates');
   trackMongoOperation('findOne', ASSISTANT_STATES_COLLECTION);
-  const existing = await assistantStates.findOne(
+  const document = await assistantStates.findOne(
     { userUuid },
-    { projection: { _id: 0, chats: 1, preferences: 1 } },
+    { projection: { _id: 0, userUuid: 0, updatedAt: 0 } },
   );
-  // Compaction metadata is server-owned. A client state save may echo an old
-  // summary or invent a `compactedThroughMessageId`; neither may move the
-  // server-owned marker backwards.
-  const serverOwnedFields = new Map(
-    ((existing as AssistantStateDocument | null)?.chats ?? [])
-      .filter(
-        (chat) =>
-          chat.contextSummary !== undefined ||
-          chat.compactedThroughMessageId !== undefined ||
-          chat.compactions !== undefined ||
-          chat.checklist !== undefined,
-      )
-      .map((chat) => [chat.id, chat] as const),
+  const current = document
+    ? stripStoredFields(document as AssistantStateDocument)
+    : createDefaultAssistantState();
+  const chat = current.chats.find((item) => item.id === chatId);
+  if (!chat) throw new Error('Assistant chat not found');
+
+  const removedMessages = chat.messages.filter((msg) => msg.id >= fromMessageId);
+  const keptMessages = chat.messages.filter((msg) => msg.id < fromMessageId);
+  const attachmentIds = Array.from(
+    new Set(
+      removedMessages.flatMap((msg) => (msg.attachments ?? []).map((att) => att.id)),
+    ),
   );
-  const chats = state.chats.map((chat) =>
-    serverOwnedChatFields(serverOwnedFields.get(chat.id), chat),
+  const now = Date.now();
+  const chats = current.chats.map((item) =>
+    item.id === chatId ? { ...item, messages: keptMessages, updatedAt: now } : item,
   );
+  const remainingStreamResults = Object.fromEntries(
+    Object.entries((document as AssistantStateDocument | null)?.streamResults ?? {}).filter(
+      ([, record]) => !(record.chatId === chatId && record.messageId >= fromMessageId),
+    ),
+  );
+
   trackMongoOperation('updateOne', ASSISTANT_STATES_COLLECTION);
-  const document: AssistantStateDocument = {
-    ...state,
-    preferences: {
-      ...state.preferences,
-    },
-    chats,
-    userUuid,
-    updatedAt: new Date(),
-  };
   await assistantStates.updateOne(
     { userUuid },
-    { $set: document },
-    { upsert: true },
+    {
+      $set: {
+        chats,
+        streamResults: remainingStreamResults,
+        updatedAt: new Date(now),
+      },
+    },
   );
-  return { ...state, preferences: document.preferences, chats };
+  if (attachmentIds.length > 0) {
+    try {
+      await deleteAssistantAttachmentsForUser(userUuid, attachmentIds);
+    } catch {
+      // best-effort cleanup
+    }
+  }
+  return { ...current, chats };
 }
 
 /**

@@ -1,55 +1,38 @@
 import {
-  ASSISTANT_MAX_COMPACTIONS,
   ASSISTANT_MODES,
   ASSISTANT_NOTIFICATION_LEVELS,
   ASSISTANT_PERMISSION_LEVELS,
-  ASSISTANT_THINKING_STATUSES,
-  ASSISTANT_TOOL_PERMISSIONS,
-  ASSISTANT_TOOL_STATUSES,
   ASSISTANT_VARIANTS,
-  DEFAULT_ASSISTANT_PREFERENCES,
   createDefaultAssistantState,
-  type AssistantChat,
-  type AssistantCompaction,
-  type AssistantFolder,
-  type AssistantMessage,
-  type AssistantMessageFeedback,
   type AssistantMode,
   type AssistantNotificationLevel,
   type AssistantPermissionLevel,
   type AssistantPreferences,
-  type AssistantState,
-  type AssistantThinkingStep,
-  type AssistantThinkingStatus,
-  type AssistantToolCall,
-  type AssistantToolInput,
-  type AssistantToolPermission,
-  type AssistantToolResult,
-  type AssistantToolStatus,
-  type AssistantUserQuestion,
   type AssistantVariant,
+  type User,
 } from '@common';
-import { deleteAssistantChat, getAssistantState, saveAssistantState } from '../../lib/db';
-import { assistantFeedbackTotal } from '../../lib/metrics';
+import {
+  createAssistantChat,
+  createAssistantFolder,
+  deleteAssistantChat,
+  deleteAssistantFolder,
+  getAssistantState,
+  moveAssistantChat,
+  renameAssistantChat,
+  renameAssistantFolder,
+  reorderAssistantFoldersForUser,
+  setAssistantMessageFeedback,
+  undoAssistantChatMessages,
+  updateAssistantPreferences,
+  updateAssistantSelection,
+} from '../../lib/db';
 import { json, readJsonBody } from '../../lib/http';
+import { assistantFeedbackTotal } from '../../lib/metrics';
 import { requireAuth } from '../auth';
-import type { User } from '@common';
 
-const MAX_CHATS = 500;
-const MAX_FOLDERS = 200;
-const MAX_MESSAGES_PER_CHAT = 2000;
 const MAX_TITLE_LENGTH = 200;
 const MAX_FOLDER_NAME_LENGTH = 100;
-const MAX_MESSAGE_LENGTH = 100_000;
-const MAX_THINKING_STEPS = 12;
-const MAX_TOOL_CALLS = 12;
 const MAX_ALLOWED_TOOLS = 100;
-const MAX_STEP_LABEL_LENGTH = 200;
-const MAX_STEP_DETAIL_LENGTH = 1_000;
-const MAX_TOOL_PAYLOAD_LENGTH = 20_000;
-const MAX_QUESTION_STEPS = 5;
-const MAX_ATTACHMENTS_PER_MESSAGE = 5;
-const MAX_ATTACHMENT_NAME_LENGTH = 255;
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -59,6 +42,12 @@ const requireString = (value: unknown, label: string, maxLength: number): string
     throw new Error(`invalid ${label}`);
   }
   return value;
+};
+
+const requireNonEmptyString = (value: unknown, label: string, maxLength: number): string => {
+  const trimmed = requireString(value, label, maxLength).trim();
+  if (!trimmed) throw new Error(`invalid ${label}`);
+  return trimmed;
 };
 
 const requireNumber = (value: unknown, label: string): number => {
@@ -113,484 +102,211 @@ const requireNotificationLevel = (value: unknown, label: string): AssistantNotif
   return value as AssistantNotificationLevel;
 };
 
-function parseToolPermission(value: unknown, label: string): AssistantToolPermission {
-  if (
-    typeof value !== 'string' ||
-    !ASSISTANT_TOOL_PERMISSIONS.includes(value as AssistantToolPermission)
-  ) {
-    throw new Error(`invalid ${label}`);
-  }
-  return value as AssistantToolPermission;
-}
-
-function parseThinkingStatus(value: unknown, label: string): AssistantThinkingStatus {
-  if (typeof value !== 'string' || !ASSISTANT_THINKING_STATUSES.includes(value as AssistantThinkingStatus)) {
-    throw new Error(`invalid ${label}`);
-  }
-  return value as AssistantThinkingStatus;
-}
-
-function parseToolStatus(value: unknown, label: string): AssistantToolStatus {
-  if (typeof value !== 'string' || !ASSISTANT_TOOL_STATUSES.includes(value as AssistantToolStatus)) {
-    throw new Error(`invalid ${label}`);
-  }
-  return value as AssistantToolStatus;
-}
-
-function parseThinkingStep(value: unknown, label: string): AssistantThinkingStep {
-  if (!isRecord(value)) throw new Error(`invalid ${label}`);
-  const step: AssistantThinkingStep = {
-    id: requireId(value.id, `${label}.id`),
-    label: requireString(value.label, `${label}.label`, MAX_STEP_LABEL_LENGTH),
-    status: parseThinkingStatus(value.status, `${label}.status`),
-  };
-  if (value.detail !== undefined) {
-    step.detail = requireString(value.detail, `${label}.detail`, MAX_STEP_DETAIL_LENGTH);
-  }
-  if (value.durationMs !== undefined) {
-    step.durationMs = Math.max(0, requireNumber(value.durationMs, `${label}.durationMs`));
-  }
-  return step;
-}
-
-function requireJsonSize(value: unknown, label: string, maxLength: number): void {
-  try {
-    if (JSON.stringify(value).length > maxLength) throw new Error(`invalid ${label}`);
-  } catch {
-    throw new Error(`invalid ${label}`);
-  }
-}
-
-function parseStringRecord(value: unknown, label: string): Record<string, string> {
-  if (!isRecord(value)) throw new Error(`invalid ${label}`);
-  const record: Record<string, string> = {};
-  for (const [key, item] of Object.entries(value)) {
-    if (key.length > 100 || typeof item !== 'string' || item.length > 500) {
-      throw new Error(`invalid ${label}`);
-    }
-    record[key] = item;
-  }
-  return record;
-}
-
-function parseUserQuestion(value: unknown, label: string): AssistantUserQuestion {
-  if (!isRecord(value)) throw new Error(`invalid ${label}`);
-  if (!Array.isArray(value.steps) || value.steps.length > MAX_QUESTION_STEPS) {
-    throw new Error(`invalid ${label}.steps`);
-  }
-  return {
-    prompt: requireString(value.prompt, `${label}.prompt`, 500),
-    customAnswerAllowed: value.customAnswerAllowed !== false,
-    steps: value.steps.map((raw, index) => {
-      if (!isRecord(raw)) throw new Error(`invalid ${label}.steps[${index}]`);
-      if (!Array.isArray(raw.suggestedAnswers) || raw.suggestedAnswers.length < 2 || raw.suggestedAnswers.length > 6) {
-        throw new Error(`invalid ${label}.steps[${index}].suggestedAnswers`);
-      }
-      return {
-        id: requireId(raw.id, `${label}.steps[${index}].id`),
-        prompt: requireString(raw.prompt, `${label}.steps[${index}].prompt`, 300),
-        suggestedAnswers: raw.suggestedAnswers.map((answer, answerIndex) =>
-          requireString(answer, `${label}.steps[${index}].suggestedAnswers[${answerIndex}]`, 120),
-        ),
-        ...(raw.recommendedAnswer === undefined
-          ? {}
-          : {
-              recommendedAnswer: requireString(
-                raw.recommendedAnswer,
-                `${label}.steps[${index}].recommendedAnswer`,
-                120,
-              ),
-            }),
-      };
-    }),
-  };
-}
-
-function parseToolResult(value: unknown, label: string): AssistantToolResult {
-  if (!isRecord(value)) throw new Error(`invalid ${label}`);
-  if (value.status !== 'ok' && value.status !== 'error') throw new Error(`invalid ${label}.status`);
-  const result: AssistantToolResult = {
-    toolId: requireId(value.toolId, `${label}.toolId`),
-    name: requireString(value.name, `${label}.name`, MAX_STEP_LABEL_LENGTH),
-    status: value.status,
-    summary: requireString(value.summary, `${label}.summary`, MAX_STEP_DETAIL_LENGTH),
-  };
-  if (value.error !== undefined && value.error !== null) {
-    result.error = requireString(value.error, `${label}.error`, MAX_STEP_DETAIL_LENGTH);
-  }
-  if (value.data !== undefined) {
-    requireJsonSize(value.data, `${label}.data`, MAX_TOOL_PAYLOAD_LENGTH);
-    result.data = value.data;
-  }
-  if (value.question !== undefined) {
-    result.question = parseUserQuestion(value.question, `${label}.question`);
-  }
-  if (value.answers !== undefined) {
-    result.answers = parseStringRecord(value.answers, `${label}.answers`);
-  }
-  return result;
-}
-
-function parseToolCall(value: unknown, label: string): AssistantToolCall {
-  if (!isRecord(value)) throw new Error(`invalid ${label}`);
-  const tool: AssistantToolCall = {
-    id: requireId(value.id, `${label}.id`),
-    name: requireString(value.name, `${label}.name`, MAX_STEP_LABEL_LENGTH),
-    status: parseToolStatus(value.status, `${label}.status`),
-  };
-  if (value.label !== undefined) {
-    tool.label = requireString(value.label, `${label}.label`, MAX_STEP_LABEL_LENGTH);
-  }
-  if (value.detail !== undefined && value.detail !== null) {
-    tool.detail = requireString(value.detail, `${label}.detail`, MAX_STEP_DETAIL_LENGTH);
-  }
-  if (value.durationMs !== undefined) {
-    tool.durationMs = Math.max(0, requireNumber(value.durationMs, `${label}.durationMs`));
-  }
-  if (value.error !== undefined && value.error !== null) {
-    tool.error = requireString(value.error, `${label}.error`, MAX_STEP_DETAIL_LENGTH);
-  }
-  if (value.contentOffset !== undefined) {
-    const contentOffset = requireNumber(value.contentOffset, `${label}.contentOffset`);
-    if (contentOffset < 0) throw new Error(`invalid ${label}.contentOffset`);
-    tool.contentOffset = Math.min(contentOffset, MAX_MESSAGE_LENGTH);
-  }
-  if (value.permission !== undefined) {
-    tool.permission = parseToolPermission(value.permission, `${label}.permission`);
-  }
-  if (value.input !== undefined) {
-    if (!isRecord(value.input)) throw new Error(`invalid ${label}.input`);
-    requireJsonSize(value.input, `${label}.input`, MAX_TOOL_PAYLOAD_LENGTH);
-    tool.input = value.input as AssistantToolInput;
-  }
-  if (value.result !== undefined) {
-    tool.result = parseToolResult(value.result, `${label}.result`);
-  }
-  return tool;
-}
-
-function parseAttachment(value: unknown, label: string) {
-  if (!isRecord(value)) throw new Error(`invalid ${label}`);
-  const attachment = {
-    id: requireId(value.id, `${label}.id`),
-    name: requireString(value.name, `${label}.name`, MAX_ATTACHMENT_NAME_LENGTH),
-    mimeType: requireString(value.mimeType, `${label}.mimeType`, 200),
-    size: Math.max(0, requireNumber(value.size, `${label}.size`)),
-    createdAt: requireNumber(value.createdAt, `${label}.createdAt`),
-  };
-  if (value.status !== undefined) {
-    if (value.status !== 'uploading' && value.status !== 'uploaded' && value.status !== 'error') {
-      throw new Error(`invalid ${label}.status`);
-    }
-    (attachment as { status?: 'uploading' | 'uploaded' | 'error' }).status = value.status;
-  }
-  if (value.error !== undefined) {
-    (attachment as { error?: string }).error = requireString(value.error, `${label}.error`, 500);
-  }
-  return attachment;
-}
-
-function parseMessage(value: unknown, label: string): AssistantMessage {
-  if (!isRecord(value)) throw new Error(`invalid ${label}`);
-
-  const id = requireNumber(value.id, `${label}.id`);
-  if (!Number.isInteger(id)) throw new Error(`invalid ${label}.id`);
-
-  const role = value.role;
-  if (role !== 'user' && role !== 'assistant') throw new Error(`invalid ${label}.role`);
-
-  const message: AssistantMessage = {
-    id,
-    role,
-    content: requireString(value.content, `${label}.content`, MAX_MESSAGE_LENGTH),
-    createdAt: requireNumber(value.createdAt, `${label}.createdAt`),
-  };
-
-  if (value.interrupted !== undefined) {
-    if (typeof value.interrupted !== 'boolean') throw new Error(`invalid ${label}.interrupted`);
-    message.interrupted = value.interrupted;
-  }
-
-  if (value.error !== undefined && value.error !== null) {
-    message.error = requireString(value.error, `${label}.error`, MAX_MESSAGE_LENGTH);
-  }
-
-  if (value.feedback !== undefined) {
-    if (
-      value.feedback === null ||
-      value.feedback === 'like' ||
-      value.feedback === 'dislike'
-    ) {
-      message.feedback = value.feedback as AssistantMessageFeedback;
-    } else {
-      throw new Error(`invalid ${label}.feedback`);
-    }
-  }
-
-  if (value.variant !== undefined) {
-    message.variant = requireVariant(value.variant, `${label}.variant`);
-  }
-
-  if (value.durationMs !== undefined) {
-    const durationMs = requireNumber(value.durationMs, `${label}.durationMs`);
-    message.durationMs = Math.max(0, durationMs);
-  }
-
-  if (value.creditCost !== undefined) {
-    const creditCost = requireNumber(value.creditCost, `${label}.creditCost`);
-    if (creditCost < 0) throw new Error(`invalid ${label}.creditCost`);
-    message.creditCost = Math.min(creditCost, 1_000_000);
-  }
-
-  if (value.thinking !== undefined) {
-    if (!Array.isArray(value.thinking) || value.thinking.length > MAX_THINKING_STEPS) {
-      throw new Error(`invalid ${label}.thinking`);
-    }
-    message.thinking = value.thinking.map((step, index) =>
-      parseThinkingStep(step, `${label}.thinking[${index}]`),
-    );
-  }
-
-  if (value.tools !== undefined) {
-    if (!Array.isArray(value.tools) || value.tools.length > MAX_TOOL_CALLS) {
-      throw new Error(`invalid ${label}.tools`);
-    }
-    message.tools = value.tools.map((tool, index) =>
-      parseToolCall(tool, `${label}.tools[${index}]`),
-    );
-  }
-
-  if (value.toolGroups !== undefined) {
-    if (!Array.isArray(value.toolGroups) || value.toolGroups.length > MAX_TOOL_CALLS) {
-      throw new Error(`invalid ${label}.toolGroups`);
-    }
-    message.toolGroups = value.toolGroups.map((group, index) => {
-      if (!Array.isArray(group) || group.length > MAX_TOOL_CALLS) {
-        throw new Error(`invalid ${label}.toolGroups[${index}]`);
-      }
-      return group.map((tool, toolIndex) =>
-        parseToolCall(tool, `${label}.toolGroups[${index}][${toolIndex}]`),
-      );
-    });
-  }
-
-  if (value.attachments !== undefined) {
-    if (!Array.isArray(value.attachments) || value.attachments.length > MAX_ATTACHMENTS_PER_MESSAGE) {
-      throw new Error(`invalid ${label}.attachments`);
-    }
-    message.attachments = value.attachments.map((attachment, index) =>
-      parseAttachment(attachment, `${label}.attachments[${index}]`),
-    );
-  }
-
-  return message;
-}
-
-function parseChat(value: unknown, label: string): AssistantChat {
-  if (!isRecord(value)) throw new Error(`invalid ${label}`);
-  if (!Array.isArray(value.messages) || value.messages.length > MAX_MESSAGES_PER_CHAT) {
-    throw new Error(`invalid ${label}.messages`);
-  }
-
-  const chat: AssistantChat = {
-    id: requireId(value.id, `${label}.id`),
-    title: requireString(value.title, `${label}.title`, MAX_TITLE_LENGTH),
-    folderId: requireNullableId(value.folderId, `${label}.folderId`),
-    mode: value.mode === undefined ? 'chat' : requireMode(value.mode, `${label}.mode`),
-    messages: value.messages.map((message, index) =>
-      parseMessage(message, `${label}.messages[${index}]`),
-    ),
-    createdAt: requireNumber(value.createdAt, `${label}.createdAt`),
-    updatedAt: requireNumber(value.updatedAt, `${label}.updatedAt`),
-  };
-  if (value.order !== undefined) chat.order = requireNumber(value.order, `${label}.order`);
-  if (value.contextSummary !== undefined) {
-    chat.contextSummary = requireString(value.contextSummary, `${label}.contextSummary`, 20_000);
-  }
-  if (value.compactedThroughMessageId !== undefined) {
-    chat.compactedThroughMessageId = requireNumber(
-      value.compactedThroughMessageId,
-      `${label}.compactedThroughMessageId`,
-    );
-  }
-  if (value.compactions !== undefined) {
-    if (
-      !Array.isArray(value.compactions) ||
-      value.compactions.length > ASSISTANT_MAX_COMPACTIONS
-    ) {
-      throw new Error(`invalid ${label}.compactions`);
-    }
-    chat.compactions = value.compactions.map((raw, index): AssistantCompaction => {
-      const itemLabel = `${label}.compactions[${index}]`;
-      if (!isRecord(raw)) throw new Error(`invalid ${itemLabel}`);
-
-      const createdAt = requireNumber(raw.createdAt, `${itemLabel}.createdAt`);
-      if (createdAt < 0) throw new Error(`invalid ${itemLabel}.createdAt`);
-
-      const compactedThroughMessageId = requireNumber(
-        raw.compactedThroughMessageId,
-        `${itemLabel}.compactedThroughMessageId`,
-      );
-      if (!Number.isInteger(compactedThroughMessageId) || compactedThroughMessageId < 0) {
-        throw new Error(`invalid ${itemLabel}.compactedThroughMessageId`);
-      }
-
-      const beforeTokens = requireNumber(raw.beforeTokens, `${itemLabel}.beforeTokens`);
-      if (beforeTokens < 0) throw new Error(`invalid ${itemLabel}.beforeTokens`);
-
-      const afterTokens = requireNumber(raw.afterTokens, `${itemLabel}.afterTokens`);
-      if (afterTokens < 0) throw new Error(`invalid ${itemLabel}.afterTokens`);
-
-      return { createdAt, compactedThroughMessageId, beforeTokens, afterTokens };
-    });
-  }
-  return chat;
-}
-
-function parseFolder(value: unknown, label: string): AssistantFolder {
-  if (!isRecord(value)) throw new Error(`invalid ${label}`);
-  const folder: AssistantFolder = {
-    id: requireId(value.id, `${label}.id`),
-    name: requireString(value.name, `${label}.name`, MAX_FOLDER_NAME_LENGTH),
-    createdAt: requireNumber(value.createdAt, `${label}.createdAt`),
-  };
-  if (value.order !== undefined) folder.order = requireNumber(value.order, `${label}.order`);
-  return folder;
-}
-
-function parseAssistantPreferences(value: unknown): AssistantPreferences {
+export function parsePreferencesPatch(value: unknown): Partial<AssistantPreferences> {
   if (!isRecord(value)) throw new Error('invalid preferences');
+  const patch: Partial<AssistantPreferences> = {};
 
-  const allowedToolsValue = value.allowedTools ?? DEFAULT_ASSISTANT_PREFERENCES.allowedTools;
-  if (!Array.isArray(allowedToolsValue) || allowedToolsValue.length > MAX_ALLOWED_TOOLS) {
-    throw new Error('invalid allowedTools');
+  if (value.defaultVariant !== undefined) {
+    patch.defaultVariant = requireVariant(value.defaultVariant, 'defaultVariant');
   }
-  const allowedTools = allowedToolsValue.map((tool, index) =>
-    requireId(tool, `allowedTools[${index}]`),
-  );
-  if (new Set(allowedTools).size !== allowedTools.length) {
-    throw new Error('duplicate allowed tool');
-  }
-
-  const sendShortcut = value.sendShortcut ?? DEFAULT_ASSISTANT_PREFERENCES.sendShortcut;
-  if (sendShortcut !== 'enter' && sendShortcut !== 'shift-enter') {
-    throw new Error('invalid sendShortcut');
-  }
-
-  const chatRetentionDays =
-    value.chatRetentionDays === undefined
-      ? (DEFAULT_ASSISTANT_PREFERENCES.chatRetentionDays ?? 0)
-      : requireNumber(value.chatRetentionDays, 'chatRetentionDays');
-  if (!Number.isInteger(chatRetentionDays) || chatRetentionDays < 0 || chatRetentionDays > 3650) {
-    throw new Error('invalid chatRetentionDays');
-  }
-
-  const piiRedactionEnabled =
-    value.piiRedactionEnabled === undefined
-      ? (DEFAULT_ASSISTANT_PREFERENCES.piiRedactionEnabled ?? true)
-      : value.piiRedactionEnabled;
-  if (typeof piiRedactionEnabled !== 'boolean') {
-    throw new Error('invalid piiRedactionEnabled');
-  }
-
-  return {
-    defaultVariant: requireVariant(value.defaultVariant, 'defaultVariant'),
-    sendShortcut,
-    permissionLevel:
-      value.permissionLevel === undefined
-        ? DEFAULT_ASSISTANT_PREFERENCES.permissionLevel
-        : requirePermissionLevel(value.permissionLevel, 'permissionLevel'),
-    notificationLevel:
-      value.notificationLevel === undefined
-        ? DEFAULT_ASSISTANT_PREFERENCES.notificationLevel
-        : requireNotificationLevel(value.notificationLevel, 'notificationLevel'),
-    allowedTools,
-    chatRetentionDays,
-    piiRedactionEnabled,
-  };
-}
-
-export function parseAssistantState(value: unknown): AssistantState {
-  if (!isRecord(value)) throw new Error('invalid state');
-  if (!Array.isArray(value.chats) || value.chats.length > MAX_CHATS) {
-    throw new Error('invalid chats');
-  }
-  if (!Array.isArray(value.folders) || value.folders.length > MAX_FOLDERS) {
-    throw new Error('invalid folders');
-  }
-  if (!isRecord(value.preferences)) throw new Error('invalid preferences');
-
-  const folders = value.folders.map((folder, index) => parseFolder(folder, `folders[${index}]`));
-  const folderIds = new Set(folders.map((folder) => folder.id));
-  if (folderIds.size !== folders.length) throw new Error('duplicate folder id');
-
-  const chats = value.chats.map((chat, index) => parseChat(chat, `chats[${index}]`));
-  const chatIds = new Set(chats.map((chat) => chat.id));
-  if (chatIds.size !== chats.length) throw new Error('duplicate chat id');
-
-  for (const chat of chats) {
-    if (chat.folderId !== null && !folderIds.has(chat.folderId)) {
-      throw new Error('chat references unknown folder');
+  if (value.sendShortcut !== undefined) {
+    if (value.sendShortcut !== 'enter' && value.sendShortcut !== 'shift-enter') {
+      throw new Error('invalid sendShortcut');
     }
+    patch.sendShortcut = value.sendShortcut;
+  }
+  if (value.permissionLevel !== undefined) {
+    patch.permissionLevel = requirePermissionLevel(value.permissionLevel, 'permissionLevel');
+  }
+  if (value.notificationLevel !== undefined) {
+    patch.notificationLevel = requireNotificationLevel(value.notificationLevel, 'notificationLevel');
+  }
+  if (value.allowedTools !== undefined) {
+    if (!Array.isArray(value.allowedTools) || value.allowedTools.length > MAX_ALLOWED_TOOLS) {
+      throw new Error('invalid allowedTools');
+    }
+    const allowedTools = value.allowedTools.map((tool, index) =>
+      requireId(tool, `allowedTools[${index}]`),
+    );
+    if (new Set(allowedTools).size !== allowedTools.length) {
+      throw new Error('duplicate allowed tool');
+    }
+    patch.allowedTools = allowedTools;
+  }
+  if (value.chatRetentionDays !== undefined) {
+    const days = requireNumber(value.chatRetentionDays, 'chatRetentionDays');
+    if (!Number.isInteger(days) || days < 0 || days > 3650) {
+      throw new Error('invalid chatRetentionDays');
+    }
+    patch.chatRetentionDays = days;
+  }
+  if (value.piiRedactionEnabled !== undefined) {
+    if (typeof value.piiRedactionEnabled !== 'boolean') {
+      throw new Error('invalid piiRedactionEnabled');
+    }
+    patch.piiRedactionEnabled = value.piiRedactionEnabled;
   }
 
-  const activeChatId = requireNullableId(value.activeChatId, 'activeChatId');
-  const activeFolderId = requireNullableId(value.activeFolderId, 'activeFolderId');
-  const activeMode = value.activeMode === undefined ? 'chat' : requireMode(value.activeMode, 'activeMode');
-  if (activeChatId !== null && !chatIds.has(activeChatId)) {
-    throw new Error('active chat does not exist');
-  }
-  if (activeFolderId !== null && !folderIds.has(activeFolderId)) {
-    throw new Error('active folder does not exist');
-  }
-
-  return {
-    chats,
-    folders,
-    activeChatId,
-    activeFolderId,
-    activeMode,
-    preferences: parseAssistantPreferences(value.preferences),
-  };
+  return patch;
 }
+
+const errorResponse = (error: unknown, fallback: string) => {
+  const message = error instanceof Error ? error.message : fallback;
+  const status = message.endsWith('not found') ? 404 : 400;
+  return json({ error: message }, status);
+};
 
 export const handleGetState = requireAuth(async (_request, user: User) => {
   const state = await getAssistantState(user.uuid);
   return json({ state: state ?? createDefaultAssistantState() });
 });
 
-/** Counts only newly-set feedback so repeated state saves do not inflate metrics. */
-function countFeedbackChanges(previous: AssistantState | null, next: AssistantState): void {
-  const prior = new Map<string, AssistantMessageFeedback | undefined>();
-  for (const chat of previous?.chats ?? []) {
-    for (const message of chat.messages) {
-      prior.set(`${chat.id}:${message.id}`, message.feedback);
-    }
-  }
-
-  for (const chat of next.chats) {
-    for (const message of chat.messages) {
-      const feedback = message.feedback;
-      if (feedback !== 'like' && feedback !== 'dislike') continue;
-      if (prior.get(`${chat.id}:${message.id}`) === feedback) continue;
-      assistantFeedbackTotal.labels(feedback).inc();
-    }
-  }
-}
-
-export const handleSaveState = requireAuth(async (request, user: User) => {
+export const handleAssistantPreferencesUpdate = requireAuth(async (request, user: User) => {
   const body = await readJsonBody<unknown>(request);
   if (!isRecord(body)) return json({ error: 'request body must be valid JSON' }, 400);
 
   try {
-    const state = parseAssistantState(body.state);
-    const previous = await getAssistantState(user.uuid);
-    const saved = await saveAssistantState(user.uuid, state);
-    countFeedbackChanges(previous, saved);
-    return json({ state: saved });
+    const patch = parsePreferencesPatch(body);
+    const state = await updateAssistantPreferences(user.uuid, patch);
+    return json({ state });
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'invalid assistant state';
-    return json({ error: message }, 400);
+    return errorResponse(error, 'invalid preferences');
+  }
+});
+
+export const handleAssistantSelectionUpdate = requireAuth(async (request, user: User) => {
+  const body = await readJsonBody<unknown>(request);
+  if (!isRecord(body)) return json({ error: 'request body must be valid JSON' }, 400);
+
+  try {
+    const selection: {
+      activeChatId?: string | null;
+      activeFolderId?: string | null;
+      activeMode?: AssistantMode;
+    } = {};
+    if (body.activeChatId !== undefined) {
+      selection.activeChatId = requireNullableId(body.activeChatId, 'activeChatId');
+    }
+    if (body.activeFolderId !== undefined) {
+      selection.activeFolderId = requireNullableId(body.activeFolderId, 'activeFolderId');
+    }
+    if (body.activeMode !== undefined) {
+      selection.activeMode = requireMode(body.activeMode, 'activeMode');
+    }
+    const state = await updateAssistantSelection(user.uuid, selection);
+    return json({ state });
+  } catch (error) {
+    return errorResponse(error, 'invalid selection');
+  }
+});
+
+export const handleAssistantFolderCreate = requireAuth(async (request, user: User) => {
+  const body = await readJsonBody<unknown>(request);
+  if (!isRecord(body)) return json({ error: 'request body must be valid JSON' }, 400);
+
+  try {
+    const id = body.id !== undefined ? requireId(body.id, 'id') : crypto.randomUUID();
+    const name = requireNonEmptyString(body.name, 'name', MAX_FOLDER_NAME_LENGTH);
+    const state = await createAssistantFolder(user.uuid, { id, name });
+    return json({ state }, 201);
+  } catch (error) {
+    return errorResponse(error, 'invalid folder');
+  }
+});
+
+export const handleAssistantFolderRename = requireAuth(async (request, user: User, params) => {
+  const folderId = typeof params.id === 'string' ? params.id : '';
+  if (!folderId) return json({ error: 'invalid id' }, 400);
+
+  const body = await readJsonBody<unknown>(request);
+  if (!isRecord(body)) return json({ error: 'request body must be valid JSON' }, 400);
+
+  try {
+    const name = requireNonEmptyString(body.name, 'name', MAX_FOLDER_NAME_LENGTH);
+    const state = await renameAssistantFolder(user.uuid, folderId, name);
+    return json({ state });
+  } catch (error) {
+    return errorResponse(error, 'invalid folder');
+  }
+});
+
+export const handleAssistantFolderDelete = requireAuth(async (_request, user: User, params) => {
+  const folderId = typeof params.id === 'string' ? params.id : '';
+  if (!folderId) return json({ error: 'invalid id' }, 400);
+
+  const state = await deleteAssistantFolder(user.uuid, folderId);
+  return json({ state });
+});
+
+export const handleAssistantFoldersReorder = requireAuth(async (request, user: User) => {
+  const body = await readJsonBody<unknown>(request);
+  if (!isRecord(body)) return json({ error: 'request body must be valid JSON' }, 400);
+
+  try {
+    const fromId = requireId(body.fromId, 'fromId');
+    const toId = requireId(body.toId, 'toId');
+    const state = await reorderAssistantFoldersForUser(user.uuid, fromId, toId);
+    return json({ state });
+  } catch (error) {
+    return errorResponse(error, 'invalid folder reorder');
+  }
+});
+
+export const handleAssistantChatCreate = requireAuth(async (request, user: User) => {
+  const body = await readJsonBody<unknown>(request);
+  if (!isRecord(body)) return json({ error: 'request body must be valid JSON' }, 400);
+
+  try {
+    const id = body.id !== undefined ? requireId(body.id, 'id') : crypto.randomUUID();
+    const mode = body.mode === undefined ? 'chat' : requireMode(body.mode, 'mode');
+    const folderId =
+      body.folderId === undefined ? null : requireNullableId(body.folderId, 'folderId');
+    const defaultTitle = mode === 'task' ? 'New task' : 'New chat';
+    const title =
+      body.title === undefined
+        ? defaultTitle
+        : requireNonEmptyString(body.title, 'title', MAX_TITLE_LENGTH);
+    const result = await createAssistantChat(user.uuid, { id, title, folderId, mode });
+    return json(result, 201);
+  } catch (error) {
+    return errorResponse(error, 'invalid chat');
+  }
+});
+
+export const handleAssistantChatRename = requireAuth(async (request, user: User, params) => {
+  const chatId = typeof params.id === 'string' ? params.id : '';
+  if (!chatId) return json({ error: 'invalid id' }, 400);
+
+  const body = await readJsonBody<unknown>(request);
+  if (!isRecord(body)) return json({ error: 'request body must be valid JSON' }, 400);
+
+  try {
+    const title = requireNonEmptyString(body.title, 'title', MAX_TITLE_LENGTH);
+    const state = await renameAssistantChat(user.uuid, chatId, title);
+    return json({ state });
+  } catch (error) {
+    return errorResponse(error, 'invalid chat');
+  }
+});
+
+export const handleAssistantChatMove = requireAuth(async (request, user: User, params) => {
+  const chatId = typeof params.id === 'string' ? params.id : '';
+  if (!chatId) return json({ error: 'invalid id' }, 400);
+
+  const body = await readJsonBody<unknown>(request);
+  if (!isRecord(body)) return json({ error: 'request body must be valid JSON' }, 400);
+
+  try {
+    const folderId =
+      body.folderId === undefined ? null : requireNullableId(body.folderId, 'folderId');
+    const targetIndex = requireNumber(body.targetIndex, 'targetIndex');
+    if (!Number.isInteger(targetIndex) || targetIndex < 0) {
+      throw new Error('invalid targetIndex');
+    }
+    const state = await moveAssistantChat(user.uuid, chatId, folderId, targetIndex);
+    return json({ state });
+  } catch (error) {
+    return errorResponse(error, 'invalid chat move');
   }
 });
 
@@ -603,3 +319,53 @@ const handleDeleteChat = requireAuth(async (_request, user: User, params) => {
 });
 
 export { handleDeleteChat as handleAssistantDeleteChat };
+
+export const handleAssistantMessageFeedback = requireAuth(async (request, user: User, params) => {
+  const chatId = typeof params.id === 'string' ? params.id : '';
+  const rawMessageId = typeof params.messageId === 'string' ? Number(params.messageId) : NaN;
+  if (!chatId || !Number.isInteger(rawMessageId) || rawMessageId < 0) {
+    return json({ error: 'invalid parameters' }, 400);
+  }
+
+  const body = await readJsonBody<unknown>(request);
+  if (!isRecord(body)) return json({ error: 'request body must be valid JSON' }, 400);
+
+  const feedback = body.feedback;
+  if (feedback !== null && feedback !== 'like' && feedback !== 'dislike') {
+    return json({ error: 'invalid feedback' }, 400);
+  }
+
+  try {
+    const { state, previousFeedback } = await setAssistantMessageFeedback(
+      user.uuid,
+      chatId,
+      rawMessageId,
+      feedback,
+    );
+    if ((feedback === 'like' || feedback === 'dislike') && previousFeedback !== feedback) {
+      assistantFeedbackTotal.labels(feedback).inc();
+    }
+    return json({ state });
+  } catch (error) {
+    return errorResponse(error, 'invalid feedback');
+  }
+});
+
+export const handleAssistantChatUndo = requireAuth(async (request, user: User, params) => {
+  const chatId = typeof params.id === 'string' ? params.id : '';
+  if (!chatId) return json({ error: 'invalid id' }, 400);
+
+  const body = await readJsonBody<unknown>(request);
+  if (!isRecord(body)) return json({ error: 'request body must be valid JSON' }, 400);
+
+  try {
+    const fromMessageId = requireNumber(body.fromMessageId, 'fromMessageId');
+    if (!Number.isInteger(fromMessageId) || fromMessageId < 0) {
+      throw new Error('invalid fromMessageId');
+    }
+    const state = await undoAssistantChatMessages(user.uuid, chatId, fromMessageId);
+    return json({ state });
+  } catch (error) {
+    return errorResponse(error, 'invalid undo');
+  }
+});

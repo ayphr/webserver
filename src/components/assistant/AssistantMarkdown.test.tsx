@@ -55,15 +55,18 @@ describe('assistant markdown rendering', () => {
     expect(formatted).not.toBeNull();
     expect(formatted?.text).toContain('Dec 17, 2026');
     expect(formatted?.text).toContain('11:00');
+    expect(formatted?.text).not.toContain('GMT');
+    expect(formatted?.text).not.toContain('AEDT');
   });
 
-  it('renders ::dt directives as styled <time> chips outside code blocks', () => {
+  it('renders ::dt directives as styled <time> chips without a title or timezone', () => {
     const html = renderToStaticMarkup(
       <AssistantMarkdown
         content={'Updated ::dt{date="2026-12-17" time="09:30" tz="UTC"} — example `::dt{date="2026-12-17" tz="UTC"}`'}
       />,
     );
     expect(html).toContain('<time class="assistant-datetime"');
+    expect(html).not.toContain('title=');
     expect(html).toContain('<code>::dt{date=&quot;2026-12-17&quot; tz=&quot;UTC&quot;}</code>');
   });
 });

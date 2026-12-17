@@ -37,7 +37,7 @@ import type {
   QueuedAssistantMessage,
 } from './types';
 import type { AssistantController } from './useAssistantState';
-import { createChatTitle, createId, mergeById, toPersistableMessage } from './utils';
+import { createChatTitle, createId, mergeById } from './utils';
 import './AssistantInput.css';
 
 export interface AssistantInputProps {
@@ -199,7 +199,6 @@ export const AssistantInput = ({
     state.activeMode === 'task'
       ? TASK_SUBTITLE_TEXTS(displayName)
       : CHAT_SUBTITLE_TEXTS(displayName);
-  const updateAssistant = assistant.update;
 
   const [chatDrafts] = useState<Map<string, string>>(loadChatDrafts);
   const chatDraftsRef = useRef(chatDrafts);
@@ -362,25 +361,6 @@ export const AssistantInput = ({
       });
     },
     [],
-  );
-
-  const persistMessages = useCallback(
-    (chatId: string | null, nextMessages: LiveAssistantMessage[]) => {
-      if (!chatId) return;
-      updateAssistant((current) => ({
-        ...current,
-        chats: current.chats.map((chat) =>
-          chat.id === chatId
-            ? {
-                ...chat,
-                messages: nextMessages.map(toPersistableMessage),
-                updatedAt: Date.now(),
-              }
-            : chat,
-        ),
-      }));
-    },
-    [updateAssistant],
   );
 
   // A zero-width suffix forces React to update the live region even when the
@@ -1009,8 +989,8 @@ export const AssistantInput = ({
     persistChatDrafts(drafts);
   };
 
-  const createChat = (folderId: string | null, mode: AssistantChat['mode']) => {
-    const chat = assistant.createChat(folderId, mode);
+  const createChat = (folderId: string | null, mode: AssistantChat['mode'], title?: string) => {
+    const chat = assistant.createChat(folderId, mode, title);
     onChatCreated?.(chat.id);
     return chat;
   };
@@ -1027,7 +1007,7 @@ export const AssistantInput = ({
     setAttachmentError(null);
     setConfirmUndoSafety(false);
     setOpenMenuId(null);
-    assistant.update((current) => ({ ...current, activeChatId: null }));
+    assistant.selectChat(null);
     window.requestAnimationFrame(() => textareaRef.current?.focus());
   };
 
@@ -1044,11 +1024,7 @@ export const AssistantInput = ({
     nextIdRef.current = chat.messages.reduce((max, message) => Math.max(max, message.id), 0) + 1;
     setDraftAttachments([]);
     setAttachmentError(null);
-    assistant.update((current) => ({
-      ...current,
-      activeChatId: chat.id,
-      activeMode: chat.mode,
-    }));
+    assistant.selectChat(chat.id, chat.mode);
     setOpenMenuId(null);
 
     const lastVariant = [...chat.messages]
@@ -1074,13 +1050,16 @@ export const AssistantInput = ({
   }, [chatAction]);
 
   const handleFeedback = (messageId: number, feedback: 'like' | 'dislike') => {
+    const target = messagesRef.current.find((m) => m.id === messageId && m.role === 'assistant');
+    if (!target) return;
+    const nextFeedback = target.feedback === feedback ? null : feedback;
     const next = messagesRef.current.map((m) =>
-      m.id === messageId && m.role === 'assistant'
-        ? { ...m, feedback: m.feedback === feedback ? null : feedback }
-        : m,
+      m.id === messageId && m.role === 'assistant' ? { ...m, feedback: nextFeedback } : m,
     );
     commitMessages(() => next);
-    persistMessages(currentChatIdRef.current, next);
+    if (currentChatIdRef.current) {
+      assistant.setMessageFeedback(currentChatIdRef.current, messageId, nextFeedback);
+    }
   };
 
   const handleUndo = (messageId: number) => {
@@ -1106,12 +1085,13 @@ export const AssistantInput = ({
     setAttachmentError(null);
     safetyLockedRef.current = false;
 
-    const trimmed = snapshot.slice(0, index);
     commitMessages((previous) => {
       const previousIndex = previous.findIndex((m) => m.id === messageId);
       return previousIndex === -1 ? previous : previous.slice(0, previousIndex);
     });
-    persistMessages(currentChatIdRef.current, trimmed);
+    if (currentChatIdRef.current) {
+      assistant.undoChatMessages(currentChatIdRef.current, messageId);
+    }
     setOpenMenuId(null);
     setConfirmUndoSafety(false);
     announce('Last message undone.');
@@ -1229,15 +1209,12 @@ export const AssistantInput = ({
 
     let chatId = state.activeChatId;
     if (!chatId) {
-      const chat = createChat(state.activeFolderId, state.activeMode);
-      chatId = chat.id;
-      assistant.renameChat(
-        chat.id,
-        createChatTitle(
-          trimmed || sendableAttachments[0]?.name || 'Attachment',
-          state.activeMode === 'task' ? 'New task' : 'New chat',
-        ),
+      const title = createChatTitle(
+        trimmed || sendableAttachments[0]?.name || 'Attachment',
+        state.activeMode === 'task' ? 'New task' : 'New chat',
       );
+      const chat = createChat(state.activeFolderId, state.activeMode, title);
+      chatId = chat.id;
     }
     currentChatIdRef.current = chatId;
 

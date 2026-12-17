@@ -96,7 +96,21 @@ import { handleAvatarDelete, handleAvatarGet, handleAvatarUpload } from './route
 import { handleUserByUuid, handleMe as handleUsersMe, handleUsernameChange } from './routes/users';
 import { handleCreditsMe } from './routes/credits';
 import { handleGetBests as handleGamesBestsGet, handleUpdateBest as handleGamesBestsUpdate } from './routes/games';
-import { handleAssistantDeleteChat, handleGetState as handleAssistantGetState, handleSaveState as handleAssistantSaveState } from './routes/assistant';
+import {
+  handleAssistantChatCreate,
+  handleAssistantChatMove,
+  handleAssistantChatRename,
+  handleAssistantChatUndo,
+  handleAssistantDeleteChat,
+  handleAssistantFolderCreate,
+  handleAssistantFolderDelete,
+  handleAssistantFolderRename,
+  handleAssistantFoldersReorder,
+  handleAssistantMessageFeedback,
+  handleAssistantPreferencesUpdate,
+  handleAssistantSelectionUpdate,
+  handleGetState as handleAssistantGetState,
+} from './routes/assistant';
 import { handleAssistantAttachmentUpload } from './routes/assistantAttachments';
 import {
   handleAssistantMemoriesGet,
@@ -208,7 +222,18 @@ const ROUTES: readonly RouteDefinition[] = [
   { method: 'GET', path: '/api/games/bests', handle: handleGamesBestsGet },
   { method: 'POST', path: '/api/games/bests', handle: handleGamesBestsUpdate },
   { method: 'GET', path: '/api/assistant', handle: handleAssistantGetState },
-  { method: 'PUT', path: '/api/assistant', handle: handleAssistantSaveState },
+  { method: 'PATCH', path: '/api/assistant/preferences', handle: handleAssistantPreferencesUpdate },
+  { method: 'PATCH', path: '/api/assistant/selection', handle: handleAssistantSelectionUpdate },
+  { method: 'POST', path: '/api/assistant/folders', handle: handleAssistantFolderCreate },
+  { method: 'POST', path: '/api/assistant/folders/reorder', handle: handleAssistantFoldersReorder },
+  { method: 'PATCH', path: '/api/assistant/folders/:id', handle: handleAssistantFolderRename },
+  { method: 'DELETE', path: '/api/assistant/folders/:id', handle: handleAssistantFolderDelete },
+  { method: 'POST', path: '/api/assistant/chats', handle: handleAssistantChatCreate },
+  { method: 'PATCH', path: '/api/assistant/chats/:id', handle: handleAssistantChatRename },
+  { method: 'DELETE', path: '/api/assistant/chats/:id', handle: handleAssistantDeleteChat },
+  { method: 'POST', path: '/api/assistant/chats/:id/move', handle: handleAssistantChatMove },
+  { method: 'POST', path: '/api/assistant/chats/:id/undo', handle: handleAssistantChatUndo },
+  { method: 'PATCH', path: '/api/assistant/chats/:id/messages/:messageId/feedback', handle: handleAssistantMessageFeedback },
   { method: 'POST', path: '/api/assistant/attachments', handle: handleAssistantAttachmentUpload },
   { method: 'GET', path: '/api/assistant/suggestion', handle: handleAssistantSuggestionGet },
   { method: 'GET', path: '/api/assistant/memories', handle: handleAssistantMemoriesGet },
@@ -220,7 +245,6 @@ const ROUTES: readonly RouteDefinition[] = [
   { method: 'PATCH', path: '/api/assistant/automations/:id', handle: handleAssistantAutomationUpdate },
   { method: 'DELETE', path: '/api/assistant/automations/:id', handle: handleAssistantAutomationDelete },
   { method: 'POST', path: '/api/assistant/automations/:id/run', handle: handleAssistantAutomationRunNow },
-  { method: 'DELETE', path: '/api/assistant/chats/:id', handle: handleAssistantDeleteChat },
   { method: 'GET', path: '/api/users/:uuid', handle: handleUserByUuid },
   { method: 'PATCH', path: '/api/users/me/username', handle: handleUsernameChange },
 

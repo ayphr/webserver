@@ -4,7 +4,11 @@ import type {
   AssistantAutomationDelivery,
   AssistantAutomationInterval,
   AssistantAutomationPayload,
+  AssistantChat,
   AssistantMemoriesPayload,
+  AssistantMessageFeedback,
+  AssistantMode,
+  AssistantPreferences,
   AssistantState,
   AssistantStatePayload,
 } from '@common';
@@ -17,11 +21,96 @@ export function createAssistantApi(client: RequestClient) {
       const response = await client.requestJson<AssistantStatePayload>(apiPath(API_PATHS.getAssistant));
       return response.state;
     },
-    async saveState(state: AssistantState): Promise<AssistantState> {
-      const response = await client.requestJson<AssistantStatePayload>(apiPath(API_PATHS.putAssistant), {
-        method: 'PUT',
-        body: { state },
-      });
+    async updatePreferences(patch: Partial<AssistantPreferences>): Promise<AssistantState> {
+      const response = await client.requestJson<AssistantStatePayload>(
+        apiPath(API_PATHS.patchAssistantPreferences),
+        { method: 'PATCH', body: patch },
+      );
+      return response.state;
+    },
+    async updateSelection(selection: {
+      activeChatId?: string | null;
+      activeFolderId?: string | null;
+      activeMode?: AssistantMode;
+    }): Promise<AssistantState> {
+      const response = await client.requestJson<AssistantStatePayload>(
+        apiPath(API_PATHS.patchAssistantSelection),
+        { method: 'PATCH', body: selection },
+      );
+      return response.state;
+    },
+    async createFolder(input: { id?: string; name: string }): Promise<AssistantState> {
+      const response = await client.requestJson<AssistantStatePayload>(
+        apiPath(API_PATHS.postAssistantFolders),
+        { method: 'POST', body: input },
+      );
+      return response.state;
+    },
+    async renameFolder(id: string, name: string): Promise<AssistantState> {
+      const response = await client.requestJson<AssistantStatePayload>(
+        apiPath(API_PATHS.patchAssistantFoldersId, { id }),
+        { method: 'PATCH', body: { name } },
+      );
+      return response.state;
+    },
+    async deleteFolder(id: string): Promise<AssistantState> {
+      const response = await client.requestJson<AssistantStatePayload>(
+        apiPath(API_PATHS.deleteAssistantFoldersId, { id }),
+        { method: 'DELETE' },
+      );
+      return response.state;
+    },
+    async reorderFolders(fromId: string, toId: string): Promise<AssistantState> {
+      const response = await client.requestJson<AssistantStatePayload>(
+        apiPath(API_PATHS.postAssistantFoldersReorder),
+        { method: 'POST', body: { fromId, toId } },
+      );
+      return response.state;
+    },
+    async createChat(input: {
+      id?: string;
+      title?: string;
+      folderId: string | null;
+      mode: AssistantMode;
+    }): Promise<{ state: AssistantState; chat: AssistantChat }> {
+      return client.requestJson<{ state: AssistantState; chat: AssistantChat }>(
+        apiPath(API_PATHS.postAssistantChats),
+        { method: 'POST', body: input },
+      );
+    },
+    async renameChat(id: string, title: string): Promise<AssistantState> {
+      const response = await client.requestJson<AssistantStatePayload>(
+        apiPath(API_PATHS.patchAssistantChatsId, { id }),
+        { method: 'PATCH', body: { title } },
+      );
+      return response.state;
+    },
+    async moveChat(id: string, folderId: string | null, targetIndex: number): Promise<AssistantState> {
+      const response = await client.requestJson<AssistantStatePayload>(
+        apiPath(API_PATHS.postAssistantChatsIdMove, { id }),
+        { method: 'POST', body: { folderId, targetIndex } },
+      );
+      return response.state;
+    },
+    async setMessageFeedback(
+      chatId: string,
+      messageId: number,
+      feedback: AssistantMessageFeedback,
+    ): Promise<AssistantState> {
+      const response = await client.requestJson<AssistantStatePayload>(
+        apiPath(API_PATHS.patchAssistantChatsIdMessagesMessageIdFeedback, {
+          id: chatId,
+          messageId: String(messageId),
+        }),
+        { method: 'PATCH', body: { feedback } },
+      );
+      return response.state;
+    },
+    async undoChatMessages(chatId: string, fromMessageId: number): Promise<AssistantState> {
+      const response = await client.requestJson<AssistantStatePayload>(
+        apiPath(API_PATHS.postAssistantChatsIdUndo, { id: chatId }),
+        { method: 'POST', body: { fromMessageId } },
+      );
       return response.state;
     },
     async deleteChat(chatId: string): Promise<AssistantState> {

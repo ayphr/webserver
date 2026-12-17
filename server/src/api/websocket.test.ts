@@ -950,7 +950,7 @@ describe('assistant websocket streaming', () => {
     expect(assistant.toolGroups?.[0]?.[0]?.contentOffset).toBe(firstText.length);
   });
 
-  it('keeps sequential tool calls in one group', async () => {
+  it('places sequential tool calls in separate groups at their text offsets', async () => {
     nextDraft = (_request, round) => {
       if (round === 0) return { ...toolDraft('call-first'), content: 'Checking device status. ' };
       if (round === 1) return { ...toolDraft('call-second'), content: 'Checking locations. ' };
@@ -973,8 +973,10 @@ describe('assistant websocket streaming', () => {
 
     const assistant = persistedAssistant(savedResults.filter((result) => result.assistantMessage).at(-1));
     expect(assistant.toolGroups?.map((group) => group.map((tool) => tool.id))).toEqual([
-      ['call-first', 'call-second'],
+      ['call-first'],
+      ['call-second'],
     ]);
+    expect(assistant.toolGroups?.map((group) => group[0]?.contentOffset)).toEqual([24, 53]);
   });
 
   it('settles and stops when the socket closes during a permission wait', async () => {

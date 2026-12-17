@@ -19,9 +19,19 @@ import {
   type AssistantAutomationInterval,
 } from '../types';
 
-/** Keeps all tool calls from one assistant response together in call order. */
+/** Groups consecutive tool calls that occurred at the same text offset in the response. */
 export function groupAssistantTools(tools: AssistantToolCall[]): AssistantToolCall[][] {
-  return tools.length > 0 ? [[...tools]] : [];
+  if (tools.length === 0) return [];
+  const groups: AssistantToolCall[][] = [];
+  for (const tool of tools) {
+    const lastGroup = groups[groups.length - 1];
+    if (lastGroup && lastGroup[0]?.contentOffset === tool.contentOffset) {
+      lastGroup.push(tool);
+    } else {
+      groups.push([tool]);
+    }
+  }
+  return groups;
 }
 
 export type NormalizedAssistantToolInput = {

@@ -113,7 +113,6 @@ export const DateTimeBadge = ({ node, ...props }: DateTimeProps) => {
     <time
       className="assistant-datetime"
       dateTime={formatted.iso}
-      title={formatted.title}
     >
       {formatted.text}
     </time>

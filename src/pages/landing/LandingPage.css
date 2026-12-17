@@ -1252,10 +1252,18 @@
 }
 
 .lp-faq__panel-inner {
+  min-height: 0;
   overflow: hidden;
+  opacity: 0;
+  transition: opacity 200ms var(--lp-ease);
+}
+
+.lp-faq__panel.is-open .lp-faq__panel-inner {
+  opacity: 1;
 }
 
 .lp-faq__answer {
+  margin: 0;
   padding-bottom: 20px;
   font-size: 14px;
   line-height: 1.6;
@@ -1829,7 +1837,7 @@
   .landing-page .lp-window__devices-card,
   .landing-page .lp-window__alert,
   .landing-page .lp-cap-card,
-  .landing-page .lp-tql__tab.is-active,
+  .landing-page .lp-tql__tab,
   .landing-page .lp-hardware__grid,
   .landing-page .lp-final__card,
   .landing-page .lp-window--phone {
@@ -1850,7 +1858,7 @@
   .landing-page .lp-window__devices-card::before,
   .landing-page .lp-window__alert::before,
   .landing-page .lp-cap-card::before,
-  .landing-page .lp-tql__tab.is-active::before,
+  .landing-page .lp-tql__tab::before,
   .landing-page .lp-hardware__grid::before,
   .landing-page .lp-final__card::before,
   .landing-page .lp-window--phone::before {
@@ -1908,13 +1916,35 @@
   }
 
   .landing-page .button.lp-btn--secondary,
-  .landing-page .skip-link:focus-visible,
-  .landing-page .lp-tql__tab.is-active {
+  .landing-page .skip-link:focus-visible {
     background-color: var(--lp-hairline-strong);
   }
 
   .landing-page .button.lp-btn--secondary::before,
-  .landing-page .skip-link:focus-visible::before,
+  .landing-page .skip-link:focus-visible::before {
+    background-color: var(--lp-surface-raised);
+  }
+
+  .landing-page .lp-tql__tab {
+    background-color: transparent;
+  }
+
+  .landing-page .lp-tql__tab::before {
+    background-color: transparent;
+  }
+
+  .landing-page .lp-tql__tab:hover {
+    background-color: transparent;
+  }
+
+  .landing-page .lp-tql__tab:hover::before {
+    background-color: var(--lp-surface);
+  }
+
+  .landing-page .lp-tql__tab.is-active {
+    background-color: var(--lp-hairline-strong);
+  }
+
   .landing-page .lp-tql__tab.is-active::before {
     background-color: var(--lp-surface-raised);
   }

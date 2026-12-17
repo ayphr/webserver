@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { createDefaultAssistantState, type AssistantMessage, type AssistantState } from '@common';
-import { buildAssistantContextUpdate, mergeStreamResults, serverOwnedChatFields } from './assistant';
+import { buildAssistantContextUpdate, mergeStreamResults } from './assistant';
 import type { StreamResultRecord } from './internal';
 
 const assistantMessage = (id: number, content: string, createdAt = 2): AssistantMessage => ({
@@ -146,41 +146,6 @@ describe('mergeStreamResults', () => {
     expect(merged.chats.find((chat) => chat.id === 'chat-1')?.messages[1]?.content).toBe('Server response');
     expect(merged.chats.find((chat) => chat.id === 'chat-2')?.messages[1]?.content).toBe('Server response');
   });
-});
-
-test('server compaction metadata overrides client values', () => {
-  const serverChat = {
-    id: 'chat-1',
-    title: 'Chat',
-    folderId: null,
-    mode: 'chat' as const,
-    messages: [],
-    createdAt: 1,
-    updatedAt: 2,
-    contextSummary: 'Server summary',
-    compactedThroughMessageId: 4,
-    compactions: [{ createdAt: 3, compactedThroughMessageId: 4, beforeTokens: 344_000, afterTokens: 12_000 }],
-    checklist: {
-      title: 'Server checklist',
-      items: [{ id: 'one', text: 'Server item', completed: false }],
-      updatedAt: 3,
-    },
-  };
-  const clientChat = {
-    ...serverChat,
-    contextSummary: 'Client summary',
-    compactedThroughMessageId: 2,
-    compactions: [{ createdAt: 9, compactedThroughMessageId: 2, beforeTokens: 1, afterTokens: 1 }],
-  };
-
-  expect(serverOwnedChatFields(serverChat, clientChat)).toMatchObject({
-    contextSummary: 'Server summary',
-    compactedThroughMessageId: 4,
-    compactions: serverChat.compactions,
-    checklist: serverChat.checklist,
-  });
-  expect(serverOwnedChatFields(undefined, clientChat).compactions).toBeUndefined();
-  expect(serverOwnedChatFields(undefined, clientChat).checklist).toBeUndefined();
 });
 
 test('builds one atomic update for summary, marker, and event', () => {

@@ -484,18 +484,26 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, credits: initial
   );
 
   // Sync settings form fields when selected device changes
+  const selectedDeviceName = selectedDevice?.name?.trim() || '';
+  const selectedDeviceLocationId = selectedDevice?.locationId || '';
   useEffect(() => {
-    if (!selectedDevice) return;
+    if (selectedSerial === null) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setSettingsName(selectedDevice.name?.trim() || '');
-    setSettingsLocationId(selectedDevice.locationId || '');
+    setSettingsName(selectedDeviceName);
+    setSettingsLocationId(selectedDeviceLocationId);
     setSaveSuccess(false);
+  }, [selectedSerial, selectedDeviceName, selectedDeviceLocationId]);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setHasLoadedInitialData(false);
-  }, [selectedDevice]);
+  }, [selectedSerial]);
+
+  const hasSelectedDevice = Boolean(selectedDevice);
 
   // Load telemetry data points when a device is selected and tab is 'graphs', and poll automatically while visible.
   useEffect(() => {
-    if (!selectedDevice || view !== 'detail' || selectedSerial === null || detailTab !== 'graphs') return;
+    if (!hasSelectedDevice || view !== 'detail' || selectedSerial === null || detailTab !== 'graphs') return;
     let cancelled = false;
 
     const run = async (initial = false) => {
@@ -531,7 +539,7 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, credits: initial
       cancelled = true;
       window.clearInterval(timer);
     };
-  }, [selectedDevice, view, selectedSerial, detailTab, period]);
+  }, [hasSelectedDevice, view, selectedSerial, detailTab, period]);
 
   // Current reporting streak, shown instead of "last seen" while the device is online.
   useEffect(() => {
@@ -1068,11 +1076,7 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, credits: initial
                 No location
               </button>
             )}
-            <button
-              type="button"
-              className="devices__meta-link"
-              onClick={() => selectDetailTab('graphs')}
-            >
+            <span>
               <IconDatabase aria-hidden="true" size={14} strokeWidth={1.75} />
               <span
                 style={
@@ -1084,7 +1088,7 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, credits: initial
                 {selectedDevice.dataPointCount.toLocaleString()}
               </span>{' '}
               data points
-            </button>
+            </span>
             <span>
               <IconClock aria-hidden="true" size={14} strokeWidth={1.75} />
               {online
@@ -1304,7 +1308,7 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, credits: initial
                 {graphMode === 'combined' ? (
                   <div className="devices__chart-card">
                     <div className="devices__chart-container" style={{ position: 'relative' }} onContextMenu={(e) => e.preventDefault()}>
-                      <LineGraph key={period} data={combinedData} config={combinedConfig} />
+                      <LineGraph data={combinedData} config={combinedConfig} />
 
                     </div>
                   </div>
