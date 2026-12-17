@@ -284,85 +284,24 @@
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
-.queries-panel__workbench-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 8px 12px;
-  min-height: 44px;
-  padding: 8px 16px;
-  border-bottom: 1px solid var(--border-hairline);
-  background: rgba(255, 255, 255, 0.015);
-}
-
-.queries-panel__workbench-title {
+.queries-panel__format-button {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-}
-
-.queries-panel__status-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--text-dim);
-  transition: background-color var(--motion-fast) var(--ease-out-expo);
-}
-
-.queries-panel__status-dot.is-ready {
-  background: var(--status-success);
-}
-
-.queries-panel__status-dot.is-error {
-  background: var(--status-error);
-}
-
-.queries-panel__starters {
-  display: inline-flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 4px;
-}
-
-.queries-panel__starter-btn {
-  height: 28px;
-  padding: 0 8px;
+  justify-content: center;
+  height: 36px;
+  padding: 0 12px;
   appearance: none;
-  border: 1px solid transparent;
-  border-radius: var(--radius-sm);
-  background: transparent;
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
   color: var(--text-secondary);
   font-family: var(--font-family-base);
-  font-size: 12px;
-  font-weight: 400;
+  font-size: 13px;
+  font-weight: 500;
   cursor: pointer;
   white-space: nowrap;
   transition:
     color var(--motion-fast) var(--ease-out-expo),
-    background-color var(--motion-fast) var(--ease-out-expo),
-    border-color var(--motion-fast) var(--ease-out-expo);
-}
-
-.queries-panel__starter-btn:hover {
-  color: var(--text-primary);
-  background: var(--surface-hover-subtle);
-  border-color: var(--border-hairline);
-}
-
-.queries-panel__format-button {
-  height: 28px;
-  padding: 0 12px;
-  appearance: none;
-  border: 1px solid var(--border-hairline);
-  border-radius: var(--radius-sm);
-  background: var(--bg-elevated);
-  color: var(--text-primary);
-  font-family: var(--font-family-base);
-  font-size: 12px;
-  font-weight: 500;
-  cursor: pointer;
-  transition:
     background-color var(--motion-fast) var(--ease-out-expo),
     border-color var(--motion-fast) var(--ease-out-expo),
     opacity var(--motion-fast) var(--ease-out-expo);
@@ -370,7 +309,8 @@
 
 .queries-panel__format-button:hover:not(:disabled) {
   border-color: var(--border-control-hover);
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--bg-elevated);
+  color: var(--text-primary);
 }
 
 .queries-panel__format-button:disabled {

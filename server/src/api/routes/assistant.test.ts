@@ -4,7 +4,7 @@ import { parsePreferencesPatch } from './assistant';
 describe('assistant CRUD preferences validation', () => {
   it('accepts valid preference patches', () => {
     const patch = parsePreferencesPatch({
-      defaultVariant: 'plus',
+      defaultVariant: 'ultra',
       sendShortcut: 'shift-enter',
       permissionLevel: 'sometimes-ask',
       notificationLevel: 'never',
@@ -14,7 +14,7 @@ describe('assistant CRUD preferences validation', () => {
     });
 
     expect(patch).toEqual({
-      defaultVariant: 'plus',
+      defaultVariant: 'ultra',
       sendShortcut: 'shift-enter',
       permissionLevel: 'sometimes-ask',
       notificationLevel: 'never',
@@ -39,7 +39,7 @@ describe('assistant CRUD preferences validation', () => {
   });
 
   it('rejects unknown variants or permission levels', () => {
-    expect(() => parsePreferencesPatch({ defaultVariant: 'ultra' })).toThrow('invalid defaultVariant');
+    expect(() => parsePreferencesPatch({ defaultVariant: 'unknown-variant' })).toThrow('invalid defaultVariant');
     expect(() => parsePreferencesPatch({ permissionLevel: 'root' })).toThrow('invalid permissionLevel');
   });
 });

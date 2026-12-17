@@ -68,21 +68,6 @@ const RANGE_PRESETS: ReadonlyArray<{ id: Exclude<RangePreset, 'custom'>; label: 
   { id: '30d', label: '30d', ms: 30 * 24 * 60 * 60 * 1000 },
 ];
 
-const STARTER_QUERIES: ReadonlyArray<{ label: string; query: string }> = [
-  {
-    label: 'Latest 100',
-    query: 'findAll()\n  then sortDescending(p -> { p.timestamp })\n  then limit(100)',
-  },
-  {
-    label: 'Warm > 25°',
-    query: 'findAll(p -> { p.temperature > 25 })\n  then sortDescending(p -> { p.timestamp })\n  then limit(50)',
-  },
-  {
-    label: 'Hourly avg',
-    query: "findAll()\n  then window('1h', 'avg', p -> { p.temperature })\n  then sortAscending(p -> { p.timestamp })",
-  },
-];
-
 export interface QueriesPanelProps {
   user: SelfUser;
   credits: CreditBalance | null;
@@ -457,13 +442,6 @@ export const QueriesPanel = ({ user, credits, onCreditsChange, onNavigate }: Que
       : rangeError ?? null;
   const canAssist = !assistUnavailableReason && Boolean(assistPrompt.trim()) && !isAssisting;
 
-  const editorStatus = !trimmedQuery ? 'empty' : validation.valid ? 'ready' : 'error';
-  const editorStatusLabel = editorStatus === 'ready'
-    ? 'Ready'
-    : editorStatus === 'error'
-      ? 'Check syntax'
-      : 'Empty';
-
   const patchDraft = (patch: Partial<QueryDraft>) => {
     setDraft((current) => ({ ...current, ...patch }));
     setError(null);
@@ -675,6 +653,14 @@ export const QueriesPanel = ({ user, credits, onCreditsChange, onNavigate }: Que
             </a>
             <button
               type="button"
+              className="queries-panel__format-button"
+              onClick={handleFormat}
+              disabled={!validation.valid}
+            >
+              Format
+            </button>
+            <button
+              type="button"
               className={`queries-panel__assist-toggle ${isAssistOpen ? 'is-active' : ''}`}
               onClick={() => setIsAssistOpen((open) => !open)}
               aria-expanded={isAssistOpen}
@@ -827,40 +813,6 @@ export const QueriesPanel = ({ user, credits, onCreditsChange, onNavigate }: Que
               />
             </div>
           )}
-
-          <div className="queries-panel__workbench-bar">
-            <div className="queries-panel__workbench-title">
-              <span
-                className={`queries-panel__status-dot is-${editorStatus}`}
-                title={editorStatusLabel}
-                aria-label={editorStatusLabel}
-              />
-              <div className="queries-panel__starters" role="group" aria-label="Starter queries">
-                {STARTER_QUERIES.map((starter) => (
-                  <button
-                    key={starter.label}
-                    type="button"
-                    className="queries-panel__starter-btn"
-                    onClick={() => {
-                      setAssistExplanation(null);
-                      patchDraft({ query: starter.query });
-                    }}
-                  >
-                    {starter.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <button
-              type="button"
-              className="queries-panel__format-button"
-              onClick={handleFormat}
-              disabled={!validation.valid}
-            >
-              Format
-            </button>
-          </div>
 
           <div className="queries-panel__editor" onKeyDown={handleEditorKeyDown}>
             <CodeMirror
