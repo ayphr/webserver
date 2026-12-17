@@ -676,7 +676,7 @@
   transform: rotate(180deg);
 }
 
-.n-sidebar__accountMenu {
+.n-sidebar__accountDisplay .n-sidebar__accountMenu {
   --sq-r: 12px;
   --sq-bg: #16171a;
   --sq-border-color: rgba(237, 237, 237, 0.12);
@@ -787,7 +787,7 @@
   transform: rotate(180deg);
 }
 
-.n-sidebar__accountSubmenu--floating {
+.n-sidebar__accountMenu .n-sidebar__accountSubmenu--floating {
   --sq-r: 10px;
   --sq-bg: #1b1d21;
   --sq-border-color: rgba(237, 237, 237, 0.12);
