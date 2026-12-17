@@ -63,6 +63,7 @@ export type LineGraphConfigOptions = {
   tooltipCallbacks?: ChartTooltipCallbacks;
   tooltipFilter?: (item: ChartTooltipItem) => boolean;
   enableDecimation?: boolean;
+  animate?: boolean;
 };
 
 /**
@@ -80,13 +81,14 @@ export function createLineGraphConfig({
   // Chart.js's built-in lttb decimation drops `y: null` break points and bridges gaps;
   // segment-aware decimation is handled in `buildSeriesDataWithGaps` instead.
   enableDecimation = false,
+  animate = true,
 }: LineGraphConfigOptions) {
   return {
     responsive: true,
     maintainAspectRatio: false,
     parsing: false as const,
     font: { family: "'DM Sans', sans-serif" },
-    animation: { duration: 250 },
+    animation: animate ? { duration: 250 } : (false as const),
     transitions: {
       zoom: { animation: { duration: 0 } },
       active: { animation: { duration: 0 } },

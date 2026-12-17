@@ -36,7 +36,7 @@ import type { LineGraphScale } from '../graphs/types';
 import { SERIES_DEFINITIONS, type SeriesId, useEnabledSeries, getSeriesDefinition } from '../../lib/series';
 import { DEVICE_PERIODS, type DevicePeriod } from '../../lib/devicePeriod';
 import { CHART_COLORS, createLineGraphConfig, resolveCssColor } from '../../lib/chartTheme';
-import { buildSeriesDataWithGaps, computeGapThreshold } from '../../lib/series/gaps';
+import { buildSeriesDataWithGaps, computeGapThresholdFromSorted } from '../../lib/series/gaps';
 import type { DashboardTarget, DeviceDetailTab, DeviceRouteState } from '../../lib/dashboardRoutes';
 import { DeviceExportModal } from './DeviceExportModal';
 import { DataFillModal } from './DataFillModal';
@@ -84,11 +84,10 @@ type GraphWindow = {
   limitMax: number;
 };
 
-function computeGraphWindow(points: DataPoint[], period: Period = '24h'): GraphWindow | null {
-  if (points.length === 0) return null;
-  const times = points.map((p) => toDate(p.timestamp).getTime()).sort((a, b) => a - b);
-  const extentMin = times[0];
-  const extentMax = times[times.length - 1];
+function computeGraphWindow(sortedPoints: ReadonlyArray<{ time: number }>, period: Period = '24h'): GraphWindow | null {
+  if (sortedPoints.length === 0) return null;
+  const extentMin = sortedPoints[0].time;
+  const extentMax = sortedPoints[sortedPoints.length - 1].time;
 
   if (extentMax <= extentMin) {
     return {
@@ -190,10 +189,12 @@ function createMetricConfig(
   showGrid: boolean,
   period: Period,
   zoomWindow: GraphWindow | null,
+  animate: boolean,
 ) {
   return {
     ...createLineGraphConfig({
       showLegend,
+      animate,
       zoomMinRange: GRAPH_MAX_ZOOM_IN_MS,
       zoomWindow,
       tooltipCallbacks: {
@@ -628,19 +629,29 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, credits: initial
 
   // Metrics summary statistics for the period
   const seriesStats = useMemo(() => {
-    if (dataPoints.length === 0 || enabledDefs.length === 0) return [];
-    const avg = (arr: number[]) => arr.reduce((a, b) => a + b, 0) / arr.length;
+    if (graphMode !== 'summary' || dataPoints.length === 0 || enabledDefs.length === 0) return [];
     return enabledDefs.map((def) => {
-      const values = dataPoints.map((p) => def.getValue(p));
+      let min = Infinity;
+      let max = -Infinity;
+      let sum = 0;
+      let validCount = 0;
+      for (const p of dataPoints) {
+        const v = def.getValue(p);
+        if (!Number.isFinite(v)) continue;
+        if (v < min) min = v;
+        if (v > max) max = v;
+        sum += v;
+        validCount += 1;
+      }
       return {
         def,
-        min: Math.min(...values),
-        max: Math.max(...values),
-        avg: avg(values),
+        min: validCount > 0 ? min : 0,
+        max: validCount > 0 ? max : 0,
+        avg: validCount > 0 ? sum / validCount : 0,
         count: dataPoints.length,
       };
     });
-  }, [dataPoints, enabledDefs]);
+  }, [graphMode, dataPoints, enabledDefs]);
 
   // Unit grouping for combined chart axes
   const unitGroups = useMemo(() => Array.from(new Set(enabledDefs.map((d) => d.unit))), [enabledDefs]);
@@ -661,11 +672,14 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, credits: initial
         .sort((a, b) => a.time - b.time),
     [dataPoints],
   );
-  const gapThreshold = useMemo(() => computeGapThreshold(dataPoints), [dataPoints]);
-  const graphWindow = useMemo(() => computeGraphWindow(dataPoints, period), [dataPoints, period]);
+  const gapThreshold = useMemo(() => computeGapThresholdFromSorted(sortedDataPoints), [sortedDataPoints]);
+  const graphWindow = useMemo(() => computeGraphWindow(sortedDataPoints, period), [sortedDataPoints, period]);
+  const isLargeDataset = dataPoints.length > 250;
 
   const combinedData = useMemo(() => {
+    if (graphMode !== 'combined') return { datasets: [] };
     const pointRadius = dataPoints.length > 80 ? 0 : 2;
+    const tension = isLargeDataset ? 0 : 0.25;
     return {
       datasets: enabledDefs.map((def) => ({
         label: def.label,
@@ -676,7 +690,7 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, credits: initial
         borderColor: resolveCssColor(def.color),
         backgroundColor: 'transparent',
         yAxisID: unitToScaleId.get(def.unit) ?? 'y',
-        tension: 0.25,
+        tension,
         fill: false,
         borderWidth: 2,
         borderDash: def.dash,
@@ -685,7 +699,7 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, credits: initial
         pointHoverRadius: 4,
       })),
     };
-  }, [dataPoints.length, sortedDataPoints, enabledDefs, unitToScaleId, gapThreshold]);
+  }, [graphMode, dataPoints.length, isLargeDataset, sortedDataPoints, enabledDefs, unitToScaleId, gapThreshold]);
 
 
 
@@ -734,6 +748,7 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, credits: initial
       ...createLineGraphConfig({
         showLegend,
         styledLegend: true,
+        animate: !isLargeDataset,
         zoomMinRange: GRAPH_MAX_ZOOM_IN_MS,
         zoomWindow: graphWindow,
         tooltipCallbacks: {
@@ -745,36 +760,37 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, credits: initial
       }),
       scales,
     };
-  }, [unitGroups, showAxes, showXAxis, showLegend, showGrid, period, graphWindow]);
+  }, [unitGroups, showAxes, showXAxis, showLegend, showGrid, period, graphWindow, isLargeDataset]);
 
-  const separateCharts = useMemo(
-    () =>
-      enabledDefs.map((def) => ({
-        def,
-        data: {
-          datasets: [
-            {
-              label: def.label,
-              data: buildSeriesDataWithGaps(sortedDataPoints, def.getValue, gapThreshold),
-              parsing: false,
-              normalized: true,
-              spanGaps: false,
-              borderColor: resolveCssColor(def.color),
-              backgroundColor: 'transparent',
-              tension: 0.25,
-              fill: false,
-              borderWidth: 2,
-              borderDash: def.dash,
-              pointStyle: def.pointStyle,
-              pointRadius: dataPoints.length > 80 ? 0 : 2,
-              pointHoverRadius: 4,
-            },
-          ],
-        },
-        config: createMetricConfig(def.unit, showAxes, showXAxis, showLegend, showGrid, period, graphWindow),
-      })),
-    [dataPoints.length, sortedDataPoints, period, enabledDefs, showAxes, showXAxis, showLegend, showGrid, gapThreshold, graphWindow],
-  );
+  const separateCharts = useMemo(() => {
+    if (graphMode !== 'separate') return [];
+    const pointRadius = dataPoints.length > 80 ? 0 : 2;
+    const tension = isLargeDataset ? 0 : 0.25;
+    return enabledDefs.map((def) => ({
+      def,
+      data: {
+        datasets: [
+          {
+            label: def.label,
+            data: buildSeriesDataWithGaps(sortedDataPoints, def.getValue, gapThreshold),
+            parsing: false,
+            normalized: true,
+            spanGaps: false,
+            borderColor: resolveCssColor(def.color),
+            backgroundColor: 'transparent',
+            tension,
+            fill: false,
+            borderWidth: 2,
+            borderDash: def.dash,
+            pointStyle: def.pointStyle,
+            pointRadius,
+            pointHoverRadius: 4,
+          },
+        ],
+      },
+      config: createMetricConfig(def.unit, showAxes, showXAxis, showLegend, showGrid, period, graphWindow, !isLargeDataset),
+    }));
+  }, [graphMode, dataPoints.length, isLargeDataset, sortedDataPoints, period, enabledDefs, showAxes, showXAxis, showLegend, showGrid, gapThreshold, graphWindow]);
 
   if (effectiveIsLoading) {
     return (<div style={{ display: 'flex', flexDirection: 'column', gap: 16 }} aria-busy="true" aria-label="Loading devices"><div style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}><Skeleton width={120} height={18} /><Skeleton width={136} height={36} radius={10} /></div><SkeletonRows count={5} height={56} /></div>);

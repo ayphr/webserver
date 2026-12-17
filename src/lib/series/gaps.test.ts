@@ -28,7 +28,7 @@ describe('buildSeriesDataWithGaps', () => {
     const threshold = computeGapThreshold(sorted.map((s) => s.point));
     expect(threshold).toBe(step * 10);
 
-    const series = buildSeriesDataWithGaps(sorted, (p) => p.temperature, threshold, 100);
+    const series = buildSeriesDataWithGaps(sorted, (p) => p.temperature, threshold, 200);
     const nullPoints = series.filter((pt) => pt.y === null);
 
     expect(nullPoints).toHaveLength(1);

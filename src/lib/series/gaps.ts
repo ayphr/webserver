@@ -3,26 +3,33 @@ import { toDate } from '../date';
 
 export type SeriesPoint = { x: number; y: number | null };
 
-const DEFAULT_MAX_SEGMENT_POINTS = 350;
+const DEFAULT_MAX_TOTAL_POINTS = 350;
 
 /**
  * Break lines wherever consecutive samples are further apart than 10x the median
  * sample interval, so real outages show up as gaps instead of straight lines.
  */
-export function computeGapThreshold(points: DataPoint[]): number | undefined {
-  if (points.length < 3) return undefined;
-  const times = points
-    .map((p) => toDate(p.timestamp).getTime())
-    .sort((a, b) => a - b);
+export function computeGapThresholdFromSorted(
+  sortedPoints: ReadonlyArray<{ time: number }>,
+): number | undefined {
+  if (sortedPoints.length < 3) return undefined;
   const deltas: number[] = [];
-  for (let i = 1; i < times.length; i += 1) {
-    const delta = times[i] - times[i - 1];
+  for (let i = 1; i < sortedPoints.length; i += 1) {
+    const delta = sortedPoints[i].time - sortedPoints[i - 1].time;
     if (delta > 0) deltas.push(delta);
   }
   if (deltas.length === 0) return undefined;
   deltas.sort((a, b) => a - b);
   const median = deltas[Math.floor(deltas.length / 2)];
   return median * 10;
+}
+
+export function computeGapThreshold(points: DataPoint[]): number | undefined {
+  if (points.length < 3) return undefined;
+  const sortedTimes = points
+    .map((p) => ({ time: toDate(p.timestamp).getTime() }))
+    .sort((a, b) => a.time - b.time);
+  return computeGapThresholdFromSorted(sortedTimes);
 }
 
 /**
@@ -83,24 +90,23 @@ function decimateSegmentLttb(
 /**
  * Inserts explicit null break points wherever consecutive samples exceed
  * gapThreshold so Chart.js leaves a visual gap instead of connecting them,
- * and decimates large contiguous segments independently so gap markers are
- * never dropped.
+ * and decimates contiguous segments proportionally so both gap markers and
+ * total point budgets are preserved.
  */
 export function buildSeriesDataWithGaps(
-  sortedPoints: Array<{ time: number; point: DataPoint }>,
+  sortedPoints: ReadonlyArray<{ time: number; point: DataPoint }>,
   getValue: (point: DataPoint) => number,
   gapThreshold: number | undefined,
-  maxSegmentPoints = DEFAULT_MAX_SEGMENT_POINTS,
+  maxTotalPoints = DEFAULT_MAX_TOTAL_POINTS,
 ): SeriesPoint[] {
-  const result: SeriesPoint[] = [];
-  let currentSegment: Array<{ x: number; y: number }> = [];
+  type Segment = Array<{ x: number; y: number }>;
+  const items: Array<{ kind: 'segment'; points: Segment } | { kind: 'break'; point: SeriesPoint }> = [];
+  let currentSegment: Segment = [];
+  let totalFinitePoints = 0;
 
   const flushSegment = () => {
     if (currentSegment.length === 0) return;
-    const decimated = decimateSegmentLttb(currentSegment, maxSegmentPoints);
-    for (const pt of decimated) {
-      result.push(pt);
-    }
+    items.push({ kind: 'segment', points: currentSegment });
     currentSegment = [];
   };
 
@@ -110,18 +116,36 @@ export function buildSeriesDataWithGaps(
       const prevTime = sortedPoints[i - 1].time;
       if (time - prevTime > gapThreshold) {
         flushSegment();
-        result.push({ x: prevTime + (time - prevTime) / 2, y: null });
+        items.push({ kind: 'break', point: { x: prevTime + (time - prevTime) / 2, y: null } });
       }
     }
     const y = getValue(point);
     if (Number.isFinite(y)) {
       currentSegment.push({ x: time, y });
+      totalFinitePoints += 1;
     } else {
       flushSegment();
-      result.push({ x: time, y: null });
+      items.push({ kind: 'break', point: { x: time, y: null } });
+    }
+  }
+  flushSegment();
+
+  const needsDecimation = totalFinitePoints > maxTotalPoints;
+  const result: SeriesPoint[] = [];
+
+  for (const item of items) {
+    if (item.kind === 'break') {
+      result.push(item.point);
+      continue;
+    }
+    const budget = needsDecimation
+      ? Math.max(2, Math.round(maxTotalPoints * (item.points.length / totalFinitePoints)))
+      : item.points.length;
+    const decimated = decimateSegmentLttb(item.points, budget);
+    for (const pt of decimated) {
+      result.push(pt);
     }
   }
 
-  flushSegment();
   return result;
 }

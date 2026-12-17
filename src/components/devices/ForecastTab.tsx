@@ -214,7 +214,7 @@ export function ForecastTab({ serial, locked, onNavigate, isFullscreen }: Props)
         borderColor: color,
         backgroundColor: 'transparent',
         yAxisID: m.axis,
-        tension: 0.25,
+        tension: dataPoints.length > 250 ? 0 : 0.25,
         fill: false,
         borderWidth: 2,
         borderDash: [],
@@ -285,6 +285,7 @@ export function ForecastTab({ serial, locked, onNavigate, isFullscreen }: Props)
       ...createLineGraphConfig({
         showLegend: true,
         styledLegend: true,
+        animate: dataPoints.length <= 250,
         zoomMinRange: FORECAST_MAX_ZOOM_IN_MS,
         zoomWindow: axisWindow,
         enableDecimation: false,
@@ -314,7 +315,7 @@ export function ForecastTab({ serial, locked, onNavigate, isFullscreen }: Props)
       }),
       scales: scales as LineGraphConfig['scales'],
     };
-  }, [axisWindow, tempSymbol]);
+  }, [axisWindow, tempSymbol, dataPoints.length]);
 
   if (locked) {
     return (
