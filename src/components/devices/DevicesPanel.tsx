@@ -36,6 +36,7 @@ import type { LineGraphScale } from '../graphs/types';
 import { SERIES_DEFINITIONS, type SeriesId, useEnabledSeries, getSeriesDefinition } from '../../lib/series';
 import { DEVICE_PERIODS, type DevicePeriod } from '../../lib/devicePeriod';
 import { CHART_COLORS, createLineGraphConfig, resolveCssColor } from '../../lib/chartTheme';
+import { buildSeriesDataWithGaps, computeGapThreshold } from '../../lib/series/gaps';
 import type { DashboardTarget, DeviceDetailTab, DeviceRouteState } from '../../lib/dashboardRoutes';
 import { DeviceExportModal } from './DeviceExportModal';
 import { DataFillModal } from './DataFillModal';
@@ -65,46 +66,6 @@ function formatChartLabel(value: Date | string, period: string, withYear = false
     return time;
   }
   return `${date} ${time}`;
-}
-
-/** Break lines wherever consecutive samples are further apart than 10x the median
- * sample interval, so real outages show up as gaps instead of straight lines. */
-function computeGapThreshold(points: DataPoint[]): number | undefined {
-  if (points.length < 3) return undefined;
-  const times = points
-    .map((p) => toDate(p.timestamp).getTime())
-    .sort((a, b) => a - b);
-  const deltas: number[] = [];
-  for (let i = 1; i < times.length; i += 1) {
-    const delta = times[i] - times[i - 1];
-    if (delta > 0) deltas.push(delta);
-  }
-  if (deltas.length === 0) return undefined;
-  deltas.sort((a, b) => a - b);
-  const median = deltas[Math.floor(deltas.length / 2)];
-  return median * 10;
-}
-
-/** Insert explicit null break points wherever consecutive samples exceed
- * gapThreshold so Chart.js leaves a visual gap instead of connecting them. */
-function buildSeriesDataWithGaps(
-  sortedPoints: Array<{ time: number; point: DataPoint }>,
-  getValue: (point: DataPoint) => number,
-  gapThreshold: number | undefined,
-): Array<{ x: number; y: number | null }> {
-  const result: Array<{ x: number; y: number | null }> = [];
-  for (let i = 0; i < sortedPoints.length; i += 1) {
-    const { time, point } = sortedPoints[i];
-    if (i > 0 && gapThreshold !== undefined) {
-      const prevTime = sortedPoints[i - 1].time;
-      if (time - prevTime > gapThreshold) {
-        result.push({ x: prevTime + (time - prevTime) / 2, y: null });
-      }
-    }
-    const y = getValue(point);
-    result.push({ x: time, y: Number.isFinite(y) ? y : null });
-  }
-  return result;
 }
 
 function deviceLabel(device: DeviceSummary): string {

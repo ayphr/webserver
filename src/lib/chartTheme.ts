@@ -77,7 +77,9 @@ export function createLineGraphConfig({
   zoomWindow,
   tooltipCallbacks,
   tooltipFilter,
-  enableDecimation = true,
+  // Chart.js's built-in lttb decimation drops `y: null` break points and bridges gaps;
+  // segment-aware decimation is handled in `buildSeriesDataWithGaps` instead.
+  enableDecimation = false,
 }: LineGraphConfigOptions) {
   return {
     responsive: true,
