@@ -163,6 +163,9 @@ export function TeamPanel({ isManager = false, userUuid, initialTab, onTabChange
         const data = await api.teams.subscription();
         if (cancelled) return;
         setSubscription(data);
+        if (data.team.billingInterval) {
+          setBillingInterval(data.team.billingInterval);
+        }
         setSubscriptionError(null);
       } catch (err) {
         if (cancelled) return;
@@ -302,7 +305,7 @@ export function TeamPanel({ isManager = false, userUuid, initialTab, onTabChange
       const updated = await api.teams.updateTeam({ name: value });
       setTeam(updated);
       setTeamName(updated.name ?? value);
-      setNameSuccess('Team name updated.');
+      setNameSuccess('Team name updated');
     } catch (err) {
       setNameError(err instanceof Error ? err.message : 'Failed to update team name');
     } finally {
@@ -466,6 +469,7 @@ export function TeamPanel({ isManager = false, userUuid, initialTab, onTabChange
       </div>
 
       <div
+        className="team-panel__tab-panel"
         role="tabpanel"
         id={`${tabIdPrefix}-panel-${activeTab}`}
         aria-labelledby={`${tabIdPrefix}-tab-${activeTab}`}
@@ -622,21 +626,34 @@ export function TeamPanel({ isManager = false, userUuid, initialTab, onTabChange
       {activeTab === 'settings' && isManager && (
         <>
           <section className="team-panel__section">
-            <h4 className="team-panel__section-title">Team name</h4>
-            <div className="team-panel__invite-form">
-              <Input
-                label="Name"
-                value={teamName}
-                onChange={(e) => setTeamName(e.target.value)}
-                fullWidth
-              />
-              {nameError && <p className="team-panel__error" role="alert">{nameError}</p>}
-              {nameSuccess && <p className="team-panel__loading" role="status">{nameSuccess}</p>}
-              <div className="team-panel__edit-actions">
-                <Button onClick={() => void handleSaveName()} isLoading={isSavingName} disabled={isSavingName}>
+            <div className="team-panel__section-head">
+              <h4 className="team-panel__section-title">Team name</h4>
+              <p className="team-panel__section-desc">Display name shown to all team members</p>
+            </div>
+            <div className="team-panel__name-form">
+              <div className="team-panel__name-row">
+                <div className="team-panel__name-input">
+                  <Input
+                    aria-label="Team name"
+                    value={teamName}
+                    onChange={(e) => {
+                      setTeamName(e.target.value);
+                      if (nameError) setNameError(null);
+                      if (nameSuccess) setNameSuccess(null);
+                    }}
+                    fullWidth
+                  />
+                </div>
+                <Button
+                  onClick={() => void handleSaveName()}
+                  isLoading={isSavingName}
+                  disabled={isSavingName || teamName.trim() === (team.name ?? '').trim()}
+                >
                   Save
                 </Button>
               </div>
+              {nameError && <p className="team-panel__error" role="alert">{nameError}</p>}
+              {nameSuccess && <p className="team-panel__success" role="status">{nameSuccess}</p>}
             </div>
           </section>
 
@@ -646,45 +663,59 @@ export function TeamPanel({ isManager = false, userUuid, initialTab, onTabChange
                 <h4 className="team-panel__section-title">Subscription</h4>
                 <p className="team-panel__subscription-current">
                   Current plan: <strong>{PLAN_NAMES[team.tier]}</strong>
+                  {subscription?.team.billingInterval && ` · ${subscription.team.billingInterval === 'year' ? 'Yearly' : 'Monthly'}`}
                   {subscription?.team.subscriptionStatus && ` · ${subscription.team.subscriptionStatus}`}
                 </p>
               </div>
-              {team.stripeCustomerId && (
-                <Button variant="secondary" onClick={() => void handlePortal()} isLoading={isOpeningPortal}>
-                  <IconExternalLink size={16} />
-                  Manage billing
-                </Button>
-              )}
-            </div>
-
-            <div className="team-panel__subscription-interval">
-              <Select
-                label="Billing interval"
-                value={billingInterval}
-                onChange={(event) => setBillingInterval(event.target.value as BillingInterval)}
-                options={INTERVAL_OPTIONS}
-              />
+              <div className="team-panel__subscription-controls">
+                <div className="team-panel__subscription-interval">
+                  <Select
+                    aria-label="Billing interval"
+                    value={billingInterval}
+                    onChange={(event) => setBillingInterval(event.target.value as BillingInterval)}
+                    options={INTERVAL_OPTIONS}
+                  />
+                </div>
+                {team.stripeCustomerId && (
+                  <Button variant="secondary" onClick={() => void handlePortal()} isLoading={isOpeningPortal}>
+                    <IconExternalLink size={16} />
+                    Manage billing
+                  </Button>
+                )}
+              </div>
             </div>
 
             {subscriptionError && <p className="team-panel__error" role="alert">{subscriptionError}</p>}
             {!subscription && !subscriptionError && (
-              <div aria-busy="true" aria-label="Loading plans"><SkeletonCards count={3} height={180} /></div>
+              <div aria-busy="true" aria-label="Loading plans"><SkeletonCards count={2} height={180} /></div>
             )}
 
             <div className="team-panel__plans">
               {teamPlans.map((plan) => {
-                const isCurrent = team.tier === plan.tier && (subscription?.team.billingInterval ?? 'month') === plan.interval;
+                const currentInterval = subscription?.team.billingInterval;
+                const isSameTier = team.tier === plan.tier;
+                const isCurrent = isSameTier && (!currentInterval || currentInterval === plan.interval);
+                const isIntervalSwitch = isSameTier && Boolean(currentInterval) && currentInterval !== plan.interval;
                 const features = getPlanFeatures(plan.tier);
+                const actionLabel = isCurrent
+                  ? 'Current plan'
+                  : isIntervalSwitch
+                    ? (plan.interval === 'year' ? 'Switch to yearly' : 'Switch to monthly')
+                    : 'Choose plan';
+
                 return (
                   <div
                     key={plan.tier}
                     className={`team-panel__plan ${isCurrent ? 'team-panel__plan--current' : ''}`}
                   >
                     <div className="team-panel__plan-head">
-                      <span className="team-panel__plan-name">
-                        {getBadgeIcon(plan.tier)}
-                        <span>{PLAN_NAMES[plan.tier]}</span>
-                      </span>
+                      <div className="team-panel__plan-titleRow">
+                        <span className="team-panel__plan-name">
+                          {getBadgeIcon(plan.tier)}
+                          <span>{PLAN_NAMES[plan.tier]}</span>
+                        </span>
+                        {isCurrent && <span className="team-panel__plan-badge">Current</span>}
+                      </div>
                       <span className="team-panel__plan-price">
                         {formatPlanPrice(plan)}
                         {plan.amount != null && <span>/{plan.interval === 'year' ? 'yr' : 'mo'}</span>}
@@ -701,36 +732,64 @@ export function TeamPanel({ isManager = false, userUuid, initialTab, onTabChange
                     </ul>
                     <Button
                       variant={isCurrent ? 'secondary' : 'primary'}
-                      disabled={isCurrent || checkoutTier !== null || !plan.priceId}
+                      disabled={!subscription || isCurrent || checkoutTier !== null || !plan.priceId}
                       isLoading={checkoutTier === plan.tier}
                       onClick={() => void handleCheckout(plan.tier)}
                     >
-                      {isCurrent ? 'Current plan' : 'Choose plan'}
+                      {actionLabel}
                     </Button>
                   </div>
                 );
               })}
             </div>
+
             <div className="team-panel__free-plan">
-              <button type="button" className="team-panel__free-toggle" onClick={() => setShowFreePlan((value) => !value)}>
-                <span>Free plan</span><span>{showFreePlan ? 'Hide' : 'Show'}</span>
+              <button
+                type="button"
+                className="team-panel__free-toggle"
+                aria-expanded={showFreePlan}
+                onClick={() => setShowFreePlan((value) => !value)}
+              >
+                <span>Free plan{team.tier === 'free' ? ' (Current)' : ''}</span>
+                <span>{showFreePlan ? 'Hide' : 'Show'}</span>
               </button>
               {showFreePlan && (
                 <div className="team-panel__free-content">
                   <span>1 member · 2 devices · 7 days data retention</span>
-                  <Button variant={team.tier === 'free' ? 'secondary' : 'primary'} disabled={team.tier === 'free'} onClick={() => void handleFreePlan()}>
-                    {team.tier === 'free' ? 'Current plan' : 'Choose free plan'}
+                  <Button
+                    variant={team.tier === 'free' ? 'secondary' : 'primary'}
+                    disabled={team.tier === 'free'}
+                    onClick={() => void handleFreePlan()}
+                  >
+                    {team.tier === 'free' ? 'Current plan' : 'Downgrade to free'}
                   </Button>
                 </div>
               )}
             </div>
+
             {subscription && subscription.trialDays > 0 && (
               <p className="team-panel__subscription-note">
-                New subscriptions include a {subscription.trialDays}-day free trial.
+                New subscriptions include a {subscription.trialDays}-day free trial
               </p>
             )}
-            <div className="team-panel__danger-actions">
-              <Button variant="danger" onClick={() => setConfirmation({ title: 'Delete team?', message: `Delete ${team.name ?? 'this team'}? This cannot be undone.`, action: () => void handleDeleteTeam() })}>
+          </section>
+
+          <section className="team-panel__section team-panel__section--danger">
+            <div className="team-panel__danger-row">
+              <div className="team-panel__section-head">
+                <h4 className="team-panel__section-title">Danger zone</h4>
+                <p className="team-panel__section-desc">
+                  Permanently delete {team.name ?? 'this team'} and remove all member access
+                </p>
+              </div>
+              <Button
+                variant="danger"
+                onClick={() => setConfirmation({
+                  title: 'Delete team?',
+                  message: `Delete ${team.name ?? 'this team'}? This cannot be undone.`,
+                  action: () => void handleDeleteTeam(),
+                })}
+              >
                 Delete team
               </Button>
             </div>

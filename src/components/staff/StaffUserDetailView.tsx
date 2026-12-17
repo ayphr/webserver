@@ -1,10 +1,22 @@
 import { useId, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../lib/api';
-import { Button, createTabKeyDownHandler, Select, Modal, PunishModal, Checkbox, Skeleton, SkeletonRows } from '../common';
-import { IconArrowLeft, IconEye, IconTrash, IconUser } from '@tabler/icons-react';
+import {
+  Avatar,
+  Button,
+  Checkbox,
+  Modal,
+  ProgressBar,
+  PunishModal,
+  Select,
+  Skeleton,
+  SkeletonRows,
+  createTabKeyDownHandler,
+} from '../common';
+import { IconArrowLeft, IconSettings, IconTrash } from '@tabler/icons-react';
 import type { PublicUser, Team } from '@common';
 import { PLAN_NAMES, SUBSCRIPTION_TIERS } from '@common';
+import { formatDisplayDate } from '../../lib/date';
 import type { StaffUserTab } from '../../lib/dashboardRoutes';
 import '../common/Tabs.css';
 
@@ -44,7 +56,6 @@ export function StaffUserDetailView({ user, onBack, tab: routeTab, onTabChange }
   const [modalTeam, setModalTeam] = useState<TeamEntry | null>(null);
   const [modalRole, setModalRole] = useState('member');
   const [modalTier, setModalTier] = useState<string>('');
-  const [modalSeats, setModalSeats] = useState(1);
   const [modalGifted, setModalGifted] = useState(false);
   const [saving, setSaving] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -55,14 +66,16 @@ export function StaffUserDetailView({ user, onBack, tab: routeTab, onTabChange }
   const load = async () => {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: ['staff', 'user', user.uuid] }),
+      queryClient.invalidateQueries({ queryKey: ['users', 'byUuid', user.uuid] }),
+      queryClient.invalidateQueries({ queryKey: ['staff', 'users'] }),
     ]);
   };
 
   const openModal = (entry: TeamEntry) => {
+    setActionError(null);
     setModalTeam(entry);
     setModalRole(entry.role);
     setModalTier(entry.team.tier);
-    setModalSeats(entry.team.seats ?? 1);
     setModalGifted(Boolean(entry.team.gifted));
   };
 
@@ -73,7 +86,6 @@ export function StaffUserDetailView({ user, onBack, tab: routeTab, onTabChange }
     try {
       await api.staff.teams.update(modalTeam.team.id, {
         tier: modalTier,
-        seats: modalSeats,
         gifted: modalGifted,
       });
       await api.staff.teams.updateMemberRole(modalTeam.team.id, user.uuid, modalRole);
@@ -89,6 +101,7 @@ export function StaffUserDetailView({ user, onBack, tab: routeTab, onTabChange }
   const removeMember = async () => {
     if (!modalTeam) return;
     setSaving(true);
+    setActionError(null);
     try {
       await api.staff.teams.removeMember(modalTeam.team.id, user.uuid);
       setModalTeam(null);
@@ -103,6 +116,7 @@ export function StaffUserDetailView({ user, onBack, tab: routeTab, onTabChange }
   const deleteTeam = async () => {
     if (!modalTeam) return;
     setSaving(true);
+    setActionError(null);
     try {
       await api.staff.teams.delete(modalTeam.team.id);
       setModalTeam(null);
@@ -128,9 +142,13 @@ export function StaffUserDetailView({ user, onBack, tab: routeTab, onTabChange }
     }
   };
 
+  const activeTeamName = user.teamId
+    ? (teams.find((entry) => entry.team.id === user.teamId)?.team.name ?? user.teamId)
+    : 'None selected';
+
   const tabs: { id: StaffUserTab; label: string }[] = [
     { id: 'overview', label: 'Overview' },
-    { id: 'teams', label: 'Teams' },
+    { id: 'teams', label: `Teams (${teams.length})` },
     { id: 'usage', label: 'Usage' },
     { id: 'actions', label: 'Actions' },
   ];
@@ -141,7 +159,18 @@ export function StaffUserDetailView({ user, onBack, tab: routeTab, onTabChange }
         <Button variant="secondary" onClick={onBack}>
           <IconArrowLeft size={16} /> Back
         </Button>
-        <h2>{user.username}</h2>
+        <div className="staff-user-detail__identity">
+          <Avatar username={user.username} avatarUrl={user.avatarUrl} size={40} />
+          <div className="staff-user-detail__identityText">
+            <div className="staff-user-detail__nameRow">
+              <h2>{user.username}</h2>
+              <span className={`staff-user-detail__roleBadge${user.role === 'staff' ? ' is-staff' : ''}`}>
+                {user.role === 'staff' ? 'Staff' : 'User'}
+              </span>
+            </div>
+            <span className="staff-user-detail__uuid">{user.uuid}</span>
+          </div>
+        </div>
       </div>
 
       <div className="ui-tabs" role="tablist" aria-label="User sections" onKeyDown={handleTabsKeyDown}>
@@ -164,53 +193,97 @@ export function StaffUserDetailView({ user, onBack, tab: routeTab, onTabChange }
       </div>
 
       {loading ? (
-        <div aria-busy="true" aria-label="Loading user" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}><Skeleton width={180} height={24} /><SkeletonRows count={4} height={56} /></div>
+        <div className="staff-user-detail__skeleton" aria-busy="true" aria-label="Loading user">
+          <Skeleton width={180} height={24} />
+          <SkeletonRows count={4} height={56} />
+        </div>
       ) : (
         <>
           {tab === 'overview' && (
             <div
-              className="staff-user-detail__overview ui-tab-panel"
+              className="staff-user-detail__panel ui-tab-panel"
               role="tabpanel"
               id={`${tabIdPrefix}-panel-overview`}
               aria-labelledby={`${tabIdPrefix}-tab-overview`}
               tabIndex={0}
             >
-              <div className="staff-user-detail__hero"><IconUser size={28} aria-hidden="true" /><div><h3>{user.username}</h3><span>{user.role}</span></div></div>
-              <div className="staff-user-detail__facts">
-                <div><span>Username</span><strong>{user.username}</strong></div>
-                <div><span>User ID</span><strong className="staff-user-detail__mono">{user.uuid}</strong></div>
-                <div><span>Teams</span><strong>{teams.length}</strong></div>
-                <div><span>Active team</span><strong>{user.teamId ?? 'None selected'}</strong></div>
-                <div><span>Badges</span><strong>{user.badges?.join(', ') || 'None'}</strong></div>
-              </div>
+              <section className="staff-user-detail__section">
+                <h3 className="staff-user-detail__sectionTitle">Account</h3>
+                <div className="staff-user-detail__grid">
+                  <div className="staff-user-detail__stat">
+                    <span>Role</span>
+                    <strong>{user.role === 'staff' ? 'Staff' : 'User'}</strong>
+                  </div>
+                  <div className="staff-user-detail__stat">
+                    <span>Member since</span>
+                    <strong className="staff-user-detail__mono">{formatDisplayDate(user.createdAt)}</strong>
+                  </div>
+                  <div className="staff-user-detail__stat">
+                    <span>Active team</span>
+                    <strong>{activeTeamName}</strong>
+                  </div>
+                  <div className="staff-user-detail__stat">
+                    <span>Badges</span>
+                    <strong>{user.badges?.length ? user.badges.join(', ') : 'None'}</strong>
+                  </div>
+                </div>
+              </section>
+
+              <section className="staff-user-detail__section">
+                <h3 className="staff-user-detail__sectionTitle">Resources</h3>
+                <div className="staff-user-detail__grid">
+                  <div className="staff-user-detail__stat">
+                    <span>Teams</span>
+                    <strong className="staff-user-detail__mono">{teams.length}</strong>
+                  </div>
+                  <div className="staff-user-detail__stat">
+                    <span>Devices</span>
+                    <strong className="staff-user-detail__mono">{devices.count}</strong>
+                  </div>
+                  <div className="staff-user-detail__stat">
+                    <span>Locations</span>
+                    <strong className="staff-user-detail__mono">{locations}</strong>
+                  </div>
+                  <div className="staff-user-detail__stat">
+                    <span>Available credits</span>
+                    <strong className="staff-user-detail__mono">
+                      {credits ? credits.available.toLocaleString() : '—'}
+                    </strong>
+                  </div>
+                </div>
+              </section>
             </div>
           )}
 
           {tab === 'teams' && (
             <div
-              className="staff-user-detail__teams"
+              className="staff-user-detail__panel ui-tab-panel"
               role="tabpanel"
               id={`${tabIdPrefix}-panel-teams`}
               aria-labelledby={`${tabIdPrefix}-tab-teams`}
               tabIndex={0}
             >
               {teams.length === 0 ? (
-                <p>No teams.</p>
+                <div className="staff-user-detail__empty">This user is not a member of any team</div>
               ) : (
-                <ul>
+                <ul className="staff-user-detail__teamList">
                   {teams.map((entry) => (
-                    <li key={entry.team.id} className="staff-user-detail__team-row">
-                      <div className="staff-user-detail__team-info">
-                        <strong>{entry.team.name ?? 'Unnamed team'}</strong>
-                        <div className="staff-user-detail__team-meta">
+                    <li key={entry.team.id} className="staff-user-detail__teamRow">
+                      <div className="staff-user-detail__teamInfo">
+                        <div className="staff-user-detail__teamTitleRow">
+                          <strong>{entry.team.name ?? 'Unnamed team'}</strong>
+                          {entry.team.gifted && (
+                            <span className="staff-user-detail__tag">Gifted</span>
+                          )}
+                        </div>
+                        <div className="staff-user-detail__teamMeta">
                           <span><b>Plan</b>{PLAN_NAMES[entry.team.tier]}</span>
                           <span><b>Role</b>{entry.role}</span>
-                          <span><b>Seats</b>{entry.team.seats ?? 'Member count'}</span>
-                          {entry.team.gifted ? <span className="staff-user-detail__gifted">Gifted</span> : null}
+                          <span><b>Team ID</b><code className="staff-user-detail__mono">{entry.team.id}</code></span>
                         </div>
                       </div>
                       <Button variant="secondary" onClick={() => openModal(entry)}>
-                        <IconEye size={16} /> View
+                        <IconSettings size={16} /> Manage
                       </Button>
                     </li>
                   ))}
@@ -221,97 +294,204 @@ export function StaffUserDetailView({ user, onBack, tab: routeTab, onTabChange }
 
           {tab === 'usage' && (
             <div
-              className="staff-user-detail__usage ui-tab-panel"
+              className="staff-user-detail__panel ui-tab-panel"
               role="tabpanel"
               id={`${tabIdPrefix}-panel-usage`}
               aria-labelledby={`${tabIdPrefix}-tab-usage`}
               tabIndex={0}
             >
-              <div className="staff-user-detail__usage-list">
-                <div><span>Plan</span><strong>{credits?.plan ?? 'Free'}</strong></div>
-                <div><span>Devices</span><strong>{devices.count}</strong></div>
-                <div><span>Data points</span><strong>{devices.dataPoints.toLocaleString()}</strong></div>
-                <div><span>Locations</span><strong>{locations}</strong></div>
-                {credits && <div><span>Credits available</span><strong>{credits.available.toLocaleString()}</strong></div>}
-              </div>
+              {credits && (
+                <section className="staff-user-detail__section">
+                  <h3 className="staff-user-detail__sectionTitle">Credits</h3>
+                  <div className="staff-user-detail__usageBars">
+                    <div className="staff-user-detail__usageBarRow">
+                      <div className="staff-user-detail__usageBarHead">
+                        <span>Monthly allowance</span>
+                        <span className="staff-user-detail__mono">
+                          {credits.monthlyUsed.toLocaleString()} / {credits.monthlyAllowance.toLocaleString()}
+                        </span>
+                      </div>
+                      <ProgressBar value={credits.monthlyUsed} max={credits.monthlyAllowance || 1} />
+                    </div>
+                    <div className="staff-user-detail__usageBarRow">
+                      <div className="staff-user-detail__usageBarHead">
+                        <span>Additional credits</span>
+                        <span className="staff-user-detail__mono">
+                          {credits.additional.toLocaleString()} / {credits.additionalLimit.toLocaleString()}
+                        </span>
+                      </div>
+                      <ProgressBar value={credits.additional} max={credits.additionalLimit || 1} />
+                    </div>
+                  </div>
+                </section>
+              )}
+
+              <section className="staff-user-detail__section">
+                <h3 className="staff-user-detail__sectionTitle">Totals</h3>
+                <div className="staff-user-detail__grid">
+                  <div className="staff-user-detail__stat">
+                    <span>Plan</span>
+                    <strong>{credits?.plan ?? 'Free'}</strong>
+                  </div>
+                  <div className="staff-user-detail__stat">
+                    <span>Available credits</span>
+                    <strong className="staff-user-detail__mono">
+                      {credits ? credits.available.toLocaleString() : '—'}
+                    </strong>
+                  </div>
+                  <div className="staff-user-detail__stat">
+                    <span>Devices</span>
+                    <strong className="staff-user-detail__mono">{devices.count.toLocaleString()}</strong>
+                  </div>
+                  <div className="staff-user-detail__stat">
+                    <span>Data points</span>
+                    <strong className="staff-user-detail__mono">{devices.dataPoints.toLocaleString()}</strong>
+                  </div>
+                  <div className="staff-user-detail__stat">
+                    <span>Locations</span>
+                    <strong className="staff-user-detail__mono">{locations.toLocaleString()}</strong>
+                  </div>
+                </div>
+              </section>
             </div>
           )}
 
           {tab === 'actions' && (
             <div
-              className="staff-user-detail__actions ui-tab-panel"
+              className="staff-user-detail__panel ui-tab-panel"
               role="tabpanel"
               id={`${tabIdPrefix}-panel-actions`}
               aria-labelledby={`${tabIdPrefix}-tab-actions`}
               tabIndex={0}
             >
-              <div className="staff-user-detail__action-row"><div><strong>Staff access</strong><span>Control whether this user can access staff tools.</span></div>
-              <Select
-                value={user.role}
-                onChange={async (e) => {
-                  try {
-                    await api.staff.updateRole(user.uuid, { role: e.target.value as 'user' | 'staff' });
-                    window.location.reload();
-                  } catch (err) {
-                    setActionError(err instanceof Error ? err.message : 'Failed');
-                  }
-                }}
-                options={[
-                  { value: 'user', label: 'User' },
-                  { value: 'staff', label: 'Staff' },
-                ]}
-              /></div>
-              <div className="staff-user-detail__action-row"><div><strong>Punishment</strong><span>Restrict this user's access with a timed punishment.</span></div><Button variant="danger" onClick={() => setIsPunishOpen(true)}>Punish user</Button></div>
-              <div className="staff-user-detail__action-row staff-user-detail__action-row--danger"><div><strong>Delete user</strong><span>Permanently remove this user and their account data.</span></div><Button variant="danger" onClick={() => setIsDeleteOpen(true)}>Delete user</Button></div>
-              {actionError && <p className="error" role="alert">{actionError}</p>}
+              <div className="staff-user-detail__actionList">
+                <div className="staff-user-detail__actionRow">
+                  <div className="staff-user-detail__actionText">
+                    <strong>Staff access</strong>
+                    <span>Control whether this user can access staff tools</span>
+                  </div>
+                  <Select
+                    aria-label="Staff access"
+                    value={user.role}
+                    onChange={async (e) => {
+                      setActionError(null);
+                      try {
+                        await api.staff.updateRole(user.uuid, { role: e.target.value as 'user' | 'staff' });
+                        await load();
+                      } catch (err) {
+                        setActionError(err instanceof Error ? err.message : 'Failed to update role');
+                      }
+                    }}
+                    options={[
+                      { value: 'user', label: 'User' },
+                      { value: 'staff', label: 'Staff' },
+                    ]}
+                  />
+                </div>
+
+                <div className="staff-user-detail__actionRow">
+                  <div className="staff-user-detail__actionText">
+                    <strong>Punishment</strong>
+                    <span>Restrict this user&apos;s access with a timed punishment</span>
+                  </div>
+                  <Button variant="danger" onClick={() => setIsPunishOpen(true)}>
+                    Punish user
+                  </Button>
+                </div>
+
+                <div className="staff-user-detail__actionRow staff-user-detail__actionRow--danger">
+                  <div className="staff-user-detail__actionText">
+                    <strong>Delete user</strong>
+                    <span>Permanently remove this user and their account data</span>
+                  </div>
+                  <Button variant="danger" onClick={() => setIsDeleteOpen(true)}>
+                    Delete user
+                  </Button>
+                </div>
+              </div>
+
+              {actionError && <p className="staff-user-detail__error" role="alert">{actionError}</p>}
             </div>
           )}
         </>
       )}
 
-      <Modal isOpen={!!modalTeam} onClose={() => setModalTeam(null)} title="Team management">
+      <Modal isOpen={!!modalTeam} onClose={() => setModalTeam(null)} title="Manage team membership">
         {modalTeam && (
           <div className="staff-team-modal">
-            <p><strong>{modalTeam.team.name}</strong></p>
-            <label>Role in team</label>
-            <Select
-              value={modalRole}
-              onChange={(e) => setModalRole(e.target.value)}
-              options={[
-                { value: 'member', label: 'Member' },
-                { value: 'helper', label: 'Helper' },
-                { value: 'manager', label: 'Manager' },
-              ]}
-            />
-            <label>Plan tier</label>
-            <Select
-              value={modalTier}
-              onChange={(e) => setModalTier(e.target.value)}
-              options={SUBSCRIPTION_TIERS.map((t) => ({ value: t, label: PLAN_NAMES[t] }))}
-            />
-            <label>Seats</label>
-            <input
-              type="number"
-              min={1}
-              value={modalSeats}
-              onChange={(e) => setModalSeats(Number(e.target.value))}
-            />
-            <Checkbox
-              label="Gifted mode (not billed)"
-              checked={modalGifted}
-              onChange={(e) => setModalGifted(e.target.checked)}
-            />
-            {actionError && <p className="error" role="alert">{actionError}</p>}
-            <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
-              <Button onClick={saveModal} disabled={saving}>Save</Button>
-              <Button variant="secondary" onClick={() => setTeamConfirmation({ title: 'Remove from team?', message: 'This user will lose access to this team.', action: () => void removeMember() })} disabled={saving}>Remove from team</Button>
-              <Button variant="danger" onClick={() => setTeamConfirmation({ title: 'Delete team?', message: 'This permanently deletes the entire team.', action: () => void deleteTeam() })} disabled={saving}>
-                <IconTrash size={16} /> Delete team
-              </Button>
+            <div className="staff-team-modal__summary">
+              <strong>{modalTeam.team.name ?? 'Unnamed team'}</strong>
+              <span className="staff-user-detail__mono">{modalTeam.team.id}</span>
+            </div>
+
+            <div className="staff-team-modal__fields">
+              <Select
+                label="Role in team"
+                value={modalRole}
+                onChange={(e) => setModalRole(e.target.value)}
+                options={[
+                  { value: 'member', label: 'Member' },
+                  { value: 'helper', label: 'Helper' },
+                  { value: 'manager', label: 'Manager' },
+                ]}
+                fullWidth
+              />
+
+              <Select
+                label="Plan tier"
+                value={modalTier}
+                onChange={(e) => setModalTier(e.target.value)}
+                options={SUBSCRIPTION_TIERS.map((t) => ({ value: t, label: PLAN_NAMES[t] }))}
+                fullWidth
+              />
+
+              <Checkbox
+                label="Gifted plan (not billed)"
+                checked={modalGifted}
+                onChange={(e) => setModalGifted(e.target.checked)}
+              />
+            </div>
+
+            {actionError && <p className="staff-user-detail__error" role="alert">{actionError}</p>}
+
+            <div className="staff-team-modal__footer">
+              <div className="staff-team-modal__dangerActions">
+                <Button
+                  variant="secondary"
+                  onClick={() => setTeamConfirmation({
+                    title: 'Remove from team?',
+                    message: `${user.username} will lose access to ${modalTeam.team.name ?? 'this team'}.`,
+                    action: () => void removeMember(),
+                  })}
+                  disabled={saving}
+                >
+                  Remove user
+                </Button>
+                <Button
+                  variant="danger"
+                  onClick={() => setTeamConfirmation({
+                    title: 'Delete team?',
+                    message: `This permanently deletes ${modalTeam.team.name ?? 'this team'} for all members.`,
+                    action: () => void deleteTeam(),
+                  })}
+                  disabled={saving}
+                >
+                  <IconTrash size={16} /> Delete team
+                </Button>
+              </div>
+              <div className="staff-team-modal__saveActions">
+                <Button variant="secondary" onClick={() => setModalTeam(null)} disabled={saving}>
+                  Cancel
+                </Button>
+                <Button variant="primary" onClick={() => void saveModal()} isLoading={saving} disabled={saving}>
+                  Save
+                </Button>
+              </div>
             </div>
           </div>
         )}
       </Modal>
+
       <PunishModal
         isOpen={isPunishOpen}
         userUuid={user.uuid}
@@ -319,6 +499,7 @@ export function StaffUserDetailView({ user, onBack, tab: routeTab, onTabChange }
         onClose={() => setIsPunishOpen(false)}
         onPunish={() => setIsPunishOpen(false)}
       />
+
       <Modal
         isOpen={isDeleteOpen}
         onClose={() => setIsDeleteOpen(false)}
@@ -330,6 +511,7 @@ export function StaffUserDetailView({ user, onBack, tab: routeTab, onTabChange }
       >
         <p>This permanently deletes <strong>{user.username}</strong> and cannot be undone.</p>
       </Modal>
+
       <Modal
         isOpen={teamConfirmation !== null}
         onClose={() => setTeamConfirmation(null)}
