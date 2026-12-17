@@ -9,8 +9,13 @@
   align-items: center;
   justify-content: center;
   z-index: var(--z-modal-backdrop);
-  backdrop-filter: blur(3px);
-  animation: fadeIn 0.2s ease;
+  backdrop-filter: blur(4px);
+  animation: fadeIn 0.2s var(--ease-out-expo, ease) both;
+}
+
+.modal-backdrop--closing {
+  animation: fadeOut 0.18s var(--ease-out-expo, ease) both;
+  pointer-events: none;
 }
 
 @keyframes fadeIn {
@@ -25,6 +30,18 @@
   }
 }
 
+@keyframes fadeOut {
+  from {
+    opacity: 1;
+    backdrop-filter: blur(4px);
+  }
+
+  to {
+    opacity: 0;
+    backdrop-filter: blur(0px);
+  }
+}
+
 .modal {
   background-color: var(--bg-elevated);
   border: 1px solid var(--border-subtle);
@@ -34,8 +51,12 @@
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  animation: slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  animation: slideUp 0.26s var(--ease-out-soft, cubic-bezier(0.16, 1, 0.3, 1)) both;
   z-index: var(--z-modal);
+}
+
+.modal--closing {
+  animation: slideDown 0.18s var(--ease-out-expo, ease) both;
 }
 
 .modal--sm {
@@ -55,13 +76,25 @@
 
 @keyframes slideUp {
   from {
-    transform: translateY(20px);
+    transform: translateY(16px) scale(0.985);
     opacity: 0;
   }
 
   to {
-    transform: translateY(0);
+    transform: translateY(0) scale(1);
     opacity: 1;
+  }
+}
+
+@keyframes slideDown {
+  from {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+
+  to {
+    transform: translateY(10px) scale(0.985);
+    opacity: 0;
   }
 }
 

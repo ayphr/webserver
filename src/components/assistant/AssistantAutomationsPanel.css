@@ -54,26 +54,12 @@
   font-size: 0.88rem;
 }
 
-.assistant-automations__refresh,
 .assistant-automations__action {
   border: 0;
   border-radius: var(--radius-sm);
   background: transparent;
   color: var(--text-secondary, var(--text-muted));
   cursor: pointer;
-}
-
-.assistant-automations__refresh {
-  padding: 0.5rem 0.75rem;
-}
-
-.assistant-automations__refresh:hover,
-.assistant-automations__action:hover {
-  background: var(--surface-overlay-subtle, var(--bg-input-off));
-  color: var(--text-primary);
-}
-
-.assistant-automations__action {
   display: inline-flex;
   width: 2rem;
   height: 2rem;
@@ -81,17 +67,20 @@
   justify-content: center;
 }
 
+.assistant-automations__action:hover {
+  background: var(--surface-overlay-subtle, var(--bg-input-off));
+  color: var(--text-primary);
+}
+
 .assistant-automations__action--danger:hover {
   color: var(--status-error);
 }
 
-.assistant-automations__refresh:focus-visible,
 .assistant-automations__action:focus-visible {
   outline: none;
   border: 1px solid var(--border-focus);
 }
 
-.assistant-automations__refresh:disabled,
 .assistant-automations__action:disabled {
   cursor: not-allowed;
   opacity: 0.55;

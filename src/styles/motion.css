@@ -10,9 +10,13 @@
   --motion-slow: 360ms;
 }
 
-/* Native cross-document View Transitions (progressive enhancement) */
+/* Native cross-document View Transitions & progressive keyword height interpolation */
 @view-transition {
   navigation: auto;
+}
+
+:root {
+  interpolate-size: allow-keywords;
 }
 
 @keyframes ayphr-view-in {
@@ -32,6 +36,53 @@
   }
   to {
     opacity: 1;
+  }
+}
+
+@keyframes ayphr-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes ayphr-disclosure-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes ayphr-badge-bump {
+  0% {
+    transform: scale(0.84);
+    opacity: 0.7;
+  }
+  55% {
+    transform: scale(1.1);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes ayphr-dot-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(96, 165, 250, 0.48);
+  }
+  50% {
+    box-shadow: 0 0 0 5px rgba(96, 165, 250, 0);
   }
 }
 
@@ -61,6 +112,7 @@ textarea {
 }
 
 /* Subtle tactile press feedback on clickable controls */
+button:not(:disabled):active,
 a:active,
 [role='tab']:active {
   transform: scale(0.985);
@@ -97,6 +149,7 @@ a:active,
 .team,
 .settings,
 .notifications,
+.notifications-panel__list,
 .queries,
 .integrations,
 .staff-users,
@@ -106,6 +159,30 @@ a:active,
 .assistant-memories,
 .assistant-automations {
   animation: ayphr-view-in var(--motion-base) var(--ease-out-expo) both;
+}
+
+/* Smooth native <details> expand/collapse (progressive enhancement) */
+details::details-content {
+  overflow: hidden;
+  block-size: 0;
+  opacity: 0;
+  transition:
+    block-size var(--motion-base) var(--ease-out-expo),
+    opacity var(--motion-fast) var(--ease-out-expo),
+    content-visibility var(--motion-base) allow-discrete;
+}
+
+details[open]::details-content {
+  block-size: auto;
+  opacity: 1;
+}
+
+details[open] > *:not(summary) {
+  animation: ayphr-disclosure-in var(--motion-base) var(--ease-out-expo) both;
+}
+
+details > summary svg {
+  transition: transform var(--motion-fast) var(--ease-out-expo);
 }
 
 /* Smooth card & list-item updates */
@@ -118,7 +195,8 @@ a:active,
 .locations__device-item,
 .device-logs__item,
 .assistant-automations__item,
-.dashboard-page__appeal-item {
+.dashboard-page__appeal-item,
+.notifications-panel__item {
   transition:
     background-color var(--motion-fast) var(--ease-out-expo),
     border-color var(--motion-fast) var(--ease-out-expo),

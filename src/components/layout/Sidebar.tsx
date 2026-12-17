@@ -248,6 +248,16 @@ export const Sidebar: React.FC<Props> = ({
   const notificationsLabel = unreadNotifications > 0
     ? `Notifications (${unreadNotifications})`
     : 'Notifications';
+  const lastPositiveUnreadRef = useRef(unreadNotifications > 0 ? unreadNotifications : 1);
+  if (unreadNotifications > 0) {
+    lastPositiveUnreadRef.current = unreadNotifications;
+  }
+  const hasUnread = unreadNotifications > 0;
+  const displayUnread = hasUnread ? unreadNotifications : lastPositiveUnreadRef.current;
+  const switchableAccounts = useMemo(
+    () => accounts.filter((account) => !isStoredAccountExpired(account) && account.token !== activeToken),
+    [accounts, activeToken],
+  );
 
   useDismiss(containerRef, () => setIsAccountMenuOpen(false), {
     enabled: isAccountMenuOpen,
@@ -609,6 +619,37 @@ export const Sidebar: React.FC<Props> = ({
       <div className="n-sidebar__spacer" />
 
       <div
+        className={`n-sidebar__unread-slot${hasUnread ? ' is-visible' : ''}`}
+        aria-hidden={!hasUnread}
+      >
+        <div className="n-sidebar__unread-slot-inner">
+          <button
+            type="button"
+            className="n-sidebar__unread-indicator sq-border"
+            onClick={() => onChange('notifications')}
+            tabIndex={hasUnread ? 0 : -1}
+            aria-label={`${displayUnread} unread notification${displayUnread === 1 ? '' : 's'}. Open notifications`}
+            title={`${displayUnread} unread notification${displayUnread === 1 ? '' : 's'}`}
+          >
+            <span className="n-sidebar__unread-icon-wrap" aria-hidden="true">
+              <IconBell size={15} strokeWidth={1.6} className="n-sidebar__unread-bell" />
+              <span className="n-sidebar__unread-dot" />
+            </span>
+            <span className="n-sidebar__unread-text">
+              {displayUnread === 1 ? 'Unread notification' : 'Unread notifications'}
+            </span>
+            <span
+              key={displayUnread}
+              className="n-sidebar__unread-count"
+              aria-hidden="true"
+            >
+              {formatCompactCount(displayUnread)}
+            </span>
+          </button>
+        </div>
+      </div>
+
+      <div
         className="n-sidebar__accountDisplay n-sidebar__accountDisplay--clickable"
         ref={containerRef}
         onKeyDown={(event) => {
@@ -684,7 +725,7 @@ export const Sidebar: React.FC<Props> = ({
               )}
             </div>
 
-            {accounts.filter((account) => !isStoredAccountExpired(account) && account.token !== activeToken).length > 0 && (
+            {switchableAccounts.length > 0 && (
               <div className="n-sidebar__accountMenuSection">
                 <button
                   type="button"
@@ -698,9 +739,7 @@ export const Sidebar: React.FC<Props> = ({
                 </button>
                 {isSwitchSubmenuOpen && (
                   <div className="n-sidebar__accountSubmenu n-sidebar__accountSubmenu--floating sq-border">
-                    {accounts
-                      .filter((account) => !isStoredAccountExpired(account) && account.token !== activeToken)
-                      .map((account) => (
+                    {switchableAccounts.map((account) => (
                         <div key={account.user.uuid} className="n-sidebar__accountSubmenuItem">
                           <button
                             type="button"

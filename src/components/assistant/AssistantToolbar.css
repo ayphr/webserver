@@ -8,6 +8,23 @@
 .assistant-toolbar__group {
   position: relative;
   display: flex;
+  max-width: 240px;
+  opacity: 1;
+  transform: translateY(0);
+  transition:
+    max-width var(--motion-base, 240ms) var(--ease-out-expo, ease),
+    opacity var(--motion-fast, 150ms) var(--ease-out-expo, ease),
+    transform var(--motion-fast, 150ms) var(--ease-out-expo, ease),
+    margin-inline var(--motion-base, 240ms) var(--ease-out-expo, ease);
+}
+
+.assistant-toolbar__group--hidden {
+  max-width: 0;
+  opacity: 0;
+  transform: translateY(2px);
+  overflow: hidden;
+  pointer-events: none;
+  margin-inline: -0.175rem;
 }
 
 .assistant-toolbar__item {

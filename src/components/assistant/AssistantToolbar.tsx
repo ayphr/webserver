@@ -83,7 +83,7 @@ const ToolbarSelect = <T extends string>({
   if (!active) return null;
 
   return (
-    <div className="assistant-toolbar__group" hidden={hidden}>
+    <div className={`assistant-toolbar__group${hidden ? ' assistant-toolbar__group--hidden' : ''}`} aria-hidden={hidden}>
       <button
         type="button"
         className={`assistant-toolbar__item ${isOpen ? 'assistant-toolbar__item--open' : ''}`}
@@ -233,7 +233,7 @@ export const AssistantToolbar = ({
             : <IconLayoutSidebar size={16} strokeWidth={1.75} />}
         </button>
       )}
-      <div className="assistant-toolbar__group" hidden={!showControls}>
+      <div className={`assistant-toolbar__group${showControls ? '' : ' assistant-toolbar__group--hidden'}`} aria-hidden={!showControls}>
         <button
           type="button"
           className={`assistant-toolbar__item ${openMenu === 'folder' ? 'assistant-toolbar__item--open' : ''}`}
@@ -324,7 +324,7 @@ export const AssistantToolbar = ({
           </div>
         )}
       </div>
-      <div className="assistant-toolbar__group" hidden={!showControls}>
+      <div className={`assistant-toolbar__group${showControls ? '' : ' assistant-toolbar__group--hidden'}`} aria-hidden={!showControls}>
         <button
           type="button"
           className="assistant-toolbar__item"

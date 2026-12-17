@@ -473,6 +473,158 @@
   flex-shrink: 0;
 }
 
+/* Unread notifications indicator above the account footer */
+.n-sidebar__unread-slot {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transform: translateY(6px) scale(0.97);
+  margin-bottom: 0;
+  pointer-events: none;
+  flex-shrink: 0;
+  transition:
+    grid-template-rows var(--motion-base, 240ms) var(--sidebar-ease),
+    opacity var(--motion-base, 240ms) var(--sidebar-ease),
+    transform var(--motion-base, 240ms) var(--sidebar-ease),
+    margin-bottom var(--motion-base, 240ms) var(--sidebar-ease);
+}
+
+.n-sidebar__unread-slot.is-visible {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  margin-bottom: 8px;
+  pointer-events: auto;
+}
+
+.n-sidebar__unread-slot-inner {
+  overflow: hidden;
+  min-height: 0;
+}
+
+.n-sidebar__unread-indicator {
+  --sq-r: 9px;
+  --sq-bg: #15171c;
+  --sq-border-color: rgba(96, 165, 250, 0.24);
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  height: 36px;
+  padding: 0 11px;
+  border: 0;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+  white-space: nowrap;
+  transition:
+    background-color 150ms var(--sidebar-ease),
+    border-color 150ms var(--sidebar-ease),
+    color 150ms var(--sidebar-ease),
+    gap var(--sidebar-dur) var(--sidebar-ease),
+    padding var(--sidebar-dur) var(--sidebar-ease),
+    transform 140ms var(--sidebar-ease);
+}
+
+.n-sidebar__unread-indicator:hover {
+  --sq-bg: #1b1f27;
+  --sq-border-color: rgba(96, 165, 250, 0.42);
+}
+
+.n-sidebar__unread-indicator:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+
+.n-sidebar__unread-icon-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+.n-sidebar__unread-bell {
+  color: #60a5fa;
+  transition: transform 180ms var(--sidebar-ease), color 150ms var(--sidebar-ease);
+}
+
+.n-sidebar__unread-indicator:hover .n-sidebar__unread-bell {
+  color: #93c5fd;
+  transform: rotate(-10deg);
+}
+
+.n-sidebar__unread-dot {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #60a5fa;
+  box-shadow: 0 0 0 0 rgba(96, 165, 250, 0.48);
+  animation: ayphr-dot-pulse 2.4s ease-in-out infinite;
+}
+
+.n-sidebar__unread-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--text-primary);
+  opacity: 1;
+  max-width: 180px;
+  transition:
+    opacity 0.14s ease,
+    max-width var(--sidebar-dur) var(--sidebar-ease);
+}
+
+.n-sidebar__unread-count {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: rgba(96, 165, 250, 0.16);
+  color: #93c5fd;
+  font-family: var(--font-family-mono);
+  font-size: 0.7rem;
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+  max-width: 48px;
+  overflow: hidden;
+  opacity: 1;
+  animation: ayphr-badge-bump 280ms var(--sidebar-ease) both;
+  transition:
+    opacity 0.14s ease,
+    max-width var(--sidebar-dur) var(--sidebar-ease),
+    padding var(--sidebar-dur) var(--sidebar-ease);
+}
+
+.n-sidebar--collapsed .n-sidebar__unread-indicator {
+  gap: 0;
+  padding: 0 11px;
+}
+
+.n-sidebar--collapsed .n-sidebar__unread-text,
+.n-sidebar--collapsed .n-sidebar__unread-count {
+  opacity: 0;
+  max-width: 0;
+  padding-inline: 0;
+  pointer-events: none;
+}
+
 /* Account footer & popover — avatar center stays pinned at 20px */
 .n-sidebar__accountDisplay {
   display: flex;
@@ -561,6 +713,7 @@
   flex-direction: column;
   gap: 6px;
   box-shadow: var(--modal-shadow);
+  animation: ayphr-menu-in var(--motion-fast, 160ms) var(--sidebar-ease) both;
 }
 
 .n-sidebar__accountMenuHeader {
@@ -669,6 +822,7 @@
   padding: 6px;
   box-shadow: var(--modal-shadow);
   z-index: var(--z-dropdown);
+  animation: ayphr-menu-in var(--motion-fast, 160ms) var(--sidebar-ease) both;
 }
 
 .n-sidebar__accountSubmenuItem {
@@ -790,7 +944,17 @@
   .n-sidebar__accountButton .username-display__username,
   .n-sidebar__accountButton .username-display__icons,
   .n-sidebar__accountButton .username-display__flag,
-  .n-sidebar__accountChevron {
+  .n-sidebar__accountChevron,
+  .n-sidebar__unread-slot,
+  .n-sidebar__unread-indicator,
+  .n-sidebar__unread-text,
+  .n-sidebar__unread-count,
+  .n-sidebar__unread-bell {
     transition: none;
+  }
+
+  .n-sidebar__unread-dot,
+  .n-sidebar__unread-count {
+    animation: none;
   }
 }

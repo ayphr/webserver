@@ -32,6 +32,9 @@ import { buildSettingsSections } from './dashboardSettings';
 import { useDashboardUser } from './useDashboardUser';
 import { useTemperatureUnit } from '../../context';
 import { STORAGE_KEYS, readStorage, writeStorage, removeStorage } from '../../lib/storage';
+import { useQueryClient } from '@tanstack/react-query';
+import { queryKeys } from '../../lib/query/keys';
+import { useNotificationsUnreadCount } from '../../lib/query/hooks/useNotifications';
 import { preloadDashboardTab, registerDashboardPanelPreloads } from '../../lib/query/prefetch';
 import { DASHBOARD_NAVIGATION_SHORTCUTS } from '../../components/common/keyboardShortcuts';
 
@@ -273,7 +276,17 @@ export const DashboardPage = () => {
     () => typeof window !== 'undefined' && !window.matchMedia('(max-width: 768px)').matches,
   );
   const chatActionTokenRef = useRef(0);
-  const [unreadNotifications, setUnreadNotifications] = useState(0);
+  const queryClient = useQueryClient();
+  const unreadQuery = useNotificationsUnreadCount({ enabled: Boolean(user?.uuid) });
+  const unreadNotifications = unreadQuery.data ?? 0;
+  const setUnreadNotifications = useCallback(
+    (value: number | ((current: number) => number)) => {
+      queryClient.setQueryData<number>(queryKeys.notificationsUnread(), (prev = 0) =>
+        typeof value === 'function' ? value(prev) : value,
+      );
+    },
+    [queryClient],
+  );
   const [notificationToasts, setNotificationToasts] = useState<RealtimeNotification[]>([]);
   const [inviteError, setInviteError] = useState<string | null>(null);
   const [dismissedInviteError, setDismissedInviteError] = useState<string | null>(null);
@@ -342,32 +355,9 @@ export const DashboardPage = () => {
     });
     stream.connect();
     return () => stream.close();
-  }, [unreadPollUserId]);
+  }, [unreadPollUserId, setUnreadNotifications]);
 
-  useEffect(() => {
-    if (!unreadPollUserId) return;
 
-    let cancelled = false;
-    const loadUnread = async () => {
-      if (document.visibilityState !== 'visible') return;
-      try {
-        const count = await api.notifications.unreadCount();
-        if (!cancelled) setUnreadNotifications(count);
-      } catch {
-        // Best effort; the sidebar count is not critical.
-      }
-    };
-
-    void loadUnread();
-    const interval = setInterval(() => void loadUnread(), 60_000);
-    const handleVisibilityChange = () => { void loadUnread(); };
-    document.addEventListener('visibilitychange', handleVisibilityChange);
-    return () => {
-      cancelled = true;
-      clearInterval(interval);
-      document.removeEventListener('visibilitychange', handleVisibilityChange);
-    };
-  }, [unreadPollUserId]);
 
   // Each tab shares one scroll container; start new views at the top.
   useEffect(() => {
@@ -1015,23 +1005,25 @@ export const DashboardPage = () => {
                 {isSuspensionDetailsOpen ? <IconChevronUp size={14} aria-hidden="true" /> : <IconChevronDown size={14} aria-hidden="true" />}
               </button>
               <div
-                className="dashboard-page__suspension-card__meta"
+                className={`dashboard-page__suspension-card__meta-collapse${isSuspensionDetailsOpen ? ' is-open' : ''}`}
                 id="suspension-details"
-                hidden={!isSuspensionDetailsOpen}
+                aria-hidden={!isSuspensionDetailsOpen}
               >
-                <div>
-                  <span className="dashboard-page__suspension-card__label">Issued by</span>
-                  <span className="dashboard-page__suspension-card__value">{activeSuspension.issuedByUsername}</span>
-                </div>
-                <div>
-                  <span className="dashboard-page__suspension-card__label">Issued</span>
-                  <span className="dashboard-page__suspension-card__value">{formatDisplayDate(activeSuspension.issuedAt)}</span>
-                </div>
-                <div>
-                  <span className="dashboard-page__suspension-card__label">Ends</span>
-                  <span className="dashboard-page__suspension-card__value">
-                    {activeSuspension.endsAt ? formatDisplayDate(activeSuspension.endsAt) : 'Permanent'}
-                  </span>
+                <div className="dashboard-page__suspension-card__meta">
+                  <div>
+                    <span className="dashboard-page__suspension-card__label">Issued by</span>
+                    <span className="dashboard-page__suspension-card__value">{activeSuspension.issuedByUsername}</span>
+                  </div>
+                  <div>
+                    <span className="dashboard-page__suspension-card__label">Issued</span>
+                    <span className="dashboard-page__suspension-card__value">{formatDisplayDate(activeSuspension.issuedAt)}</span>
+                  </div>
+                  <div>
+                    <span className="dashboard-page__suspension-card__label">Ends</span>
+                    <span className="dashboard-page__suspension-card__value">
+                      {activeSuspension.endsAt ? formatDisplayDate(activeSuspension.endsAt) : 'Permanent'}
+                    </span>
+                  </div>
                 </div>
               </div>
             </div>

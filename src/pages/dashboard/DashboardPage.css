@@ -324,14 +324,31 @@
   line-height: 1.4;
 }
 
+.dashboard-page__suspension-card__meta-collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transform: translateY(-4px);
+  pointer-events: none;
+  transition:
+    grid-template-rows var(--motion-base, 240ms) var(--ease-out-expo, ease),
+    opacity var(--motion-fast, 150ms) var(--ease-out-expo, ease),
+    transform var(--motion-base, 240ms) var(--ease-out-expo, ease);
+}
+
+.dashboard-page__suspension-card__meta-collapse.is-open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
 .dashboard-page__suspension-card__meta {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 1rem;
-}
-
-.dashboard-page__suspension-card__meta[hidden] {
-  display: none;
+  overflow: hidden;
+  min-height: 0;
 }
 
 .dashboard-page__suspension-card__meta div {

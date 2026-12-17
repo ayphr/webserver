@@ -52,6 +52,23 @@ export const Modal = ({
   const bodyId = useId();
   const [isConfirming, setIsConfirming] = useState(false);
   const [confirmError, setConfirmError] = useState<string | null>(null);
+  const [rendered, setRendered] = useState(isOpen);
+  const [isClosing, setIsClosing] = useState(false);
+
+  useEffect(() => {
+    if (isOpen) {
+      setRendered(true);
+      setIsClosing(false);
+      return;
+    }
+    if (!rendered) return;
+    setIsClosing(true);
+    const timeout = window.setTimeout(() => {
+      setRendered(false);
+      setIsClosing(false);
+    }, 180);
+    return () => window.clearTimeout(timeout);
+  }, [isOpen, rendered]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -82,7 +99,7 @@ export const Modal = ({
     };
   }, [isOpen]);
 
-  if (!isOpen) return null;
+  if (!rendered) return null;
 
   const requestClose = () => {
     if (isConfirming) return;
@@ -151,10 +168,10 @@ export const Modal = ({
   };
 
   return createPortal(
-    <div className="modal-backdrop" onClick={handleBackdropClick} role="presentation">
+    <div className={`modal-backdrop${isClosing ? ' modal-backdrop--closing' : ''}`} onClick={handleBackdropClick} role="presentation">
       <div
         ref={dialogRef}
-        className={`modal modal--${size}`}
+        className={`modal modal--${size}${isClosing ? ' modal--closing' : ''}`}
         role="dialog"
         aria-modal="true"
         aria-labelledby={title ? titleId : undefined}
