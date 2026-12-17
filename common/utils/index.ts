@@ -112,6 +112,7 @@ export {
   getTierForUser,
   getUserPlanFeatures,
   getUserPlanTier,
+  normalizePlanTier,
   resolvePlanTier,
 } from './plans';
 export {

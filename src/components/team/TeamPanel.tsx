@@ -8,6 +8,7 @@ import type { Team, TeamMember, TeamRole, TeamInvite, CreditBalance, Subscriptio
 import { PLAN_NAMES } from '@common';
 import { getPlanFeatures } from '@common/utils/plans';
 import { formatDisplayDate, toDate } from '../../lib/date';
+import { getBadgeIcon } from '../../lib/badges';
 import type { TeamSection } from '../../lib/dashboardRoutes';
 import { TeamAuditPanel } from './TeamAuditPanel';
 import '../common/Tabs.css';
@@ -419,10 +420,12 @@ export function TeamPanel({ isManager = false, userUuid, initialTab, onTabChange
               Invite member
             </Button>
           )}
-          <Button variant="secondary" onClick={() => { setSwitchTeamId(activeTeamId ?? team.id); setIsSwitchTeamOpen(true); }}>
-            <IconArrowsExchange size={16} />
-            Switch team
-          </Button>
+          {teams.length > 1 && (
+            <Button variant="secondary" onClick={() => { setSwitchTeamId(activeTeamId ?? team.id); setIsSwitchTeamOpen(true); }}>
+              <IconArrowsExchange size={16} />
+              Switch team
+            </Button>
+          )}
           {teams.length >= TEAM_LIMIT ? (
             <Tooltip content="You can be a member of up to 3 teams">
               <Button variant="secondary" disabled>
@@ -678,7 +681,10 @@ export function TeamPanel({ isManager = false, userUuid, initialTab, onTabChange
                     className={`team-panel__plan ${isCurrent ? 'team-panel__plan--current' : ''}`}
                   >
                     <div className="team-panel__plan-head">
-                      <span className="team-panel__plan-name">{PLAN_NAMES[plan.tier]}</span>
+                      <span className="team-panel__plan-name">
+                        {getBadgeIcon(plan.tier)}
+                        <span>{PLAN_NAMES[plan.tier]}</span>
+                      </span>
                       <span className="team-panel__plan-price">
                         {formatPlanPrice(plan)}
                         {plan.amount != null && <span>/{plan.interval === 'year' ? 'yr' : 'mo'}</span>}

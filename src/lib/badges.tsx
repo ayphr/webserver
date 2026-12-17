@@ -1,16 +1,18 @@
 import { IconSparkle, IconSparkle2, IconSparkles2, IconSparkles, IconTool } from '@tabler/icons-react';
 import type { ReactNode } from 'react';
-import { BADGES, type BadgeId, type IconId } from '@common';
+import { BADGES, normalizePlanTier, type BadgeId, type IconId } from '@common';
 
 export const ICONS: Record<IconId, ReactNode> = {
-  plus: <IconSparkle size={18} />,
-  star: <IconSparkle2 size={18} />,
-  stars: <IconSparkles2 size={18} />,
-  '3-stars': <IconSparkles size={18} />,
-  staff: <IconTool size={18} />,
+  plus: <IconSparkle size={16} strokeWidth={1.5} />,
+  star: <IconSparkle2 size={16} strokeWidth={1.5} />,
+  stars: <IconSparkles2 size={16} strokeWidth={1.5} />,
+  '3-stars': <IconSparkles size={16} strokeWidth={1.5} />,
+  staff: <IconTool size={16} strokeWidth={1.5} />,
 };
 
-export function getBadgeIcon(badgeId: BadgeId): ReactNode {
-  const iconId = BADGES.find((badge) => badge.id === badgeId)?.iconId;
+export function getBadgeIcon(badgeId: BadgeId | string): ReactNode {
+  const direct = BADGES.find((badge) => badge.id === badgeId)?.iconId;
+  const fallback = !direct ? BADGES.find((badge) => badge.id === normalizePlanTier(badgeId))?.iconId : undefined;
+  const iconId = direct ?? fallback;
   return iconId ? ICONS[iconId] : null;
 }

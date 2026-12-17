@@ -684,12 +684,14 @@
   bottom: calc(100% + 8px);
   left: 0;
   right: 0;
-  min-width: 220px;
+  min-width: 210px;
+  max-height: min(300px, 42dvh);
+  overflow-y: auto;
   z-index: var(--z-dropdown);
-  padding: 8px;
+  padding: 6px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
   box-shadow: var(--modal-shadow);
   animation: ayphr-menu-in var(--motion-fast, 160ms) var(--sidebar-ease) both;
 }
@@ -697,8 +699,8 @@
 .n-sidebar__accountMenuHeader {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 4px 6px 8px;
+  gap: 8px;
+  padding: 4px 6px 6px;
   border-bottom: 1px solid var(--border-hairline);
   min-width: 0;
 }
@@ -746,22 +748,22 @@
 
 .n-sidebar__accountMenuSection--bottom {
   border-top: 1px solid var(--border-hairline);
-  padding-top: 6px;
+  padding-top: 4px;
 }
 
 .n-sidebar__accountMenuItem {
   --sq-r: 8px;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   width: 100%;
-  padding: 8px;
+  padding: 5px 8px;
   background: transparent;
   border: 0;
   color: var(--text-secondary);
   cursor: pointer;
   text-align: left;
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
   transition: background-color 150ms var(--sidebar-ease), color 150ms var(--sidebar-ease);
 }
 

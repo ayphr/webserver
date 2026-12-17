@@ -1,11 +1,11 @@
-import type { PlanTier, PublicUser, SelfUser, SubscriptionTier, Team, User } from '@common';
+import { normalizePlanTier, type PlanTier, type PublicUser, type SelfUser, type SubscriptionTier, type Team, type User } from '@common';
 import { getBadgesForUser } from './badges';
 import { buildAvatarUrl } from './avatars';
 import { getTeamById, getTeamForUser, getTeamsForUsers } from './db/teams';
 import { getTeamSeatLimit } from './teamBillingPolicy';
 
 function buildPublicUser(user: User, team: Team | null, teamSeats?: number): PublicUser {
-  const teamTier: PlanTier = (team?.tier ?? 'free') as PlanTier;
+  const teamTier: PlanTier = normalizePlanTier(team?.tier);
   const resolvedSeats = teamSeats ?? (team ? getTeamSeatLimit(team) : 1);
 
   const { auth, avatar, email, emailVerifiedAt, ...rest } = user;
