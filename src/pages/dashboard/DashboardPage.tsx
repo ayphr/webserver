@@ -937,11 +937,14 @@ export const DashboardPage = () => {
     }
   }, [isLoading, user, activePage, navigateToDashboard]);
 
-  const setDefaultTabPref = (value: string) => {
-    const next = DASHBOARD_TABS.find((tab) => tab === value) ?? 'overview';
-    writeStorage(STORAGE_KEYS.defaultTab, next, 'local');
-    void patchSettings({ app: { defaultTab: next } });
-  };
+  const setDefaultTabPref = useCallback(
+    (value: string) => {
+      const next = DASHBOARD_TABS.find((tab) => tab === value) ?? 'overview';
+      writeStorage(STORAGE_KEYS.defaultTab, next, 'local');
+      void patchSettings({ app: { defaultTab: next } });
+    },
+    [patchSettings],
+  );
 
   const assistantVariant = assistant.preferences.defaultVariant;
   const assistantSendShortcut = assistant.preferences.sendShortcut;
@@ -1009,7 +1012,7 @@ export const DashboardPage = () => {
         setIsChangeEmailOpen,
         setIsChangeUsernameOpen,
       }),
-    [credits, defaultTab, preferredDefaultTab, temperatureUnit, setTemperatureUnitPref, effectiveAssistantVariant, setAssistantVariantPref, availableAssistantVariants, assistantSendShortcut, setAssistantSendShortcutPref, chatRetentionDays, setChatRetentionDaysPref, piiRedactionEnabled, setPiiRedactionPref, navigate, isStaff, isTeamMember, user, now],
+    [credits, defaultTab, preferredDefaultTab, setDefaultTabPref, temperatureUnit, setTemperatureUnitPref, effectiveAssistantVariant, setAssistantVariantPref, availableAssistantVariants, assistantSendShortcut, setAssistantSendShortcutPref, chatRetentionDays, setChatRetentionDaysPref, piiRedactionEnabled, setPiiRedactionPref, navigate, isStaff, isTeamMember, user, now],
   );
 
   if (isLoading) {
