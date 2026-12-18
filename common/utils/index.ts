@@ -28,7 +28,13 @@ export {
   getUsernameValidationError,
 } from './username';
 export { parseDuration, formatDuration, type DurationUnit } from './duration';
-export { evaluateAlertConditions, getAlertMetricValue } from './alerts';
+export {
+  ALERT_METRIC_META,
+  evaluateAlertConditions,
+  formatAlertCondition,
+  getAlertMetricValue,
+  operatorNeedsTolerance,
+} from './alerts';
 export { computeCurrentUptime, DEVICE_ONLINE_THRESHOLD_MS } from './deviceUptime';
 export {
   moveAssistantChatsToFolder,

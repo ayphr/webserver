@@ -1,6 +1,28 @@
-export type AlertMetric = 'temperature' | 'humidity' | 'airPressure';
+export type AlertMetric =
+  | 'temperature'
+  | 'humidity'
+  | 'airPressure'
+  | 'vpd'
+  | 'absoluteHumidity'
+  | 'actualVapourPressure'
+  | 'saturatedVapourPressure'
+  | 'dewPoint'
+  | 'wetBulb'
+  | 'humidityRatio'
+  | 'moistAirDensity'
+  | 'enthalpy'
+  | 'apparentTemp'
+  | 'dewPointDeficit';
 
-export type AlertOperator = 'lt' | 'gt';
+export type AlertOperator =
+  | 'lt'
+  | 'gt'
+  | 'eq'
+  | 'neq'
+  | 'within_abs'
+  | 'outside_abs'
+  | 'within_pct'
+  | 'outside_pct';
 
 export type AlertLogic = 'and' | 'or';
 
@@ -8,6 +30,8 @@ export type AlertCondition = {
   metric: AlertMetric;
   operator: AlertOperator;
   value: number;
+  /** Tolerance amount or percentage used by within_* / outside_* operators. */
+  tolerance?: number;
 };
 
 export type DeviceAlert = {
@@ -63,9 +87,33 @@ export type AlertTestPayload = {
   results: AlertTestResult[];
 };
 
-export const ALERT_METRICS: readonly AlertMetric[] = ['temperature', 'humidity', 'airPressure'];
+export const ALERT_METRICS: readonly AlertMetric[] = [
+  'temperature',
+  'humidity',
+  'airPressure',
+  'vpd',
+  'absoluteHumidity',
+  'actualVapourPressure',
+  'saturatedVapourPressure',
+  'dewPoint',
+  'wetBulb',
+  'humidityRatio',
+  'moistAirDensity',
+  'enthalpy',
+  'apparentTemp',
+  'dewPointDeficit',
+];
 
-export const ALERT_OPERATORS: readonly AlertOperator[] = ['lt', 'gt'];
+export const ALERT_OPERATORS: readonly AlertOperator[] = [
+  'gt',
+  'lt',
+  'eq',
+  'neq',
+  'within_abs',
+  'outside_abs',
+  'within_pct',
+  'outside_pct',
+];
 
 export const ALERT_LOGIC: readonly AlertLogic[] = ['and', 'or'];
 
@@ -73,3 +121,6 @@ export const ALERT_MAX_CONDITIONS = 6;
 export const ALERT_MIN_REPEAT_MINUTES = 1;
 export const ALERT_MAX_REPEAT_MINUTES = 10_080;
 export const ALERT_NAME_MAX_LENGTH = 64;
+/** Matches NOTIFICATIONS_COLLECTION 90-day TTL in server/src/lib/db/internal.ts. */
+export const ACTIVITY_RETENTION_DAYS = 90;
+export const ACTIVITY_RETENTION_MS = ACTIVITY_RETENTION_DAYS * 24 * 60 * 60 * 1000;

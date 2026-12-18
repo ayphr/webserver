@@ -14,7 +14,7 @@ import {
 } from '@tabler/icons-react';
 import type { ReactNode } from 'react';
 import { api } from '../../lib/api';
-import { BioEditor, BioText, Button, UsernameDisplay, Avatar, DnsChallengeModal } from './index';
+import { BioEditor, BioText, Button, UsernameDisplay, Avatar, DnsChallengeModal, Select } from './index';
 import { EmojiText } from './EmojiText';
 import { Tooltip } from './Tooltip';
 import { countryCodeToFlag } from '@common/utils/country';
@@ -516,9 +516,10 @@ export const ProfileCard: React.FC<ProfileCardProps> = ({
                 })}
 
                 {availableSocialFields.length > 0 && (
-                  <select
+                  <Select
                     className="profile-card__socialAddSelect"
                     aria-label="Add social link"
+                    placeholder="Add social link"
                     value=""
                     onChange={(event) => {
                       const nextKey = event.target.value as SocialLinkType;
@@ -526,14 +527,14 @@ export const ProfileCard: React.FC<ProfileCardProps> = ({
                       setActiveSocialKeys((current) => (current.includes(nextKey) ? current : [...current, nextKey]));
                     }}
                     disabled={isSaving}
-                  >
-                    <option value="">Add social link</option>
-                    {availableSocialFields.map((field) => (
-                      <option key={field.key} value={field.key}>
-                        {field.label}
-                      </option>
-                    ))}
-                  </select>
+                    options={[
+                      { value: '', label: 'Add social link' },
+                      ...availableSocialFields.map((field) => ({
+                        value: field.key,
+                        label: field.label,
+                      })),
+                    ]}
+                  />
                 )}
 
                 {socialHandleError && (
@@ -546,20 +547,21 @@ export const ProfileCard: React.FC<ProfileCardProps> = ({
               <label htmlFor="country-select" className="profile-card__form-label">
                 Country
               </label>
-              <select
+              <Select
                 id="country-select"
+                fullWidth
                 className="profile-card__form-select"
                 value={selectedCountry}
                 onChange={(event) => setSelectedCountry(event.target.value)}
                 disabled={isSaving}
-              >
-                <option value="">Select country</option>
-                {countries.map((country) => (
-                  <option key={country.code} value={country.code}>
-                    {country.name}{countryCodeToFlag(country.code) ? ` ${countryCodeToFlag(country.code)}` : ''}
-                  </option>
-                ))}
-              </select>
+                options={[
+                  { value: '', label: 'Select country' },
+                  ...countries.map((country) => ({
+                    value: country.code,
+                    label: `${country.name}${countryCodeToFlag(country.code) ? ` ${countryCodeToFlag(country.code)}` : ''}`,
+                  })),
+                ]}
+              />
             </div>
 
             {error && <p className="profile-card__form-error">{error}</p>}

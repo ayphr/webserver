@@ -10,6 +10,7 @@ import {
   DASHBOARD_TABS,
   dashboardPath,
   parseDashboardPath,
+  type AutomationsSection,
   type DashboardTab,
   type DashboardTarget,
   type TeamSection,
@@ -69,14 +70,13 @@ const LocationsPanel = lazyWithPreload(() => import('../../components/locations'
 const NotificationsPanel = lazyWithPreload(() => import('../../components/notifications').then((m) => ({ default: m.NotificationsPanel })));
 const CreditsPanel = lazyWithPreload(() => import('../../components/credits').then((m) => ({ default: m.CreditsPanel })));
 const TeamPanel = lazyWithPreload(() => import('../../components/team/TeamPanel').then((m) => ({ default: m.TeamPanel })));
-const IntegrationsPanel = lazyWithPreload(() => import('../../components/integrations').then((m) => ({ default: m.IntegrationsPanel })));
+const AutomationsPanel = lazyWithPreload(() => import('../../components/automations').then((m) => ({ default: m.AutomationsPanel })));
 const UsersPanel = lazyWithPreload(() => import('../../components/staff').then((m) => ({ default: m.UsersPanel })));
 const GamesPanel = lazyWithPreload(() => import('../../components/games/GamesPanel').then((m) => ({ default: m.GamesPanel })));
 const RadioPanel = lazyWithPreload(() => import('../../components/radio/RadioPanel').then((m) => ({ default: m.RadioPanel })));
 const AssistantInput = lazyWithPreload(() => import('../../components/assistant/AssistantInput').then((m) => ({ default: m.AssistantInput })));
 const AssistantSidebar = lazyWithPreload(() => import('../../components/assistant/AssistantSidebar').then((m) => ({ default: m.AssistantSidebar })));
 const AssistantMemoriesPanel = lazyWithPreload(() => import('../../components/assistant/AssistantMemoriesPanel').then((m) => ({ default: m.AssistantMemoriesPanel })));
-const AssistantAutomationsPanel = lazyWithPreload(() => import('../../components/assistant/AssistantAutomationsPanel').then((m) => ({ default: m.AssistantAutomationsPanel })));
 import './DashboardPage.css';
 
 function MemoriesSuspenseFallback({ onLoading }: { onLoading: (loading: boolean) => void }) {
@@ -298,7 +298,6 @@ export const DashboardPage = () => {
   const routeChatId = dashboardRoute.assistant?.chatId ?? null;
   const assistantView = dashboardRoute.assistant?.view ?? null;
   const isAssistantMemoriesView = activePage === 'assistant' && assistantView === 'memories';
-  const isAssistantAutomationsView = activePage === 'assistant' && assistantView === 'automations';
   const [isMemoriesLoading, setIsMemoriesLoading] = useState(false);
 
   useEffect(() => {
@@ -385,7 +384,7 @@ export const DashboardPage = () => {
       notifications: NotificationsPanel,
       credits: CreditsPanel,
       team: TeamPanel,
-      integrations: IntegrationsPanel,
+      automations: AutomationsPanel,
       users: UsersPanel,
       games: GamesPanel,
       radio: RadioPanel,
@@ -1195,6 +1194,7 @@ export const DashboardPage = () => {
     credits: 'Credits',
     users: 'Users',
     team: 'Team',
+    automations: 'Automations',
     integrations: 'Integrations',
     appeal: 'Appeal',
     appeals: 'Appeals',
@@ -1330,9 +1330,7 @@ export const DashboardPage = () => {
               ? 'Queries'
               : isAssistantMemoriesView
                 ? 'Memories'
-                : isAssistantAutomationsView
-                  ? 'Automations'
-                  : 'Iris Assistant'}
+                : 'Iris Assistant'}
           </h1>
         )}
         <AssistantMemoriesLoadingStatus loading={isMemoriesLoading} />
@@ -1447,10 +1445,8 @@ export const DashboardPage = () => {
                       activeChatId={assistant.state.activeChatId}
                       isAssistantView
                       isMemoriesView={isAssistantMemoriesView}
-                      isAutomationsView={isAssistantAutomationsView}
                       onNewChat={handleSidebarNewChat}
                       onOpenMemories={() => navigateToDashboard({ tab: 'assistant', assistant: { view: 'memories' } })}
-                      onOpenAutomations={() => navigateToDashboard({ tab: 'assistant', assistant: { view: 'automations' } })}
                       onOpenChat={handleSidebarOpenChat}
                       onRenameFolder={assistant.renameFolder}
                       onDeleteFolder={assistant.deleteFolder}
@@ -1464,17 +1460,6 @@ export const DashboardPage = () => {
                   {isAssistantMemoriesView ? (
                     <Suspense fallback={<MemoriesSuspenseFallback onLoading={setIsMemoriesLoading} />}>
                       <AssistantMemoriesPanel onLoadingChange={setIsMemoriesLoading} />
-                    </Suspense>
-                  ) : isAssistantAutomationsView ? (
-                    <Suspense fallback={<DashboardContentSkeleton />}>
-                      <AssistantAutomationsPanel
-                        onNewChat={handleSidebarNewChat}
-                        onOpenNotificationSettings={() => navigateToDashboard({
-                          tab: 'settings',
-                          section: 'notifications',
-                        })}
-                        onOpenProfile={() => navigateToDashboard({ tab: 'profile' })}
-                      />
                     </Suspense>
                   ) : (
                     <AssistantInput
@@ -1684,19 +1669,21 @@ export const DashboardPage = () => {
               </DashboardPanel>
             )}
 
-            {activePage === 'integrations' && isTeamMember && !canUseAlertsAndWebhooks && (
-              <DashboardPanel title="Integrations" description="Webhooks shared with your team" className="dashboard-panel--wide">
-                <p>Alerts and webhooks are available on Plus and all team plans.</p>
-                <Button variant="primary" onClick={() => changeTab('credits')}>
-                  View plans
-                </Button>
-              </DashboardPanel>
-            )}
-
-            {activePage === 'integrations' && isTeamMember && canUseAlertsAndWebhooks && (
-              <DashboardPanel title="Integrations" description="Webhooks shared with your team" className="dashboard-panel--wide">
+            {activePage === 'automations' && (
+              <DashboardPanel
+                title="Automations"
+                description="Device alerts, Iris schedules, and delivery integrations."
+                className="dashboard-panel--wide"
+              >
                 <Suspense fallback={<DashboardContentSkeleton />}>
-                  <IntegrationsPanel isManager={isTeamManager} />
+                  <AutomationsPanel
+                    activeTab={(dashboardRoute.section as AutomationsSection | undefined) ?? 'rules'}
+                    onTabChange={(section) => navigateToDashboard({ tab: 'automations', section })}
+                    isTeamMember={isTeamMember}
+                    isTeamManager={isTeamManager}
+                    canUseAlertsAndWebhooks={canUseAlertsAndWebhooks}
+                    onNavigateCredits={() => changeTab('credits')}
+                  />
                 </Suspense>
               </DashboardPanel>
             )}

@@ -1,5 +1,5 @@
 import { useId, useState } from 'react';
-import { Button, Checkbox, ConfirmDialog, createTabKeyDownHandler, Input } from '../common';
+import { Button, Checkbox, ConfirmDialog, createTabKeyDownHandler, Input, Select } from '../common';
 import type { ButtonSettingsOption, SettingsSection } from '../../lib/settings';
 import '../common/Tabs.css';
 import './SettingsPanel.css';
@@ -122,18 +122,13 @@ export const SettingsPanel = ({ sections, defaultTab, onTabChange }: SettingsPan
           typeof entry === 'string' ? { value: entry, label: entry } : entry,
         );
         return (
-          <select
+          <Select
             value={option.value}
             aria-label={option.title ?? 'Setting value'}
             disabled={option.disabled}
             onChange={(e) => option.onChange(e.target.value)}
-          >
-            {normalized.map((entry) => (
-              <option key={entry.value} value={entry.value}>
-                {entry.label}
-              </option>
-            ))}
-          </select>
+            options={normalized}
+          />
         );
       }
       default:

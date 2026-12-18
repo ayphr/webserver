@@ -11,6 +11,7 @@ import {
   isAssistantToolName,
   type AlertCondition,
   type AlertLogic,
+  type AlertOperator,
   type AssistantToolCall,
   type AssistantQuestionStep,
   type AssistantToolInput,
@@ -18,6 +19,7 @@ import {
   type AssistantAutomationDelivery,
   type AssistantAutomationInterval,
 } from '../types';
+import { operatorNeedsTolerance } from './alerts';
 
 /** Groups consecutive tool calls that occurred at the same text offset in the response. */
 export function groupAssistantTools(tools: AssistantToolCall[]): AssistantToolCall[][] {
@@ -118,10 +120,20 @@ const parseAlertConditions = (value: unknown): AlertCondition[] => {
     ) {
       throw new Error('invalid alert condition');
     }
+    const operator = condition.operator as AlertOperator;
+    const needsTolerance = operatorNeedsTolerance(operator);
+    let tolerance: number | undefined;
+    if (needsTolerance) {
+      if (typeof condition.tolerance !== 'number' || !Number.isFinite(condition.tolerance) || condition.tolerance < 0) {
+        throw new Error('within/outside alert condition needs a non-negative tolerance');
+      }
+      tolerance = condition.tolerance;
+    }
     return {
       metric: condition.metric as AlertCondition['metric'],
-      operator: condition.operator as AlertCondition['operator'],
+      operator,
       value: condition.value,
+      ...(tolerance !== undefined ? { tolerance } : {}),
     };
   });
 };

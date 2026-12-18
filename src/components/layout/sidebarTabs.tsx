@@ -1,6 +1,7 @@
 import {
   IconBan,
   IconBell,
+  IconBolt,
   IconClipboardList,
   IconCoin,
   IconDatabase,
@@ -32,6 +33,7 @@ export const BASE_SIDEBAR_TABS: SidebarTabItem[] = [
   { id: 'games', name: 'Games' },
   { id: 'radio', name: 'Radio' },
   { id: 'assistant', name: 'Iris' },
+  { id: 'automations', name: 'Automations' },
 ];
 
 export const ACCOUNT_NAV_TABS: SidebarTabItem[] = [
@@ -52,10 +54,7 @@ export function getAvailableSidebarTabs(options: {
   isStaff: boolean;
 }): SidebarTabItem[] {
   const teamTabs: SidebarTabItem[] = options.isTeamMember
-    ? [
-        { id: 'team', name: 'Team' },
-        ...(options.canUseAlertsAndWebhooks ? [{ id: 'integrations', name: 'Integrations' }] : []),
-      ]
+    ? [{ id: 'team', name: 'Team' }]
     : [];
   return [
     ...BASE_SIDEBAR_TABS,
@@ -68,6 +67,8 @@ export function sidebarIconFor(id: string) {
   switch (id) {
     case 'assistant':
       return <IconSparkle2 size={16} strokeWidth={1.5} />;
+    case 'automations':
+      return <IconBolt size={16} strokeWidth={1.5} />;
     case 'overview':
       return <IconLayoutGrid size={16} strokeWidth={1.5} />;
     case 'devices':

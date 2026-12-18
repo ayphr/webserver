@@ -43,7 +43,6 @@ import type { DashboardTarget, DeviceDetailTab, DeviceRouteState } from '../../l
 import { DeviceExportModal } from './DeviceExportModal';
 import { DataFillModal } from './DataFillModal';
 import { ForecastTab } from './ForecastTab';
-import { AlertsTab, type AlertFormRoute } from './AlertsTab';
 import { TokensTab } from './TokensTab';
 import { DeviceLogsTab } from './DeviceLogsTab';
 import '../common/Tabs.css';
@@ -174,7 +173,7 @@ function getStoredGraphMode(): GraphMode {
     return 'combined';
   }
 }
-const DETAIL_TABS: readonly DetailTab[] = ['graphs', 'forecasts', 'alerts', 'tokens', 'logs', 'settings'];
+const DETAIL_TABS: readonly DetailTab[] = ['graphs', 'forecasts', 'tokens', 'logs', 'settings'];
 type Props = {
   activeDevice?: DeviceRouteState | null;
   onNavigate?: (target: string | DashboardTarget) => void;
@@ -263,13 +262,10 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, credits: initial
   const user = meQuery.data?.user ?? null;
   const credits = creditsOverride ?? meQuery.data?.credits ?? null;
   const planFeatures = user ? getPlanFeaturesForUser(user) : null;
-  const canUseAlertsAndWebhooks = planFeatures?.alertsAndWebhooks ?? false;
   const requestedDetailTab: DetailTab = activeDevice?.detailTab ?? 'graphs';
-  const detailTab: DetailTab = requestedDetailTab === 'alerts' && !canUseAlertsAndWebhooks
-    ? 'graphs'
-    : requestedDetailTab;
+  const detailTab: DetailTab = requestedDetailTab;
   const detailTabIdPrefix = useId();
-  const visibleDetailTabs = DETAIL_TABS.filter((tab) => tab !== 'alerts' || canUseAlertsAndWebhooks);
+  const visibleDetailTabs = DETAIL_TABS;
 
   // Telemetry graph state
   const [period, setPeriod] = useState<Period>(getStoredPeriod);
@@ -404,8 +400,6 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, credits: initial
     return locations.find((l) => l.id === selectedDevice.locationId) ?? null;
   }, [locations, selectedDevice]);
 
-  const canManageAlerts = user ? !user.teamId || user.teamRole === 'manager' : false;
-  const canOpenIntegrations = Boolean(user && user.teamId && canUseAlertsAndWebhooks);
 
   const updateDeviceRoute = (patch: Partial<DeviceRouteState>) => {
     if (!activeDevice) return;
@@ -1177,13 +1171,13 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, credits: initial
               </button>
             </Tooltip>
           )}
-          {detailTab !== 'forecasts' && detailTab !== 'settings' && detailTab !== 'alerts' && detailTab !== 'tokens' && detailTab !== 'logs' && (
+          {detailTab !== 'forecasts' && detailTab !== 'settings' && detailTab !== 'tokens' && detailTab !== 'logs' && (
             <Button variant="secondary" onClick={() => setIsDataFillOpen(true)}>
               <IconDatabase aria-hidden="true" size={16} strokeWidth={1.75} />
               Data fill
             </Button>
           )}
-          {detailTab !== 'alerts' && detailTab !== 'tokens' && detailTab !== 'logs' && (
+          {detailTab !== 'tokens' && detailTab !== 'logs' && (
             <Button variant="secondary" onClick={() => setIsExportOpen(true)}>
               <IconFileDownload aria-hidden="true" size={16} strokeWidth={1.75} />
               Export
@@ -1280,13 +1274,11 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, credits: initial
               ? 'Telemetry & Graphs'
               : tab === 'forecasts'
                 ? 'Forecasts'
-                : tab === 'alerts'
-                  ? 'Alerts'
-                  : tab === 'tokens'
-                    ? 'Tokens'
-                    : tab === 'logs'
-                      ? 'Logs'
-                      : 'Settings'}
+                : tab === 'tokens'
+                  ? 'Tokens'
+                  : tab === 'logs'
+                    ? 'Logs'
+                    : 'Settings'}
           </button>
         ))}
       </div>
@@ -1615,22 +1607,6 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, credits: initial
           </div>
         )}
 
-        {/* ALERTS TAB */}
-        {detailTab === 'alerts' && canUseAlertsAndWebhooks && selectedDevice && (
-          <AlertsTab
-            serial={selectedDevice.serial}
-            deviceName={deviceLabel(selectedDevice)}
-            canManage={canManageAlerts}
-            onNavigate={canOpenIntegrations ? onNavigate : undefined}
-            route={{ alertId: activeDevice?.alertId, action: activeDevice?.alertAction }}
-            onRouteChange={(alertRoute: AlertFormRoute) => updateDeviceRoute({
-              detailTab: 'alerts',
-              alertId: alertRoute.alertId,
-              alertAction: alertRoute.action,
-            })}
-          />
-        )}
-
         {/* TOKENS TAB */}
         {detailTab === 'tokens' && selectedDevice && (
           <TokensTab
@@ -1664,21 +1640,23 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, credits: initial
               </label>
 
               {locations.length > 0 && (
-                <label className="devices__field">
+                <div className="devices__field">
                   <span className="devices__field-label">Assigned Location</span>
-                  <select
+                  <Select
+                    fullWidth
+                    aria-label="Assigned Location"
                     className="devices__select"
                     value={settingsLocationId}
                     onChange={(e) => setSettingsLocationId(e.target.value)}
-                  >
-                    <option value="">No location (Default)</option>
-                    {locations.map((loc) => (
-                      <option key={loc.id} value={loc.id}>
-                        {loc.name} {loc.isDefault ? '(Default)' : ''}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                    options={[
+                      { value: '', label: 'No location (Default)' },
+                      ...locations.map((loc) => ({
+                        value: loc.id,
+                        label: `${loc.name}${loc.isDefault ? ' (Default)' : ''}`,
+                      })),
+                    ]}
+                  />
+                </div>
               )}
 
               <div className="devices__settings-save-row">

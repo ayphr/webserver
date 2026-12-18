@@ -35,7 +35,6 @@ import { CSS } from '@dnd-kit/utilities';
 import {
   IconBrain,
   IconCheck,
-  IconClock,
   IconFolder,
   IconFolderOpen,
   IconFolders,
@@ -82,10 +81,8 @@ export interface AssistantSidebarProps {
   activeChatId: string | null;
   isAssistantView: boolean;
   isMemoriesView?: boolean;
-  isAutomationsView?: boolean;
   onNewChat: () => void;
   onOpenMemories: () => void;
-  onOpenAutomations: () => void;
   onOpenChat: (id: string) => void;
   onRenameFolder: (id: string, name: string) => void;
   onDeleteFolder: (id: string) => void;
@@ -286,10 +283,8 @@ export const AssistantSidebar = ({
   activeChatId,
   isAssistantView,
   isMemoriesView = false,
-  isAutomationsView = false,
   onNewChat,
   onOpenMemories,
-  onOpenAutomations,
   onOpenChat,
   onRenameFolder,
   onDeleteFolder,
@@ -861,7 +856,7 @@ export const AssistantSidebar = ({
       >
         <Row
           icon={<IconPlus aria-hidden="true" size={16} strokeWidth={2} />}
-          active={isAssistantView && activeChatId === null && !isMemoriesView && !isAutomationsView}
+          active={isAssistantView && activeChatId === null && !isMemoriesView}
           onClick={onNewChat}
           {...rowCommonProps(NEW_CHAT_ROW, 'New chat')}
         />
@@ -870,12 +865,6 @@ export const AssistantSidebar = ({
           active={isAssistantView && isMemoriesView}
           onClick={onOpenMemories}
           {...rowCommonProps('memories', 'Memories')}
-        />
-        <Row
-          icon={<IconClock aria-hidden="true" size={16} strokeWidth={1.75} />}
-          active={isAssistantView && isAutomationsView}
-          onClick={onOpenAutomations}
-          {...rowCommonProps('automations', 'Automations')}
         />
 
         {isSearching && filteredChats.length === 0 && (

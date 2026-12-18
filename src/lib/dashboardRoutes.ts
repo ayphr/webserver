@@ -18,6 +18,7 @@ export const DASHBOARD_TABS = [
   'credits',
   'users',
   'team',
+  'automations',
   'integrations',
   'appeal',
   'appeals',
@@ -30,6 +31,9 @@ export type DeviceDetailTab = (typeof DEVICE_DETAIL_TABS)[number];
 
 export const TEAM_SECTIONS = ['members', 'usage', 'audit', 'settings'] as const;
 export type TeamSection = (typeof TEAM_SECTIONS)[number];
+
+export const AUTOMATIONS_SECTIONS = ['rules', 'integrations', 'activity'] as const;
+export type AutomationsSection = (typeof AUTOMATIONS_SECTIONS)[number];
 
 export const LOCATION_DETAIL_TABS = ['overview', 'devices', 'settings'] as const;
 export type LocationDetailTab = (typeof LOCATION_DETAIL_TABS)[number];
@@ -91,6 +95,7 @@ export type ParsedDashboardRoute = DashboardTarget & {
 const TAB_SET: ReadonlySet<string> = new Set(DASHBOARD_TABS);
 const DETAIL_TAB_SET: ReadonlySet<string> = new Set(DEVICE_DETAIL_TABS);
 const TEAM_SECTION_SET: ReadonlySet<string> = new Set(TEAM_SECTIONS);
+const AUTOMATIONS_SECTION_SET: ReadonlySet<string> = new Set(AUTOMATIONS_SECTIONS);
 const LOCATION_DETAIL_TAB_SET: ReadonlySet<string> = new Set(LOCATION_DETAIL_TABS);
 const GAME_SET: ReadonlySet<string> = new Set(GAMES);
 const STAFF_USER_TAB_SET: ReadonlySet<string> = new Set(STAFF_USER_TABS);
@@ -100,6 +105,7 @@ const LEGACY_TAB_PATHS: Record<string, string> = {
   'account-settings': '/dashboard/settings',
   'team-audit': '/dashboard/team/audit',
   subscription: '/dashboard/credits',
+  integrations: '/dashboard/automations/integrations',
 };
 
 export function tabToPath(tab: string): string {
@@ -161,6 +167,10 @@ export function dashboardPath(target: DashboardTarget): string {
 
   if (target.tab === 'team' && target.section) {
     return `/dashboard/team/${encodeURIComponent(target.section)}`;
+  }
+
+  if (target.tab === 'automations' && target.section && target.section !== 'rules') {
+    return `/dashboard/automations/${encodeURIComponent(target.section)}`;
   }
 
   return tabToPath(target.tab);
@@ -257,8 +267,7 @@ function parseAssistantParts(parts: string[]): ParsedDashboardRoute {
     return { ...target, canonicalPath: dashboardPath(target), valid: true };
   }
   if (parts[1] === 'automations' && parts.length === 2) {
-    const target: DashboardTarget = { tab: 'assistant', assistant: { view: 'automations' } };
-    return { ...target, canonicalPath: dashboardPath(target), valid: true };
+    return invalid({ tab: 'automations' }, '/dashboard/automations');
   }
   if (parts[1] !== 'chat' || parts.length !== 3) {
     return invalid({ tab: 'assistant' }, '/dashboard/assistant');
@@ -375,6 +384,18 @@ export function parseDashboardPath(pathname: string, legacyTab?: string | null):
       return invalid({ tab: 'team' }, '/dashboard/team');
     }
     const target: DashboardTarget = { tab: 'team', ...(section ? { section: section as TeamSection } : {}) };
+    return { ...target, canonicalPath: dashboardPath(target), valid: parts.length <= 2 };
+  }
+
+  if (head === 'automations') {
+    const section = parts[1];
+    if (section && !AUTOMATIONS_SECTION_SET.has(section)) {
+      return invalid({ tab: 'automations' }, '/dashboard/automations');
+    }
+    const target: DashboardTarget = {
+      tab: 'automations',
+      ...(section && section !== 'rules' ? { section: section as AutomationsSection } : {}),
+    };
     return { ...target, canonicalPath: dashboardPath(target), valid: parts.length <= 2 };
   }
 

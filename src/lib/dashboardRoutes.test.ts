@@ -36,7 +36,8 @@ describe('dashboardPath', () => {
     expect(dashboardPath({ tab: 'assistant', assistant: { chatId: 'chat-1' } })).toBe('/dashboard/assistant/chat/chat-1');
     expect(dashboardPath({ tab: 'assistant', assistant: { chatId: 'my chat/1' } })).toBe('/dashboard/assistant/chat/my%20chat%2F1');
     expect(dashboardPath({ tab: 'assistant', assistant: { view: 'memories' } })).toBe('/dashboard/assistant/memories');
-    expect(dashboardPath({ tab: 'assistant', assistant: { view: 'automations' } })).toBe('/dashboard/assistant/automations');
+    expect(dashboardPath({ tab: 'automations' })).toBe('/dashboard/automations');
+    expect(dashboardPath({ tab: 'automations', section: 'integrations' })).toBe('/dashboard/automations/integrations');
   });
 
   it('builds profile, game and staff user URLs', () => {
@@ -126,10 +127,9 @@ describe('parseDashboardPath', () => {
       valid: true,
     });
     expect(parseDashboardPath('/dashboard/assistant/automations')).toMatchObject({
-      tab: 'assistant',
-      assistant: { view: 'automations' },
-      canonicalPath: '/dashboard/assistant/automations',
-      valid: true,
+      tab: 'automations',
+      canonicalPath: '/dashboard/automations',
+      valid: false,
     });
     expect(parseDashboardPath('/dashboard/profile')).toMatchObject({
       tab: 'profile',

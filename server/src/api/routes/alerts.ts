@@ -59,10 +59,22 @@ function parseConditions(value: unknown): AlertCondition[] | null {
 
     if (typeof item.value !== 'number' || !Number.isFinite(item.value)) return null;
 
+    const needsTol =
+      operator === 'within_abs' ||
+      operator === 'outside_abs' ||
+      operator === 'within_pct' ||
+      operator === 'outside_pct';
+    let tolerance: number | undefined;
+    if (needsTol) {
+      if (typeof item.tolerance !== 'number' || !Number.isFinite(item.tolerance) || item.tolerance < 0) return null;
+      tolerance = item.tolerance;
+    }
+
     conditions.push({
       metric: metric as AlertMetric,
       operator: operator as AlertOperator,
       value: item.value,
+      ...(tolerance !== undefined ? { tolerance } : {}),
     });
   }
 

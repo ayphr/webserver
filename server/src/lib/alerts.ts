@@ -1,13 +1,12 @@
 import type {
   AlertCondition,
   AlertLogic,
-  AlertMetric,
   AlertTestResult,
   DataPoint,
   DeviceAlert,
   Integration,
 } from '@common';
-import { evaluateAlertConditions } from '@common';
+import { evaluateAlertConditions, formatAlertCondition } from '@common';
 import { getAlertsForSerial, getIntegrationsForTeamId, updateAlert } from './db';
 import { getCollection, trackMongoOperation, ALERTS_COLLECTION } from './db/internal';
 import type { DeviceDocument } from './db';
@@ -17,18 +16,6 @@ import { createLogger } from './logger';
 import { postToPinnedWebhook } from './webhookUrl';
 
 const log = createLogger('alerts');
-
-const METRIC_LABELS: Record<AlertMetric, string> = {
-  temperature: 'Temperature',
-  humidity: 'Humidity',
-  airPressure: 'Pressure',
-};
-
-const METRIC_UNITS: Record<AlertMetric, string> = {
-  temperature: '°C',
-  humidity: '%',
-  airPressure: 'hPa',
-};
 
 const WEBHOOK_TIMEOUT_MS = 10_000;
 
@@ -85,10 +72,7 @@ export function isAlertMuted(alert: DeviceAlert, now = Date.now()): boolean {
 
 export function describeAlertConditions(conditions: AlertCondition[], logic: AlertLogic): string {
   return conditions
-    .map(
-      (condition) =>
-        `${METRIC_LABELS[condition.metric]} ${condition.operator === 'lt' ? 'below' : 'above'} ${condition.value} ${METRIC_UNITS[condition.metric]}`,
-    )
+    .map((condition) => formatAlertCondition(condition, false))
     .join(logic === 'and' ? ' and ' : ' or ');
 }
 
