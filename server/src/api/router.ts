@@ -46,6 +46,7 @@ import {
   handleStaffRoleUpdate,
   handleStaffUserTeams,
   handleStaffTeamUpdate,
+  handleStaffTeamGrantCredits,
   handleStaffTeamDelete,
   handleStaffTeamMemberRole,
   handleStaffTeamMemberRemove,
@@ -97,7 +98,7 @@ import {
 } from './routes/integrations';
 import { handleAvatarDelete, handleAvatarGet, handleAvatarUpload } from './routes/avatars';
 import { handleUserByUuid, handleMe as handleUsersMe, handleUsernameChange } from './routes/users';
-import { handleCreditsMe } from './routes/credits';
+import { handleCreditsMe, handleCreditsTransactions, handleCreditsCheckout } from './routes/credits';
 import { handleGetBests as handleGamesBestsGet, handleUpdateBest as handleGamesBestsUpdate } from './routes/games';
 import {
   handleAssistantChatCreate,
@@ -225,6 +226,8 @@ const ROUTES: readonly RouteDefinition[] = [
 
   { method: 'GET', path: '/api/users/me', handle: handleUsersMe },
   { method: 'GET', path: '/api/credits/me', handle: handleCreditsMe },
+  { method: 'GET', path: '/api/credits/transactions', handle: handleCreditsTransactions },
+  { method: 'POST', path: '/api/credits/checkout', handle: handleCreditsCheckout },
   { method: 'GET', path: '/api/games/bests', handle: handleGamesBestsGet },
   { method: 'POST', path: '/api/games/bests', handle: handleGamesBestsUpdate },
   { method: 'GET', path: '/api/assistant', handle: handleAssistantGetState },
@@ -383,6 +386,7 @@ const ROUTES: readonly RouteDefinition[] = [
   { method: 'GET', path: '/api/staff/users/:uuid/devices', handle: handleStaffUserDevices },
   { method: 'GET', path: '/api/staff/users/:uuid/locations', handle: handleStaffUserLocations },
   { method: 'PATCH', path: '/api/staff/teams/:id', handle: handleStaffTeamUpdate },
+  { method: 'POST', path: '/api/staff/teams/:id/credits/grant', handle: handleStaffTeamGrantCredits },
   { method: 'DELETE', path: '/api/staff/teams/:id', handle: handleStaffTeamDelete },
   { method: 'PATCH', path: '/api/staff/teams/:id/members/:uuid/role', handle: handleStaffTeamMemberRole },
   { method: 'DELETE', path: '/api/staff/teams/:id/members/:uuid', handle: handleStaffTeamMemberRemove },

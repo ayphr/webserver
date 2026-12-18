@@ -4,7 +4,7 @@ import { createPasswordHash, requireRole } from '../auth';
 import { createPunishment, deleteSessionsForUserUuid, deletePunishmentsForUserUuid, deleteUser, getPunishmentById, getPunishmentsByType, getUserCount, getUserFromUsername, getUserFromUuid, getUsersByRole, listUsers, countUsers, updatePunishment, updateUser, updateUserRole, getActiveSuspensionForUserUuid } from '../../lib/db';
 import { getTeamsForUser, getTeamById } from '../../lib/db/teams';
 import { getCollection, trackMongoOperation, TEAMS_COLLECTION } from '../../lib/db/internal';
-import { getCreditBalance } from '../../lib/credits';
+import { getCreditBalance, grantAdditionalCreditsToTeam } from '../../lib/credits';
 import { getDevicesForTeamId } from '../../lib/db/devices';
 import { getLocationsForTeamId } from '../../lib/db/locations';
 import { getAppeals, getAppealById, resolveAppeal, deleteAppeal } from '../../lib/db/appeals';
@@ -375,6 +375,34 @@ const handleStaffTeamUpdate = requireRole('staff', async (request, _staffUser, p
   return json({ team: updated });
 });
 
+const handleStaffTeamGrantCredits = requireRole('staff', async (request, staffUser, params) => {
+  const id = params.id;
+  if (!id) return json({ error: 'team id is required' }, 400);
+  const team = await getTeamById(id);
+  if (!team) return json({ error: 'team not found' }, 404);
+
+  const body = await readJsonBody(request);
+  const amount = body?.amount;
+  const reason = typeof body?.reason === 'string' ? body.reason.trim().slice(0, MAX_REASON_LENGTH) : '';
+  if (typeof amount !== 'number' || !Number.isFinite(amount) || amount <= 0) {
+    return json({ error: 'amount must be a positive number' }, 400);
+  }
+
+  const result = await grantAdditionalCreditsToTeam(id, amount, {
+    actorUuid: staffUser.uuid,
+    reason: reason || 'staff_grant',
+  });
+  if (!result) return json({ error: 'team not found' }, 404);
+  if (!result.changed) {
+    return json({
+      error: `Grant exceeds the team's additional credit limit (${result.credits.additionalCapacity} remaining of ${result.credits.additionalLimit})`,
+    }, 400);
+  }
+
+  staffActionsTotal.inc({ action: 'grant_credits' });
+  return json({ credits: result.credits });
+});
+
 const handleStaffTeamDelete = requireRole('staff', async (_request, _staffUser, params) => {
   const id = params.id;
   if (!id) return json({ error: 'team id is required' }, 400);
@@ -462,6 +490,7 @@ export {
   handleStaffUserDelete,
   handleStaffUserTeams,
   handleStaffTeamUpdate,
+  handleStaffTeamGrantCredits,
   handleStaffTeamDelete,
   handleStaffTeamMemberRole,
   handleStaffTeamMemberRemove,

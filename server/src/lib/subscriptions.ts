@@ -2,6 +2,7 @@ import type { BillingInterval, SubscriptionTier, Team, User } from '@common';
 import {
   createTeamStripeCustomer,
   createTeamCheckoutSession,
+  createAdditionalCreditsCheckoutSession,
   createBillingPortalSession,
   changeTeamStripeSubscription,
   cancelTeamStripeSubscription,
@@ -14,7 +15,7 @@ import {
   setTeamStripeCustomerId,
 } from './db/teams';
 import { getCollection } from './db/internal';
-import { CLIENT_URL } from '../env';
+import { CLIENT_URL, STRIPE_ADDITIONAL_CREDITS_PRICE_ID } from '../env';
 import { createLogger } from './logger';
 import { subscriptionEventsTotal } from './metrics';
 import { clearTeamStripeSubscription, syncTeamStripeSubscription } from './teamBillingSync';
@@ -160,4 +161,46 @@ export async function createTeamBillingPortal(team: Team): Promise<
   });
   if (!url) return { kind: 'unavailable' };
   return { kind: 'created', url };
+}
+
+export async function createAdditionalCreditsCheckout(
+  team: Team,
+  user: User,
+  credits: number,
+): Promise<{ kind: 'created'; url: string } | { kind: 'unavailable' } | { kind: 'failed' }> {
+  const priceId = STRIPE_ADDITIONAL_CREDITS_PRICE_ID;
+  if (!priceId || !getStripe()) return { kind: 'unavailable' };
+
+  const customerId = await ensureCustomer(team, user);
+  if (!customerId) return { kind: 'failed' };
+
+  const checkout = {
+    customerId,
+    priceId,
+    teamId: team.id,
+    actorUuid: user.uuid,
+    credits,
+    successUrl: dashboardUrl('/credits?checkout=success'),
+    cancelUrl: dashboardUrl('/credits?checkout=cancel'),
+  };
+
+  try {
+    const url = await createAdditionalCreditsCheckoutSession(checkout);
+    if (!url) return { kind: 'failed' };
+    return { kind: 'created', url };
+  } catch (error) {
+    if (customerId !== team.stripeCustomerId) throw error;
+
+    log.warn({ error, teamId: team.id, customerId }, 'credits checkout customer rejected; retrying with replacement');
+    const replacement = await createTeamStripeCustomer({
+      teamId: team.id,
+      name: team.name ?? `${user.username}'s Team`,
+    });
+    if (!replacement) return { kind: 'failed' };
+
+    await setTeamStripeCustomerId(team.id, replacement);
+    const url = await createAdditionalCreditsCheckoutSession({ ...checkout, customerId: replacement });
+    if (!url) return { kind: 'failed' };
+    return { kind: 'created', url };
+  }
 }

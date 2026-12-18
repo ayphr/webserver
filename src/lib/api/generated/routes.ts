@@ -150,6 +150,16 @@ export const API_ROUTES = [
   },
   {
     method: 'GET',
+    path: '/api/v1/credits/transactions',
+    operationId: 'getCreditsTransactions',
+  },
+  {
+    method: 'POST',
+    path: '/api/v1/credits/checkout',
+    operationId: 'postCreditsCheckout',
+  },
+  {
+    method: 'GET',
     path: '/api/v1/games/bests',
     operationId: 'getGamesBests',
   },
@@ -874,6 +884,11 @@ export const API_ROUTES = [
     operationId: 'patchStaffTeamsId',
   },
   {
+    method: 'POST',
+    path: '/api/v1/staff/teams/:id/credits/grant',
+    operationId: 'postStaffTeamsIdCreditsGrant',
+  },
+  {
     method: 'DELETE',
     path: '/api/v1/staff/teams/:id',
     operationId: 'deleteStaffTeamsId',
@@ -961,6 +976,8 @@ export const API_PATHS = {
   postAuthEmailConfirm: '/api/v1/auth/email/confirm',
   getUsersMe: '/api/v1/users/me',
   getCreditsMe: '/api/v1/credits/me',
+  getCreditsTransactions: '/api/v1/credits/transactions',
+  postCreditsCheckout: '/api/v1/credits/checkout',
   getGamesBests: '/api/v1/games/bests',
   postGamesBests: '/api/v1/games/bests',
   getAssistant: '/api/v1/assistant',
@@ -1106,6 +1123,7 @@ export const API_PATHS = {
   getStaffUsersUuidDevices: '/api/v1/staff/users/:uuid/devices',
   getStaffUsersUuidLocations: '/api/v1/staff/users/:uuid/locations',
   patchStaffTeamsId: '/api/v1/staff/teams/:id',
+  postStaffTeamsIdCreditsGrant: '/api/v1/staff/teams/:id/credits/grant',
   deleteStaffTeamsId: '/api/v1/staff/teams/:id',
   patchStaffTeamsIdMembersUuidRole: '/api/v1/staff/teams/:id/members/:uuid/role',
   deleteStaffTeamsIdMembersUuid: '/api/v1/staff/teams/:id/members/:uuid',

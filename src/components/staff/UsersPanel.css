@@ -547,3 +547,47 @@
   align-items: center;
   gap: 8px;
 }
+
+.staff-team-modal__credits {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(237, 237, 237, 0.08);
+}
+
+.staff-team-modal__credits-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.staff-team-modal__credits-head strong {
+  color: #ededed;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.staff-team-modal__credits-head span {
+  color: #76767d;
+  font-size: 12px;
+}
+
+.staff-team-modal__credits-row {
+  display: grid;
+  grid-template-columns: 120px 1fr;
+  gap: 12px;
+}
+
+.staff-team-modal__credits-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.staff-team-modal__success {
+  color: #86efac;
+  font-size: 12px;
+}

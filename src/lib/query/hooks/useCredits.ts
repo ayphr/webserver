@@ -11,3 +11,11 @@ export function useCreditsMe(initialData?: CreditBalance | null) {
     refetchInterval: 30_000,
   });
 }
+
+export function useCreditTransactions(limit = 50) {
+  return useQuery({
+    queryKey: queryKeys.creditTransactions(limit),
+    queryFn: () => api.credits.transactions(limit),
+    refetchInterval: 30_000,
+  });
+}

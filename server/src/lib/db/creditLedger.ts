@@ -180,6 +180,21 @@ export async function mutateCreditsAtomically(
   return { changed: true, team: updated };
 }
 
+/** Returns true if a ledger entry already exists for the given team, referenceId, and kind. */
+export async function hasCreditTransactionReference(
+  teamId: string,
+  referenceId: string,
+  kind: CreditMutationKind = 'grant',
+): Promise<boolean> {
+  const transactions = await getCollection('creditTransactions');
+  trackMongoOperation('findOne', CREDIT_TRANSACTIONS_COLLECTION);
+  const existing = await transactions.findOne(
+    { teamId, referenceId, kind },
+    { projection: { _id: 1 } },
+  );
+  return existing !== null;
+}
+
 /** Returns the most recent credit transactions for a team, newest first. */
 export async function listCreditTransactions(teamId: string, limit = 50): Promise<CreditTransaction[]> {
   const transactions = await getCollection('creditTransactions');

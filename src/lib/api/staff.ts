@@ -110,6 +110,16 @@ export function createStaffApi(client: RequestClient) {
       });
       return response.team;
     },
+    async grantCredits(teamId: string, input: { amount: number; reason?: string }) {
+      const response = await client.requestJson<{ credits: import('@common').CreditBalance }>(
+        apiPath(API_PATHS.postStaffTeamsIdCreditsGrant, { id: teamId }),
+        {
+          method: 'POST',
+          body: input,
+        },
+      );
+      return response.credits;
+    },
     async delete(teamId: string) {
       await client.requestJson(apiPath(API_PATHS.deleteStaffTeamsId, { id: teamId }), { method: 'DELETE' });
     },

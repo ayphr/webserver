@@ -13,6 +13,7 @@ export const queryKeys = {
   notificationsUnread: () => ['notifications', 'unread'] as const,
   notifications: (params: unknown) => ['notifications', params] as const,
   creditsMe: () => ['credits', 'me'] as const,
+  creditTransactions: (limit = 50) => ['credits', 'transactions', limit] as const,
   teams: (scope: string, params?: unknown) => ['teams', scope, params] as const,
   sessions: () => ['sessions'] as const,
   deviceTokens: (serial: number) => ['deviceTokens', serial] as const,

@@ -1633,7 +1633,7 @@ export const DashboardPage = () => {
                 className="dashboard-panel--wide"
               >
                 <Suspense fallback={<DashboardContentSkeleton />}>
-                  <CreditsPanel key={user.uuid} initialCredits={credits} onCreditsChange={setCredits} />
+                  <CreditsPanel key={user.uuid} initialCredits={credits} onCreditsChange={setCredits} userUuid={user.uuid} />
                 </Suspense>
               </DashboardPanel>
             )}

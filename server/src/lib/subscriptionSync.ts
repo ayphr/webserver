@@ -9,6 +9,8 @@ import {
   syncTeamStripeSubscription,
 } from './teamBillingSync';
 import { retrieveStripeSubscription } from './stripe';
+import { grantAdditionalCreditsToTeam } from './credits';
+import { hasCreditTransactionReference } from './db/creditLedger';
 import { createLogger } from './logger';
 
 const log = createLogger('subscription-sync');
@@ -51,6 +53,8 @@ export type SubscriptionSyncDeps = {
   syncTeamStripeSubscription: typeof syncTeamStripeSubscription;
   clearTeamStripeSubscription: typeof clearTeamStripeSubscription;
   retrieveStripeSubscription: typeof retrieveStripeSubscription;
+  grantAdditionalCreditsToTeam?: typeof grantAdditionalCreditsToTeam;
+  hasCreditTransactionReference?: typeof hasCreditTransactionReference;
 };
 
 const defaultDeps: SubscriptionSyncDeps = {
@@ -121,6 +125,34 @@ async function syncCheckoutSession(
     await deps.setTeamStripeCustomerId(teamId, customerId);
   }
 
+  const creditsKind = session.metadata?.kind === 'additional_credits';
+  if (creditsKind) {
+    if (session.payment_status !== 'paid') return;
+    const rawCredits = Number(session.metadata?.credits ?? 0);
+    const creditsAmount = Number.isFinite(rawCredits) ? Math.floor(rawCredits) : 0;
+    if (creditsAmount <= 0) {
+      log.warn({ sessionId: session.id, teamId }, 'additional credits checkout missing valid credit amount');
+      return;
+    }
+    const hasRef = deps.hasCreditTransactionReference ?? hasCreditTransactionReference;
+    if (await hasRef(teamId, session.id, 'grant')) {
+      return;
+    }
+    const actorUuid = typeof session.metadata?.actorUuid === 'string' && session.metadata.actorUuid.trim()
+      ? session.metadata.actorUuid.trim()
+      : undefined;
+    const grantCredits = deps.grantAdditionalCreditsToTeam ?? grantAdditionalCreditsToTeam;
+    const result = await grantCredits(teamId, creditsAmount, {
+      actorUuid,
+      referenceId: session.id,
+      reason: 'stripe_additional_credits_purchase',
+    });
+    if (!result?.changed) {
+      log.warn({ sessionId: session.id, teamId, creditsAmount }, 'additional credits grant was rejected (plan limit or missing team)');
+    }
+    return;
+  }
+
   const subscriptionId = typeof session.subscription === 'string'
     ? session.subscription
     : session.subscription?.id;
@@ -163,6 +195,7 @@ export async function processStripeEvent(
 ): Promise<void> {
   switch (event.type) {
     case 'checkout.session.completed':
+    case 'checkout.session.async_payment_succeeded':
       await syncCheckoutSession(event.data.object as Stripe.Checkout.Session, deps);
       break;
     case 'customer.subscription.created':

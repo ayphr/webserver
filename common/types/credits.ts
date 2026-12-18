@@ -41,8 +41,20 @@ export type CreditBalance = {
   available: number;
 };
 
+export const ADDITIONAL_CREDIT_PRICE_CENTS = 2;
+export const ADDITIONAL_CREDIT_MIN_PURCHASE = 25;
+export const ADDITIONAL_CREDIT_CURRENCY = 'aud';
+
 export type CreditsMePayload = {
   credits: CreditBalance;
+};
+
+export type CreditsCheckoutPayload = {
+  url: string;
+};
+
+export type CreditTransactionsPayload = {
+  transactions: CreditTransaction[];
 };
 
 /** Immutable audit record for every atomic credit balance mutation. */

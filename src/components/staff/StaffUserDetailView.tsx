@@ -5,6 +5,7 @@ import {
   Avatar,
   Button,
   Checkbox,
+  Input,
   Modal,
   ProgressBar,
   PunishModal,
@@ -57,6 +58,10 @@ export function StaffUserDetailView({ user, onBack, tab: routeTab, onTabChange }
   const [modalRole, setModalRole] = useState('member');
   const [modalTier, setModalTier] = useState<string>('');
   const [modalGifted, setModalGifted] = useState(false);
+  const [modalGrantAmount, setModalGrantAmount] = useState('');
+  const [modalGrantReason, setModalGrantReason] = useState('');
+  const [grantingCredits, setGrantingCredits] = useState(false);
+  const [grantSuccess, setGrantSuccess] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [isPunishOpen, setIsPunishOpen] = useState(false);
@@ -73,10 +78,39 @@ export function StaffUserDetailView({ user, onBack, tab: routeTab, onTabChange }
 
   const openModal = (entry: TeamEntry) => {
     setActionError(null);
+    setGrantSuccess(null);
+    setModalGrantAmount('');
+    setModalGrantReason('');
     setModalTeam(entry);
     setModalRole(entry.role);
     setModalTier(entry.team.tier);
     setModalGifted(Boolean(entry.team.gifted));
+  };
+
+  const grantCredits = async () => {
+    if (!modalTeam) return;
+    const amount = Number(modalGrantAmount);
+    if (!Number.isFinite(amount) || amount <= 0) {
+      setActionError('Enter a positive credit amount to grant.');
+      return;
+    }
+    setGrantingCredits(true);
+    setActionError(null);
+    setGrantSuccess(null);
+    try {
+      const updated = await api.staff.teams.grantCredits(modalTeam.team.id, {
+        amount,
+        reason: modalGrantReason.trim() || undefined,
+      });
+      setModalGrantAmount('');
+      setModalGrantReason('');
+      setGrantSuccess(`Granted ${amount} additional credits (${updated.additional} / ${updated.additionalLimit}).`);
+      await load();
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Failed to grant credits');
+    } finally {
+      setGrantingCredits(false);
+    }
   };
 
   const saveModal = async () => {
@@ -450,6 +484,44 @@ export function StaffUserDetailView({ user, onBack, tab: routeTab, onTabChange }
                 checked={modalGifted}
                 onChange={(e) => setModalGifted(e.target.checked)}
               />
+            </div>
+
+            <div className="staff-team-modal__credits">
+              <div className="staff-team-modal__credits-head">
+                <strong>Grant additional credits</strong>
+                <span>
+                  Current: {modalTeam.team.credits?.additional ?? 0}
+                </span>
+              </div>
+              <div className="staff-team-modal__credits-row">
+                <Input
+                  type="number"
+                  label="Credits"
+                  min={1}
+                  step="any"
+                  placeholder="100"
+                  value={modalGrantAmount}
+                  onChange={(e) => setModalGrantAmount(e.target.value)}
+                />
+                <Input
+                  type="text"
+                  label="Reason (optional)"
+                  placeholder="staff_grant"
+                  value={modalGrantReason}
+                  onChange={(e) => setModalGrantReason(e.target.value)}
+                />
+              </div>
+              <div className="staff-team-modal__credits-actions">
+                <Button
+                  variant="secondary"
+                  onClick={() => void grantCredits()}
+                  isLoading={grantingCredits}
+                  disabled={saving || grantingCredits || !modalGrantAmount.trim()}
+                >
+                  Grant credits
+                </Button>
+                {grantSuccess && <span className="staff-team-modal__success" role="status">{grantSuccess}</span>}
+              </div>
             </div>
 
             {actionError && <p className="staff-user-detail__error" role="alert">{actionError}</p>}

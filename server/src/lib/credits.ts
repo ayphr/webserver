@@ -1,7 +1,7 @@
 import type { CreditBalance, User } from '@common';
 import { getCreditPeriodStart, resolveCreditBalance } from '@common';
 import { getUserFromUuid } from './db';
-import { getTeamForUser, getTeamSharedSeats } from './db/teams';
+import { getTeamById, getTeamForUser, getTeamSharedSeats } from './db/teams';
 import { mutateCreditsAtomically } from './db/creditLedger';
 import { createLogger } from './logger';
 
@@ -40,6 +40,7 @@ export type CreditMutationResult = {
 };
 
 export type CreditMutationOptions = {
+  actorUuid?: string;
   referenceId?: string;
   reason?: string;
 };
@@ -95,6 +96,44 @@ export async function addAdditionalCredits(
   return applyCreditMutation('grant', userUuid, amount, now, {
     reason: 'additional_credits_granted',
   });
+}
+
+/** Adds additional credits directly to a team, capped at the team's plan limit. */
+export async function grantAdditionalCreditsToTeam(
+  teamId: string,
+  amount: number,
+  options: CreditMutationOptions = {},
+  now: Date = new Date(),
+): Promise<CreditMutationResult | null> {
+  const team = await getTeamById(teamId);
+  if (!team) return null;
+
+  const manager = await getUserFromUuid(team.managerUuid);
+  const seats = manager ? await getTeamSharedSeats(team, manager) : 1;
+  const tier = (team.tier ?? 'free') as Parameters<typeof resolveCreditBalance>[0];
+  const balance = resolveCreditBalance(tier, team.credits, now, seats);
+  const requested = Number.isFinite(amount) ? Math.max(0, amount) : 0;
+  if (requested <= 0) return { credits: balance, changed: false };
+
+  const outcome = await mutateCreditsAtomically('grant', {
+    teamId: team.id,
+    actorUuid: options.actorUuid,
+    amount: requested,
+    monthlyAllowance: balance.monthlyAllowance,
+    additionalLimit: balance.additionalLimit,
+    periodStart: getCreditPeriodStart(now),
+    now,
+    referenceId: options.referenceId,
+    reason: options.reason ?? 'additional_credits_granted',
+  });
+
+  if (!outcome.changed || !outcome.team) {
+    return { credits: balance, changed: false };
+  }
+  return {
+    credits: resolveCreditBalance(tier, outcome.team.credits, now, seats),
+    changed: true,
+  };
 }
 
 /**

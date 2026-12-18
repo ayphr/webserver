@@ -4,6 +4,7 @@ import {
   StripeEventRetryableError,
   UnknownStripeTeamError,
   getStripeCustomerId,
+  processStripeEvent,
   resolveSubscriptionTeam,
   type SubscriptionSyncDeps,
 } from './subscriptionSync';
@@ -67,5 +68,91 @@ describe('subscription team resolution', () => {
     expect(getStripeCustomerId('cus_1')).toBe('cus_1');
     expect(getStripeCustomerId({ id: 'cus_2' } as never)).toBe('cus_2');
     expect(getStripeCustomerId(null)).toBe(null);
+  });
+});
+
+describe('additional credits checkout fulfillment', () => {
+  const checkoutEvent = (type: Stripe.Event.Type, overrides: Record<string, unknown> = {}) => ({
+    id: 'evt_credits_1',
+    type,
+    data: {
+      object: {
+        id: 'cs_test_1',
+        customer: 'cus_1',
+        payment_status: 'paid',
+        metadata: {
+          kind: 'additional_credits',
+          teamId: 'team-1',
+          actorUuid: 'user-1',
+          credits: '150',
+        },
+        ...overrides,
+      },
+    },
+  } as unknown as Stripe.Event);
+
+  test('grants additional credits once when checkout.session.completed is paid', async () => {
+    const grants: Array<{ teamId: string; amount: number; referenceId?: string; reason?: string; actorUuid?: string }> = [];
+    await processStripeEvent(
+      checkoutEvent('checkout.session.completed'),
+      deps({
+        getTeamById: async (id) => (id === 'team-1' ? { id: 'team-1' } as never : null),
+        hasCreditTransactionReference: async () => false,
+        grantAdditionalCreditsToTeam: async (teamId, amount, options) => {
+          grants.push({
+            teamId,
+            amount,
+            referenceId: options?.referenceId,
+            reason: options?.reason,
+            actorUuid: options?.actorUuid,
+          });
+          return { changed: true, credits: {} as never };
+        },
+      }),
+    );
+
+    expect(grants).toEqual([
+      {
+        teamId: 'team-1',
+        amount: 150,
+        referenceId: 'cs_test_1',
+        reason: 'stripe_additional_credits_purchase',
+        actorUuid: 'user-1',
+      },
+    ]);
+  });
+
+  test('skips duplicate grants when session reference already exists', async () => {
+    let called = false;
+    await processStripeEvent(
+      checkoutEvent('checkout.session.completed'),
+      deps({
+        getTeamById: async (id) => (id === 'team-1' ? { id: 'team-1' } as never : null),
+        hasCreditTransactionReference: async () => true,
+        grantAdditionalCreditsToTeam: async () => {
+          called = true;
+          return { changed: true, credits: {} as never };
+        },
+      }),
+    );
+    expect(called).toBe(false);
+  });
+
+  test('ignores unpaid checkout sessions until async_payment_succeeded', async () => {
+    let granted = 0;
+    const syncDeps = deps({
+      getTeamById: async (id) => (id === 'team-1' ? { id: 'team-1' } as never : null),
+      hasCreditTransactionReference: async () => false,
+      grantAdditionalCreditsToTeam: async () => {
+        granted += 1;
+        return { changed: true, credits: {} as never };
+      },
+    });
+
+    await processStripeEvent(checkoutEvent('checkout.session.completed', { payment_status: 'unpaid' }), syncDeps);
+    expect(granted).toBe(0);
+
+    await processStripeEvent(checkoutEvent('checkout.session.async_payment_succeeded', { payment_status: 'paid' }), syncDeps);
+    expect(granted).toBe(1);
   });
 });

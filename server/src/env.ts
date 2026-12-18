@@ -93,6 +93,7 @@ export const CORS_ALLOWED_ORIGINS = (Bun.env.CORS_ALLOWED_ORIGINS || 'https://ay
 
 export const STRIPE_SECRET_KEY = Bun.env.STRIPE_SECRET_KEY || '';
 export const STRIPE_WEBHOOK_SECRET = Bun.env.STRIPE_WEBHOOK_SECRET || '';
+export const STRIPE_ADDITIONAL_CREDITS_PRICE_ID = Bun.env.STRIPE_ADDITIONAL_CREDITS_PRICE_ID || 'price_1UnrszIY5QlnNqZBR75wmp1G';
 
 export const RESEND_API_KEY = Bun.env.RESEND_API_KEY || '';
 export const RESEND_FROM_EMAIL = Bun.env.RESEND_FROM_EMAIL || 'Ayphr <noreply@ayphr.com>';
