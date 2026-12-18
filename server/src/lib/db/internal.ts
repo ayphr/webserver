@@ -549,6 +549,7 @@ export async function setupCollections(db: Db): Promise<Collections> {
     )],
     [CREDIT_TRANSACTIONS_COLLECTION, () => cols.creditTransactions.createIndex({ id: 1 }, { unique: true })],
     [CREDIT_TRANSACTIONS_COLLECTION, () => cols.creditTransactions.createIndex({ teamId: 1, createdAt: -1 })],
+    [CREDIT_TRANSACTIONS_COLLECTION, () => ensureCreatedAtTtlIndex(db, CREDIT_TRANSACTIONS_COLLECTION, cols.creditTransactions, 60 * 60 * 24 * 90)],
     [RATE_LIMITS_COLLECTION, () => cols.rateLimits.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 })],
     [PASSKEYS_COLLECTION, () => cols.passkeys.createIndex({ id: 1 }, { unique: true })],
     [PASSKEYS_COLLECTION, () => ensurePasskeySlotIndex(cols.passkeys)],

@@ -44,6 +44,8 @@ export type CreditBalance = {
 export const ADDITIONAL_CREDIT_PRICE_CENTS = 2;
 export const ADDITIONAL_CREDIT_MIN_PURCHASE = 25;
 export const ADDITIONAL_CREDIT_CURRENCY = 'aud';
+export const CREDIT_TRANSACTION_RETENTION_DAYS = 90;
+export const CREDIT_TRANSACTION_RECENT_DAYS = 30;
 
 export type CreditsMePayload = {
   credits: CreditBalance;
@@ -53,8 +55,24 @@ export type CreditsCheckoutPayload = {
   url: string;
 };
 
+export type CreditTransactionWindow = 'recent' | 'archive';
+
+export type CreditTransactionsQuery = {
+  window?: CreditTransactionWindow;
+  kind?: CreditTransaction['kind'] | 'all';
+  q?: string;
+  page?: number;
+  limit?: number;
+};
+
 export type CreditTransactionsPayload = {
   transactions: CreditTransaction[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+  retentionDays: number;
+  recentDays: number;
 };
 
 /** Immutable audit record for every atomic credit balance mutation. */

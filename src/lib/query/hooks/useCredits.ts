@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import type { CreditBalance } from '@common';
+import type { CreditBalance, CreditTransactionsQuery } from '@common';
 import { api } from '../../api';
 import { queryKeys } from '../keys';
 
@@ -12,10 +12,11 @@ export function useCreditsMe(initialData?: CreditBalance | null) {
   });
 }
 
-export function useCreditTransactions(limit = 50) {
+export function useCreditTransactions(query: CreditTransactionsQuery = {}, enabled = true) {
   return useQuery({
-    queryKey: queryKeys.creditTransactions(limit),
-    queryFn: () => api.credits.transactions(limit),
+    queryKey: queryKeys.creditTransactions(query),
+    queryFn: () => api.credits.transactions(query),
+    enabled,
     refetchInterval: 30_000,
   });
 }

@@ -1,6 +1,13 @@
 import { randomUUID } from 'node:crypto';
-import type { CreditTransaction, Team } from '@common';
-import { CREDIT_TIMEZONE } from '@common';
+import {
+  CREDIT_TIMEZONE,
+  CREDIT_TRANSACTION_RECENT_DAYS,
+  CREDIT_TRANSACTION_RETENTION_DAYS,
+  type CreditTransaction,
+  type CreditTransactionsPayload,
+  type CreditTransactionsQuery,
+  type Team,
+} from '@common';
 import {
   CREDIT_TRANSACTIONS_COLLECTION,
   getCollection,
@@ -195,13 +202,69 @@ export async function hasCreditTransactionReference(
   return existing !== null;
 }
 
-/** Returns the most recent credit transactions for a team, newest first. */
-export async function listCreditTransactions(teamId: string, limit = 50): Promise<CreditTransaction[]> {
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+function escapeRegex(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/** Returns paginated, filterable, searchable credit transactions for a team within the 90-day retention window. */
+export async function listCreditTransactions(
+  teamId: string,
+  query: CreditTransactionsQuery = {},
+  now: Date = new Date(),
+): Promise<CreditTransactionsPayload> {
   const transactions = await getCollection('creditTransactions');
+  const limit = Math.min(100, Math.max(1, Math.floor(query.limit ?? 20)));
+  const requestedPage = Math.max(1, Math.floor(query.page ?? 1));
+  const window = query.window === 'archive' ? 'archive' : 'recent';
+
+  const recentCutoff = new Date(now.getTime() - CREDIT_TRANSACTION_RECENT_DAYS * DAY_MS);
+  const retentionCutoff = new Date(now.getTime() - CREDIT_TRANSACTION_RETENTION_DAYS * DAY_MS);
+
+  const filter: Record<string, unknown> = {
+    teamId,
+    createdAt: window === 'archive'
+      ? { $gte: retentionCutoff, $lt: recentCutoff }
+      : { $gte: recentCutoff },
+  };
+
+  if (query.kind && query.kind !== 'all') {
+    filter.kind = query.kind;
+  }
+
+  const search = query.q?.trim();
+  if (search) {
+    const regex = new RegExp(escapeRegex(search), 'i');
+    filter.$or = [
+      { reason: regex },
+      { referenceId: regex },
+      { id: regex },
+      { kind: regex },
+    ];
+  }
+
+  trackMongoOperation('countDocuments', CREDIT_TRANSACTIONS_COLLECTION);
+  const total = await transactions.countDocuments(filter);
+  const totalPages = Math.max(1, Math.ceil(total / limit));
+  const page = Math.min(requestedPage, totalPages);
+  const skip = (page - 1) * limit;
+
   trackMongoOperation('find', CREDIT_TRANSACTIONS_COLLECTION);
-  return transactions
-    .find({ teamId }, { projection: { _id: 0 } })
+  const items = await transactions
+    .find(filter, { projection: { _id: 0 } })
     .sort({ createdAt: -1 })
-    .limit(Math.min(100, Math.max(1, limit)))
-    .toArray() as Promise<CreditTransaction[]>;
+    .skip(skip)
+    .limit(limit)
+    .toArray() as CreditTransaction[];
+
+  return {
+    transactions: items,
+    total,
+    page,
+    limit,
+    totalPages,
+    retentionDays: CREDIT_TRANSACTION_RETENTION_DAYS,
+    recentDays: CREDIT_TRANSACTION_RECENT_DAYS,
+  };
 }
