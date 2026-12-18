@@ -32,6 +32,14 @@ describe('device export helpers', () => {
     expect(csvCell('line1\nline2')).toBe('"line1\nline2"');
   });
 
+  test('neutralizes CSV formula triggers in strings while preserving negative numbers', () => {
+    expect(csvCell('=cmd|"/c calc"!A0')).toBe('"=cmd|""/c calc""!A0"'.replace('"=cmd', `"'=cmd`));
+    expect(csvCell('+1+1')).toBe("'+1+1");
+    expect(csvCell('-1+1')).toBe("'-1+1");
+    expect(csvCell('@SUM(A1:A2)')).toBe("'@SUM(A1:A2)");
+    expect(csvCell(-12.5)).toBe('-12.5');
+  });
+
   test('writes log and data point CSV with stable headers', () => {
     const logEntry: DeviceLog = {
       id: 'log-1',

@@ -53,20 +53,34 @@ function compareValues(a: unknown, b: unknown): number {
   return stringLeft === stringRight ? 0 : stringLeft < stringRight ? -1 : 1;
 }
 
+const FORBIDDEN_PATH_SEGMENTS = new Set(['__proto__', 'constructor', 'prototype']);
+
+function splitSafePath(path: string): string[] {
+  const parts = path.split('.');
+  for (const part of parts) {
+    if (FORBIDDEN_PATH_SEGMENTS.has(part)) {
+      throw new Error(`Forbidden field path segment '${part}'`);
+    }
+  }
+  return parts;
+}
+
 /**
  * Resolves a property from an object, supporting nested dot-notation paths
  * like "sensor.temperature" or direct property names.
  */
 export function getNestedValue(obj: unknown, path: string): unknown {
   if (obj === null || obj === undefined || typeof obj !== 'object') return undefined;
+  const parts = splitSafePath(path);
   const record = obj as Record<string, unknown>;
-  if (path in record) return record[path];
+  if (Object.hasOwn(record, path)) return record[path];
 
-  const parts = path.split('.');
   let current: unknown = obj;
   for (const part of parts) {
     if (current === null || current === undefined || typeof current !== 'object') return undefined;
-    current = (current as Record<string, unknown>)[part];
+    const currentRecord = current as Record<string, unknown>;
+    if (!Object.hasOwn(currentRecord, part)) return undefined;
+    current = currentRecord[part];
   }
   return current;
 }
@@ -85,12 +99,12 @@ export function normalizeFieldPath(field: string, varName?: string): string {
  * Sets a property on an object, supporting nested dot-notation paths.
  */
 export function setNestedValue(obj: Record<string, unknown>, path: string, value: unknown): void {
-  const parts = path.split('.');
+  const parts = splitSafePath(path);
   let current: Record<string, unknown> = obj;
   for (let i = 0; i < parts.length - 1; i++) {
     const part = parts[i];
     if (!part) continue;
-    const existing = current[part];
+    const existing = Object.hasOwn(current, part) ? current[part] : undefined;
     if (existing === undefined || existing === null || typeof existing !== 'object') {
       const next: Record<string, unknown> = {};
       current[part] = next;

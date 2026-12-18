@@ -11,7 +11,7 @@ import { canManageTeam } from '../../lib/db/teams';
 import { parseName } from '../../lib/deviceValidation';
 import { requireAlertsAndWebhooksPlan } from '../../lib/planAccess';
 import { getTeamContext } from '../../lib/teamContext';
-import { validateWebhookUrl } from '../../lib/webhookUrl';
+import { postToPinnedWebhook, validateWebhookUrl } from '../../lib/webhookUrl';
 import type { Integration, IntegrationProvider, User } from '@common';
 
 const WEBHOOK_TIMEOUT_MS = 10_000;
@@ -158,11 +158,6 @@ const handleTest = requireAuth(async (_request, user: User, params) => {
   if (!integration) return json({ error: 'not found' }, 404);
   if (integration.teamId !== scopeUuid) return json({ error: 'forbidden' }, 403);
 
-  const urlCheck = await validateWebhookUrl(integration.webhookUrl);
-  if (!urlCheck.ok) {
-    return json({ ok: false, error: urlCheck.reason }, 400);
-  }
-
   const payload =
     integration.provider === 'slack'
       ? { text: `Test message from Ayphr integrations (${integration.name})` }
@@ -170,23 +165,18 @@ const handleTest = requireAuth(async (_request, user: User, params) => {
         ? { content: `Test message from Ayphr integrations (${integration.name})` }
         : { event: 'test', name: integration.name, message: 'Hello from Ayphr' };
 
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), WEBHOOK_TIMEOUT_MS);
+  const result = await postToPinnedWebhook(integration.webhookUrl, JSON.stringify(payload), {
+    timeoutMs: WEBHOOK_TIMEOUT_MS,
+    headers: { 'Content-Type': 'application/json' },
+  });
 
-  try {
-    const response = await fetch(urlCheck.url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-      signal: controller.signal,
-      redirect: 'error',
-    });
-    return json({ ok: response.ok, status: response.status });
-  } catch (err) {
-    return json({ ok: false, error: err instanceof Error ? err.message : 'request failed' });
-  } finally {
-    clearTimeout(timeout);
+  if (result.ok) {
+    return json({ ok: true, status: result.status });
   }
+  if (result.status !== undefined) {
+    return json({ ok: false, status: result.status });
+  }
+  return json({ ok: false, error: result.reason }, 400);
 });
 
 export {

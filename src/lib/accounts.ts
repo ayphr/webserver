@@ -65,7 +65,16 @@ export function getAllStoredAccounts(): StoredAccount[] {
 }
 
 export function getStoredAccounts(): StoredAccount[] {
-  return getAllStoredAccounts().filter((account) => !isStoredAccountExpired(account));
+  const all = getAllStoredAccounts();
+  const active = all.filter((account) => !isStoredAccountExpired(account));
+  if (active.length !== all.length) {
+    saveStoredAccounts(active);
+    const currentToken = readStorage(ACTIVE_TOKEN_KEY, AUTH_STORAGE_AREA);
+    if (currentToken && !active.some((account) => account.token === currentToken)) {
+      setActiveToken(active[0]?.token ?? null);
+    }
+  }
+  return active;
 }
 
 export function saveStoredAccounts(accounts: StoredAccount[]) {
@@ -80,7 +89,15 @@ export function saveStoredAccounts(accounts: StoredAccount[]) {
 }
 
 export function getActiveToken(): string | null {
-  return readStorage(ACTIVE_TOKEN_KEY, AUTH_STORAGE_AREA);
+  const token = readStorage(ACTIVE_TOKEN_KEY, AUTH_STORAGE_AREA);
+  if (!token) return null;
+  const all = getAllStoredAccounts();
+  const match = all.find((account) => account.token === token);
+  if (match && isStoredAccountExpired(match)) {
+    const active = getStoredAccounts();
+    return active[0]?.token ?? null;
+  }
+  return token;
 }
 
 export function setActiveToken(token: string | null) {

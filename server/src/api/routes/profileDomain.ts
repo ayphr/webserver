@@ -115,20 +115,12 @@ export const handleDomainVerify = requireAuth(async (request, user) => {
     verification = list[0] ?? null;
   }
 
-  if (!verification && domain && tokenFromBody) {
-    verification = {
-      id: crypto.randomUUID(),
-      userUuid: user.uuid,
-      socialType: type,
-      domain,
-      token: tokenFromBody,
-      createdAt: new Date(),
-      expiresAt: new Date(Date.now() + 30 * 60 * 1000),
-    };
-  }
-
   if (!verification) {
     return json({ error: 'no pending domain verification' }, 400);
+  }
+
+  if (verification.expiresAt && new Date(verification.expiresAt).getTime() <= Date.now()) {
+    return json({ error: 'domain verification expired' }, 400);
   }
 
   const expectedToken = verification.token;

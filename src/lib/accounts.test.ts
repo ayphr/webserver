@@ -56,14 +56,17 @@ describe('accounts persistent storage', () => {
     expect(sessionStorage.getItem(STORAGE_KEYS.activeToken)).toBeNull();
   });
 
-  test('expired accounts filtered from stored accounts', async () => {
+  test('expired accounts filtered and pruned from stored accounts', async () => {
     const { localStorage } = installWindow();
     localStorage.setItem(STORAGE_KEYS.accounts, JSON.stringify([
       { token: 'old', user: { uuid: 'u1', username: 'old' }, expiresAt: new Date(Date.now() - 60_000).toISOString() },
       { token: 'new', user: { uuid: 'u2', username: 'new' }, expiresAt: new Date(Date.now() + 60_000).toISOString() },
     ]));
+    localStorage.setItem(STORAGE_KEYS.activeToken, 'old');
 
     const mod = await import(`./accounts.ts?expire=${Date.now()}`);
+    expect(mod.getActiveToken()).toBe('new');
     expect(mod.getStoredAccounts().map((a: { user: { username: string } }) => a.user.username)).toEqual(['new']);
+    expect(localStorage.getItem(STORAGE_KEYS.accounts)).not.toContain('old');
   });
 });

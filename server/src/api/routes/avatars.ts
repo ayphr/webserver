@@ -5,7 +5,7 @@ import { deleteAvatar, getAvatar, getUserFromUuid, putAvatar, updateUser } from 
 import type { AvatarMetadata } from '../../lib/db';
 import { toPublicUser } from '../../lib/user';
 import { createLogger } from '../../lib/logger';
-import { AVATAR_MAX_BYTES, isAllowedAvatarContentType } from '../../lib/avatars';
+import { AVATAR_MAX_BYTES, detectAvatarContentType, isAllowedAvatarContentType } from '../../lib/avatars';
 import { avatarEventsTotal } from '../../lib/metrics';
 import type { User } from '@common';
 
@@ -59,6 +59,10 @@ const handleAvatarUpload = requireAuth(async (request, user) => {
   }
 
   const bytes = new Uint8Array(await file.arrayBuffer());
+  const detectedType = detectAvatarContentType(bytes);
+  if (!detectedType || detectedType !== contentType) {
+    return json({ error: 'avatar file contents do not match a supported image format' }, 400);
+  }
 
   let avatar: AvatarMetadata;
   try {

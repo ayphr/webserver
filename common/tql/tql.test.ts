@@ -530,4 +530,16 @@ describe('TQL Query Engine', () => {
       );
     });
   });
+
+  describe('Prototype pollution protection', () => {
+    it('rejects __proto__, constructor, and prototype field paths', () => {
+      expect(() =>
+        evaluateQuery('findAll() then compute(p -> { p.__proto__.polluted }, 1)', mockDataset),
+      ).toThrow();
+      expect(() =>
+        evaluateQuery('findAll() then compute(p -> { p.constructor.prototype.polluted }, 1)', mockDataset),
+      ).toThrow();
+      expect(({} as Record<string, unknown>).polluted).toBeUndefined();
+    });
+  });
 });
