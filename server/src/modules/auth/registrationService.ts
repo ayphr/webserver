@@ -4,7 +4,7 @@ import {
   ensureTeamForManager,
   getTeamInviteByToken,
 } from '../teams/repository';
-import { createUser } from '../../lib/db';
+import { createUser } from '../users/repository';
 import { createLogger } from '../../lib/logger';
 
 const log = createLogger('auth-registration');

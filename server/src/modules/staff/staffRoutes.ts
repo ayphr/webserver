@@ -1,7 +1,9 @@
 import { json, parsePositiveInt, readJsonBody } from '../../lib/http';
 import { randomUUID } from 'node:crypto';
 import { createPasswordHash, requireRole } from '../../api/auth';
-import { createPunishment, deleteSessionsForUserUuid, deletePunishmentsForUserUuid, deleteUser, getPunishmentById, getPunishmentsByType, getUserCount, getUserFromUsername, getUserFromUuid, getUsersByRole, listUsers, countUsers, updatePunishment, updateUser, updateUserRole, getActiveSuspensionForUserUuid } from '../../lib/db';
+import { createPunishment, deletePunishmentsForUserUuid, getPunishmentById, getPunishmentsByType, updatePunishment, getActiveSuspensionForUserUuid } from './punishmentsRepository';
+import { deleteSessionsForUserUuid } from '../auth/sessionsRepository';
+import { deleteUser, getUserCount, getUserFromUsername, getUserFromUuid, getUsersByRole, listUsers, countUsers, updateUser, updateUserRole } from '../users/repository';
 import { getTeamsForUser, getTeamById } from '../teams/repository';
 import { getCollection, trackMongoOperation, TEAMS_COLLECTION } from '../../lib/db/internal';
 import { getCreditBalance, grantAdditionalCreditsToTeam } from '../billing/credits';

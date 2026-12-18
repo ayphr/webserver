@@ -16,7 +16,7 @@ const team = {
 };
 let chargeAccepted = true;
 
-mock.module('../../lib/db', () => ({
+mock.module('../users/repository', () => ({
   getUserFromUuid: async () => ({ uuid: 'user-1', teamId: 'team-1' }),
 }));
 mock.module('../teams/repository', () => ({

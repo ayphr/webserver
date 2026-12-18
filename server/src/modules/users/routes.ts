@@ -1,6 +1,7 @@
 import { json } from '../../lib/http';
 import { getCachedActiveSuspension, requireAuth, verifyPassword } from '../../api/auth';
-import { getActiveSuspensionForUserUuid, getUserFromUuid, getUserFromUsername, updateUser } from '../../lib/db';
+import { getActiveSuspensionForUserUuid } from '../staff/punishmentsRepository';
+import { getUserFromUuid, getUserFromUsername, updateUser } from './repository';
 import { getTeamForUser, getTeamById, getTeamSeatLimit } from '../teams/repository';
 import { getPolicyStatus } from '../policies/service';
 import { toPublicUser, toSelfUser } from './service';

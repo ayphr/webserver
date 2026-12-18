@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { deleteObject, getObject, putObject } from '../../lib/objectStorage';
+import { registerUserCleanup } from '../../platform/db';
 import {
   getCollection,
   trackMongoOperation,
@@ -82,3 +83,5 @@ export async function deleteAvatar(userUuid: string): Promise<void> {
     await deleteObject(avatar.objectName).catch(() => undefined);
   }
 }
+
+registerUserCleanup('avatars', deleteAvatar);

@@ -1,4 +1,5 @@
 import { sessionsTotal } from '../../lib/metrics';
+import { registerUserCleanup } from '../../platform/db';
 import {
   getCollection,
   normalizeDateValues,
@@ -93,3 +94,5 @@ export async function deleteOtherSessionsForUserUuid(userUuid: string, keepToken
 // ---------------------------------------------------------------------------
 
 
+
+registerUserCleanup('sessions', deleteSessionsForUserUuid);

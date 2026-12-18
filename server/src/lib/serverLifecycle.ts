@@ -1,4 +1,5 @@
-import { countActiveDevices, countDevices, getUserCount } from './db';
+import { countActiveDevices, countDevices } from '../modules/devices/dataPointsRepository';
+import { getUserCount } from '../modules/users/repository';
 import { reverifyAllDomains } from '../modules/users/domainReverification';
 import {
   setActiveDevices,

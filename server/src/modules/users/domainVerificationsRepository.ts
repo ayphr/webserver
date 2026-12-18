@@ -1,4 +1,5 @@
 import { trackMongoOperation, DOMAIN_VERIFICATIONS_COLLECTION, getCollection, normalizeDateValues } from '../../lib/db/internal';
+import { registerUserCleanup } from '../../platform/db';
 
 import type { DomainVerification } from '../../lib/db/internal';
 
@@ -41,3 +42,5 @@ export async function deleteDomainVerifications(userUuid: string, socialType: st
   trackMongoOperation('deleteMany', COLLECTION);
   await domainVerifications.deleteMany(filter);
 }
+
+registerUserCleanup('domainVerifications', deleteDomainVerificationsForUser);

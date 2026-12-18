@@ -1,10 +1,6 @@
 import { isDuplicateKeyError, json, readValidatedJsonBody } from '../../lib/http';
 import { requireAuth, verifyPassword, createPasswordHash, endAllSessions } from '../../api/auth';
-import {
-  getUserByEmail,
-  getUserFromUsername,
-  updateUser,
-} from '../../lib/db';
+import { getUserByEmail, getUserFromUsername, updateUser } from '../users/repository';
 import {
   getCollection,
   invalidateUserCache,

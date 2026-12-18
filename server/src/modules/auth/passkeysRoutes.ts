@@ -7,7 +7,8 @@ import type {
   User,
 } from '@common';
 import { json, readJsonBody } from '../../lib/http';
-import { getActiveSuspensionForUserUuid, updateUser } from '../../lib/db';
+import { getActiveSuspensionForUserUuid } from '../staff/punishmentsRepository';
+import { updateUser } from '../users/repository';
 import { deletePasskey, listPasskeysForUser, renamePasskey } from './passkeysRepository';
 import { notifyLogin } from '../notifications';
 import { getPolicyStatus } from '../policies/service';

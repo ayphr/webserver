@@ -1,16 +1,10 @@
 import { json, readJsonBody } from '../../lib/http';
 import { requireAuth } from '../../api/auth';
-import {
-  createAlert,
-  deleteAlert,
-  getAlertById,
-  getAlertsForSerial,
-  getDataPointStats,
-  getDeviceBySerial,
-  getIntegrationsForTeamId,
-  updateAlert,
-} from '../../lib/db';
-import type { DeviceDocument } from '../../lib/db';
+import { createAlert, deleteAlert, getAlertById, getAlertsForSerial, updateAlert } from './repository';
+import { getDataPointStats } from '../devices/dataPointsRepository';
+import { getDeviceBySerial } from '../devices/repository';
+import { getIntegrationsForTeamId } from '../integrations/repository';
+import type { DeviceDocument } from '../../lib/db/internal';
 import { canManageTeam } from '../teams/repository';
 import { parseName, parseSerial } from '../devices/validation';
 import { parseIsoTimestamp } from '../devices/exportService';

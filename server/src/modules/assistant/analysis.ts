@@ -1,5 +1,5 @@
 import type { DataPoint, NormalizedAssistantToolInput } from '@common';
-import type { DataPointRangeSummary } from '../../lib/db';
+import type { DataPointRangeSummary } from '../devices/dataPointsRepository';
 import { resolveDeviceTimeRange } from '../devices/dataService';
 
 const METRICS = ['temperature', 'humidity', 'airPressure'] as const;

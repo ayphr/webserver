@@ -15,7 +15,7 @@ export function createSettingsApi(client: RequestClient) {
     },
     async getNamespace<K extends SettingsNamespace>(namespace: K): Promise<UserSettings[K]> {
       return client.requestJson<UserSettings[K]>(
-        apiPath(API_PATHS.getSettingsByNamespace, { namespace }),
+        apiPath(API_PATHS.getSettingsNamespace, { namespace }),
       );
     },
     async patchNamespace<K extends SettingsNamespace>(
@@ -23,7 +23,7 @@ export function createSettingsApi(client: RequestClient) {
       patch: NonNullable<UserSettingsPatch[K]>,
     ): Promise<UserSettings[K]> {
       return client.requestJson<UserSettings[K]>(
-        apiPath(API_PATHS.patchSettingsByNamespace, { namespace }),
+        apiPath(API_PATHS.patchSettingsNamespace, { namespace }),
         { method: 'PATCH', body: patch },
       );
     },

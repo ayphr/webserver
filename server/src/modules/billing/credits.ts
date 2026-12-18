@@ -1,6 +1,6 @@
 import type { CreditBalance, User } from '@common';
 import { getCreditPeriodStart, resolveCreditBalance } from '@common';
-import { getUserFromUuid } from '../../lib/db';
+import { getUserFromUuid } from '../users/repository';
 import { getTeamById, getTeamForUser, getTeamSharedSeats } from '../teams/repository';
 import { mutateCreditsAtomically } from './creditLedgerRepository';
 import { createLogger } from '../../lib/logger';

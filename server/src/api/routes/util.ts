@@ -1,5 +1,5 @@
 import { CORS_ALLOWED_ORIGINS } from '../../env';
-import { getCols } from '../../lib/db';
+import { getCols } from '../../lib/db/internal';
 
 const DEFAULT_ALLOWED_METHODS = 'GET, POST, PUT, PATCH, DELETE, OPTIONS';
 const DEFAULT_ALLOWED_HEADERS = 'Content-Type, Authorization, X-Requested-With';

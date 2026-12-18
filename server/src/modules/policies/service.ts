@@ -13,15 +13,8 @@ import {
   type User,
 } from '@common';
 import { POLICY_PUBLISH_MAX_AGE_MS, POLICY_PUBLISH_SECRET, USERS_COLLECTION } from '../../env';
-import {
-  getAllPolicies,
-  getCollection,
-  getPolicyByKey,
-  insertPolicyRevision,
-  trackMongoOperation,
-  upsertPolicy,
-  type PolicyDocument,
-} from '../../lib/db';
+import { getAllPolicies, getPolicyByKey, insertPolicyRevision, upsertPolicy } from './repository';
+import { getCollection, trackMongoOperation, type PolicyDocument } from '../../lib/db/internal';
 import { buildPolicyUpdateEmail, isEmailSendingConfigured, sendEmail } from '../../lib/email';
 import { createLogger } from '../../lib/logger';
 

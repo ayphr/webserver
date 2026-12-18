@@ -1,14 +1,21 @@
 import { describe, expect, it, mock } from 'bun:test';
 
-const actualDb = await import('../../lib/db');
-mock.module('../../lib/db', () => ({
-  ...actualDb,
+const actualUsers = await import('../users/repository');
+mock.module('../users/repository', () => ({
+  ...actualUsers,
   getUserFromUuid: async () => ({ uuid: 'user-1' }),
-  getTeamScopeUuid: async () => 'team-1',
+}));
+const actualDevices = await import('../devices/repository');
+mock.module('../devices/repository', () => ({
+  ...actualDevices,
   getDevicesForTeamId: async () => [
     { serial: 1, name: 'Kitchen', teamId: 'team-1' },
     { serial: 2, name: 'Garage', teamId: 'team-1' },
   ],
+}));
+const actualDataPoints = await import('../devices/dataPointsRepository');
+mock.module('../devices/dataPointsRepository', () => ({
+  ...actualDataPoints,
   getDataPointRangeSummary: async () => ({
     count: 0,
     first: null,

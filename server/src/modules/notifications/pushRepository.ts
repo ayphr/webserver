@@ -5,6 +5,7 @@ import {
   trackMongoOperation,
   type PushSubscriptionDocument,
 } from '../../lib/db/internal';
+import { registerUserCleanup } from '../../platform/db';
 
 /** Bound storage so a single account cannot accumulate unlimited endpoints. */
 export const MAX_PUSH_SUBSCRIPTIONS_PER_USER = 20;
@@ -90,3 +91,5 @@ export async function recordPushSubscriptionFailure(
     await deletePushSubscription(userUuid, endpoint);
   }
 }
+
+registerUserCleanup('pushSubscriptions', deletePushSubscriptionsForUserUuid);

@@ -1,14 +1,6 @@
 import { json, readJsonBody } from '../../lib/http';
 import { requireAuth } from '../../api/auth';
-import {
-  createLocation,
-  deleteLocation,
-  ensureDefaultLocation,
-  getLocationsForTeamId,
-  getLocationById,
-  updateLocation,
-  countLocations,
-} from '../../lib/db';
+import { createLocation, deleteLocation, ensureDefaultLocation, getLocationsForTeamId, getLocationById, updateLocation, countLocations } from './repository';
 import { getPlanFeatures } from '@common';
 import { getTeamContext } from '../teams/context';
 import { parseName } from '../devices/validation';

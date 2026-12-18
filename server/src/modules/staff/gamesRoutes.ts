@@ -1,6 +1,6 @@
 import { json, readJsonBody } from '../../lib/http';
 import { requireAuth } from '../../api/auth';
-import { getGameBests, updateGameBest } from '../../lib/db';
+import { getGameBests, updateGameBest } from '../users/repository';
 import type { User } from '@common';
 
 const VALID_GAMES = new Set(['memory', 'minesweeper']);

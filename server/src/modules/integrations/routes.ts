@@ -1,12 +1,6 @@
 import { json, readJsonBody } from '../../lib/http';
 import { requireAuth } from '../../api/auth';
-import {
-  createIntegration,
-  deleteIntegration,
-  getIntegrationById,
-  getIntegrationsForTeamId,
-  updateIntegration,
-} from '../../lib/db';
+import { createIntegration, deleteIntegration, getIntegrationById, getIntegrationsForTeamId, updateIntegration } from './repository';
 import { canManageTeam } from '../teams/repository';
 import { parseName } from '../devices/validation';
 import { requireAlertsAndWebhooksPlan } from '../billing/planAccess';

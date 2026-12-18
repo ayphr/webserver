@@ -1,6 +1,7 @@
 import type { DeviceUptime } from '@common';
 import { computeCurrentUptime } from '@common';
-import { DATA_POINTS_COLLECTION, getCollection, trackMongoOperation } from '../../lib/db';
+import { DATA_POINTS_COLLECTION } from '../../env';
+import { getCollection, trackMongoOperation } from '../../lib/db/internal';
 
 /** Enough recent samples to spot the last outage without loading a whole history. */
 const UPTIME_SAMPLE_SIZE = 500;

@@ -1,9 +1,7 @@
-import type { DeviceDocument } from '../../lib/db';
-import {
-  getDevicesForTeamId,
-  getUserFromUuid,
-  pruneDataPointsForSerials,
-} from '../../lib/db';
+import type { DeviceDocument } from '../../lib/db/internal';
+import { getDevicesForTeamId } from './repository';
+import { getUserFromUuid } from '../users/repository';
+import { pruneDataPointsForSerials } from './dataPointsRepository';
 import { getTeamById, getTeamForUser, getTeamSharedSeats } from '../teams/repository';
 import { redisFixedWindow } from '../../lib/redis';
 import { createLogger } from '../../lib/logger';

@@ -1,6 +1,6 @@
 import type { SocialLinkType, User } from '@common';
-import { getUsers, updateUser } from '../../lib/db';
-import { getLatestDomainVerification } from '../../lib/db';
+import { getUsers, updateUser } from './repository';
+import { getLatestDomainVerification } from './domainVerificationsRepository';
 import { resolveDomainTxt } from '../../lib/dns';
 import { createLogger } from '../../lib/logger';
 

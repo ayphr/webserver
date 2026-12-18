@@ -146,7 +146,7 @@ mock.module('../lib/backgroundTasks', () => ({
     void task();
   },
 }));
-mock.module('../lib/db', () => ({
+mock.module('../modules/users/repository', () => ({
   getUserFromUuid: async () => ({ uuid: 'user-1', username: 'tester', teamId: 'team-1' }),
 }));
 mock.module('../modules/teams/repository', () => ({

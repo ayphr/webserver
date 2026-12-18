@@ -8,6 +8,7 @@ import {
   trackMongoOperation,
   PUNISHMENTS_COLLECTION
 } from '../../lib/db/internal';
+import { registerUserCleanup } from '../../platform/db';
 
 import type {
   Punishment} from '@common';
@@ -107,3 +108,5 @@ export async function updatePunishment(punishment: Punishment) {
 }
 
 
+
+registerUserCleanup('punishments', deletePunishmentsForUserUuid);

@@ -2,7 +2,9 @@ import { json } from '../../lib/http';
 import { requireAuth } from '../../api/auth';
 import { toPublicUser } from './service';
 import { isSocialLinkType, normalizeSocialHandle } from '@common/utils/social';
-import { updateUser, getUserFromUuid, getCollection, createDomainVerification, getLatestDomainVerification, markDomainVerificationVerified } from '../../lib/db';
+import { updateUser, getUserFromUuid } from './repository';
+import { getCollection } from '../../lib/db/internal';
+import { createDomainVerification, getLatestDomainVerification, markDomainVerificationVerified } from './domainVerificationsRepository';
 import { resolveDomainTxt } from '../../lib/dns';
 import { reverifyUserDomains } from './domainReverification';
 

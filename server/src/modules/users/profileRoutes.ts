@@ -3,7 +3,8 @@ import { requireAuth } from '../../api/auth';
 import { normalizeCountryCode, getSupportedCountries } from '@common';
 import { toPublicUser, toSelfUser } from './service';
 import { BIO_MAX_LENGTH, DEFAULT_BIO } from '@common/utils/bio';
-import { updateUser, getUserFromUuid, deleteDomainVerifications } from '../../lib/db';
+import { updateUser, getUserFromUuid } from './repository';
+import { deleteDomainVerifications } from './domainVerificationsRepository';
 import { isSocialLinkType, normalizeSocialHandle } from '@common/utils/social';
 import { profileUpdatesTotal } from '../../lib/metrics';
 

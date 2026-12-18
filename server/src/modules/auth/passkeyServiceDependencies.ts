@@ -6,7 +6,7 @@ export {
 } from '@simplewebauthn/server';
 export { verifyPassword } from '../../api/auth';
 export { findUserByLoginIdentifier } from './identityService';
-export { getUserFromUuid } from '../../lib/db';
+export { getUserFromUuid } from '../users/repository';
 export { isDuplicateKeyError } from '../../lib/http';
 export {
   countPasskeysForUser,

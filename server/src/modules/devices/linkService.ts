@@ -1,19 +1,9 @@
 import type { User } from '@common';
-import {
-  countDevices,
-  createDevice,
-  createDeviceToken,
-  ensureDefaultLocation,
-  getDeviceBySerial,
-  getDevicePairingByCode,
-  getDevicesForTeamId,
-  getLocationById,
-  markDevicePairingLinked,
-  markDeviceTokensInactive,
-  updateDeviceLocation,
-  updateDeviceToken,
-  type DeviceDocument,
-} from '../../lib/db';
+import { countDevices } from './dataPointsRepository';
+import { createDevice, getDeviceBySerial, getDevicePairingByCode, getDevicesForTeamId, markDevicePairingLinked, updateDeviceLocation, updateDeviceToken } from './repository';
+import { createDeviceToken, markDeviceTokensInactive } from './tokensRepository';
+import { ensureDefaultLocation, getLocationById } from '../locations/repository';
+import { type DeviceDocument } from '../../lib/db/internal';
 import {
   getTeamForUser,
   getTeamRole,

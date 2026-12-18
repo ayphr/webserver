@@ -1,34 +1,11 @@
 import { json, parsePositiveInt, readJsonBody } from '../../lib/http';
 import { randomBytes, randomInt } from 'node:crypto';
 import { getUserFromRequest, requireAuth } from '../../api/auth';
-import {
-  createDevicePairing,
-  createDeviceToken,
-  ensureDefaultLocation,
-  getDeviceTokenById,
-  getDeviceTokensForSerial,
-  revokeDeviceToken,
-  getDevicePairingByCode,
-  getLocationById,
-  markDevicePairingFetched,
-  countDataPointsForDevice,
-  getDailyUploadCounts,
-  getDataPointStats,
-  getDataPointsForDevice,
-  getDataPointsForExport,
-  getDataPointsForQuery,
-  deleteDataPointsForDevice,
-  deleteDataPointsForDeviceInRange,
-  countDataPointsForDeviceInRange,
-  getDeviceBySerial,
-  getDevicesForTeamId,
-  getUserFromUuid,
-  invalidateDeviceStatsForOwner,
-  toPublicDevice,
-  updateDevice,
-  unlinkDevice,
-  upsertDataPoints,
-} from '../../lib/db';
+import { createDevicePairing, getDevicePairingByCode, markDevicePairingFetched, getDeviceBySerial, getDevicesForTeamId, invalidateDeviceStatsForOwner, toPublicDevice, updateDevice, unlinkDevice } from './repository';
+import { createDeviceToken, getDeviceTokenById, getDeviceTokensForSerial, revokeDeviceToken } from './tokensRepository';
+import { ensureDefaultLocation, getLocationById } from '../locations/repository';
+import { countDataPointsForDevice, getDailyUploadCounts, getDataPointStats, getDataPointsForDevice, getDataPointsForExport, getDataPointsForQuery, deleteDataPointsForDevice, deleteDataPointsForDeviceInRange, countDataPointsForDeviceInRange, upsertDataPoints } from './dataPointsRepository';
+import { getUserFromUuid } from '../users/repository';
 import {
   DEVICE_PAIRINGS_COLLECTION,
   getCollection,

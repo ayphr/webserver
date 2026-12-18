@@ -1,20 +1,8 @@
 import type { User } from '@common';
-import {
-  deleteAvatar,
-  deleteDevicesForTeamId,
-  deleteDomainVerificationsForUser,
-  deletePasskeysForUser,
-  deletePunishmentsForUserUuid,
-  deleteSessionsForUserUuid,
-  deleteUser,
-  getCollection,
-  getDevicesForTeamId,
-} from '../../lib/db';
+import { deleteDevicesForTeamId, getDevicesForTeamId } from '../devices/repository';
+import { deleteUser } from '../users/repository';
+import { getCollection } from '../../lib/db/internal';
 import { getTeamForUser } from '../teams/repository';
-import {
-  deleteNotificationsForUserUuid,
-  deletePushSubscriptionsForUserUuid,
-} from '../notifications';
 import { runUserCleanup } from '../../platform/db';
 
 export async function deleteUserAccount(user: User): Promise<void> {
@@ -29,14 +17,7 @@ export async function deleteUserAccount(user: User): Promise<void> {
   }
 
   await Promise.all([
-    deletePunishmentsForUserUuid(user.uuid),
     scopeId ? deleteDevicesForTeamId(scopeId) : Promise.resolve(),
-    deleteSessionsForUserUuid(user.uuid),
-    deleteAvatar(user.uuid),
-    deleteDomainVerificationsForUser(user.uuid),
-    deleteNotificationsForUserUuid(user.uuid),
-    deletePasskeysForUser(user.uuid),
-    deletePushSubscriptionsForUserUuid(user.uuid),
     runUserCleanup(user.uuid),
   ]);
 

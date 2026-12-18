@@ -1,5 +1,5 @@
 import type { User } from '@common';
-import { getUserByEmail, getUserFromUsername } from '../../lib/db';
+import { getUserByEmail, getUserFromUsername } from '../users/repository';
 import { normalizeEmail } from '@common/utils/email';
 
 export async function findUserByLoginIdentifier(identifier: string): Promise<User | null> {

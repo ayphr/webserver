@@ -1,6 +1,6 @@
 import { json, readJsonBody } from '../../lib/http';
 import { requireAuth } from '../../api/auth';
-import { getUserFromUuid } from '../../lib/db';
+import { getUserFromUuid } from '../users/repository';
 import { startAssistantAutomationNow } from './automationRunner';
 import {
   createAssistantAutomation,

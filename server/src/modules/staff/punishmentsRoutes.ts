@@ -1,6 +1,6 @@
 import { json, readJsonBody } from '../../lib/http';
 import { requireAuth } from '../../api/auth';
-import { getPunishmentById, getPunishmentsForUserUuid, getActiveSuspensionForUserUuid } from '../../lib/db';
+import { getPunishmentById, getPunishmentsForUserUuid, getActiveSuspensionForUserUuid } from './punishmentsRepository';
 import { createAppeal, getAppealByPunishmentId } from './appealsRepository';
 import { toSelfUser } from '../users/service';
 import { randomUUID } from 'node:crypto';

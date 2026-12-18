@@ -7,9 +7,10 @@ import type {
   Integration,
 } from '@common';
 import { evaluateAlertConditions, formatAlertCondition } from '@common';
-import { getAlertsForSerial, getIntegrationsForTeamId, updateAlert } from '../../lib/db';
+import { getAlertsForSerial, updateAlert } from './repository';
+import { getIntegrationsForTeamId } from '../integrations/repository';
 import { getCollection, trackMongoOperation, ALERTS_COLLECTION } from '../../lib/db/internal';
-import type { DeviceDocument } from '../../lib/db';
+import type { DeviceDocument } from '../../lib/db/internal';
 import { getTeamById } from '../teams/repository';
 import { teamSupportsAlertsAndWebhooks } from '../billing/planAccess';
 import { createLogger } from '../../lib/logger';

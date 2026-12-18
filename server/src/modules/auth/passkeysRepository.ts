@@ -1,6 +1,7 @@
 import { MAX_PASSKEYS_PER_USER } from '@common';
 import type { Collection } from 'mongodb';
 import { isDuplicateKeyError } from '../../lib/http';
+import { registerUserCleanup } from '../../platform/db';
 import {
   getCollection,
   normalizeDateValues,
@@ -141,3 +142,5 @@ export async function consumeWebAuthnChallenge(
   });
   return (result as WebAuthnChallenge | null) ?? null;
 }
+
+registerUserCleanup('passkeys', deletePasskeysForUser);

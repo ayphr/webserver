@@ -9,15 +9,8 @@ import {
   type AssistantChecklist,
   type NormalizedAssistantToolInput,
 } from '@common';
-import {
-  countLocations,
-  createAlert as insertAlert,
-  createLocation as insertLocation,
-  deleteAlert as deleteAlertInDb,
-  ensureDefaultLocation,
-  getAlertById,
-  getAlertsForSerial,
-} from '../../lib/db';
+import { countLocations, createLocation as insertLocation, ensureDefaultLocation } from '../locations/repository';
+import { createAlert as insertAlert, deleteAlert as deleteAlertInDb, getAlertById, getAlertsForSerial } from '../alerts/repository';
 import { getAssistantState, updateAssistantChatChecklist } from './stateRepository';
 import {
   createAssistantMemory,
@@ -25,21 +18,14 @@ import {
   listAssistantMemories,
   updateAssistantMemory,
 } from './memoriesRepository';
-import {
-  getDataPointRangeSummary,
-  getDataPointStats,
-  getDataPointsForDevice,
-  getDeviceBySerial,
-  getDeviceTokensForSerial,
-  getDevicesForTeamId,
-  getIntegrationsForTeamId,
-  getLocationsForTeamId,
-  getSessionsForUserUuid,
-  getUserFromUuid,
-  toPublicDevice,
-  updateAlert as updateAlertInDb,
-  updateDevice,
-} from '../../lib/db';
+import { getDataPointRangeSummary, getDataPointStats, getDataPointsForDevice } from '../devices/dataPointsRepository';
+import { getDeviceBySerial, getDevicesForTeamId, toPublicDevice, updateDevice } from '../devices/repository';
+import { getDeviceTokensForSerial } from '../devices/tokensRepository';
+import { getIntegrationsForTeamId } from '../integrations/repository';
+import { getLocationsForTeamId } from '../locations/repository';
+import { getSessionsForUserUuid } from '../auth/sessionsRepository';
+import { getUserFromUuid } from '../users/repository';
+import { updateAlert as updateAlertInDb } from '../alerts/repository';
 import {
   listNotificationsForUserUuid,
   countNotificationsForUserUuid,

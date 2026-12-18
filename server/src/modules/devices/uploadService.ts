@@ -1,16 +1,8 @@
 import type { DataPoint } from '@common';
-import {
-  cacheDevice,
-  createDeviceToken,
-  getDeviceBySerial,
-  getDeviceByTokenHash,
-  getDeviceTokenByHash,
-  invalidateDeviceStatsForOwner,
-  updateDeviceLastUpload,
-  updateDeviceTokenLastUsed,
-  upsertDataPoints,
-  type DeviceDocument,
-} from '../../lib/db';
+import { cacheDevice, getDeviceBySerial, getDeviceByTokenHash, invalidateDeviceStatsForOwner, updateDeviceLastUpload } from './repository';
+import { createDeviceToken, getDeviceTokenByHash, updateDeviceTokenLastUsed } from './tokensRepository';
+import { upsertDataPoints } from './dataPointsRepository';
+import { type DeviceDocument } from '../../lib/db/internal';
 import { hashToken } from '../../lib/tokens';
 import { resolveLocationFromClient } from '../auth/session';
 import { pruneOwnerDataPoints } from './retentionRoutes';

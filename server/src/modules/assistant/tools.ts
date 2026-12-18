@@ -10,14 +10,10 @@ import {
   type AssistantUserQuestion,
   type NormalizedAssistantToolInput,
 } from '@common';
-import {
-  getMostRecentDataPoints,
-  getDataPointStats,
-  getLocationsForTeamId,
-  getUserFromUuid,
-  ensureDefaultLocation,
-  toPublicDevice,
-} from '../../lib/db';
+import { getMostRecentDataPoints, getDataPointStats } from '../devices/dataPointsRepository';
+import { getLocationsForTeamId, ensureDefaultLocation } from '../locations/repository';
+import { getUserFromUuid } from '../users/repository';
+import { toPublicDevice } from '../devices/repository';
 import { getTeamForUser, getTeamMembers } from '../teams/repository';
 import { getTeamContext } from '../teams/context';
 import { getTeamMemberRole, toTeamMembers } from '../teams/access';

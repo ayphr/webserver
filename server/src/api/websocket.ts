@@ -64,7 +64,7 @@ import {
   updateAssistantChatContext,
 } from '../modules/assistant/stateRepository';
 import { redactPII } from '@common';
-import { getUserFromUuid } from '../lib/db';
+import { getUserFromUuid } from '../modules/users/repository';
 import { getTeamForUser } from '../modules/teams/repository';
 import { logTeamAudit } from '../modules/teams/auditService';
 import { createLogger } from '../lib/logger';

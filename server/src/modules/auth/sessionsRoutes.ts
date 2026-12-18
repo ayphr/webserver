@@ -1,6 +1,6 @@
 import { json } from '../../lib/http';
 import { getSessionToken, requireAuth } from '../../api/auth';
-import { deleteSession, getSessionById, getSessionsForUserUuid } from '../../lib/db';
+import { deleteSession, getSessionById, getSessionsForUserUuid } from './sessionsRepository';
 import { hashToken } from '../../lib/tokens';
 import type { SessionInfo } from '@common';
 

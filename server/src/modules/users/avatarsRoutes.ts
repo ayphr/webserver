@@ -1,8 +1,9 @@
 import { json } from '../../lib/http';
 import { requireAuth } from '../../api/auth';
 import type { RouteParams } from '../../api/types';
-import { deleteAvatar, getAvatar, getUserFromUuid, putAvatar, updateUser } from '../../lib/db';
-import type { AvatarMetadata } from '../../lib/db';
+import { deleteAvatar, getAvatar, putAvatar } from './avatarsRepository';
+import { getUserFromUuid, updateUser } from './repository';
+import type { AvatarMetadata } from './avatarsRepository';
 import { toPublicUser } from './service';
 import { createLogger } from '../../lib/logger';
 import { AVATAR_MAX_BYTES, detectAvatarContentType, isAllowedAvatarContentType } from './avatars';

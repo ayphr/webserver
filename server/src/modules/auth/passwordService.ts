@@ -1,6 +1,6 @@
 import type { User } from '@common';
 import { createPasswordHash, endAllSessions } from '../../api/auth';
-import { updateUser } from '../../lib/db';
+import { updateUser } from '../users/repository';
 import { buildNotificationEmail, sendEmail } from '../../lib/email';
 import { notifyUser } from '../notifications';
 

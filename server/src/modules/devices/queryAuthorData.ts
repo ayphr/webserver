@@ -1,9 +1,5 @@
 import { estimateTokens, redactPII } from '@common';
-import {
-  countDataPointsForDevice,
-  getDataPointSummariesForDevices,
-  getDataPointsForDevice,
-} from '../../lib/db';
+import { countDataPointsForDevice, getDataPointSummariesForDevices, getDataPointsForDevice } from './dataPointsRepository';
 import type { QueryAuthorDeviceData, QueryAuthorFieldSummary } from './queryAuthor';
 
 const MAX_SUMMARIZED_DEVICES = 12;

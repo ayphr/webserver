@@ -1,26 +1,14 @@
 import { randomBytes, scrypt as scryptCallback, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 import type { Punishment, Session, User, UserRole } from '@common';
-import {
-  createSession,
-  deleteSession,
-  deleteSessionsForUserUuid,
-  deleteOtherSessionsForUserUuid,
-  deleteSessionByTokenHash,
-  getActiveSuspensionForUserUuid,
-  getSessionByTokenHash,
-  getUserFromUuid,
-  updateSessionLastActive,
-  updateUser,
-  updateUserLastActive,
-} from '../lib/db';
+import { createSession, deleteSession, deleteSessionsForUserUuid, deleteOtherSessionsForUserUuid, deleteSessionByTokenHash, getSessionByTokenHash, updateSessionLastActive } from '../modules/auth/sessionsRepository';
+import { getActiveSuspensionForUserUuid } from '../modules/staff/punishmentsRepository';
+import { getUserFromUuid, updateUser, updateUserLastActive } from '../modules/users/repository';
 import { getPolicyStatus } from '../modules/policies/service';
 import { hashToken } from '../lib/tokens';
 import { getAuthEntry, setAuthEntry } from '../modules/auth/cache';
-import {
-  addSessionToBrowserJar,
-  getSessionByTokenHash as getSessionRecordByTokenHash,
-} from '../lib/db';
+import { addSessionToBrowserJar } from '../lib/db/browserJars';
+import { getSessionByTokenHash as getSessionRecordByTokenHash } from '../modules/auth/sessionsRepository';
 import {
   buildJarCookie,
   buildSessionCookie,

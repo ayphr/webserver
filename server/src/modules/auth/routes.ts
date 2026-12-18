@@ -13,19 +13,11 @@ import {
   startSession,
   verifyPassword,
 } from '../../api/auth';
-import {
-  clearBrowserJar,
-  countPasskeysForUser,
-  getActiveSuspensionForUserUuid,
-  getBrowserJar,
-  getSessionById,
-  getUserFromUsername,
-  getUserFromUuid,
-  rotateSessionToken,
-  removeUserFromBrowserJar,
-  updateUser,
-  getUserByEmail,
-} from '../../lib/db';
+import { clearBrowserJar, getBrowserJar, removeUserFromBrowserJar } from '../../lib/db/browserJars';
+import { countPasskeysForUser } from './passkeysRepository';
+import { getActiveSuspensionForUserUuid } from '../staff/punishmentsRepository';
+import { getSessionById, rotateSessionToken } from './sessionsRepository';
+import { getUserFromUsername, getUserFromUuid, updateUser, getUserByEmail } from '../users/repository';
 import {
   buildJarCookie,
   buildSessionCookie,

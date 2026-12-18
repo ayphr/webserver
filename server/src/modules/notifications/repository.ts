@@ -5,6 +5,7 @@ import {
   normalizeDateValues,
   trackMongoOperation,
 } from '../../lib/db/internal';
+import { registerUserCleanup } from '../../platform/db';
 
 export type CreateNotificationInput = {
   userUuid: string;
@@ -97,3 +98,5 @@ export async function deleteNotificationsForUserUuid(userUuid: string): Promise<
   trackMongoOperation('deleteMany', NOTIFICATIONS_COLLECTION);
   await notifications.deleteMany({ userUuid });
 }
+
+registerUserCleanup('notifications', deleteNotificationsForUserUuid);

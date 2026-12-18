@@ -1,14 +1,7 @@
 import { randomInt, timingSafeEqual } from 'node:crypto';
 import { EMAIL_CODE_LENGTH, getEmailValidationError, normalizeEmail } from '@common';
 import { EMAIL_CODE_TTL_MS } from '../../env';
-import {
-  createEmailCode,
-  deleteEmailCodeByHash,
-  deleteEmailCodesForTarget,
-  getEmailCodeForTarget,
-  incrementEmailCodeAttempts,
-  markEmailCodeUsed,
-} from '../db';
+import { createEmailCode, deleteEmailCodeByHash, deleteEmailCodesForTarget, getEmailCodeForTarget, incrementEmailCodeAttempts, markEmailCodeUsed } from '../../modules/auth/emailCodesRepository';
 import type { EmailCodePurpose } from '../db/internal';
 import { hashToken } from '../tokens';
 export type { EmailCodePurpose } from '../db/internal';

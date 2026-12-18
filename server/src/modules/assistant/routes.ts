@@ -19,6 +19,7 @@ import {
   updateAssistantSelection,
 } from './stateRepository';
 import { json, readJsonBody } from '../../lib/http';
+import { toErrorResponse } from '../../platform/http/errors';
 import { assistantFeedbackTotal } from '../../lib/metrics';
 import { requireAuth } from '../../api/auth';
 
@@ -66,11 +67,7 @@ const requireMode = (value: unknown, label: string): AssistantMode => {
   return value as AssistantMode;
 };
 
-const errorResponse = (error: unknown, fallback: string) => {
-  const message = error instanceof Error ? error.message : fallback;
-  const status = message.endsWith('not found') ? 404 : 400;
-  return json({ error: message }, status);
-};
+const errorResponse = toErrorResponse;
 
 export const handleGetState = requireAuth(async (_request, user: User) => {
   const state = await getAssistantState(user.uuid);

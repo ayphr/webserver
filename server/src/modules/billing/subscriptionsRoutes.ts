@@ -8,7 +8,8 @@ import {
   constructStripeEvent,
 } from './stripe';
 import { STRIPE_WEBHOOK_SECRET } from '../../env';
-import { getCollection, trackMongoOperation, STRIPE_EVENTS_COLLECTION } from '../../lib/db';
+import { getCollection, trackMongoOperation } from '../../lib/db/internal';
+import { STRIPE_EVENTS_COLLECTION } from '../../env';
 import { isDuplicateKeyError } from '../../lib/http';
 import {
   processStripeEvent,

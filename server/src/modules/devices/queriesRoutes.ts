@@ -13,7 +13,8 @@ import {
   releaseCredits,
   settleCreditHold,
 } from '../billing/credits';
-import { countDataPointsForDevice, getDeviceBySerial } from '../../lib/db';
+import { countDataPointsForDevice } from './dataPointsRepository';
+import { getDeviceBySerial } from './repository';
 import { getTeamScopeUuid } from '../teams/repository';
 import { parseSerial } from './validation';
 import {

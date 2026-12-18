@@ -70,8 +70,10 @@ mock.module('./passkeysRepository', () => ({
   renamePasskey,
   deletePasskey,
 }));
-mock.module('../../lib/db', () => ({
+mock.module('../staff/punishmentsRepository', () => ({
   getActiveSuspensionForUserUuid: async () => activeSuspension,
+}));
+mock.module('../users/repository', () => ({
   updateUser,
 }));
 mock.module('../notifications', () => ({ notifyLogin }));
