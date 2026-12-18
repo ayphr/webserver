@@ -87,6 +87,9 @@ type Props = {
   onStartCustomising?: () => void;
   sidebarPrefs?: SidebarPrefs;
   onSidebarPrefsChange?: (next: SidebarPrefs) => void;
+  id?: string;
+  mobileOpen?: boolean;
+  onCloseMobile?: () => void;
 };
 
 const DOT_PALETTE = ['#4ade80', '#60a5fa', '#f59e0b', '#f472b6', '#a78bfa'];
@@ -226,6 +229,9 @@ export const Sidebar: React.FC<Props> = ({
   onStartCustomising,
   sidebarPrefs: controlledSidebarPrefs,
   onSidebarPrefsChange,
+  id,
+  mobileOpen = false,
+  onCloseMobile,
 }) => {
   const [internalSidebarPrefs, setInternalSidebarPrefs] = useState<SidebarPrefs>(loadSidebarPrefs);
   const sidebarPrefs = controlledSidebarPrefs ?? internalSidebarPrefs;
@@ -456,11 +462,12 @@ export const Sidebar: React.FC<Props> = ({
 
   return (
     <aside
-      className={`n-sidebar ${pinned ? 'n-sidebar--pinned' : 'n-sidebar--collapsed'}`}
+      id={id}
+      className={`n-sidebar ${pinned ? 'n-sidebar--pinned' : 'n-sidebar--collapsed'}${mobileOpen ? ' n-sidebar--mobile-open' : ''}`}
       aria-label="Sidebar"
     >
       <div className="n-sidebar__top">
-        {!pinned && onTogglePinned ? (
+        {!pinned && !mobileOpen && onTogglePinned ? (
           <button
             type="button"
             className="n-sidebar__brand n-sidebar__brand--expand sq-pill"
@@ -490,6 +497,16 @@ export const Sidebar: React.FC<Props> = ({
             title="Collapse sidebar"
           >
             <IconLayoutSidebar size={16} strokeWidth={1.5} />
+          </button>
+        )}
+        {onCloseMobile && (
+          <button
+            type="button"
+            className="n-sidebar__mobile-close sq-pill"
+            onClick={onCloseMobile}
+            aria-label="Close navigation menu"
+          >
+            <IconX size={18} strokeWidth={1.5} />
           </button>
         )}
       </div>

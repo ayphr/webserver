@@ -1,4 +1,3 @@
-import type React from 'react';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   IconAlertCircle,
@@ -999,14 +998,13 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, credits: initial
                     key={device.serial}
                     elevated
                     className={`devices__card${deviceSelection.isSelected(device.serial) ? ' devices__card--selected' : ''}`}
-                    onClick={() => handleSelectDevice(device)} role="button" tabIndex={0} onKeyDown={(e: React.KeyboardEvent<HTMLDivElement>) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleSelectDevice(device); } }}
+                    onClick={() => handleSelectDevice(device)}
                   >
                     <div className="devices__card-header">
                       <div className="devices__card-title-group">
                         <span
                           className="devices__card-select"
                           onClick={(e) => e.stopPropagation()}
-                          onKeyDown={(e) => e.stopPropagation()}
                         >
                           <Checkbox
                             checked={deviceSelection.isSelected(device.serial)}
@@ -1014,7 +1012,16 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, credits: initial
                             aria-label={`Select ${deviceLabel(device)}`}
                           />
                         </span>
-                        <span className="devices__card-name">{deviceLabel(device)}</span>
+                        <button
+                          type="button"
+                          className="devices__card-trigger"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleSelectDevice(device);
+                          }}
+                        >
+                          <span className="devices__card-name">{deviceLabel(device)}</span>
+                        </button>
                         {device.name?.trim() && (
                           <Tooltip content={`Device serial number: ${device.serial}`}><span className="devices__serial-pill">#{device.serial}</span></Tooltip>
                         )}

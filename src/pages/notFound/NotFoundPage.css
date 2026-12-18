@@ -1,5 +1,8 @@
 .not-found-page {
   min-height: 100dvh;
+  height: 100dvh;
+  overflow-y: auto;
+  overflow-x: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -8,6 +11,14 @@
   background-color: var(--bg-base);
   color: var(--text-primary);
   font-family: var(--font-family-base);
+}
+
+.not-found-page__card h1 {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
 }
 
 .not-found-page__container {

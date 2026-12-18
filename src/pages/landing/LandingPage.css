@@ -953,6 +953,12 @@
   align-items: start;
 }
 
+.lp-tql__sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
 .lp-tql__tabs {
   display: flex;
   flex-direction: column;

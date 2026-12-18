@@ -1019,15 +1019,98 @@
   pointer-events: none;
 }
 
+.n-sidebar__mobile-close {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  background: transparent;
+  border: 0;
+  color: var(--text-secondary);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.n-sidebar__mobile-close:hover {
+  background: var(--surface-hover-subtle);
+  color: var(--text-primary);
+}
+
 /* Focus outlines */
 .n-sidebar__brand--expand:focus-visible,
 .n-sidebar__tab:focus-visible,
 .n-sidebar__collapse-btn:focus-visible,
+.n-sidebar__mobile-close:focus-visible,
 .n-sidebar__recent-item:focus-visible,
 .n-sidebar__accountButton:focus-visible,
 .n-sidebar__accountMenuItem:focus-visible {
   outline: 2px solid var(--border-focus);
   outline-offset: 2px;
+}
+
+@media (max-width: 768px) {
+  .n-sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: var(--z-modal, 1001);
+    width: min(300px, 86vw);
+    min-width: 0;
+    max-width: 86vw;
+    height: 100dvh;
+    transform: translateX(-105%);
+    box-shadow: var(--modal-shadow, 0 18px 48px rgba(0, 0, 0, 0.6));
+    transition: transform 0.24s var(--sidebar-ease);
+  }
+
+  .n-sidebar.n-sidebar--mobile-open {
+    transform: translateX(0);
+  }
+
+  /* Always show full expanded drawer content on mobile even if desktop sidebar was collapsed */
+  .n-sidebar--collapsed {
+    --sidebar-width: min(300px, 86vw);
+  }
+
+  .n-sidebar--collapsed .n-sidebar__title,
+  .n-sidebar--collapsed .n-sidebar__label,
+  .n-sidebar--collapsed .n-sidebar__count,
+  .n-sidebar--collapsed .n-sidebar__section-heading,
+  .n-sidebar--collapsed .n-sidebar__recent,
+  .n-sidebar--collapsed .n-sidebar__search-input,
+  .n-sidebar--collapsed .n-sidebar__accountButton .username-display__username,
+  .n-sidebar--collapsed .n-sidebar__accountButton .username-display__icons,
+  .n-sidebar--collapsed .n-sidebar__accountButton .username-display__flag,
+  .n-sidebar--collapsed .n-sidebar__accountChevron,
+  .n-sidebar--collapsed .n-sidebar__unread-text,
+  .n-sidebar--collapsed .n-sidebar__unread-count {
+    opacity: 1;
+    max-width: none;
+    pointer-events: auto;
+  }
+
+  .n-sidebar--collapsed .n-sidebar__search {
+    justify-content: flex-start;
+    padding: 0 10px;
+  }
+
+  .n-sidebar--collapsed .n-sidebar__tab,
+  .n-sidebar--collapsed .n-sidebar__accountButton,
+  .n-sidebar--collapsed .n-sidebar__unread-indicator {
+    justify-content: flex-start;
+    gap: 10px;
+    padding-inline: 10px;
+  }
+
+  .n-sidebar__collapse-btn,
+  .n-sidebar__brand--expand,
+  .n-sidebar__search-kbd {
+    display: none !important;
+  }
+
+  .n-sidebar__mobile-close {
+    display: inline-flex;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

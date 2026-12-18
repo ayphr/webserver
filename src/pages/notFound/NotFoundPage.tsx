@@ -14,7 +14,7 @@ export const NotFoundPage = () => {
       <div className="not-found-page__container">
         <Card elevated className="not-found-page__card">
           <CardHeader>
-            <h2>Page not found</h2>
+            <h1>Page not found</h1>
             <p>The page you’re looking for doesn’t exist or has moved.</p>
           </CardHeader>
           <CardBody>

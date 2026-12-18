@@ -137,9 +137,28 @@
   background: #191b1f;
 }
 
-.devices__card:focus-visible {
+.devices__card:focus-visible,
+.devices__card:has(.devices__card-trigger:focus-visible) {
   outline: 2px solid rgba(237, 237, 237, 0.4);
   outline-offset: 2px;
+}
+
+.devices__card-trigger {
+  appearance: none;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+  max-width: 100%;
+  display: inline-flex;
+  align-items: center;
+  text-align: left;
+  cursor: pointer;
+}
+
+.devices__card-trigger:focus-visible {
+  outline: none;
 }
 
 .devices__card-header {

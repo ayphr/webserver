@@ -128,6 +128,28 @@
     --sq-border-color: rgba(248, 113, 113, 0.48);
   }
 
+  /* Keep focus-visible rings inside the clipped squircle boundary so clip-path never slices them off */
+  .sq-border:focus-visible,
+  .btn:focus-visible,
+  .ui-button:focus-visible,
+  .button:focus-visible {
+    --sq-bw: 2px;
+    --sq-border-color: rgba(237, 237, 237, 0.78);
+    outline: none;
+  }
+
+  .button--primary:focus-visible {
+    --sq-bw: 2px;
+    --sq-border-color: var(--accent-primary);
+    outline: none;
+  }
+
+  .button--danger:focus-visible {
+    --sq-bw: 2px;
+    --sq-border-color: #fca5a5;
+    outline: none;
+  }
+
   .dashboard-panel .card {
     --sq-r: 14px;
     --sq-bg: #141518;

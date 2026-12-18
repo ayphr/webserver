@@ -680,9 +680,33 @@ const renderHighlightedTql = (query: string) =>
 
 export const TqlSection = ({ tier = 'desktop' }: { tier?: ViewportTier }) => {
   const [activeId, setActiveId] = useState(TQL_EXAMPLES[0].id);
+  const tqlBaseId = useId();
   const current = TQL_EXAMPLES.find((ex) => ex.id === activeId) ?? TQL_EXAMPLES[0];
   const isPhone = tier === 'phone';
   const isDesktop = tier === 'desktop';
+
+  const handleTabKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    const currentIndex = TQL_EXAMPLES.findIndex((ex) => ex.id === current.id);
+    if (currentIndex === -1) return;
+
+    let nextIndex: number | null = null;
+    if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+      nextIndex = (currentIndex + 1) % TQL_EXAMPLES.length;
+    } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+      nextIndex = (currentIndex - 1 + TQL_EXAMPLES.length) % TQL_EXAMPLES.length;
+    } else if (event.key === 'Home') {
+      nextIndex = 0;
+    } else if (event.key === 'End') {
+      nextIndex = TQL_EXAMPLES.length - 1;
+    }
+
+    if (nextIndex !== null) {
+      event.preventDefault();
+      const nextExample = TQL_EXAMPLES[nextIndex];
+      setActiveId(nextExample.id);
+      document.getElementById(`${tqlBaseId}-tab-${nextExample.id}`)?.focus();
+    }
+  };
 
   return (
     <section className="lp-section" id="queries" aria-labelledby="tql-title">
@@ -698,23 +722,34 @@ export const TqlSection = ({ tier = 'desktop' }: { tier?: ViewportTier }) => {
       </header>
 
       <div className="lp-tql">
-        <div className="lp-tql__tabs" role="tablist" aria-label="TQL query examples">
-          {TQL_EXAMPLES.map((example) => {
-            const isActive = example.id === current.id;
-            return (
-              <button
-                key={example.id}
-                type="button"
-                role="tab"
-                aria-selected={isActive}
-                className={`lp-tql__tab ${isActive ? 'is-active' : ''}`}
-                onClick={() => setActiveId(example.id)}
-              >
-                <span>{example.label}</span>
-                {isDesktop && <IconArrowRight size={15} stroke={1.5} aria-hidden="true" />}
-              </button>
-            );
-          })}
+        <div className="lp-tql__sidebar">
+          <div
+            className="lp-tql__tabs"
+            role="tablist"
+            aria-label="TQL query examples"
+            aria-orientation={isDesktop ? 'vertical' : 'horizontal'}
+            onKeyDown={handleTabKeyDown}
+          >
+            {TQL_EXAMPLES.map((example) => {
+              const isActive = example.id === current.id;
+              return (
+                <button
+                  key={example.id}
+                  id={`${tqlBaseId}-tab-${example.id}`}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  aria-controls={`${tqlBaseId}-panel`}
+                  tabIndex={isActive ? 0 : -1}
+                  className={`lp-tql__tab ${isActive ? 'is-active' : ''}`}
+                  onClick={() => setActiveId(example.id)}
+                >
+                  <span>{example.label}</span>
+                  {isDesktop && <IconArrowRight size={15} stroke={1.5} aria-hidden="true" />}
+                </button>
+              );
+            })}
+          </div>
           {isDesktop && (
             <a
               href={EXTERNAL_URLS.tqlDocs}
@@ -727,7 +762,12 @@ export const TqlSection = ({ tier = 'desktop' }: { tier?: ViewportTier }) => {
           )}
         </div>
 
-        <div className="lp-tql__panel" role="tabpanel">
+        <div
+          id={`${tqlBaseId}-panel`}
+          className="lp-tql__panel"
+          role="tabpanel"
+          aria-labelledby={`${tqlBaseId}-tab-${current.id}`}
+        >
           <pre className="lp-tql__code">
             <code>{renderHighlightedTql(current.query)}</code>
           </pre>

@@ -1,6 +1,6 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { IconAlertCircle, IconCheck, IconClock, IconX, IconSend, IconChevronDown, IconChevronUp, IconGavel, IconExternalLink, IconPlus } from '@tabler/icons-react';
+import { IconAlertCircle, IconBell, IconCheck, IconClock, IconDots, IconMenu2, IconX, IconSend, IconChevronDown, IconChevronUp, IconGavel, IconExternalLink, IconPlus } from '@tabler/icons-react';
 import { api } from '../../lib/api';
 import { NotificationStreamClient } from '../../lib/notificationStream';
 import { getStoredAccounts, removeStoredAccount, setActiveToken, updateStoredAccount } from '../../lib/accounts';
@@ -244,6 +244,8 @@ export const DashboardPage = () => {
   const legacyTab = searchParams.get('tab');
   const inviteToken = searchParams.get('invite');
   const [isCustomisingSidebar, setIsCustomisingSidebar] = useState(false);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const mobileMenuButtonRef = useRef<HTMLButtonElement>(null);
   const [sidebarPrefs, setSidebarPrefs] = useState<SidebarPrefs>(loadSidebarPrefs);
   const [activeSidebarDragId, setActiveSidebarDragId] = useState<string | null>(null);
   const sidebarDndSensors = useSensors(
@@ -256,6 +258,18 @@ export const DashboardPage = () => {
     setSidebarPrefs(next);
     saveSidebarPrefs(next);
   };
+
+  useEffect(() => {
+    if (!mobileNavOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setMobileNavOpen(false);
+        mobileMenuButtonRef.current?.focus();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [mobileNavOpen]);
 
   const isStaff = user?.role === 'staff';
   const isTeamMember = Boolean(user?.teamId);
@@ -977,16 +991,37 @@ export const DashboardPage = () => {
     return (
       <div className={`dashboard-layout`}>
         <a className="sr-only skip-link" href="#main-content">Skip to content</a>
-        <div className="dashboard-mobile-notice" role="region" aria-label="Larger screen required">
-          <img src={logo} alt="Ayphr" className="dashboard-mobile-notice__logo" />
-          <h1 className="dashboard-mobile-notice__title">Open on a larger screen</h1>
-          <p className="dashboard-mobile-notice__copy">
-            The dashboard is built for larger screens. Open Ayphr on a desktop or laptop to view and manage your devices.
-          </p>
-        </div>
+        <header className="dashboard-mobile-header">
+          <div className="dashboard-mobile-header__left">
+            <button
+              ref={mobileMenuButtonRef}
+              type="button"
+              className="dashboard-mobile-header__menuBtn sq-pill"
+              aria-expanded={mobileNavOpen}
+              aria-controls="dashboard-mobile-sidebar"
+              aria-label={mobileNavOpen ? 'Close navigation menu' : 'Open navigation menu'}
+              onClick={() => setMobileNavOpen((open) => !open)}
+            >
+              <IconMenu2 size={20} strokeWidth={1.6} aria-hidden="true" />
+            </button>
+            <img src={logo} alt="" className="dashboard-mobile-header__logo" />
+            <span className="dashboard-mobile-header__title">Dashboard</span>
+          </div>
+        </header>
+        {mobileNavOpen && (
+          <div
+            className="dashboard-mobile-backdrop"
+            aria-hidden="true"
+            onClick={() => setMobileNavOpen(false)}
+          />
+        )}
         <Sidebar
+          id="dashboard-mobile-sidebar"
           activeTab={activePage}
-          onChange={changeTab}
+          onChange={(tab) => {
+            setMobileNavOpen(false);
+            changeTab(tab);
+          }}
           username="guest"
           isTeamMember={isTeamMember}
           canUseAlertsAndWebhooks={canUseAlertsAndWebhooks}
@@ -996,6 +1031,8 @@ export const DashboardPage = () => {
           onRequestExpand={() => setSidebarPinned(true)}
           credits={credits}
           onOpenKeyboardShortcuts={() => setIsKeyboardShortcutsOpen(true)}
+          mobileOpen={mobileNavOpen}
+          onCloseMobile={() => setMobileNavOpen(false)}
         />
         <main className="dashboard-main" id="main-content" ref={mainRef} tabIndex={-1}>
           <ErrorBoundary>
@@ -1131,16 +1168,75 @@ export const DashboardPage = () => {
     }
   };
 
+  const MOBILE_PAGE_LABELS: Record<string, string> = {
+    overview: 'Overview',
+    devices: 'Devices',
+    queries: 'Queries',
+    locations: 'Locations',
+    games: 'Games',
+    radio: 'Radio',
+    assistant: 'Iris',
+    profile: 'Profile',
+    settings: 'Settings',
+    notifications: 'Notifications',
+    credits: 'Credits',
+    users: 'Users',
+    team: 'Team',
+    integrations: 'Integrations',
+    appeal: 'Appeal',
+    appeals: 'Appeals',
+  };
+  const mobileHeaderTitle = isCustomisingSidebar
+    ? 'Customise sidebar'
+    : (MOBILE_PAGE_LABELS[activePage] ?? 'Dashboard');
+
   return (
     <div className={`dashboard-layout`}>
       <a className="sr-only skip-link" href="#main-content">Skip to content</a>
-      <div className="dashboard-mobile-notice" role="region" aria-label="Larger screen required">
-        <img src={logo} alt="Ayphr" className="dashboard-mobile-notice__logo" />
-        <h1 className="dashboard-mobile-notice__title">Open on a larger screen</h1>
-        <p className="dashboard-mobile-notice__copy">
-          The dashboard is built for larger screens. Open Ayphr on a desktop or laptop to view and manage your devices.
-        </p>
-      </div>
+      <header className="dashboard-mobile-header">
+        <div className="dashboard-mobile-header__left">
+          <button
+            ref={mobileMenuButtonRef}
+            type="button"
+            className="dashboard-mobile-header__menuBtn sq-pill"
+            aria-expanded={mobileNavOpen}
+            aria-controls="dashboard-mobile-sidebar"
+            aria-label={mobileNavOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            onClick={() => setMobileNavOpen((open) => !open)}
+          >
+            <IconMenu2 size={20} strokeWidth={1.6} aria-hidden="true" />
+          </button>
+          <img src={logo} alt="" className="dashboard-mobile-header__logo" />
+          <span className="dashboard-mobile-header__title">{mobileHeaderTitle}</span>
+        </div>
+        <button
+          type="button"
+          className="dashboard-mobile-header__notifBtn sq-pill"
+          aria-label={
+            unreadNotifications > 0
+              ? `Notifications (${unreadNotifications} unread)`
+              : 'Notifications'
+          }
+          onClick={() => {
+            setMobileNavOpen(false);
+            changeTab('notifications');
+          }}
+        >
+          <IconBell size={19} strokeWidth={1.6} aria-hidden="true" />
+          {unreadNotifications > 0 && (
+            <span className="dashboard-mobile-header__notifBadge" aria-hidden="true">
+              {unreadNotifications > 99 ? '99+' : unreadNotifications}
+            </span>
+          )}
+        </button>
+      </header>
+      {mobileNavOpen && (
+        <div
+          className="dashboard-mobile-backdrop"
+          aria-hidden="true"
+          onClick={() => setMobileNavOpen(false)}
+        />
+      )}
       <DndContext
         sensors={isCustomisingSidebar ? sidebarDndSensors : emptySensors}
         collisionDetection={closestCenter}
@@ -1149,8 +1245,12 @@ export const DashboardPage = () => {
         onDragCancel={() => setActiveSidebarDragId(null)}
       >
         <Sidebar
+          id="dashboard-mobile-sidebar"
           activeTab={activePage}
-          onChange={changeTab}
+          onChange={(tab) => {
+            setMobileNavOpen(false);
+            changeTab(tab);
+          }}
           username={user.username}
           email={user.email}
           badges={user.badges}
@@ -1172,17 +1272,29 @@ export const DashboardPage = () => {
           onLogoutAccount={handleLogoutAccount}
           unreadNotifications={unreadNotifications}
           onOpenKeyboardShortcuts={() => setIsKeyboardShortcutsOpen(true)}
-          onOpenDevice={openDevice}
-          onOpenLocation={(id) => navigateToDashboard({ tab: 'locations', location: { id } })}
-          onOpenChat={handleSidebarOpenChat}
+          onOpenDevice={(serial) => {
+            setMobileNavOpen(false);
+            openDevice(serial);
+          }}
+          onOpenLocation={(id) => {
+            setMobileNavOpen(false);
+            navigateToDashboard({ tab: 'locations', location: { id } });
+          }}
+          onOpenChat={(chatId) => {
+            setMobileNavOpen(false);
+            handleSidebarOpenChat(chatId);
+          }}
           chats={assistant.state.chats.map((chat) => ({ id: chat.id, title: chat.title, updatedAt: chat.updatedAt }))}
           isCustomising={isCustomisingSidebar}
           onStartCustomising={() => {
+            setMobileNavOpen(false);
             setSidebarPinned(true);
             setIsCustomisingSidebar(true);
           }}
           sidebarPrefs={sidebarPrefs}
           onSidebarPrefsChange={updateSidebarPrefs}
+          mobileOpen={mobileNavOpen}
+          onCloseMobile={() => setMobileNavOpen(false)}
         />
         <main
           className={`dashboard-main${!isCustomisingSidebar && activePage === 'assistant' ? ' dashboard-main--assistant' : ''}`}
@@ -1899,6 +2011,45 @@ export const DashboardPage = () => {
         onDismiss={dismissNotificationToast}
         onOpen={openNotificationToast}
       />
+      <nav className="dashboard-mobile-tabbar" aria-label="Mobile navigation">
+        {([
+          { id: 'overview', label: 'Overview' },
+          { id: 'devices', label: 'Devices' },
+          { id: 'queries', label: 'Queries' },
+          { id: 'assistant', label: 'Iris' },
+        ] as const).map((item) => {
+          const isActive = !isCustomisingSidebar && activePage === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              className={`dashboard-mobile-tabbar__item${isActive ? ' is-active' : ''}`}
+              aria-current={isActive ? 'page' : undefined}
+              onClick={() => {
+                setMobileNavOpen(false);
+                changeTab(item.id);
+              }}
+            >
+              <span className="dashboard-mobile-tabbar__icon" aria-hidden="true">
+                {sidebarIconFor(item.id)}
+              </span>
+              <span className="dashboard-mobile-tabbar__label">{item.label}</span>
+            </button>
+          );
+        })}
+        <button
+          type="button"
+          className={`dashboard-mobile-tabbar__item${mobileNavOpen ? ' is-active' : ''}`}
+          aria-expanded={mobileNavOpen}
+          aria-controls="dashboard-mobile-sidebar"
+          onClick={() => setMobileNavOpen((open) => !open)}
+        >
+          <span className="dashboard-mobile-tabbar__icon" aria-hidden="true">
+            <IconDots size={16} strokeWidth={1.5} />
+          </span>
+          <span className="dashboard-mobile-tabbar__label">More</span>
+        </button>
+      </nav>
     </div>
   );
 };
