@@ -38,7 +38,7 @@ import {
 } from '../../lib/db/users';
 import type { TeamRole, User } from '@common';
 import { isTeamRole, isSubscriptionTier, isPurchasableTier, isBillingInterval } from '@common';
-import { notifyUser } from '../../lib/notifications';
+import { notifyUser } from '../../modules/notifications';
 import { createTeamBillingPortal, createTeamCheckout, downgradeTeamToFree } from '../../lib/subscriptions';
 import { getTeamMemberRole, toTeamMembers } from '../../lib/teamAccess';
 import { subscriptionEventsTotal } from '../../lib/metrics';

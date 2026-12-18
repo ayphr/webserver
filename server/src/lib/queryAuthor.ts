@@ -21,8 +21,11 @@ import {
   type QueryAssistRequest,
   type QueryType,
 } from '@common';
-import { getAssistantModelAdapter, type AssistantModelAdapter } from './assistantModel';
-import { buildAssistantSystemPrompt } from './geminiAdapter';
+import {
+  buildAssistantSystemPrompt,
+  getAssistantModelAdapter,
+  type AssistantModelAdapter,
+} from '../modules/assistant';
 import { MAX_DEVICE_QUERY_LENGTH } from './deviceQueryService';
 
 const VARIANT: AssistantVariant = 'lite';

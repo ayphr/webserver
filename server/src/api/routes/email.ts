@@ -21,7 +21,7 @@ import { getClientIp } from '../../lib/requestContext';
 import { createRateLimiter, tooManyRequests } from '../../lib/rateLimit';
 import { authEventsTotal } from '../../lib/metrics';
 import { verifyEmailCode, sendEmailCode, buildNotificationEmail, sendEmail } from '../../lib/email';
-import { notifyUser } from '../../lib/notifications';
+import { notifyUser } from '../../modules/notifications';
 
 type EmailPayload = JsonObject & {
   email?: string;

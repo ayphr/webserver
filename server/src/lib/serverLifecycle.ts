@@ -9,7 +9,7 @@ import {
   setTotalUsers,
 } from './metrics';
 import { runBackgroundTask, scheduleBackgroundTask } from './backgroundTasks';
-import { runDueAssistantAutomations } from './assistantAutomationRunner';
+import { runDueAssistantAutomations } from '../modules/assistant';
 import { createLogger } from './logger';
 
 const ACTIVE_DEVICE_WINDOW_MS = 24 * 60 * 60 * 1000;

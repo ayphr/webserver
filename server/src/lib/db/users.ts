@@ -39,19 +39,19 @@ export async function deleteUser(uuid: string) {
     // best-effort cleanup
   }
   try {
-    const { deleteAllAssistantAttachmentsForUser } = await import('./assistantAttachments');
+    const { deleteAllAssistantAttachmentsForUser } = await import('../../modules/assistant');
     await deleteAllAssistantAttachmentsForUser(uuid);
   } catch {
     // best-effort cleanup
   }
   try {
-    const { deleteAllAssistantMemoriesForUser } = await import('./assistantMemories');
+    const { deleteAllAssistantMemoriesForUser } = await import('../../modules/assistant');
     await deleteAllAssistantMemoriesForUser(uuid);
   } catch {
     // best-effort cleanup
   }
   try {
-    const { deleteAllAssistantAutomationsForUser } = await import('./assistantAutomations');
+    const { deleteAllAssistantAutomationsForUser } = await import('../../modules/assistant');
     await deleteAllAssistantAutomationsForUser(uuid);
   } catch {
     // best-effort cleanup

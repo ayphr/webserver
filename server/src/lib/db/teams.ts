@@ -5,7 +5,7 @@ import { invalidateAuthEntries } from '../authCache';
 import type { Team, TeamRole, User, TeamCredits } from '@common';
 import { getCreditPeriodStart } from '@common';
 import { getUserFromUuid } from './users';
-import { notifyUser } from '../notifications';
+import { notifyUser } from '../../modules/notifications';
 import { logTeamAudit } from '../teamAuditService';
 import { getSharedSeatCount, getTeamSeatLimit as getPolicySeatLimit } from '../teamBillingPolicy';
 import {

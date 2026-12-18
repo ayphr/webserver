@@ -73,7 +73,7 @@ mock.module('../../lib/db', () => ({
   getActiveSuspensionForUserUuid: async () => activeSuspension,
   updateUser,
 }));
-mock.module('../../lib/notifications', () => ({ notifyLogin }));
+mock.module('../../modules/notifications', () => ({ notifyLogin }));
 mock.module('../../lib/policies', () => ({ getPolicyStatus: async () => ({ upToDate: true }) }));
 mock.module('../../lib/user', () => ({ toSelfUser: async (user: unknown) => user }));
 mock.module('../../lib/rateLimit', () => ({

@@ -9,7 +9,7 @@ import type {
 import { json, readJsonBody } from '../../lib/http';
 import { getActiveSuspensionForUserUuid, updateUser } from '../../lib/db';
 import { deletePasskey, listPasskeysForUser, renamePasskey } from '../../lib/db/passkeys';
-import { notifyLogin } from '../../lib/notifications';
+import { notifyLogin } from '../../modules/notifications';
 import { getPolicyStatus } from '../../lib/policies';
 import { toSelfUser } from '../../lib/user';
 import { getClientIp } from '../../lib/requestContext';

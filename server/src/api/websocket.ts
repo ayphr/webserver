@@ -48,21 +48,25 @@ import {
 } from '../../../common/utils/safety';
 import { estimateAssistantUsageCredits } from '../../../common/utils/assistantPricing';
 import { runBackgroundTask } from '../lib/backgroundTasks';
-import { splitAssistantResponseIntoTokens } from '../lib/assistantStream';
-import { summarizeAssistantContext } from '../lib/assistantContextSummary';
+import { splitAssistantResponseIntoTokens } from '../modules/assistant/stream';
+import { summarizeAssistantContext } from '../modules/assistant/contextSummary';
 import {
   getAssistantModelAdapter,
   type AssistantModelDraft,
   type AssistantModelToolResult,
-} from '../lib/assistantModel';
-import { listAssistantMemories } from '../lib/db/assistantMemories';
-import { buildAssistantSystemPrompt } from '../lib/geminiAdapter';
-import { executeAssistantTool } from '../lib/assistantTools';
+} from '../modules/assistant/model';
+import { listAssistantMemories } from '../modules/assistant/memoriesRepository';
+import { buildAssistantSystemPrompt } from '../modules/assistant/geminiAdapter';
+import { executeAssistantTool } from '../modules/assistant/tools';
+import {
+  getAssistantState,
+  saveStreamResult,
+  updateAssistantChatContext,
+} from '../modules/assistant/stateRepository';
 import { redactPII } from '@common';
 import { getUserFromUuid } from '../lib/db';
 import { getTeamForUser } from '../lib/db/teams';
 import { logTeamAudit } from '../lib/teamAuditService';
-import { getAssistantState, saveStreamResult, updateAssistantChatContext } from '../lib/db/assistant';
 import { createLogger } from '../lib/logger';
 import {
   assistantActiveStreams,
@@ -79,8 +83,7 @@ import {
   assistantContextTokens,
   assistantContextCompactionsTotal,
 } from '../lib/metrics';
-import { notifyUser } from '../lib/notifications';
-import { subscribeToNotifications } from '../lib/notificationRealtime';
+import { notifyUser, subscribeToNotifications } from '../modules/notifications';
 import { subscribeToPolicyUpdates } from '../lib/policyRealtime';
 import { getUserFromToken } from './auth';
 import {
@@ -450,7 +453,7 @@ const prepareContext = async (
     );
     if (ids.length === 0) return contextMessages;
 
-    const { getAssistantAttachmentsForUser } = await import('../lib/db/assistantAttachments');
+    const { getAssistantAttachmentsForUser } = await import('../modules/assistant');
     const records = await getAssistantAttachmentsForUser(userUuid, ids);
     const byId = new Map(records.map((record) => [record.id, record]));
 
@@ -764,9 +767,9 @@ const startStream = async (
     }
     for (const category of promptCategories) seenSafetyCategories.add(category);
 
-    let promptAttachmentRecords: Awaited<ReturnType<typeof import('../lib/db/assistantAttachments').getAssistantAttachmentsForUser>> = [];
+    let promptAttachmentRecords: Awaited<ReturnType<typeof import('../modules/assistant').getAssistantAttachmentsForUser>> = [];
     if (attachmentIds && attachmentIds.length > 0) {
-      const { getAssistantAttachmentsForUser } = await import('../lib/db/assistantAttachments');
+      const { getAssistantAttachmentsForUser } = await import('../modules/assistant');
       promptAttachmentRecords = await getAssistantAttachmentsForUser(userUuid, attachmentIds);
       if (promptAttachmentRecords.length !== attachmentIds.length) {
         streamError('One or more attachments are unavailable', 'invalid_attachments');

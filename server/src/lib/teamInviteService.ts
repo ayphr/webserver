@@ -11,7 +11,7 @@ import {
 import { getUserFromUuid } from './db/users';
 import { syncTeamMemberSubscriptions } from './teamBillingSync';
 import { logTeamAudit } from './teamAuditService';
-import { notifyUser } from './notifications';
+import { notifyUser } from '../modules/notifications';
 import { createLogger } from './logger';
 
 const log = createLogger('team-invites');

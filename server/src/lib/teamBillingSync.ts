@@ -8,7 +8,7 @@ import {
 } from './db/teams';
 import { getCollection, trackMongoOperation, TEAMS_COLLECTION } from './db/internal';
 import { logTeamAudit } from './teamAuditService';
-import { notifyUser } from './notifications';
+import { notifyUser } from '../modules/notifications';
 import { createLogger } from './logger';
 
 const log = createLogger('team-billing');

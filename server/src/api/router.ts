@@ -101,6 +101,12 @@ import { handleUserByUuid, handleMe as handleUsersMe, handleUsernameChange } fro
 import { handleCreditsMe, handleCreditsTransactions, handleCreditsCheckout } from './routes/credits';
 import { handleGetBests as handleGamesBestsGet, handleUpdateBest as handleGamesBestsUpdate } from './routes/games';
 import {
+  handleAssistantAttachmentUpload,
+  handleAssistantAutomationCreate,
+  handleAssistantAutomationDelete,
+  handleAssistantAutomationRunNow,
+  handleAssistantAutomationsGet,
+  handleAssistantAutomationUpdate,
   handleAssistantChatCreate,
   handleAssistantChatMove,
   handleAssistantChatRename,
@@ -110,31 +116,21 @@ import {
   handleAssistantFolderDelete,
   handleAssistantFolderRename,
   handleAssistantFoldersReorder,
+  handleAssistantMemoriesGet,
+  handleAssistantMemoryCreate,
+  handleAssistantMemoryDelete,
+  handleAssistantMemoryUpdate,
   handleAssistantMessageFeedback,
   handleAssistantSelectionUpdate,
+  handleAssistantSuggestionGet,
   handleGetState as handleAssistantGetState,
-} from './routes/assistant';
+} from '../modules/assistant';
 import {
   handleGetSettings,
   handleGetSettingsNamespace,
   handlePatchSettings,
   handlePatchSettingsNamespace,
 } from '../modules/settings';
-import { handleAssistantAttachmentUpload } from './routes/assistantAttachments';
-import {
-  handleAssistantMemoriesGet,
-  handleAssistantMemoryCreate,
-  handleAssistantMemoryDelete,
-  handleAssistantMemoryUpdate,
-} from './routes/assistantMemories';
-import {
-  handleAssistantAutomationCreate,
-  handleAssistantAutomationDelete,
-  handleAssistantAutomationsGet,
-  handleAssistantAutomationRunNow,
-  handleAssistantAutomationUpdate,
-} from './routes/assistantAutomations';
-import { handleAssistantSuggestionGet } from './routes/assistantSuggestion';
 import { handleStripeWebhook } from './routes/subscriptions';
 import { handleGetPolicies, handlePublishPolicies } from './routes/policies';
 import {
@@ -168,7 +164,7 @@ import {
   handleSubscribePush,
   handleUnsubscribePush,
   handleSendTestPush,
-} from './routes/notifications';
+} from '../modules/notifications';
 import {
   handleCountries,
   handleCountryUpdate,

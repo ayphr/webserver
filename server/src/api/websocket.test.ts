@@ -6,9 +6,9 @@ import type {
   AssistantToolResult,
   TeamAuditLog,
 } from '@common';
-import type { AssistantModelDraft, AssistantModelRequest, AssistantModelStreamHandlers } from '../lib/assistantModel';
+import type { AssistantModelDraft, AssistantModelRequest, AssistantModelStreamHandlers } from '../modules/assistant';
 import type { StreamResultRecord } from '../lib/db/internal';
-import type { CreateNotificationInput } from '../lib/db/notifications';
+import type { CreateNotificationInput } from '../modules/notifications';
 import type { AssistantSocketData } from './websocket';
 
 type Sent = AssistantStreamServerMessage;
@@ -71,10 +71,10 @@ const adapter = {
 mock.module('./auth', () => ({
   getUserFromToken: async () => ({ uuid: 'user-1', teamId: 'team-1' }),
 }));
-mock.module('../lib/assistantModel', () => ({
+mock.module('../modules/assistant/model', () => ({
   getAssistantModelAdapter: () => adapter,
 }));
-mock.module('../lib/assistantTools', () => ({
+mock.module('../modules/assistant/tools', () => ({
   executeAssistantTool: (
     name: string,
     options: { input: Record<string, unknown>; toolId: string },
@@ -98,7 +98,7 @@ mock.module('../modules/settings', () => ({
   getSettingsNamespace: async () => assistantPreferences,
 }));
 
-mock.module('../lib/db/assistant', () => ({
+mock.module('../modules/assistant/stateRepository', () => ({
   getAssistantState: async () => {
     if (stateShouldThrow) throw new Error('database unavailable');
     return assistantState;
@@ -108,7 +108,7 @@ mock.module('../lib/db/assistant', () => ({
   },
   updateAssistantChatContext: async () => {},
 }));
-mock.module('../lib/db/assistantMemories', () => ({
+mock.module('../modules/assistant/memoriesRepository', () => ({
   listAssistantMemories: async () => ({
     memories: [],
     total: 0,
@@ -135,10 +135,11 @@ mock.module('../lib/credits', () => ({
     return cost;
   },
 }));
-mock.module('../lib/notifications', () => ({
+mock.module('../modules/notifications', () => ({
   notifyUser: async (entry: CreateNotificationInput) => {
     notifications.push(entry);
   },
+  subscribeToNotifications: () => () => {},
 }));
 mock.module('../lib/backgroundTasks', () => ({
   runBackgroundTask: (_name: string, task: () => Promise<void>) => {

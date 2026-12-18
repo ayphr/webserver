@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import type { AssistantModelDraft, AssistantModelRequest } from './assistantModel';
+import type { AssistantModelDraft, AssistantModelRequest } from '../modules/assistant';
 import {
   QUERY_AUTHOR_MODEL_ID,
   QueryAuthorError,

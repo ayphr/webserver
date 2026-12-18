@@ -2,7 +2,7 @@ import type { User } from '@common';
 import { createPasswordHash, endAllSessions } from '../api/auth';
 import { updateUser } from './db';
 import { buildNotificationEmail, sendEmail } from './email';
-import { notifyUser } from './notifications';
+import { notifyUser } from '../modules/notifications';
 
 export async function changeUserPassword(user: User, newPassword: string): Promise<void> {
   user.auth.passwordHash = await createPasswordHash(newPassword);

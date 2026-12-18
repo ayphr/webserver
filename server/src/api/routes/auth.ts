@@ -40,7 +40,7 @@ import { getPasswordValidationErrors } from '@common/utils/password';
 import { getUsernameValidationError } from '@common/utils/username';
 import { normalizeEmail, getEmailValidationError } from '@common/utils/email';
 import { verifyEmailCode, sendEmailCode, type SendEmailCodeResult } from '../../lib/email';
-import { notifyLogin } from '../../lib/notifications';
+import { notifyLogin } from '../../modules/notifications';
 import { hashToken } from '../../lib/tokens';
 import { getClientIp } from '../../lib/requestContext';
 import { createRateLimiter, tooManyRequests } from '../../lib/rateLimit';

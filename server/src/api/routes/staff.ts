@@ -12,7 +12,7 @@ import { isTeamRole, type Punishment, type UserRole } from '@common';
 import { getPasswordValidationErrors } from '@common/utils/password';
 import { toPublicUser, toPublicUsers } from '../../lib/user';
 import { punishmentsTotal, staffActionsTotal } from '../../lib/metrics';
-import { notifyUser } from '../../lib/notifications';
+import { notifyUser } from '../../modules/notifications';
 import { getTeamMemberRole } from '../../lib/teamAccess';
 
 const MAX_REASON_LENGTH = 500;

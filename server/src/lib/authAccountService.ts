@@ -3,9 +3,7 @@ import {
   deleteAvatar,
   deleteDevicesForTeamId,
   deleteDomainVerificationsForUser,
-  deleteNotificationsForUserUuid,
   deletePasskeysForUser,
-  deletePushSubscriptionsForUserUuid,
   deletePunishmentsForUserUuid,
   deleteSessionsForUserUuid,
   deleteUser,
@@ -13,6 +11,10 @@ import {
   getDevicesForTeamId,
 } from './db';
 import { getTeamForUser } from './db/teams';
+import {
+  deleteNotificationsForUserUuid,
+  deletePushSubscriptionsForUserUuid,
+} from '../modules/notifications';
 import { deleteUserSettings } from '../modules/settings';
 
 export async function deleteUserAccount(user: User): Promise<void> {
