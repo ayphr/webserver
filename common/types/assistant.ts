@@ -303,7 +303,6 @@ export type AssistantState = {
   activeChatId: string | null;
   activeFolderId: string | null;
   activeMode: AssistantMode;
-  preferences: AssistantPreferences;
 };
 
 export const DEFAULT_ASSISTANT_PREFERENCES: AssistantPreferences = {
@@ -322,7 +321,6 @@ export const createDefaultAssistantState = (): AssistantState => ({
   activeChatId: null,
   activeFolderId: null,
   activeMode: 'chat',
-  preferences: { ...DEFAULT_ASSISTANT_PREFERENCES, allowedTools: [] },
 });
 
 export type AssistantThinkingLevel = 'minimal' | 'low' | 'medium' | 'high' | 'xhigh';

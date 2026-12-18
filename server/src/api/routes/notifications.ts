@@ -1,12 +1,9 @@
 import type { NotificationFilter, PushSubscriptionInput } from '@common';
-import { json, parsePositiveInt, readValidatedJsonBody } from '../../lib/http';
+import { json, parsePositiveInt } from '../../lib/http';
 import { requireAuth } from '../auth';
 import {
-  getNotificationPreferences,
   getPushPublicKey,
   notifyUser,
-  parseNotificationPreferencesUpdate,
-  updateNotificationPreferences,
 } from '../../lib/notifications';
 import {
   MAX_PUSH_SUBSCRIPTIONS_PER_USER,
@@ -139,17 +136,6 @@ const handleMarkAllRead = requireAuth(async (_request, user) => {
   return json({ read: true, updated, unreadCount: 0 });
 }, guardOptions);
 
-const handleGetNotificationPreferences = requireAuth(async (_request, user) => {
-  return json(await getNotificationPreferences(user.uuid));
-}, guardOptions);
-
-const handleUpdateNotificationPreferences = requireAuth(async (request, user) => {
-  const parsed = await readValidatedJsonBody(request, parseNotificationPreferencesUpdate);
-  if ('error' in parsed) return parsed.error;
-
-  return json(await updateNotificationPreferences(user.uuid, parsed.value));
-}, guardOptions);
-
 const handleGetPushPublicKey = requireAuth(async () => {
   // The private VAPID key never leaves the server.
   return json({ publicKey: getPushPublicKey() });
@@ -215,8 +201,6 @@ export {
   handleUnreadCount,
   handleMarkRead,
   handleMarkAllRead,
-  handleGetNotificationPreferences,
-  handleUpdateNotificationPreferences,
   handleGetPushPublicKey,
   handleSubscribePush,
   handleUnsubscribePush,

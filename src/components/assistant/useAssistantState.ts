@@ -17,6 +17,7 @@ import {
 import { api } from '../../lib/api';
 import { STORAGE_KEYS, removeStorage } from '../../lib/storage';
 import { queryKeys } from '../../lib/query';
+import { useUserSettings } from '../../hooks/useUserSettings';
 import { createId } from './utils';
 
 export type AssistantController = {
@@ -59,6 +60,8 @@ const LEGACY_ASSISTANT_STORAGE_KEYS = [
 
 export const useAssistantState = (): AssistantController => {
   const queryClient = useQueryClient();
+  const { settings, patchSettings, error: settingsError } = useUserSettings();
+  const preferences = settings.assistant;
   const assistantQuery = useQuery({
     queryKey: queryKeys.assistantState(),
     queryFn: () => api.assistant.getState(),
@@ -143,16 +146,12 @@ export const useAssistantState = (): AssistantController => {
 
   const updatePreferences = useCallback(
     (patch: Partial<AssistantPreferences>) => {
-      runMutation(
-        (current) => ({
-          ...current,
-          preferences: { ...current.preferences, ...patch },
-        }),
-        () => api.assistant.updatePreferences(patch),
-        'Failed to update assistant preferences',
-      );
+      setError(null);
+      void patchSettings({ assistant: patch }).catch((err) => {
+        setError(err instanceof Error ? err.message : 'Failed to update assistant preferences');
+      });
     },
-    [runMutation],
+    [patchSettings],
   );
 
   const selectChat = useCallback(
@@ -213,11 +212,11 @@ export const useAssistantState = (): AssistantController => {
   const allowTool = useCallback(
     (name: string) => {
       const trimmed = name.trim();
-      if (!trimmed || stateRef.current.preferences.allowedTools.includes(trimmed)) return;
-      const nextAllowed = [...stateRef.current.preferences.allowedTools, trimmed];
+      if (!trimmed || preferences.allowedTools.includes(trimmed)) return;
+      const nextAllowed = [...preferences.allowedTools, trimmed];
       updatePreferences({ allowedTools: nextAllowed });
     },
-    [updatePreferences],
+    [preferences.allowedTools, updatePreferences],
   );
 
   const createFolder = useCallback(
@@ -428,9 +427,9 @@ export const useAssistantState = (): AssistantController => {
   return useMemo(
     () => ({
       state,
-      preferences: state.preferences,
+      preferences,
       isLoading,
-      error,
+      error: error ?? (settingsError instanceof Error ? settingsError.message : null),
       retry,
       refresh,
       updatePreferences,
@@ -454,8 +453,10 @@ export const useAssistantState = (): AssistantController => {
     }),
     [
       state,
+      preferences,
       isLoading,
       error,
+      settingsError,
       retry,
       refresh,
       updatePreferences,

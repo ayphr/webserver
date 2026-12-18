@@ -1,14 +1,7 @@
 import {
   ASSISTANT_MODES,
-  ASSISTANT_NOTIFICATION_LEVELS,
-  ASSISTANT_PERMISSION_LEVELS,
-  ASSISTANT_VARIANTS,
   createDefaultAssistantState,
   type AssistantMode,
-  type AssistantNotificationLevel,
-  type AssistantPermissionLevel,
-  type AssistantPreferences,
-  type AssistantVariant,
   type User,
 } from '@common';
 import {
@@ -23,7 +16,6 @@ import {
   reorderAssistantFoldersForUser,
   setAssistantMessageFeedback,
   undoAssistantChatMessages,
-  updateAssistantPreferences,
   updateAssistantSelection,
 } from '../../lib/db';
 import { json, readJsonBody } from '../../lib/http';
@@ -32,7 +24,6 @@ import { requireAuth } from '../auth';
 
 const MAX_TITLE_LENGTH = 200;
 const MAX_FOLDER_NAME_LENGTH = 100;
-const MAX_ALLOWED_TOOLS = 100;
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -68,87 +59,12 @@ const requireNullableId = (value: unknown, label: string): string | null => {
   return requireId(value, label);
 };
 
-const requireVariant = (value: unknown, label: string): AssistantVariant => {
-  if (typeof value !== 'string' || !ASSISTANT_VARIANTS.includes(value as AssistantVariant)) {
-    throw new Error(`invalid ${label}`);
-  }
-  return value as AssistantVariant;
-};
-
 const requireMode = (value: unknown, label: string): AssistantMode => {
   if (typeof value !== 'string' || !ASSISTANT_MODES.includes(value as AssistantMode)) {
     throw new Error(`invalid ${label}`);
   }
   return value as AssistantMode;
 };
-
-const requirePermissionLevel = (value: unknown, label: string): AssistantPermissionLevel => {
-  if (
-    typeof value !== 'string' ||
-    !ASSISTANT_PERMISSION_LEVELS.includes(value as AssistantPermissionLevel)
-  ) {
-    throw new Error(`invalid ${label}`);
-  }
-  return value as AssistantPermissionLevel;
-};
-
-const requireNotificationLevel = (value: unknown, label: string): AssistantNotificationLevel => {
-  if (
-    typeof value !== 'string' ||
-    !ASSISTANT_NOTIFICATION_LEVELS.includes(value as AssistantNotificationLevel)
-  ) {
-    throw new Error(`invalid ${label}`);
-  }
-  return value as AssistantNotificationLevel;
-};
-
-export function parsePreferencesPatch(value: unknown): Partial<AssistantPreferences> {
-  if (!isRecord(value)) throw new Error('invalid preferences');
-  const patch: Partial<AssistantPreferences> = {};
-
-  if (value.defaultVariant !== undefined) {
-    patch.defaultVariant = requireVariant(value.defaultVariant, 'defaultVariant');
-  }
-  if (value.sendShortcut !== undefined) {
-    if (value.sendShortcut !== 'enter' && value.sendShortcut !== 'shift-enter') {
-      throw new Error('invalid sendShortcut');
-    }
-    patch.sendShortcut = value.sendShortcut;
-  }
-  if (value.permissionLevel !== undefined) {
-    patch.permissionLevel = requirePermissionLevel(value.permissionLevel, 'permissionLevel');
-  }
-  if (value.notificationLevel !== undefined) {
-    patch.notificationLevel = requireNotificationLevel(value.notificationLevel, 'notificationLevel');
-  }
-  if (value.allowedTools !== undefined) {
-    if (!Array.isArray(value.allowedTools) || value.allowedTools.length > MAX_ALLOWED_TOOLS) {
-      throw new Error('invalid allowedTools');
-    }
-    const allowedTools = value.allowedTools.map((tool, index) =>
-      requireId(tool, `allowedTools[${index}]`),
-    );
-    if (new Set(allowedTools).size !== allowedTools.length) {
-      throw new Error('duplicate allowed tool');
-    }
-    patch.allowedTools = allowedTools;
-  }
-  if (value.chatRetentionDays !== undefined) {
-    const days = requireNumber(value.chatRetentionDays, 'chatRetentionDays');
-    if (!Number.isInteger(days) || days < 0 || days > 3650) {
-      throw new Error('invalid chatRetentionDays');
-    }
-    patch.chatRetentionDays = days;
-  }
-  if (value.piiRedactionEnabled !== undefined) {
-    if (typeof value.piiRedactionEnabled !== 'boolean') {
-      throw new Error('invalid piiRedactionEnabled');
-    }
-    patch.piiRedactionEnabled = value.piiRedactionEnabled;
-  }
-
-  return patch;
-}
 
 const errorResponse = (error: unknown, fallback: string) => {
   const message = error instanceof Error ? error.message : fallback;
@@ -159,19 +75,6 @@ const errorResponse = (error: unknown, fallback: string) => {
 export const handleGetState = requireAuth(async (_request, user: User) => {
   const state = await getAssistantState(user.uuid);
   return json({ state: state ?? createDefaultAssistantState() });
-});
-
-export const handleAssistantPreferencesUpdate = requireAuth(async (request, user: User) => {
-  const body = await readJsonBody<unknown>(request);
-  if (!isRecord(body)) return json({ error: 'request body must be valid JSON' }, 400);
-
-  try {
-    const patch = parsePreferencesPatch(body);
-    const state = await updateAssistantPreferences(user.uuid, patch);
-    return json({ state });
-  } catch (error) {
-    return errorResponse(error, 'invalid preferences');
-  }
 });
 
 export const handleAssistantSelectionUpdate = requireAuth(async (request, user: User) => {

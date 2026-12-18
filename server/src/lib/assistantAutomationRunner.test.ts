@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'bun:test';
-import { createDefaultAssistantState, planAssistantContext } from '@common';
+import { defaultAssistantSettings, planAssistantContext } from '@common';
 import type { AssistantModelAdapter, AssistantModelDraft, AssistantModelRequest } from './assistantModel';
 import { recoverEmptyAutomationSummary } from './assistantAutomationRunner';
 
 describe('recoverEmptyAutomationSummary', () => {
   it('retries once without tools when the assistant returns no summary', async () => {
-    const variant = createDefaultAssistantState().preferences.defaultVariant;
+    const variant = defaultAssistantSettings().defaultVariant;
     const context = planAssistantContext({ variant, prompt: 'Summarize device status.' });
     const requests: AssistantModelRequest[] = [];
     const responses: AssistantModelDraft[] = [
@@ -37,7 +37,7 @@ describe('recoverEmptyAutomationSummary', () => {
   });
 
   it('strips trailing model steps from continuation on retry so requests do not end with a model turn', async () => {
-    const variant = createDefaultAssistantState().preferences.defaultVariant;
+    const variant = defaultAssistantSettings().defaultVariant;
     const context = planAssistantContext({ variant, prompt: 'Summarize device status.' });
     const requests: AssistantModelRequest[] = [];
     const adapter: Pick<AssistantModelAdapter, 'generate'> = {
@@ -81,7 +81,7 @@ describe('recoverEmptyAutomationSummary', () => {
   });
 
   it('drops continuation on retry when no tool results exist', async () => {
-    const variant = createDefaultAssistantState().preferences.defaultVariant;
+    const variant = defaultAssistantSettings().defaultVariant;
     const context = planAssistantContext({ variant, prompt: 'Summarize device status.' });
     const requests: AssistantModelRequest[] = [];
     const adapter: Pick<AssistantModelAdapter, 'generate'> = {
@@ -114,7 +114,7 @@ describe('recoverEmptyAutomationSummary', () => {
   });
 
   it('keeps an explicit error if the retry is also empty', async () => {
-    const variant = createDefaultAssistantState().preferences.defaultVariant;
+    const variant = defaultAssistantSettings().defaultVariant;
     const context = planAssistantContext({ variant, prompt: 'Summarize device status.' });
     const adapter: Pick<AssistantModelAdapter, 'generate'> = {
       generate: async () => ({ content: '', thinking: [], tools: [] }),

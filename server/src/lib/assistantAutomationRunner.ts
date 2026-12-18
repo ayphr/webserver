@@ -3,11 +3,11 @@ import {
   estimateAssistantUsageCredits,
   estimateTokens,
   planAssistantContext,
-  createDefaultAssistantState,
   type AssistantModelId,
   type AssistantContextMessage,
 } from '@common';
-import { getAssistantState, listAssistantMemories } from './db';
+import { listAssistantMemories } from './db';
+import { getSettingsNamespace } from '../modules/settings';
 import {
   claimDueAssistantAutomation,
   claimAssistantAutomationById,
@@ -116,8 +116,7 @@ const AUTOMATION_READ_TOOLS = new Set([
 ]);
 
 async function runAssistantAutomation(automation: ClaimedAssistantAutomation): Promise<string> {
-  const state = (await getAssistantState(automation.userUuid)) ?? createDefaultAssistantState();
-  const variant = state.preferences.defaultVariant;
+  const { defaultVariant: variant } = await getSettingsNamespace(automation.userUuid, 'assistant');
   const memories = await listAssistantMemories(automation.userUuid, 1, 100);
   const context = planAssistantContext({
     variant,

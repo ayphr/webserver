@@ -39,6 +39,7 @@ import { arrayMove, sortableKeyboardCoordinates } from '@dnd-kit/sortable';
 import { Sidebar } from '../../components/layout';
 import { SidebarCustomisePage } from '../../components/layout/SidebarCustomisePage';
 import { loadSidebarPrefs, saveSidebarPrefs, type SidebarPrefs, type SidebarRecentWidgetId } from '../../components/layout/sidebarPrefs';
+import { useUserSettings } from '../../hooks/useUserSettings';
 import { getAvailableSidebarTabs, sidebarIconFor } from '../../components/layout/sidebarTabs';
 import { SessionsModal, PasskeysModal, ChangePasswordModal, ChangeEmailModal, ChangeUsernameModal } from '../../components/settings';
 import { SettingsPanel } from '../../components/settings';
@@ -49,7 +50,7 @@ import { buildSettingsSections } from './dashboardSettings';
 import { useDashboardUser } from './useDashboardUser';
 import { useDevicesMine } from '../../lib/query/hooks/useDevices';
 import { useLocationsMine } from '../../lib/query/hooks/useLocations';
-import { useTemperatureUnit } from '../../context';
+import { useTemperatureUnit, type TemperatureUnit } from '../../context';
 import { STORAGE_KEYS, readStorage, writeStorage, removeStorage } from '../../lib/storage';
 import { useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '../../lib/query/keys';
@@ -246,7 +247,8 @@ export const DashboardPage = () => {
   const [isCustomisingSidebar, setIsCustomisingSidebar] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const mobileMenuButtonRef = useRef<HTMLButtonElement>(null);
-  const [sidebarPrefs, setSidebarPrefs] = useState<SidebarPrefs>(loadSidebarPrefs);
+  const { settings: userSettings, isLoading: isSettingsLoading, patchSettings } = useUserSettings();
+  const sidebarPrefs: SidebarPrefs = isSettingsLoading ? loadSidebarPrefs() : userSettings.app.sidebar;
   const [activeSidebarDragId, setActiveSidebarDragId] = useState<string | null>(null);
   const sidebarDndSensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
@@ -255,8 +257,8 @@ export const DashboardPage = () => {
   const emptySensors = useSensors();
 
   const updateSidebarPrefs = (next: SidebarPrefs) => {
-    setSidebarPrefs(next);
     saveSidebarPrefs(next);
+    void patchSettings({ app: { sidebar: next } });
   };
 
   useEffect(() => {
@@ -282,7 +284,9 @@ export const DashboardPage = () => {
   const maxLocations = planFeatures?.maxLocations ?? null;
   const atDeviceLimit = maxDevices !== null && devicesCount >= maxDevices;
   const atLocationLimit = maxLocations !== null && locationsCount >= maxLocations;
-  const [defaultTab, setDefaultTab] = useState<DashboardTab>(getStoredDefaultTab);
+  const defaultTab: DashboardTab = isSettingsLoading
+    ? getStoredDefaultTab()
+    : (DASHBOARD_TABS.find((tab) => tab === userSettings.app.defaultTab) ?? 'overview');
   // A stored preference for a tab the account cannot open falls back to Overview.
   const preferredDefaultTab: DashboardTab = defaultTab === 'team' && !isTeamMember
     ? 'overview'
@@ -317,7 +321,19 @@ export const DashboardPage = () => {
   const [searchFocusToken, setSearchFocusToken] = useState(0);
   const [isKeyboardShortcutsOpen, setIsKeyboardShortcutsOpen] = useState(false);
   const [sidebarPinned, setSidebarPinned] = useState(true);
-  const { unit: temperatureUnit, setUnit: setTemperatureUnitPref } = useTemperatureUnit();
+  const { unit: temperatureUnit, setUnit: setTemperatureUnitContext } = useTemperatureUnit();
+  useEffect(() => {
+    if (!isSettingsLoading) {
+      setTemperatureUnitContext(userSettings.app.temperatureUnit);
+    }
+  }, [isSettingsLoading, userSettings.app.temperatureUnit, setTemperatureUnitContext]);
+  const setTemperatureUnitPref = useCallback(
+    (next: TemperatureUnit) => {
+      setTemperatureUnitContext(next);
+      void patchSettings({ app: { temperatureUnit: next } });
+    },
+    [setTemperatureUnitContext, patchSettings],
+  );
   const assistant = useAssistantState();
   const [chatAction, setChatAction] = useState<AssistantChatAction | null>(null);
   const [assistantActivities, setAssistantActivities] = useState<Map<string, AssistantRunActivity>>(
@@ -922,8 +938,8 @@ export const DashboardPage = () => {
 
   const setDefaultTabPref = (value: string) => {
     const next = DASHBOARD_TABS.find((tab) => tab === value) ?? 'overview';
-    setDefaultTab(next);
     writeStorage(STORAGE_KEYS.defaultTab, next, 'local');
+    void patchSettings({ app: { defaultTab: next } });
   };
 
   const assistantVariant = assistant.preferences.defaultVariant;

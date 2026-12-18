@@ -1,6 +1,10 @@
 import { describe, expect, test } from 'bun:test';
 import { createDefaultAssistantState, type AssistantMessage, type AssistantState } from '@common';
-import { buildAssistantContextUpdate, mergeStreamResults } from './assistant';
+import {
+  buildAssistantContextUpdate,
+  buildAssistantStateUpsert,
+  mergeStreamResults,
+} from './assistant';
 import type { StreamResultRecord } from './internal';
 
 const assistantMessage = (id: number, content: string, createdAt = 2): AssistantMessage => ({
@@ -164,4 +168,34 @@ test('builds one atomic update for summary, marker, and event', () => {
     $slice: -50,
   });
   expect(update.$slice).toBeUndefined();
+});
+
+describe('buildAssistantStateUpsert', () => {
+  test('omits $set fields from $setOnInsert to avoid Mongo path conflicts', () => {
+    const update = buildAssistantStateUpsert('user-1', {
+      activeChatId: 'chat-1',
+      activeMode: 'task',
+      updatedAt: new Date(100),
+    });
+
+    expect(update.$set).toHaveProperty('activeChatId', 'chat-1');
+    expect(update.$setOnInsert).not.toHaveProperty('activeChatId');
+    expect(update.$setOnInsert).not.toHaveProperty('activeMode');
+    expect(update.$setOnInsert).not.toHaveProperty('updatedAt');
+    expect(update.$setOnInsert).toMatchObject({
+      userUuid: 'user-1',
+      chats: [],
+      folders: [],
+      activeFolderId: null,
+    });
+  });
+
+  test('omits parent default key when $set targets a nested path', () => {
+    const update = buildAssistantStateUpsert('user-1', {
+      'chats.0.title': 'Renamed',
+    });
+
+    expect(update.$setOnInsert).not.toHaveProperty('chats');
+    expect(update.$setOnInsert).toHaveProperty('userUuid', 'user-1');
+  });
 });

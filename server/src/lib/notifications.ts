@@ -1,21 +1,16 @@
 import { sendNotification, setVapidDetails } from 'web-push';
 import {
-  CONFIGURABLE_NOTIFICATION_TYPES,
   DEFAULT_NOTIFICATION_PREFERENCES,
   MANDATORY_NOTIFICATION_TYPES,
   type ConfigurableNotificationType,
+  type NotificationChannel,
   type NotificationPreferences,
-  type NotificationPreferencesUpdate,
   type NotificationType,
   type User,
 } from '@common';
 import { VAPID_PRIVATE_KEY, VAPID_PUBLIC_KEY, VAPID_SUBJECT } from '../env';
 import { type CreateNotificationInput, createNotification } from './db/notifications';
-import {
-  NOTIFICATION_PREFERENCES_COLLECTION,
-  getCollection,
-  trackMongoOperation,
-} from './db/internal';
+import { getSettingsNamespace } from '../modules/settings';
 import {
   deletePushSubscription,
   listPushSubscriptions,
@@ -28,10 +23,6 @@ import { publishRealtimeNotification } from './notificationRealtime';
 
 const log = createLogger('notifications');
 
-const NOTIFICATION_CHANNELS = ['inApp', 'email', 'push'] as const;
-type NotificationChannel = (typeof NOTIFICATION_CHANNELS)[number];
-
-const CONFIGURABLE_NOTIFICATION_TYPE_SET: ReadonlySet<string> = new Set<string>(CONFIGURABLE_NOTIFICATION_TYPES);
 const MANDATORY_NOTIFICATION_TYPE_SET: ReadonlySet<string> = new Set<string>(MANDATORY_NOTIFICATION_TYPES);
 const DEFAULT_PUSH_URL = '/dashboard/notifications';
 const PUSH_ICON = '/android-chrome-192x192.png';
@@ -44,89 +35,6 @@ type LoginMeta = {
   locale?: string;
   deviceType?: string;
 };
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function assertOnlyKeys(value: Record<string, unknown>, allowed: readonly string[], label: string) {
-  for (const key of Object.keys(value)) {
-    if (!allowed.includes(key)) throw new Error(`${label} contains unknown field "${key}"`);
-  }
-}
-
-/**
- * Reads a stored preferences document defensively. Anything unexpected falls
- * back to defaults so an old or corrupted document never disables delivery.
- */
-export function coerceNotificationPreferences(value: unknown): NotificationPreferences | null {
-  if (!isRecord(value)) return null;
-  for (const channel of NOTIFICATION_CHANNELS) {
-    if (typeof value[channel] !== 'boolean') return null;
-  }
-
-  const types: Partial<Record<ConfigurableNotificationType, boolean>> = {};
-  if (value.types !== undefined) {
-    if (!isRecord(value.types)) return null;
-    for (const [type, enabled] of Object.entries(value.types)) {
-      if (typeof enabled !== 'boolean') return null;
-      if (CONFIGURABLE_NOTIFICATION_TYPE_SET.has(type)) {
-        types[type as ConfigurableNotificationType] = enabled;
-      }
-      // Ignore unknown/legacy mandatory type keys for forward/backward compat.
-    }
-  }
-
-  return {
-    inApp: value.inApp as boolean,
-    email: value.email as boolean,
-    push: value.push as boolean,
-    types,
-  };
-}
-
-/** Strict validation for PATCH bodies; throws a descriptive error when invalid. */
-export function parseNotificationPreferencesUpdate(value: unknown): NotificationPreferencesUpdate {
-  if (!isRecord(value)) throw new Error('preferences must be an object');
-  assertOnlyKeys(value, [...NOTIFICATION_CHANNELS, 'types'], 'preferences');
-
-  const update: NotificationPreferencesUpdate = {};
-  for (const channel of NOTIFICATION_CHANNELS) {
-    if (!(channel in value)) continue;
-    const enabled = value[channel];
-    if (typeof enabled !== 'boolean') throw new Error(`${channel} must be a boolean`);
-    update[channel] = enabled;
-  }
-
-  if ('types' in value) {
-    const rawTypes = value.types;
-    if (!isRecord(rawTypes)) throw new Error('types must be an object');
-    const types: Partial<Record<ConfigurableNotificationType, boolean>> = {};
-    for (const [type, enabled] of Object.entries(rawTypes)) {
-      if (MANDATORY_NOTIFICATION_TYPE_SET.has(type)) {
-        throw new Error(`notification type "${type}" cannot be configured`);
-      }
-      if (!CONFIGURABLE_NOTIFICATION_TYPE_SET.has(type)) throw new Error(`unknown notification type "${type}"`);
-      if (typeof enabled !== 'boolean') throw new Error(`types.${type} must be a boolean`);
-      types[type as ConfigurableNotificationType] = enabled;
-    }
-    update.types = types;
-  }
-
-  return update;
-}
-
-export function mergeNotificationPreferences(
-  current: NotificationPreferences,
-  update: NotificationPreferencesUpdate,
-): NotificationPreferences {
-  return {
-    inApp: update.inApp ?? current.inApp,
-    email: update.email ?? current.email,
-    push: update.push ?? current.push,
-    types: update.types ? { ...current.types, ...update.types } : { ...current.types },
-  };
-}
 
 /** A channel must be on. Mandatory types are always sent; configurable types may be muted. */
 export function isNotificationEnabled(
@@ -146,49 +54,11 @@ async function defaultPreferences(): Promise<NotificationPreferences> {
 /** Missing preferences, or a temporary read failure, preserve existing behavior. */
 async function loadNotificationPreferences(userUuid: string): Promise<NotificationPreferences> {
   try {
-    return await getNotificationPreferences(userUuid);
+    return await getSettingsNamespace(userUuid, 'notifications');
   } catch (error) {
     log.warn({ error, userUuid }, 'failed to load notification preferences; using defaults');
     return defaultPreferences();
   }
-}
-
-export async function getNotificationPreferences(userUuid: string): Promise<NotificationPreferences> {
-  const collection = await getCollection('notificationPreferences');
-  trackMongoOperation('findOne', NOTIFICATION_PREFERENCES_COLLECTION);
-  const doc = await collection.findOne({ userUuid });
-  return coerceNotificationPreferences(doc) ?? defaultPreferences();
-}
-
-export async function updateNotificationPreferences(
-  userUuid: string,
-  update: NotificationPreferencesUpdate,
-): Promise<NotificationPreferences> {
-  const current = await getNotificationPreferences(userUuid);
-  const next = mergeNotificationPreferences(current, update);
-  const collection = await getCollection('notificationPreferences');
-  trackMongoOperation('updateOne', NOTIFICATION_PREFERENCES_COLLECTION);
-  await collection.updateOne(
-    { userUuid },
-    {
-      $set: {
-        userUuid,
-        inApp: next.inApp,
-        email: next.email,
-        push: next.push,
-        types: next.types,
-        updatedAt: new Date(),
-      },
-    },
-    { upsert: true },
-  );
-  return next;
-}
-
-export async function deleteNotificationPreferencesForUserUuid(userUuid: string): Promise<void> {
-  const collection = await getCollection('notificationPreferences');
-  trackMongoOperation('deleteMany', NOTIFICATION_PREFERENCES_COLLECTION);
-  await collection.deleteMany({ userUuid });
 }
 
 /** Push notification endpoints are browser-generated HTTPS URLs. */

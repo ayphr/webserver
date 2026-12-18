@@ -1,5 +1,6 @@
 import type { ServerWebSocket, WebSocketHandler } from 'bun';
 import { Buffer } from 'node:buffer';
+import { getSettingsNamespace } from '../modules/settings';
 import {
   ASSISTANT_CONTEXT_SUMMARY_TOKEN_BUDGET,
   ASSISTANT_MODES,
@@ -742,12 +743,14 @@ const startStream = async (
   const toolKeyFor = (tool: { id: string }) => toolKeys.get(tool) ?? `${round}:${tool.id}`;
 
   try {
-    const state = await getAssistantState(userUuid);
+    const [state, preferences] = await Promise.all([
+      getAssistantState(userUuid),
+      getSettingsNamespace(userUuid, 'assistant'),
+    ]);
     if (stream.cancelled) return;
 
     // Preferences are authoritative on the server. Client-supplied
     // permissionLevel/allowedTools/notificationLevel are deliberately ignored.
-    const preferences = state?.preferences ?? DEFAULT_ASSISTANT_PREFERENCES;
     effectivePermissionLevel = isOneOf(ASSISTANT_PERMISSION_LEVELS, preferences.permissionLevel)
       ? preferences.permissionLevel
       : DEFAULT_ASSISTANT_PREFERENCES.permissionLevel;

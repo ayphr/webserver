@@ -61,7 +61,7 @@ export const DEVICE_LOGS_COLLECTION = 'device_logs';
 /** Device activity logs are kept for one month; enforced by a MongoDB TTL index. */
 export const DEVICE_LOG_MAX_AGE_SECONDS = 30 * 24 * 60 * 60;
 export const NOTIFICATIONS_COLLECTION = 'notifications';
-export const NOTIFICATION_PREFERENCES_COLLECTION = 'notification_preferences';
+export const USER_SETTINGS_COLLECTION = 'user_settings';
 export const PUSH_SUBSCRIPTIONS_COLLECTION = 'push_subscriptions';
 export const ASSISTANT_STATES_COLLECTION = 'assistant_states';
 export const ASSISTANT_ATTACHMENTS_COLLECTION = 'assistant_attachments';

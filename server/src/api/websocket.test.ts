@@ -80,6 +80,24 @@ mock.module('../lib/assistantTools', () => ({
     options: { input: Record<string, unknown>; toolId: string },
   ) => toolExecutor(name, options.input, options.toolId),
 }));
+let assistantPreferences: {
+  defaultVariant: 'standard';
+  sendShortcut: 'enter';
+  permissionLevel: 'always-ask' | 'sometimes-ask' | 'never-ask';
+  notificationLevel: 'always' | 'sometimes' | 'never';
+  allowedTools: string[];
+} = {
+  defaultVariant: 'standard',
+  sendShortcut: 'enter',
+  permissionLevel: 'always-ask',
+  notificationLevel: 'always',
+  allowedTools: [],
+};
+
+mock.module('../modules/settings', () => ({
+  getSettingsNamespace: async () => assistantPreferences,
+}));
+
 mock.module('../lib/db/assistant', () => ({
   getAssistantState: async () => {
     if (stateShouldThrow) throw new Error('database unavailable');
@@ -207,20 +225,22 @@ const toolDraft = (id: string, name = 'devices.list'): AssistantModelDraft => ({
 const preferencesState = (
   permissionLevel: 'always-ask' | 'sometimes-ask' | 'never-ask',
   notificationLevel: 'always' | 'sometimes' | 'never' = 'always',
-): AssistantState => ({
-  chats: [],
-  folders: [],
-  activeChatId: null,
-  activeFolderId: null,
-  activeMode: 'task',
-  preferences: {
+): AssistantState => {
+  assistantPreferences = {
     defaultVariant: 'standard',
     sendShortcut: 'enter',
     permissionLevel,
     notificationLevel,
     allowedTools: [],
-  },
-});
+  };
+  return {
+    chats: [],
+    folders: [],
+    activeChatId: null,
+    activeFolderId: null,
+    activeMode: 'task',
+  };
+};
 
 describe('assistant websocket streaming', () => {
   beforeEach(() => {

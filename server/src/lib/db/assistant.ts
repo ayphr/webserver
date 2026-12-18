@@ -1,9 +1,5 @@
 import {
   ASSISTANT_MAX_COMPACTIONS,
-  ASSISTANT_NOTIFICATION_LEVELS,
-  ASSISTANT_PERMISSION_LEVELS,
-  ASSISTANT_VARIANTS,
-  DEFAULT_ASSISTANT_PREFERENCES,
   createDefaultAssistantState,
   moveAssistantChatsToFolder,
   placeAssistantChat,
@@ -15,11 +11,7 @@ import {
   type AssistantMessage,
   type AssistantMessageFeedback,
   type AssistantMode,
-  type AssistantNotificationLevel,
-  type AssistantPermissionLevel,
-  type AssistantPreferences,
   type AssistantState,
-  type AssistantVariant,
 } from '@common';
 import {
   ASSISTANT_STATES_COLLECTION,
@@ -29,45 +21,6 @@ import {
   type StreamResultRecord,
 } from './internal';
 import { deleteAssistantAttachmentsForUser } from './assistantAttachments';
-
-const normalizePreferences = (
-  value: AssistantPreferences | undefined,
-): AssistantPreferences => {
-  const defaultVariant =
-    value?.defaultVariant && ASSISTANT_VARIANTS.includes(value.defaultVariant)
-      ? value.defaultVariant
-      : DEFAULT_ASSISTANT_PREFERENCES.defaultVariant;
-  const permissionLevel =
-    value?.permissionLevel && ASSISTANT_PERMISSION_LEVELS.includes(value.permissionLevel)
-      ? value.permissionLevel
-      : DEFAULT_ASSISTANT_PREFERENCES.permissionLevel;
-  const notificationLevel =
-    value?.notificationLevel && ASSISTANT_NOTIFICATION_LEVELS.includes(value.notificationLevel)
-      ? value.notificationLevel
-      : DEFAULT_ASSISTANT_PREFERENCES.notificationLevel;
-  const chatRetentionDays =
-    typeof value?.chatRetentionDays === 'number' &&
-    Number.isInteger(value.chatRetentionDays) &&
-    value.chatRetentionDays >= 0 &&
-    value.chatRetentionDays <= 3650
-      ? value.chatRetentionDays
-      : (DEFAULT_ASSISTANT_PREFERENCES.chatRetentionDays ?? 0);
-  const piiRedactionEnabled =
-    typeof value?.piiRedactionEnabled === 'boolean'
-      ? value.piiRedactionEnabled
-      : (DEFAULT_ASSISTANT_PREFERENCES.piiRedactionEnabled ?? true);
-  return {
-    defaultVariant: defaultVariant as AssistantVariant,
-    sendShortcut: value?.sendShortcut ?? DEFAULT_ASSISTANT_PREFERENCES.sendShortcut,
-    permissionLevel: permissionLevel as AssistantPermissionLevel,
-    notificationLevel: notificationLevel as AssistantNotificationLevel,
-    allowedTools: Array.isArray(value?.allowedTools)
-      ? value.allowedTools.filter((tool): tool is string => typeof tool === 'string')
-      : [],
-    chatRetentionDays,
-    piiRedactionEnabled,
-  };
-};
 
 /** Mongo field names cannot contain `.` or `$`. */
 const streamResultKey = (chatId: string, messageId: number) =>
@@ -154,7 +107,6 @@ const stripStoredFields = (document: AssistantStateDocument): AssistantState =>
       activeChatId: document.activeChatId ?? null,
       activeFolderId: document.activeFolderId ?? null,
       activeMode: document.activeMode ?? 'chat',
-      preferences: normalizePreferences(document.preferences),
     },
     document.streamResults,
   );
@@ -173,24 +125,26 @@ async function getOrCreateAssistantState(userUuid: string): Promise<AssistantSta
   return (await getAssistantState(userUuid)) ?? createDefaultAssistantState();
 }
 
-export async function updateAssistantPreferences(
+/**
+ * Build an upsert update for `assistantStates` without repeating any `$set`
+ * path in `$setOnInsert`, which MongoDB rejects as a path conflict.
+ */
+export const buildAssistantStateUpsert = (
   userUuid: string,
-  patch: Partial<AssistantPreferences>,
-): Promise<AssistantState> {
-  const assistantStates = await getCollection('assistantStates');
-  const current = await getOrCreateAssistantState(userUuid);
-  const preferences = normalizePreferences({ ...current.preferences, ...patch });
-  trackMongoOperation('updateOne', ASSISTANT_STATES_COLLECTION);
-  await assistantStates.updateOne(
-    { userUuid },
-    {
-      $set: { preferences, updatedAt: new Date() },
-      $setOnInsert: { ...createDefaultAssistantState(), userUuid, preferences },
-    },
-    { upsert: true },
+  setFields: Record<string, unknown>,
+): { $set: Record<string, unknown>; $setOnInsert: Record<string, unknown> } => {
+  const defaults: Record<string, unknown> = { ...createDefaultAssistantState(), userUuid };
+  const setKeys = Object.keys(setFields);
+  const setOnInsert = Object.fromEntries(
+    Object.entries(defaults).filter(
+      ([key]) => !(key in setFields) && !setKeys.some((setKey) => setKey.startsWith(`${key}.`)),
+    ),
   );
-  return { ...current, preferences };
-}
+  return {
+    $set: setFields,
+    $setOnInsert: setOnInsert,
+  };
+};
 
 export async function updateAssistantSelection(
   userUuid: string,
@@ -218,10 +172,12 @@ export async function updateAssistantSelection(
   trackMongoOperation('updateOne', ASSISTANT_STATES_COLLECTION);
   await assistantStates.updateOne(
     { userUuid },
-    {
-      $set: { activeChatId, activeFolderId, activeMode, updatedAt: new Date() },
-      $setOnInsert: { ...createDefaultAssistantState(), userUuid, activeChatId, activeFolderId, activeMode },
-    },
+    buildAssistantStateUpsert(userUuid, {
+      activeChatId,
+      activeFolderId,
+      activeMode,
+      updatedAt: new Date(),
+    }),
     { upsert: true },
   );
   return { ...current, activeChatId, activeFolderId, activeMode };
@@ -251,10 +207,7 @@ export async function createAssistantFolder(
   trackMongoOperation('updateOne', ASSISTANT_STATES_COLLECTION);
   await assistantStates.updateOne(
     { userUuid },
-    {
-      $set: { folders, activeFolderId, updatedAt: new Date() },
-      $setOnInsert: { ...createDefaultAssistantState(), userUuid, folders, activeFolderId },
-    },
+    buildAssistantStateUpsert(userUuid, { folders, activeFolderId, updatedAt: new Date() }),
     { upsert: true },
   );
   return { ...current, folders, activeFolderId };
@@ -344,10 +297,12 @@ export async function createAssistantChat(
   trackMongoOperation('updateOne', ASSISTANT_STATES_COLLECTION);
   await assistantStates.updateOne(
     { userUuid },
-    {
-      $set: { chats, activeChatId, activeMode, updatedAt: new Date(now) },
-      $setOnInsert: { ...createDefaultAssistantState(), userUuid, chats, activeChatId, activeMode },
-    },
+    buildAssistantStateUpsert(userUuid, {
+      chats,
+      activeChatId,
+      activeMode,
+      updatedAt: new Date(now),
+    }),
     { upsert: true },
   );
   return { state: { ...current, chats, activeChatId, activeMode }, chat };
@@ -516,13 +471,10 @@ export async function saveStreamResult(
   const unset = Object.fromEntries(
     olderResults.slice(MAX_STREAM_RESULTS - 1).map(([resultKey]) => [`streamResults.${resultKey}`, '']),
   );
-  const update: Record<string, unknown> = {
-    $set: {
-      [`streamResults.${key}`]: record,
-      updatedAt: new Date(),
-    },
-    $setOnInsert: { ...createDefaultAssistantState(), userUuid },
-  };
+  const update: Record<string, unknown> = buildAssistantStateUpsert(userUuid, {
+    [`streamResults.${key}`]: record,
+    updatedAt: new Date(),
+  });
   if (Object.keys(unset).length > 0) update.$unset = unset;
   trackMongoOperation('updateOne', ASSISTANT_STATES_COLLECTION);
   await assistantStates.updateOne({ userUuid }, update, { upsert: true });

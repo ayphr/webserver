@@ -2,7 +2,7 @@ import { Collection, Db, type Document } from 'mongodb';
 import { createLogger } from '../logger';
 export * from '../../env';
 import { recordMongoOperation } from '../metrics';
-import { type DataPoint, type Device, type DeviceLog, type Location, type Punishment, type Session, type User, type Team, type TeamAuditLog, type TeamInvite, type Appeal, type UserNotification, type Integration, type DeviceAlert, type DeviceUploadToken, type AssistantMessage, type AssistantMode, type AssistantState, type NotificationPreferences, type PushSubscriptionInput, type CreditTransaction, type PublishedPolicyKey } from '@common';
+import { type DataPoint, type Device, type DeviceLog, type Location, type Punishment, type Session, type User, type Team, type TeamAuditLog, type TeamInvite, type Appeal, type UserNotification, type Integration, type DeviceAlert, type DeviceUploadToken, type AssistantMessage, type AssistantMode, type AssistantState, type PushSubscriptionInput, type CreditTransaction, type PublishedPolicyKey, type UserSettings } from '@common';
 
 import {
   DATA_POINTS_COLLECTION,
@@ -23,7 +23,7 @@ import {
   DEVICE_LOG_MAX_AGE_SECONDS,
   EMAIL_CODES_COLLECTION,
   NOTIFICATIONS_COLLECTION,
-  NOTIFICATION_PREFERENCES_COLLECTION,
+  USER_SETTINGS_COLLECTION,
   PUSH_SUBSCRIPTIONS_COLLECTION,
   ASSISTANT_STATES_COLLECTION,
   ASSISTANT_ATTACHMENTS_COLLECTION,
@@ -166,7 +166,7 @@ export interface Collections {
   teamInvites: Collection<TeamInvite>;
   appeals: Collection<Appeal>;
   notifications: Collection<UserNotification>;
-  notificationPreferences: Collection<NotificationPreferencesDocument>;
+  userSettings: Collection<UserSettingsDocument>;
   pushSubscriptions: Collection<PushSubscriptionDocument>;
   assistantStates: Collection<AssistantStateDocument>;
   assistantAttachments: Collection<AssistantAttachmentDocument>;
@@ -203,9 +203,10 @@ export type RateLimitBucket = {
   updatedAt: Date;
 };
 
-/** One preferences document per account; user records stay untouched. */
-export type NotificationPreferencesDocument = NotificationPreferences & {
+/** One unified settings document per account (`app`, `notifications`, `assistant`). */
+export type UserSettingsDocument = UserSettings & {
   userUuid: string;
+  createdAt: Date;
   updatedAt: Date;
 };
 
@@ -441,7 +442,7 @@ export async function setupCollections(db: Db): Promise<Collections> {
     teamInvites: db.collection<TeamInvite>(TEAM_INVITES_COLLECTION),
     appeals: db.collection<Appeal>(APPEALS_COLLECTION),
     notifications: db.collection<UserNotification>(NOTIFICATIONS_COLLECTION),
-    notificationPreferences: db.collection<NotificationPreferencesDocument>(NOTIFICATION_PREFERENCES_COLLECTION),
+    userSettings: db.collection<UserSettingsDocument>(USER_SETTINGS_COLLECTION),
     pushSubscriptions: db.collection<PushSubscriptionDocument>(PUSH_SUBSCRIPTIONS_COLLECTION),
     assistantStates: db.collection<AssistantStateDocument>(ASSISTANT_STATES_COLLECTION),
     assistantAttachments: db.collection<AssistantAttachmentDocument>(ASSISTANT_ATTACHMENTS_COLLECTION),
@@ -492,7 +493,7 @@ export async function setupCollections(db: Db): Promise<Collections> {
     [NOTIFICATIONS_COLLECTION, () => cols.notifications.createIndex({ userUuid: 1, createdAt: -1 })],
     [NOTIFICATIONS_COLLECTION, () => cols.notifications.createIndex({ userUuid: 1, read: 1 })],
     [NOTIFICATIONS_COLLECTION, () => ensureCreatedAtTtlIndex(db, NOTIFICATIONS_COLLECTION, cols.notifications, 60 * 60 * 24 * 90)],
-    [NOTIFICATION_PREFERENCES_COLLECTION, () => cols.notificationPreferences.createIndex({ userUuid: 1 }, { unique: true })],
+    [USER_SETTINGS_COLLECTION, () => cols.userSettings.createIndex({ userUuid: 1 }, { unique: true })],
     [PUSH_SUBSCRIPTIONS_COLLECTION, () => cols.pushSubscriptions.createIndex({ userUuid: 1, endpoint: 1 }, { unique: true })],
     [PUSH_SUBSCRIPTIONS_COLLECTION, () => cols.pushSubscriptions.createIndex({ userUuid: 1 })],
     [ASSISTANT_STATES_COLLECTION, () => cols.assistantStates.createIndex({ userUuid: 1 }, { unique: true })],

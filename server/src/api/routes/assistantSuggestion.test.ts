@@ -11,11 +11,6 @@ const state: AssistantState = {
     messages: [{ id: 1, role: 'user', content: 'Draft a launch plan', createdAt: 1 }],
     createdAt: 1, updatedAt: 2,
   }],
-  preferences: {
-    defaultVariant: 'standard', sendShortcut: 'enter', permissionLevel: 'never-ask',
-    notificationLevel: 'always', allowedTools: [], chatRetentionDays: 0,
-    piiRedactionEnabled: true,
-  },
 };
 
 const generate = mock(async () => 'Draft the rollout checklist');

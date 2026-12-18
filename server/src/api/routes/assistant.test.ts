@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { parsePreferencesPatch } from './assistant';
+import { parseAssistantSettingsPatch as parsePreferencesPatch } from '@common';
 
 describe('assistant CRUD preferences validation', () => {
   it('accepts valid preference patches', () => {

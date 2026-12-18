@@ -1,17 +1,21 @@
 import { describe, expect, test } from 'bun:test';
-import { DEFAULT_NOTIFICATION_PREFERENCES, type NotificationPreferences } from '@common';
+import {
+  DEFAULT_NOTIFICATION_PREFERENCES,
+  coerceNotificationSettings,
+  defaultNotificationSettings,
+  mergeNotificationSettings,
+  parseNotificationSettingsPatch,
+  type NotificationPreferences,
+} from '@common';
 import {
   buildPushPayload,
-  coerceNotificationPreferences,
   isNotificationEnabled,
-  mergeNotificationPreferences,
-  parseNotificationPreferencesUpdate,
   toInternalPushUrl,
 } from './notifications';
 
 describe('notification preferences', () => {
   test('coerces a complete stored document and ignores legacy mandatory type keys', () => {
-    const preferences = coerceNotificationPreferences({
+    const preferences = coerceNotificationSettings({
       inApp: false,
       email: true,
       push: false,
@@ -24,38 +28,38 @@ describe('notification preferences', () => {
       push: false,
       types: { system: false, team: true },
     });
-    expect(coerceNotificationPreferences({ inApp: true, email: true, push: true })).toEqual({
+    expect(coerceNotificationSettings({ inApp: true, email: true, push: true })).toEqual({
       ...DEFAULT_NOTIFICATION_PREFERENCES,
       types: {},
     });
   });
 
-  test('rejects missing or invalid documents', () => {
-    expect(coerceNotificationPreferences(null)).toBeNull();
-    expect(coerceNotificationPreferences({ inApp: true, email: true })).toBeNull();
-    expect(coerceNotificationPreferences({ inApp: true, email: true, push: 'yes' })).toBeNull();
-    expect(coerceNotificationPreferences({
+  test('falls back to defaults on missing or invalid documents', () => {
+    expect(coerceNotificationSettings(null)).toEqual(defaultNotificationSettings());
+    expect(coerceNotificationSettings({ inApp: true, email: true })).toEqual(defaultNotificationSettings());
+    expect(coerceNotificationSettings({ inApp: true, email: true, push: 'yes' })).toEqual(defaultNotificationSettings());
+    expect(coerceNotificationSettings({
       inApp: true,
       email: true,
       push: true,
       types: { system: 'nope' },
-    })).toBeNull();
+    })).toEqual(defaultNotificationSettings());
   });
 
   test('parses strict preference updates and rejects unknown/mandatory fields', () => {
-    expect(parseNotificationPreferencesUpdate({
+    expect(parseNotificationSettingsPatch({
       email: false,
       types: { system: true, team: false },
     })).toEqual({ email: false, types: { system: true, team: false } });
-    expect(parseNotificationPreferencesUpdate({})).toEqual({});
+    expect(parseNotificationSettingsPatch({})).toEqual({});
 
-    expect(() => parseNotificationPreferencesUpdate({ inApp: 'false' })).toThrow();
-    expect(() => parseNotificationPreferencesUpdate({ unknown: true })).toThrow();
-    expect(() => parseNotificationPreferencesUpdate({ types: { nope: true } })).toThrow();
-    expect(() => parseNotificationPreferencesUpdate({ types: { login: false } })).toThrow();
-    expect(() => parseNotificationPreferencesUpdate({ types: { security: false } })).toThrow();
-    expect(() => parseNotificationPreferencesUpdate({ types: { system: 1 } })).toThrow();
-    expect(() => parseNotificationPreferencesUpdate([])).toThrow();
+    expect(() => parseNotificationSettingsPatch({ inApp: 'false' })).toThrow();
+    expect(() => parseNotificationSettingsPatch({ unknown: true })).toThrow();
+    expect(() => parseNotificationSettingsPatch({ types: { nope: true } })).toThrow();
+    expect(() => parseNotificationSettingsPatch({ types: { login: false } })).toThrow();
+    expect(() => parseNotificationSettingsPatch({ types: { security: false } })).toThrow();
+    expect(() => parseNotificationSettingsPatch({ types: { system: 1 } })).toThrow();
+    expect(() => parseNotificationSettingsPatch([])).toThrow();
   });
 
   test('merges partial updates without losing existing overrides', () => {
@@ -65,7 +69,7 @@ describe('notification preferences', () => {
       types: { team: false },
     };
 
-    expect(mergeNotificationPreferences(current, { inApp: false, types: { assistant_task: false } })).toEqual({
+    expect(mergeNotificationSettings(current, { inApp: false, types: { assistant_task: false } })).toEqual({
       inApp: false,
       email: true,
       push: false,

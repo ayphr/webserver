@@ -8,7 +8,6 @@ import type {
   AssistantMemoriesPayload,
   AssistantMessageFeedback,
   AssistantMode,
-  AssistantPreferences,
   AssistantState,
   AssistantStatePayload,
 } from '@common';
@@ -19,13 +18,6 @@ export function createAssistantApi(client: RequestClient) {
   return {
     async getState(): Promise<AssistantState> {
       const response = await client.requestJson<AssistantStatePayload>(apiPath(API_PATHS.getAssistant));
-      return response.state;
-    },
-    async updatePreferences(patch: Partial<AssistantPreferences>): Promise<AssistantState> {
-      const response = await client.requestJson<AssistantStatePayload>(
-        apiPath(API_PATHS.patchAssistantPreferences),
-        { method: 'PATCH', body: patch },
-      );
       return response.state;
     },
     async updateSelection(selection: {

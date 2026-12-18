@@ -13,7 +13,7 @@ import {
   getDevicesForTeamId,
 } from './db';
 import { getTeamForUser } from './db/teams';
-import { deleteNotificationPreferencesForUserUuid } from './notifications';
+import { deleteUserSettings } from '../modules/settings';
 
 export async function deleteUserAccount(user: User): Promise<void> {
   const team = await getTeamForUser(user);
@@ -33,7 +33,7 @@ export async function deleteUserAccount(user: User): Promise<void> {
     deleteAvatar(user.uuid),
     deleteDomainVerificationsForUser(user.uuid),
     deleteNotificationsForUserUuid(user.uuid),
-    deleteNotificationPreferencesForUserUuid(user.uuid),
+    deleteUserSettings(user.uuid),
     deletePasskeysForUser(user.uuid),
     deletePushSubscriptionsForUserUuid(user.uuid),
   ]);

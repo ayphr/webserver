@@ -48,7 +48,7 @@ export function NotificationPreferencesSettings() {
     void (async () => {
       try {
         const [savedPreferences, key, subscribed] = await Promise.all([
-          api.notifications.getPreferences(),
+          api.settings.getNamespace('notifications'),
           api.notifications.getPushPublicKey(),
           isPushSubscribed(),
         ]);
@@ -81,7 +81,7 @@ export function NotificationPreferencesSettings() {
     setIsSaving(true);
     setError(null);
     try {
-      const saved = await api.notifications.updatePreferences(next);
+      const saved = await api.settings.patchNamespace('notifications', next);
       setPreferences(saved);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to save notification preferences');

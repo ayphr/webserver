@@ -111,10 +111,15 @@ import {
   handleAssistantFolderRename,
   handleAssistantFoldersReorder,
   handleAssistantMessageFeedback,
-  handleAssistantPreferencesUpdate,
   handleAssistantSelectionUpdate,
   handleGetState as handleAssistantGetState,
 } from './routes/assistant';
+import {
+  handleGetSettings,
+  handleGetSettingsNamespace,
+  handlePatchSettings,
+  handlePatchSettingsNamespace,
+} from '../modules/settings';
 import { handleAssistantAttachmentUpload } from './routes/assistantAttachments';
 import {
   handleAssistantMemoriesGet,
@@ -159,8 +164,6 @@ import {
   handleUnreadCount as handleNotificationsUnreadCount,
   handleMarkRead as handleNotificationMarkRead,
   handleMarkAllRead as handleNotificationsMarkAllRead,
-  handleGetNotificationPreferences,
-  handleUpdateNotificationPreferences,
   handleGetPushPublicKey,
   handleSubscribePush,
   handleUnsubscribePush,
@@ -230,8 +233,11 @@ const ROUTES: readonly RouteDefinition[] = [
   { method: 'POST', path: '/api/credits/checkout', handle: handleCreditsCheckout },
   { method: 'GET', path: '/api/games/bests', handle: handleGamesBestsGet },
   { method: 'POST', path: '/api/games/bests', handle: handleGamesBestsUpdate },
+  { method: 'GET', path: '/api/settings', handle: handleGetSettings },
+  { method: 'PATCH', path: '/api/settings', handle: handlePatchSettings },
+  { method: 'GET', path: '/api/settings/:namespace', handle: handleGetSettingsNamespace },
+  { method: 'PATCH', path: '/api/settings/:namespace', handle: handlePatchSettingsNamespace },
   { method: 'GET', path: '/api/assistant', handle: handleAssistantGetState },
-  { method: 'PATCH', path: '/api/assistant/preferences', handle: handleAssistantPreferencesUpdate },
   { method: 'PATCH', path: '/api/assistant/selection', handle: handleAssistantSelectionUpdate },
   { method: 'POST', path: '/api/assistant/folders', handle: handleAssistantFolderCreate },
   { method: 'POST', path: '/api/assistant/folders/reorder', handle: handleAssistantFoldersReorder },
@@ -309,8 +315,6 @@ const ROUTES: readonly RouteDefinition[] = [
   { method: 'GET', path: '/api/notifications', handle: handleNotificationsList },
   { method: 'GET', path: '/api/notifications/unread-count', handle: handleNotificationsUnreadCount },
   { method: 'POST', path: '/api/notifications/read-all', handle: handleNotificationsMarkAllRead },
-  { method: 'GET', path: '/api/notifications/preferences', handle: handleGetNotificationPreferences },
-  { method: 'PATCH', path: '/api/notifications/preferences', handle: handleUpdateNotificationPreferences },
   { method: 'GET', path: '/api/notifications/push/public-key', handle: handleGetPushPublicKey },
   { method: 'POST', path: '/api/notifications/push/subscribe', handle: handleSubscribePush },
   { method: 'DELETE', path: '/api/notifications/push/subscribe', handle: handleUnsubscribePush },

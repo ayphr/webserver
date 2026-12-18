@@ -1,8 +1,6 @@
 import type {
   NotificationListPayload,
   NotificationListQuery,
-  NotificationPreferences,
-  NotificationPreferencesUpdate,
   NotificationUnreadCountPayload,
   PushPublicKeyPayload,
   PushSubscriptionInput,
@@ -39,15 +37,6 @@ export function createNotificationsApi(client: RequestClient) {
         { method: 'POST' },
       );
       return response.unreadCount;
-    },
-    async getPreferences() {
-      return client.requestJson<NotificationPreferences>(apiPath(API_PATHS.getNotificationsPreferences));
-    },
-    async updatePreferences(update: NotificationPreferencesUpdate) {
-      return client.requestJson<NotificationPreferences>(apiPath(API_PATHS.patchNotificationsPreferences), {
-        method: 'PATCH',
-        body: update,
-      });
     },
     async getPushPublicKey() {
       const response = await client.requestJson<PushPublicKeyPayload>(apiPath(API_PATHS.getNotificationsPushPublicKey));

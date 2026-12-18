@@ -34,7 +34,8 @@ import {
   updateAssistantAutomation,
   type CreateAssistantAutomationInput,
 } from './db/assistantAutomations';
-import { getNotificationPreferences, isNotificationEnabled, notifyUser, getPushPublicKey } from './notifications';
+import { isNotificationEnabled, notifyUser, getPushPublicKey } from './notifications';
+import { getSettingsNamespace } from '../modules/settings';
 import { buildNotificationEmail } from './email/templates';
 import { isEmailSendingConfigured, sendEmail } from './email/sender';
 import { createRateLimiter } from './rateLimit';
@@ -229,7 +230,7 @@ const defaultProviders: AssistantDataProviders = {
 
   async sendAssistantNotification(userUuid, input) {
     const user = await requireUser(userUuid);
-    const preferences = await getNotificationPreferences(userUuid);
+    const preferences = await getSettingsNamespace(userUuid, 'notifications');
     const sendPush = input.channel === 'push' || input.channel === 'both';
     const sendMail = input.channel === 'email' || input.channel === 'both';
     const results: string[] = [];
