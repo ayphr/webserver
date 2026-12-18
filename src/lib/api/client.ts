@@ -1,14 +1,10 @@
 import { type ApiErrorBody } from '@common';
-import { getStoredAccounts, removeStoredAccount, setActiveToken } from '../accounts';
-import { readStorage, writeStorage, removeStorage } from '../storage';
+import { getActiveUserUuid, removeStoredAccount } from '../accounts';
 
 export type ApiClientConfig = {
   baseUrl?: string;
-  storageKey?: string;
   /** Invoked when an authenticated request is rejected with a 401. */
   onUnauthorized?: () => void;
-  /** Invoked before switching active account after a 401. */
-  onAccountSwitch?: (previousToken: string, nextToken: string | null) => void | Promise<void>;
   /** Invoked when auth is fully cleared. */
   onAuthCleared?: () => void | Promise<void>;
 };
@@ -48,18 +44,6 @@ function normalizeBaseUrl(baseUrl?: string) {
   const trimmed = baseUrl?.trim();
   if (!trimmed) return '';
   return trimmed.replace(/\/+$/, '');
-}
-
-function readStoredToken(storageKey: string) {
-  return readStorage(storageKey, 'local');
-}
-
-function writeStoredToken(storageKey: string, token: string | null) {
-  if (token) {
-    writeStorage(storageKey, token, 'local');
-  } else {
-    removeStorage(storageKey, 'local');
-  }
 }
 
 function buildUrl(baseUrl: string, path: string) {
@@ -112,18 +96,11 @@ async function readResponseBody(response: Response) {
 
 export function createRequestClient(config: ApiClientConfig = {}) {
   const baseUrl = normalizeBaseUrl(config.baseUrl);
-  const storageKey = config.storageKey ?? 'ayphr-api-token';
   const onUnauthorized = config.onUnauthorized;
-  const onAccountSwitch = config.onAccountSwitch;
   const onAuthCleared = config.onAuthCleared;
 
   async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
     const headers = new Headers(options.headers);
-    const token = options.auth === false ? null : readStoredToken(storageKey);
-
-    if (token) {
-      headers.set('Authorization', `Bearer ${token}`);
-    }
 
     let body: BodyInit | undefined;
     if (options.body !== undefined) {
@@ -137,6 +114,7 @@ export function createRequestClient(config: ApiClientConfig = {}) {
 
     const response = await fetch(buildUrl(baseUrl, path), {
       ...options,
+      credentials: options.auth === false ? 'include' : 'include',
       headers,
       body,
     });
@@ -154,20 +132,11 @@ export function createRequestClient(config: ApiClientConfig = {}) {
         ?? (responseBody as ApiErrorBody | null)?.message
         ?? `Request failed with status ${response.status}`;
 
-      if (response.status === 401 && token) {
-        const previousToken = token;
-        removeStoredAccount(token);
-        writeStoredToken(storageKey, null);
-        const remaining = getStoredAccounts();
-        const nextToken = remaining[0]?.token ?? null;
-        await onAccountSwitch?.(previousToken, nextToken);
-        if (nextToken) {
-          setActiveToken(nextToken);
-          writeStoredToken(storageKey, nextToken);
-        } else {
-          await onAuthCleared?.();
-          onUnauthorized?.();
-        }
+      if (response.status === 401 && options.auth !== false) {
+        const currentUserUuid = getActiveUserUuid();
+        if (currentUserUuid) removeStoredAccount(currentUserUuid);
+        await onAuthCleared?.();
+        onUnauthorized?.();
       }
 
       throw new ApiError(errorMessage, response.status, responseBody, response.url);
@@ -191,15 +160,6 @@ export function createRequestClient(config: ApiClientConfig = {}) {
 
   return {
     baseUrl,
-    getAuthToken() {
-      return readStoredToken(storageKey);
-    },
-    setAuthToken(token: string | null) {
-      writeStoredToken(storageKey, token);
-    },
-    clearAuthToken() {
-      writeStoredToken(storageKey, null);
-    },
     requestJson,
     requestText,
     requestRawText,

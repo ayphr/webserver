@@ -11,7 +11,7 @@ import {
 import logo from '../../assets/logo.svg';
 import './AuthPage.css';
 import { Checkbox, CodeInput, Input, Modal, UsernameDisplay } from '../../components/common';
-import { getActiveToken, getStoredAccounts, removeStoredAccount, setActiveToken, type StoredAccount } from '../../lib/accounts';
+import { getActiveUserUuid, getStoredAccounts, removeStoredAccount, type StoredAccount } from '../../lib/accounts';
 import { getSafeRedirect, stripInviteParam, withInviteParam } from '../../lib/redirects';
 import { api } from '../../lib/api';
 import { ApiError } from '../../lib/api/client';
@@ -163,12 +163,13 @@ export const AuthPage = ({ initialMode }: AuthPageProps = {}) => {
   const [resetConfirmPassword, setResetConfirmPassword] = useState('');
   const [resendCooldown, setResendCooldown] = useState(0);
 
-  const activeToken = getActiveToken();
+  const activeUserUuid = getActiveUserUuid();
   const supportsPasskeys = useMemo(() => browserSupportsPasskeys(), []);
 
   useEffect(() => {
     const refresh = () => setStoredAccounts(getStoredAccounts());
-    window.addEventListener('storage', refresh);
+    void api.auth.accounts().then(() => refresh()).catch(() => {});
+    window.addEventListener('ayphr-accounts-changed', refresh);
     window.addEventListener('focus', refresh);
     window.addEventListener('ayphr-accounts-changed', refresh);
     return () => {
@@ -231,14 +232,14 @@ export const AuthPage = ({ initialMode }: AuthPageProps = {}) => {
     if (authError) setAuthError(null);
   };
 
-  const handleChooseAccount = async (token: string) => {
-    setActiveToken(token);
-    api.users.invalidateMe();
+  const handleChooseAccount = async (userUuid: string) => {
     try {
+      await api.auth.switchAccount(userUuid);
+      api.users.invalidateMe();
       await api.users.me();
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
-        removeStoredAccount(token);
+        removeStoredAccount(userUuid);
         setStoredAccounts(getStoredAccounts());
         return;
       }
@@ -246,10 +247,16 @@ export const AuthPage = ({ initialMode }: AuthPageProps = {}) => {
     navigate(redirectTo);
   };
 
-  const handleRemoveAccount = () => {
+  const handleRemoveAccount = async () => {
     if (!accountToRemove) return;
-    const wasActive = accountToRemove.token === activeToken;
-    removeStoredAccount(accountToRemove.token);
+    const targetUuid = accountToRemove.user.uuid;
+    const wasActive = targetUuid === activeUserUuid;
+    try {
+      await api.auth.switchAccount(targetUuid);
+      await api.auth.logout();
+    } catch {
+      removeStoredAccount(targetUuid);
+    }
     if (wasActive) api.users.invalidateMe();
     setStoredAccounts(getStoredAccounts());
     setAccountToRemove(null);
@@ -833,7 +840,7 @@ export const AuthPage = ({ initialMode }: AuthPageProps = {}) => {
                       <button
                         type="button"
                         className="auth-accounts__pick"
-                        onClick={() => void handleChooseAccount(account.token)}
+                        onClick={() => void handleChooseAccount(account.user.uuid)}
                       >
                         <UsernameDisplay
                           username={account.user.username}

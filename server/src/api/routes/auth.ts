@@ -1,24 +1,40 @@
+import { randomBytes } from 'node:crypto';
 import { isDuplicateKeyError, json, readJsonBody, readValidatedJsonBody } from '../../lib/http';
 import {
+  attachSessionCookies,
   createPasswordHash,
   endAllSessions,
   endCurrentSession,
   endOtherSessions,
   getCachedActiveSuspension,
   getExpiryDate,
+  getUserFromRequest,
   requireAuth,
   startSession,
   verifyPassword,
 } from '../auth';
 import {
+  clearBrowserJar,
   countPasskeysForUser,
   getActiveSuspensionForUserUuid,
+  getBrowserJar,
+  getSessionById,
   getUserFromUsername,
+  getUserFromUuid,
+  rotateSessionToken,
+  removeUserFromBrowserJar,
   updateUser,
   getUserByEmail,
 } from '../../lib/db';
+import {
+  buildJarCookie,
+  buildSessionCookie,
+  getCookie,
+  JAR_COOKIE_NAME,
+  withSetCookies,
+} from '../../lib/cookies';
 import { type User, normalizeCountryCode } from '@common';
-import { toSelfUser } from '../../lib/user';
+import { toPublicUser, toSelfUser } from '../../lib/user';
 import { DEFAULT_BIO } from '@common/utils/bio';
 import { getPasswordValidationErrors } from '@common/utils/password';
 import { getUsernameValidationError } from '@common/utils/username';
@@ -201,7 +217,12 @@ async function handleRegister(request: Request) {
 
   const policyStatus = await getPolicyStatus(user);
 
-  return json({ user: await toSelfUser(user), token, policyStatus, expiresAt: getExpiryDate(now) }, 201);
+  return attachSessionCookies(
+    user,
+    request,
+    token,
+    json({ user: await toSelfUser(user), policyStatus, expiresAt: getExpiryDate(now) }, 201),
+  );
 }
 
 async function handleLogin(request: Request) {
@@ -277,14 +298,18 @@ async function handleLogin(request: Request) {
 
   const policyStatus = await getPolicyStatus(user);
 
-  return json({
-    user: await toSelfUser(user),
+  return attachSessionCookies(
+    user,
+    request,
     token,
-    suspension: activeSuspension,
-    policyStatus,
-    expiresAt: getExpiryDate(now),
-    hasPasskeys: (await countPasskeysForUser(user.uuid)) > 0,
-  });
+    json({
+      user: await toSelfUser(user),
+      suspension: activeSuspension,
+      policyStatus,
+      expiresAt: getExpiryDate(now),
+      hasPasskeys: (await countPasskeysForUser(user.uuid)) > 0,
+    }),
+  );
 }
 
 const loginVerifyLimiter = createRateLimiter(15 * 60 * 1000, 10, 'login-verify');
@@ -345,14 +370,18 @@ async function handleVerifyLogin(request: Request) {
 
   const policyStatus = await getPolicyStatus(user);
 
-  return json({
-    user: await toSelfUser(user),
+  return attachSessionCookies(
+    user,
+    request,
     token,
-    suspension: activeSuspension,
-    policyStatus,
-    expiresAt: getExpiryDate(now),
-    hasPasskeys: (await countPasskeysForUser(user.uuid)) > 0,
-  });
+    json({
+      user: await toSelfUser(user),
+      suspension: activeSuspension,
+      policyStatus,
+      expiresAt: getExpiryDate(now),
+      hasPasskeys: (await countPasskeysForUser(user.uuid)) > 0,
+    }),
+  );
 }
 
 const handleMe = requireAuth(async (request, user) => {
@@ -366,17 +395,120 @@ const handleMe = requireAuth(async (request, user) => {
   });
 }, { allowSuspended: true, allowPolicyPending: true, allowEmailMissing: true });
 
-const handleLogout = requireAuth(async (request) => {
+async function resolveValidJarAccounts(jarId: string) {
+  const jar = await getBrowserJar(jarId);
+  if (!jar || jar.entries.length === 0) return [];
+
+  const now = Date.now();
+  const valid: Array<{ sessionId: string; userUuid: string; expiresAt: Date; user: User }> = [];
+  for (const entry of jar.entries) {
+    const session = await getSessionById(entry.sessionId);
+    if (!session || session.expiresAt.getTime() <= now) {
+      await removeUserFromBrowserJar(jarId, entry.userUuid);
+      continue;
+    }
+    const accountUser = await getUserFromUuid(entry.userUuid);
+    if (!accountUser) {
+      await removeUserFromBrowserJar(jarId, entry.userUuid);
+      continue;
+    }
+    valid.push({
+      sessionId: session.id,
+      userUuid: accountUser.uuid,
+      expiresAt: session.expiresAt,
+      user: accountUser,
+    });
+  }
+  return valid;
+}
+
+async function rotateToNextJarAccount(jarId: string | null): Promise<{ nextUserUuid: string | null; cookies: string[] }> {
+  if (!jarId) {
+    return { nextUserUuid: null, cookies: [buildSessionCookie(null)] };
+  }
+  const remaining = await resolveValidJarAccounts(jarId);
+  const next = remaining[0];
+  if (!next) {
+    await clearBrowserJar(jarId);
+    return { nextUserUuid: null, cookies: [buildSessionCookie(null), buildJarCookie(null)] };
+  }
+  const newToken = randomBytes(32).toString('hex');
+  await rotateSessionToken(next.sessionId, hashToken(newToken), new Date());
+  return {
+    nextUserUuid: next.userUuid,
+    cookies: [buildSessionCookie(newToken)],
+  };
+}
+
+const handleLogout = requireAuth(async (request, user) => {
   await endCurrentSession(request);
+  const jarId = getCookie(request, JAR_COOKIE_NAME);
+  if (jarId) await removeUserFromBrowserJar(jarId, user.uuid);
+  const { nextUserUuid, cookies } = await rotateToNextJarAccount(jarId);
   authEventsTotal.inc({ event: 'logout', result: 'success' });
-  return new Response(null, { status: 204 });
+  return withSetCookies(json({ switchedToUserUuid: nextUserUuid }), cookies);
 }, { allowSuspended: true, allowPolicyPending: true, allowEmailMissing: true });
 
-const handleLogoutAll = requireAuth(async (_request, user) => {
+const handleLogoutAll = requireAuth(async (request, user) => {
   await endAllSessions(user);
+  const jarId = getCookie(request, JAR_COOKIE_NAME);
+  if (jarId) await removeUserFromBrowserJar(jarId, user.uuid);
+  const { nextUserUuid, cookies } = await rotateToNextJarAccount(jarId);
   authEventsTotal.inc({ event: 'logout_all', result: 'success' });
-  return new Response(null, { status: 204 });
+  return withSetCookies(json({ switchedToUserUuid: nextUserUuid }), cookies);
 }, { allowSuspended: true, allowPolicyPending: true, allowEmailMissing: true });
+
+const handleListAccounts = async (request: Request) => {
+  const jarId = getCookie(request, JAR_COOKIE_NAME);
+  if (!jarId) {
+    return json({ activeUserUuid: null, accounts: [] });
+  }
+  const [activeUser, valid] = await Promise.all([
+    getUserFromRequest(request),
+    resolveValidJarAccounts(jarId),
+  ]);
+  const accounts = await Promise.all(
+    valid.map(async (entry) => ({
+      user: await toPublicUser(entry.user),
+      expiresAt: entry.expiresAt,
+    })),
+  );
+  return json({
+    activeUserUuid: activeUser?.uuid ?? null,
+    accounts,
+  });
+};
+
+const handleSwitchAccount = async (request: Request) => {
+  const body = await readJsonBody<{ userUuid?: unknown }>(request);
+  const targetUserUuid = typeof body?.userUuid === 'string' ? body.userUuid.trim() : '';
+  if (!targetUserUuid) {
+    return json({ error: 'userUuid is required' }, 400);
+  }
+
+  const jarId = getCookie(request, JAR_COOKIE_NAME);
+  if (!jarId) {
+    return json({ error: 'Unauthorized' }, 401);
+  }
+
+  const valid = await resolveValidJarAccounts(jarId);
+  const target = valid.find((entry) => entry.userUuid === targetUserUuid);
+  if (!target) {
+    return json({ error: 'Account session not found or expired' }, 401);
+  }
+
+  const newToken = randomBytes(32).toString('hex');
+  await rotateSessionToken(target.sessionId, hashToken(newToken), new Date());
+  const policyStatus = await getPolicyStatus(target.user);
+
+  return withSetCookies(
+    json({
+      user: await toSelfUser(target.user),
+      policyStatus,
+    }),
+    [buildSessionCookie(newToken)],
+  );
+};
 
 const handleLogoutOthers = requireAuth(async (request, user) => {
   await endOtherSessions(user, request);
@@ -455,4 +587,4 @@ const handleDeleteAccount = requireAuth(async (request, user) => {
   return new Response(null, { status: 204 });
 }, { allowSuspended: true, allowPolicyPending: true, allowEmailMissing: true });
 
-export { handleRegister, handleLogin, handleVerifyLogin, handleMe, handleLogout, handleLogoutAll, handleLogoutOthers, handleAcceptPolicies, handleChangePassword, handleDeleteAccount };
+export { handleRegister, handleLogin, handleVerifyLogin, handleMe, handleLogout, handleLogoutAll, handleLogoutOthers, handleListAccounts, handleSwitchAccount, handleAcceptPolicies, handleChangePassword, handleDeleteAccount };

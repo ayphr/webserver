@@ -4,11 +4,11 @@ import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client
 import './index.css'
 import App from './App.tsx'
 import { registerServiceWorker } from './lib/push'
-import { migrateSessionAuthToPersistent } from './lib/accounts'
+import { clearLegacyAuthStorage } from './lib/accounts'
 import { queryClient, queryPersister } from './lib/query'
 import { shouldPersistQuery } from './lib/query/persist'
 
-migrateSessionAuthToPersistent()
+clearLegacyAuthStorage()
 
 // Registering the worker never prompts for notification permission.
 void registerServiceWorker()

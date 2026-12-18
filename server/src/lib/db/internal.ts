@@ -11,6 +11,7 @@ import {
   DEVICES_COLLECTION,
   DEVICE_PAIRINGS_COLLECTION,
   SESSIONS_COLLECTION,
+  BROWSER_JARS_COLLECTION,
   STRIPE_EVENTS_COLLECTION,
   AVATARS_COLLECTION,
   DOMAIN_VERIFICATIONS_COLLECTION,
@@ -130,6 +131,18 @@ export type DomainVerification = {
   verifiedAt?: Date;
 };
 
+export type BrowserJarEntry = {
+  sessionId: string;
+  userUuid: string;
+  addedAt: Date;
+};
+
+export type BrowserJar = {
+  id: string;
+  entries: BrowserJarEntry[];
+  updatedAt: Date;
+};
+
 export interface Collections {
   dataPoints: Collection<DataPointDocument>;
   users: Collection<User>;
@@ -137,6 +150,7 @@ export interface Collections {
   devices: Collection<DeviceDocument>;
   devicePairings: Collection<DevicePairing>;
   sessions: Collection<Session>;
+  browserJars: Collection<BrowserJar>;
   stripeEvents: Collection<{ id: string; type: string; createdAt: Date }>;
   avatars: Collection<StoredAvatar>;
   domainVerifications: Collection<DomainVerification>;
@@ -411,6 +425,7 @@ export async function setupCollections(db: Db): Promise<Collections> {
     devices: db.collection<DeviceDocument>(DEVICES_COLLECTION),
     devicePairings: db.collection<DevicePairing>(DEVICE_PAIRINGS_COLLECTION),
     sessions: db.collection<Session>(SESSIONS_COLLECTION),
+    browserJars: db.collection<BrowserJar>(BROWSER_JARS_COLLECTION),
     stripeEvents: db.collection<{ id: string; type: string; createdAt: Date }>(STRIPE_EVENTS_COLLECTION),
     avatars: db.collection<StoredAvatar>(AVATARS_COLLECTION),
     domainVerifications: db.collection<DomainVerification>(DOMAIN_VERIFICATIONS_COLLECTION),

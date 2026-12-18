@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { IconAlertCircle, IconArrowLeft, IconArrowRight } from '@tabler/icons-react';
 import { api } from '../../lib/api';
 import { Select, UsernameDisplay } from '../../components/common';
-import { getActiveToken, getStoredAccounts, isStoredAccountExpired, setActiveToken, type StoredAccount } from '../../lib/accounts';
+import { getActiveUserUuid, getStoredAccounts, isStoredAccountExpired, type StoredAccount } from '../../lib/accounts';
 import { PAIRING_CODE_LENGTH, type Location } from '@common';
 import logo from '../../assets/logo.svg';
 import '../auth/AuthPage.css';
@@ -14,16 +14,17 @@ type LinkStage = 'code' | 'details' | 'done';
 export const LinkPage = () => {
   const navigate = useNavigate();
   const [storedAccounts, setStoredAccounts] = useState<StoredAccount[]>(() => getStoredAccounts());
-  const [activeTokenState, setActiveTokenState] = useState<string | null>(() => getActiveToken());
+  const [activeUserUuidState, setActiveUserUuidState] = useState<string | null>(() => getActiveUserUuid());
   useEffect(() => {
     const refresh = () => {
       setStoredAccounts(getStoredAccounts());
-      setActiveTokenState(getActiveToken());
+      setActiveUserUuidState(getActiveUserUuid());
     };
-    window.addEventListener('storage', refresh);
+    void api.auth.accounts().then(() => refresh()).catch(() => {});
+    window.addEventListener('ayphr-accounts-changed', refresh);
     window.addEventListener('focus', refresh);
     return () => {
-      window.removeEventListener('storage', refresh);
+      window.removeEventListener('ayphr-accounts-changed', refresh);
       window.removeEventListener('focus', refresh);
     };
   }, []);
@@ -84,12 +85,16 @@ export const LinkPage = () => {
     return () => {
       active = false;
     };
-  }, [navigate, activeTokenState]);
+  }, [navigate, activeUserUuidState]);
 
-  const handleChooseAccount = (token: string) => {
-    setActiveToken(token);
-    setActiveTokenState(token);
-    setStoredAccounts(getStoredAccounts());
+  const handleChooseAccount = async (userUuid: string) => {
+    try {
+      await api.auth.switchAccount(userUuid);
+      setActiveUserUuidState(userUuid);
+      setStoredAccounts(getStoredAccounts());
+    } catch {
+      // Ignore; auth check effect handles redirect if needed.
+    }
   };
 
   const handleCodeContinue = (e: React.FormEvent) => {
@@ -130,7 +135,7 @@ export const LinkPage = () => {
     Array.from({ length: PAIRING_CODE_LENGTH }, (_, index) => code[index] ?? '')
   ));
   const eligibleAccounts = storedAccounts.filter((account) => !isStoredAccountExpired(account));
-  const visibleAccounts = eligibleAccounts.filter((account) => account.token !== activeTokenState);
+  const visibleAccounts = eligibleAccounts.filter((account) => account.user.uuid !== activeUserUuidState);
   const accountsToShow = visibleAccounts.length > 0 ? visibleAccounts : eligibleAccounts;
   const selectedLocation = locations.find((loc) => loc.id === selectedLocationId);
 
@@ -231,7 +236,7 @@ export const LinkPage = () => {
                       <button
                         type="button"
                         className="auth-accounts__pick"
-                        onClick={() => handleChooseAccount(account.token)}
+                        onClick={() => void handleChooseAccount(account.user.uuid)}
                       >
                         <UsernameDisplay
                           username={account.user.username}
@@ -415,7 +420,7 @@ export const LinkPage = () => {
                       <button
                         type="button"
                         className="auth-accounts__pick"
-                        onClick={() => handleChooseAccount(account.token)}
+                        onClick={() => void handleChooseAccount(account.user.uuid)}
                       >
                         <UsernameDisplay
                           username={account.user.username}

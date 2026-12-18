@@ -1861,6 +1861,20 @@ const isClientMessage = (value: unknown): value is AssistantStreamClientMessage 
   return true;
 };
 
+const attachUserSubscriptions = (ws: AssistantWebSocket, userUuid: string) => {
+  ws.data.userUuid = userUuid;
+  notificationUnsubscribers.set(
+    ws,
+    subscribeToNotifications(userUuid, (notification) =>
+      send(ws, { type: 'notification', notification }),
+    ),
+  );
+  policyUnsubscribers.set(
+    ws,
+    subscribeToPolicyUpdates((event) => send(ws, event)),
+  );
+};
+
 const handleMessage = async (ws: AssistantWebSocket, raw: string | Buffer<ArrayBuffer>) => {
   const text = typeof raw === 'string' ? raw : raw.toString();
   let parsed: unknown;
@@ -1888,17 +1902,7 @@ const handleMessage = async (ws: AssistantWebSocket, raw: string | Buffer<ArrayB
       return;
     }
     if (ws.readyState !== 1) return;
-    ws.data.userUuid = user.uuid;
-    notificationUnsubscribers.set(
-      ws,
-      subscribeToNotifications(user.uuid, (notification) =>
-        send(ws, { type: 'notification', notification }),
-      ),
-    );
-    policyUnsubscribers.set(
-      ws,
-      subscribeToPolicyUpdates((event) => send(ws, event)),
-    );
+    attachUserSubscriptions(ws, user.uuid);
     return;
   }
 
@@ -1964,6 +1968,10 @@ export const assistantWebSocket: WebSocketHandler<AssistantSocketData> = {
 
   open(ws) {
     activeStreams.set(ws, new Map());
+    if (ws.data.userUuid) {
+      attachUserSubscriptions(ws, ws.data.userUuid);
+      return;
+    }
     authTimers.set(
       ws,
       setTimeout(() => rejectUnauthenticated(ws, 'Authentication timed out'), AUTH_TIMEOUT_MS),

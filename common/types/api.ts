@@ -23,7 +23,6 @@ export type PolicyStatus = {
 
 export type AuthSession = {
   user: SelfUser;
-  token: string;
   suspension?: Punishment | null;
   policyStatus: PolicyStatus | null;
   hasPasskeys?: boolean;
@@ -43,11 +42,27 @@ export type ApiErrorBody = {
 
 export type AuthResponsePayload = {
   user: SelfUser;
-  token: string;
   suspension?: Punishment | null;
   policyStatus: PolicyStatus | null;
   expiresAt?: Date;
   hasPasskeys?: boolean;
+};
+
+export type AuthAccountsPayload = {
+  activeUserUuid: string | null;
+  accounts: Array<{
+    user: PublicUser;
+    expiresAt: Date;
+  }>;
+};
+
+export type SwitchAccountPayload = {
+  user: SelfUser;
+  policyStatus: PolicyStatus | null;
+};
+
+export type LogoutPayload = {
+  switchedToUserUuid: string | null;
 };
 
 export type AuthMePayload = {

@@ -1,5 +1,5 @@
 import { json } from '../../lib/http';
-import { getBearerToken, requireAuth } from '../auth';
+import { getSessionToken, requireAuth } from '../auth';
 import { deleteSession, getSessionById, getSessionsForUserUuid } from '../../lib/db';
 import { hashToken } from '../../lib/tokens';
 import type { SessionInfo } from '@common';
@@ -7,7 +7,7 @@ import type { SessionInfo } from '@common';
 const guardOptions = { allowSuspended: true, allowPolicyPending: true, allowEmailMissing: true };
 
 const handleListMine = requireAuth(async (request, user) => {
-  const token = getBearerToken(request);
+  const token = getSessionToken(request);
   const tokenHash = token ? hashToken(token) : null;
   const sessions = await getSessionsForUserUuid(user.uuid);
 

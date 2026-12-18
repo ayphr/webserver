@@ -46,6 +46,13 @@ export async function updateSessionLastActive(id: string, when: Date) {
   await sessions.updateOne({ id } as Record<string, unknown>, { $set: { lastActive: when } });
 }
 
+export async function rotateSessionToken(id: string, tokenHash: string, lastActive: Date) {
+  const sessions = await getCollection('sessions');
+  trackMongoOperation('updateOne', SESSIONS_COLLECTION);
+  await sessions.updateOne({ id } as Record<string, unknown>, { $set: { tokenHash, lastActive } });
+  await invalidateAuthEntries();
+}
+
 
 export async function deleteSession(id: string) {
   const sessions = await getCollection('sessions');

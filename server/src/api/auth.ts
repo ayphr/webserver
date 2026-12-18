@@ -17,6 +17,18 @@ import {
 import { getPolicyStatus } from '../lib/policies';
 import { hashToken } from '../lib/tokens';
 import { getAuthEntry, setAuthEntry } from '../lib/authCache';
+import {
+  addSessionToBrowserJar,
+  getSessionByTokenHash as getSessionRecordByTokenHash,
+} from '../lib/db';
+import {
+  buildJarCookie,
+  buildSessionCookie,
+  getCookie,
+  JAR_COOKIE_NAME,
+  SESSION_COOKIE_NAME,
+  withSetCookies,
+} from '../lib/cookies';
 import { isSessionDeviceType, parseUserAgent, resolveLocationFromClient } from '../lib/session';
 import { sessionsTotal } from '../lib/metrics';
 import type { RouteParams } from './types';
@@ -120,8 +132,27 @@ export async function startSession(user: User, request: Request, meta: ClientSes
   return token;
 }
 
+export async function attachSessionCookies(
+  user: User,
+  request: Request,
+  token: string,
+  response: Response,
+): Promise<Response> {
+  const cookies = [buildSessionCookie(token)];
+  const session = await getSessionRecordByTokenHash(hashToken(token)).catch(() => null);
+  if (session) {
+    const existingJarId = getCookie(request, JAR_COOKIE_NAME);
+    const jarId = await addSessionToBrowserJar(existingJarId, {
+      sessionId: session.id,
+      userUuid: user.uuid,
+    });
+    cookies.push(buildJarCookie(jarId));
+  }
+  return withSetCookies(response, cookies);
+}
+
 export async function endCurrentSession(request: Request) {
-  const token = getBearerToken(request);
+  const token = getSessionToken(request);
   if (token) await deleteSessionByTokenHash(hashToken(token));
 }
 
@@ -130,7 +161,7 @@ export async function endAllSessions(user: User) {
 }
 
 export async function endOtherSessions(user: User, request: Request) {
-  const token = getBearerToken(request);
+  const token = getSessionToken(request);
   if (!token) return;
   await deleteOtherSessionsForUserUuid(user.uuid, hashToken(token));
 }
@@ -151,6 +182,12 @@ export function getBearerToken(request: Request): string | null {
   if (!authHeader?.startsWith('Bearer ')) return null;
 
   return authHeader.substring(7).trim();
+}
+
+export function getSessionToken(request: Request): string | null {
+  const cookieToken = getCookie(request, SESSION_COOKIE_NAME);
+  if (cookieToken) return cookieToken;
+  return getBearerToken(request);
 }
 
 export async function getUserFromToken(token: string): Promise<User | null> {
@@ -207,7 +244,7 @@ export async function getUserFromToken(token: string): Promise<User | null> {
 }
 
 export async function getUserFromRequest(request: Request): Promise<User | null> {
-  const token = getBearerToken(request);
+  const token = getSessionToken(request);
   if (!token) return null;
   return getUserFromToken(token);
 }

@@ -2,7 +2,7 @@ import { CORS_ALLOWED_ORIGINS } from '../../env';
 import { getCols } from '../../lib/db';
 
 const DEFAULT_ALLOWED_METHODS = 'GET, POST, PUT, PATCH, DELETE, OPTIONS';
-const DEFAULT_ALLOWED_HEADERS = 'Content-Type, Authorization';
+const DEFAULT_ALLOWED_HEADERS = 'Content-Type, Authorization, X-Requested-With';
 
 export const SECURITY_HEADERS: Record<string, string> = {
   'X-Content-Type-Options': 'nosniff',
@@ -25,6 +25,7 @@ function buildCorsHeaders(request: Request): Record<string, string> {
 
   if (origin && CORS_ALLOWED_ORIGINS.includes(origin)) {
     headers['Access-Control-Allow-Origin'] = origin;
+    headers['Access-Control-Allow-Credentials'] = 'true';
   }
 
   return headers;

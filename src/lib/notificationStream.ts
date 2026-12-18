@@ -5,7 +5,7 @@ import {
   type PolicyPublishedEvent,
   type RealtimeNotification,
 } from '@common';
-import { API_BASE_URL, api } from './api';
+import { API_BASE_URL } from './api';
 
 const isRealtimeNotification = (value: unknown): value is RealtimeNotification => {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
@@ -84,7 +84,6 @@ export class NotificationStreamClient {
         this.reconnectAttempt = 0;
         this.connectionStableTimer = null;
       }, 10_000);
-      socket.send(JSON.stringify({ type: 'auth', token: api.getAuthToken() ?? '' }));
     };
 
     socket.onmessage = (event) => {

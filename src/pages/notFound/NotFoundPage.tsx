@@ -1,13 +1,13 @@
 import { useNavigate } from 'react-router-dom';
 import { IconAlertCircle } from '@tabler/icons-react';
 import { Button, Card, CardBody, CardHeader } from '../../components/common';
-import { getActiveToken, getStoredAccounts } from '../../lib/accounts';
+import { getActiveUserUuid, getStoredAccounts } from '../../lib/accounts';
 import './NotFoundPage.css';
 
 export const NotFoundPage = () => {
   const navigate = useNavigate();
-  const activeToken = getActiveToken();
-  const isSignedIn = Boolean(activeToken && getStoredAccounts().some((account) => account.token === activeToken));
+  const activeUserUuid = getActiveUserUuid();
+  const isSignedIn = Boolean(activeUserUuid && getStoredAccounts().some((account) => account.user.uuid === activeUserUuid));
 
   return (
     <div className="not-found-page">

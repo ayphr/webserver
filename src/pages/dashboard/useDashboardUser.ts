@@ -28,12 +28,12 @@ export function useDashboardUser(): DashboardUserData {
   useEffect(() => {
     const data = bootstrap.data;
     if (!data) return;
-    const token = api.getAuthToken();
-    if (token) {
-      updateStoredAccount(token, data.user);
-      // Sync local account list after token-user update.
-      queueMicrotask(() => setAccounts(getStoredAccounts()));
-    }
+    updateStoredAccount(data.user);
+    void api.auth.accounts().then(() => {
+      setAccounts(getStoredAccounts());
+    }).catch(() => {
+      setAccounts(getStoredAccounts());
+    });
   }, [bootstrap.data]);
 
   const reload = useCallback(() => {

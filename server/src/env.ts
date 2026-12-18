@@ -49,6 +49,7 @@ export const PUNISHMENTS_COLLECTION = 'punishments';
 export const DEVICES_COLLECTION = 'devices';
 export const DEVICE_PAIRINGS_COLLECTION = 'device_pairings';
 export const SESSIONS_COLLECTION = 'sessions';
+export const BROWSER_JARS_COLLECTION = 'browser_jars';
 export const STRIPE_EVENTS_COLLECTION = 'stripe_events';
 export const AVATARS_COLLECTION = 'avatars';
 export const DOMAIN_VERIFICATIONS_COLLECTION = 'domain_verifications';

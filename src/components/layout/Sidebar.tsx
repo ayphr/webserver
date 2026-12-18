@@ -70,9 +70,9 @@ type Props = {
   canUseAlertsAndWebhooks?: boolean;
   credits?: CreditBalance | null;
   accounts?: StoredAccount[];
-  activeToken?: string | null;
-  onSwitchAccount?: (token: string) => void;
-  onLogoutAccount?: (token: string) => void;
+  activeUserUuid?: string | null;
+  onSwitchAccount?: (userUuid: string) => void;
+  onLogoutAccount?: (userUuid: string) => void;
   unreadNotifications?: number;
   pinned?: boolean;
   onTogglePinned?: () => void;
@@ -212,7 +212,7 @@ export const Sidebar: React.FC<Props> = ({
   canUseAlertsAndWebhooks = false,
   credits = null,
   accounts = [],
-  activeToken = null,
+  activeUserUuid = null,
   onSwitchAccount,
   onLogoutAccount,
   unreadNotifications = 0,
@@ -322,8 +322,8 @@ export const Sidebar: React.FC<Props> = ({
   const hasUnread = unreadNotifications > 0;
   const displayUnread = hasUnread ? unreadNotifications : unreadNotifications;
   const switchableAccounts = useMemo(
-    () => accounts.filter((account) => !isStoredAccountExpired(account) && account.token !== activeToken),
-    [accounts, activeToken],
+    () => accounts.filter((account) => !isStoredAccountExpired(account) && account.user.uuid !== activeUserUuid),
+    [accounts, activeUserUuid],
   );
 
   useDismiss(containerRef, () => setIsAccountMenuOpen(false), {
@@ -456,7 +456,7 @@ export const Sidebar: React.FC<Props> = ({
     const account = accountToLogout;
     setAccountToLogout(null);
     if (account) {
-      onLogoutAccount?.(account.token);
+      onLogoutAccount?.(account.user.uuid);
     }
   };
 
@@ -922,7 +922,7 @@ export const Sidebar: React.FC<Props> = ({
                             type="button"
                             className="n-sidebar__accountSubmenuSwitch sq-pill"
                             onClick={() => {
-                              onSwitchAccount?.(account.token);
+                              onSwitchAccount?.(account.user.uuid);
                               setIsAccountMenuOpen(false);
                               setIsSwitchSubmenuOpen(false);
                             }}
@@ -951,7 +951,7 @@ export const Sidebar: React.FC<Props> = ({
                 role="menuitem"
                 className="n-sidebar__accountMenuItem n-sidebar__accountMenuItem--danger sq-pill"
                 onClick={() => {
-                  if (activeToken) onLogoutAccount?.(activeToken);
+                  if (activeUserUuid) onLogoutAccount?.(activeUserUuid);
                   setIsAccountMenuOpen(false);
                 }}
               >

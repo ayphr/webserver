@@ -40,9 +40,6 @@ describe('acceptPolicies', () => {
   test('clears the cached /users/me status so the next read shows acceptance', async () => {
     let accepted = false;
     const client = {
-      getAuthToken: () => 'token',
-      setAuthToken: () => {},
-      clearAuthToken: () => {},
       requestJson: async (path: string) => {
         if (path === apiPath(API_PATHS.getUsersMe)) {
           return {

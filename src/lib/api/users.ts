@@ -1,5 +1,6 @@
 import type { UserMePayload, PublicUser, SelfUser } from '@common';
 import type { RequestClient } from './client';
+import { getActiveUserUuid } from '../accounts';
 import { API_PATHS, apiPath } from './generated/routes';
 
 type MeInvalidator = () => void | Promise<void>;
@@ -16,7 +17,7 @@ export function createUsersApi(client: RequestClient) {
   // and makes the dashboard and other gated pages load faster.
   const ME_CACHE_TTL_MS = 10_000;
   let cachedMe:
-    | { token: string | null; at: number; promise: Promise<UserMePayload> }
+    | { userUuid: string | null; at: number; promise: Promise<UserMePayload> }
     | null = null;
 
   const invalidateMe = () => {
@@ -26,9 +27,9 @@ export function createUsersApi(client: RequestClient) {
 
   return {
     async me() {
-      const token = client.getAuthToken();
+      const userUuid = getActiveUserUuid();
       const now = Date.now();
-      if (cachedMe && cachedMe.token === token && now - cachedMe.at < ME_CACHE_TTL_MS) {
+      if (cachedMe && cachedMe.userUuid === userUuid && now - cachedMe.at < ME_CACHE_TTL_MS) {
         return cachedMe.promise;
       }
 
@@ -41,7 +42,7 @@ export function createUsersApi(client: RequestClient) {
           credits: response.credits,
         } satisfies UserMePayload));
 
-      cachedMe = { token, at: now, promise };
+      cachedMe = { userUuid, at: now, promise };
       promise.catch(() => {
         if (cachedMe?.promise === promise) cachedMe = null;
       });

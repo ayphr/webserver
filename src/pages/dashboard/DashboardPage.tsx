@@ -3,7 +3,7 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { IconAlertCircle, IconBell, IconCheck, IconClock, IconDots, IconMenu2, IconX, IconSend, IconChevronDown, IconChevronUp, IconGavel, IconExternalLink, IconPlus } from '@tabler/icons-react';
 import { api } from '../../lib/api';
 import { NotificationStreamClient } from '../../lib/notificationStream';
-import { getStoredAccounts, removeStoredAccount, setActiveToken, updateStoredAccount } from '../../lib/accounts';
+import { getStoredAccounts, removeStoredAccount, updateStoredAccount } from '../../lib/accounts';
 import { formatDisplayDate, toDate } from '../../lib/date';
 import { EXTERNAL_URLS } from '../../lib/externalUrls';
 import {
@@ -674,44 +674,57 @@ export const DashboardPage = () => {
     assistant.retry();
   };
 
-  const handleSwitchAccount = async (token: string) => {
-    setActiveToken(token);
-    api.users.invalidateMe();
+  const handleSwitchAccount = async (userUuid: string) => {
     try {
+      await api.auth.switchAccount(userUuid);
+      api.users.invalidateMe();
       const userData = await api.users.me();
       setUser(userData.user);
       setCredits(userData.credits);
       setActiveSuspension(userData.activeSuspension);
-      updateStoredAccount(token, userData.user);
+      updateStoredAccount(userData.user);
       setAccounts(getStoredAccounts());
     } catch {
-      removeStoredAccount(token);
+      removeStoredAccount(userUuid);
       setAccounts(getStoredAccounts());
       const remaining = getStoredAccounts();
       if (remaining.length > 0) {
-        await handleSwitchAccount(remaining[0].token);
+        await handleSwitchAccount(remaining[0].user.uuid);
       } else {
         await navigate('/auth', { replace: true });
       }
     }
   };
 
-  const handleLogoutAccount = async (token: string) => {
-    const previousToken = api.getAuthToken();
-    try {
-      api.setAuthToken(token);
-      await api.auth.logout();
-    } catch {
-      // Ignore failures; remove locally regardless.
-    } finally {
-      api.setAuthToken(previousToken);
+  const handleLogoutAccount = async (userUuid: string) => {
+    const activeUuid = user?.uuid ?? null;
+    if (activeUuid && userUuid !== activeUuid) {
+      try {
+        await api.auth.switchAccount(userUuid);
+      } catch {
+        removeStoredAccount(userUuid);
+        setAccounts(getStoredAccounts());
+        return;
+      }
     }
-    removeStoredAccount(token);
-    setAccounts(getStoredAccounts());
-    if (token === previousToken) {
+    try {
+      const result = await api.auth.logout();
+      setAccounts(getStoredAccounts());
+      if (result.switchedToUserUuid) {
+        if (activeUuid && userUuid !== activeUuid) {
+          await handleSwitchAccount(activeUuid);
+        } else {
+          await handleSwitchAccount(result.switchedToUserUuid);
+        }
+      } else {
+        await navigate('/auth', { replace: true });
+      }
+    } catch {
+      removeStoredAccount(userUuid);
+      setAccounts(getStoredAccounts());
       const remaining = getStoredAccounts();
       if (remaining.length > 0) {
-        await handleSwitchAccount(remaining[0].token);
+        await handleSwitchAccount(remaining[0].user.uuid);
       } else {
         await navigate('/auth', { replace: true });
       }
@@ -1267,7 +1280,7 @@ export const DashboardPage = () => {
           onRequestExpand={() => setSidebarPinned(true)}
           credits={credits}
           accounts={accounts}
-          activeToken={api.getAuthToken()}
+          activeUserUuid={user?.uuid ?? null}
           onSwitchAccount={handleSwitchAccount}
           onLogoutAccount={handleLogoutAccount}
           unreadNotifications={unreadNotifications}
@@ -1941,8 +1954,7 @@ export const DashboardPage = () => {
           onChanged={async (updatedUser) => {
             setIsChangeEmailOpen(false);
             setUser(updatedUser);
-            const token = api.getAuthToken();
-            if (token) updateStoredAccount(token, updatedUser);
+            updateStoredAccount(updatedUser);
             api.users.invalidateMe();
           }}
         />
@@ -1954,8 +1966,7 @@ export const DashboardPage = () => {
           onChanged={async (updatedUser) => {
             setIsChangeUsernameOpen(false);
             setUser(updatedUser);
-            const token = api.getAuthToken();
-            if (token) updateStoredAccount(token, updatedUser);
+            updateStoredAccount(updatedUser);
             api.users.invalidateMe();
           }}
         />

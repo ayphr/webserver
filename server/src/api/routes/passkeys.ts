@@ -24,7 +24,7 @@ import {
   verifyAuthentication,
   verifyRegistration,
 } from '../../lib/passkeyService';
-import { getExpiryDate, requireAuth, startSession } from '../auth';
+import { attachSessionCookies, getExpiryDate, requireAuth, startSession } from '../auth';
 import { deviceFingerprint } from './auth';
 
 const passkeyOptionsLimiter = createRateLimiter(15 * 60 * 1000, 20, 'passkey-options');
@@ -72,14 +72,18 @@ async function completePasskeyLogin(user: User, request: Request, body: PasskeyA
 
   const policyStatus = await getPolicyStatus(user);
 
-  return json({
-    user: await toSelfUser(user),
+  return attachSessionCookies(
+    user,
+    request,
     token,
-    suspension: activeSuspension,
-    policyStatus,
-    expiresAt: getExpiryDate(now),
-    hasPasskeys: true,
-  });
+    json({
+      user: await toSelfUser(user),
+      suspension: activeSuspension,
+      policyStatus,
+      expiresAt: getExpiryDate(now),
+      hasPasskeys: true,
+    }),
+  );
 }
 
 const handlePasskeysList = requireAuth(

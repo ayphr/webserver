@@ -1,6 +1,12 @@
-import type { AcceptPoliciesPayload, AuthMePayload, AuthResponsePayload, AuthSession, ChangePasswordRequest, DeviceVerificationRequiredPayload, EmailChangeRequest, EmailCodeSentPayload, EmailConfirmPayload, EmailConfirmRequest, PasskeyAuthenticationRequest, PasskeyListPayload, PasskeyOptionsPayload, PasskeyRegistrationPayload, PasskeyRegistrationRequest, PasswordForgotRequest, PasswordResetRequest, SessionDeviceType } from '@common';
+import type { AcceptPoliciesPayload, AuthAccountsPayload, AuthMePayload, AuthResponsePayload, AuthSession, ChangePasswordRequest, DeviceVerificationRequiredPayload, EmailChangeRequest, EmailCodeSentPayload, EmailConfirmPayload, EmailConfirmRequest, LogoutPayload, PasskeyAuthenticationRequest, PasskeyListPayload, PasskeyOptionsPayload, PasskeyRegistrationPayload, PasskeyRegistrationRequest, PasswordForgotRequest, PasswordResetRequest, SessionDeviceType, SwitchAccountPayload } from '@common';
 import type { RequestClient } from './client';
-import { addStoredAccount, removeStoredAccount } from '../accounts';
+import {
+  addStoredAccount,
+  getActiveUserUuid,
+  removeStoredAccount,
+  setActiveUserUuid,
+  setStoredAccountsSnapshot,
+} from '../accounts';
 import { API_PATHS, apiPath } from './generated/routes';
 
 function getClientDeviceType(): SessionDeviceType | undefined {
@@ -38,23 +44,20 @@ function getClientSessionMeta() {
 }
 
 /** Applies a successful auth response locally and returns the public session shape. */
-function persistSession(client: RequestClient, response: AuthResponsePayload): AuthSession {
-  client.setAuthToken(response.token);
-  addStoredAccount(response.token, response.user, response.expiresAt);
+function persistSession(response: AuthResponsePayload): AuthSession {
+  addStoredAccount(response.user, response.expiresAt);
   return {
     user: response.user,
-    token: response.token,
     ...(response.suspension ? { suspension: response.suspension } : {}),
     policyStatus: response.policyStatus,
     ...(response.hasPasskeys !== undefined ? { hasPasskeys: response.hasPasskeys } : {}),
   };
 }
 
-/** Drops the current session from both the request client and the account store. */
-function clearLocalSession(client: RequestClient): void {
-  const token = client.getAuthToken();
-  if (token) removeStoredAccount(token);
-  client.clearAuthToken();
+/** Drops the current session from the in-memory account store. */
+function clearLocalSession(): void {
+  const userUuid = getActiveUserUuid();
+  if (userUuid) removeStoredAccount(userUuid);
 }
 
 export function createAuthApi(client: RequestClient, onPoliciesAccepted?: () => void) {
@@ -90,7 +93,7 @@ export function createAuthApi(client: RequestClient, onPoliciesAccepted?: () => 
           auth: false,
           body: { ...input, ...getClientSessionMeta() },
         });
-        return persistSession(client, response);
+        return persistSession(response);
       },
       async rename(id: string, name: string) {
         await client.requestJson<null>(apiPath(API_PATHS.patchAuthPasskeysId, { id }), {
@@ -109,7 +112,7 @@ export function createAuthApi(client: RequestClient, onPoliciesAccepted?: () => 
         body: { ...input, ...getClientSessionMeta() },
       });
 
-      return persistSession(client, response);
+      return persistSession(response);
     },
     async login(input: { username: string; password: string }) {
       const response = await client.requestJson<AuthResponsePayload | DeviceVerificationRequiredPayload>(apiPath(API_PATHS.postAuthLogin), {
@@ -122,7 +125,7 @@ export function createAuthApi(client: RequestClient, onPoliciesAccepted?: () => 
         return { requiresDeviceVerification: true as const, expiresAt: response.expiresAt };
       }
 
-      return persistSession(client, response as AuthResponsePayload);
+      return persistSession(response as AuthResponsePayload);
     },
     async verifyDeviceLogin(input: { username: string; code: string }) {
       const response = await client.requestJson<AuthResponsePayload>(apiPath(API_PATHS.postAuthLoginVerify), {
@@ -131,7 +134,7 @@ export function createAuthApi(client: RequestClient, onPoliciesAccepted?: () => 
         body: { ...input, ...getClientSessionMeta() },
       });
 
-      return persistSession(client, response);
+      return persistSession(response);
     },
     async requestEmailCode(input: { email: string }) {
       const response = await client.requestJson<EmailCodeSentPayload>(apiPath(API_PATHS.postAuthEmailCode), {
@@ -193,24 +196,43 @@ export function createAuthApi(client: RequestClient, onPoliciesAccepted?: () => 
         method: 'DELETE',
         body: { password: input.password },
       });
-      clearLocalSession(client);
+      clearLocalSession();
     },
     async changePassword(input: ChangePasswordRequest) {
       // All sessions (including this one) are revoked when the password changes,
-      // so the client clears its token and lets the user sign back in.
+      // so the client clears its active account and lets the user sign back in.
       await client.requestJson<null>(apiPath(API_PATHS.postAuthPassword), {
         method: 'POST',
         body: input,
       });
-      clearLocalSession(client);
+      clearLocalSession();
+    },
+    async accounts() {
+      const response = await client.requestJson<AuthAccountsPayload>(apiPath(API_PATHS.getAuthAccounts), {
+        auth: false,
+      });
+      setStoredAccountsSnapshot(response.activeUserUuid, response.accounts);
+      return response;
+    },
+    async switchAccount(userUuid: string) {
+      const response = await client.requestJson<SwitchAccountPayload>(apiPath(API_PATHS.postAuthAccountsSwitch), {
+        method: 'POST',
+        body: { userUuid },
+      });
+      setActiveUserUuid(response.user.uuid);
+      return response;
     },
     async logout() {
-      await client.requestJson<null>(apiPath(API_PATHS.postAuthLogout), { method: 'POST' });
-      clearLocalSession(client);
+      const response = await client.requestJson<LogoutPayload>(apiPath(API_PATHS.postAuthLogout), { method: 'POST' });
+      clearLocalSession();
+      setActiveUserUuid(response.switchedToUserUuid);
+      return response;
     },
     async logoutAll() {
-      await client.requestJson<null>(apiPath(API_PATHS.postAuthLogoutAll), { method: 'POST' });
-      clearLocalSession(client);
+      const response = await client.requestJson<LogoutPayload>(apiPath(API_PATHS.postAuthLogoutAll), { method: 'POST' });
+      clearLocalSession();
+      setActiveUserUuid(response.switchedToUserUuid);
+      return response;
     },
     async logoutOthers() {
       await client.requestJson<null>(apiPath(API_PATHS.postAuthLogoutOthers), { method: 'POST' });

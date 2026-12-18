@@ -54,6 +54,16 @@ export const API_ROUTES = [
     operationId: 'postAuthLogoutOthers',
   },
   {
+    method: 'GET',
+    path: '/api/v1/auth/accounts',
+    operationId: 'getAuthAccounts',
+  },
+  {
+    method: 'POST',
+    path: '/api/v1/auth/accounts/switch',
+    operationId: 'postAuthAccountsSwitch',
+  },
+  {
     method: 'POST',
     path: '/api/v1/auth/policies/accept',
     operationId: 'postAuthPoliciesAccept',
@@ -932,6 +942,8 @@ export const API_PATHS = {
   postAuthLogout: '/api/v1/auth/logout',
   postAuthLogoutAll: '/api/v1/auth/logout-all',
   postAuthLogoutOthers: '/api/v1/auth/logout-others',
+  getAuthAccounts: '/api/v1/auth/accounts',
+  postAuthAccountsSwitch: '/api/v1/auth/accounts/switch',
   postAuthPoliciesAccept: '/api/v1/auth/policies/accept',
   postAuthPassword: '/api/v1/auth/password',
   deleteAuthAccount: '/api/v1/auth/account',

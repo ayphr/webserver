@@ -11,6 +11,7 @@ export * from './locations';
 export * from './integrations';
 export * from './alerts';
 export * from './sessions';
+export * from './browserJars';
 export * from './domainVerifications';
 export * from './emailCodes';
 export * from './notifications';

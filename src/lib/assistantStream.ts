@@ -28,7 +28,7 @@ import {
   type AssistantToolStatus,
   type AssistantVariant,
 } from '@common';
-import { API_BASE_URL, api } from './api';
+import { API_BASE_URL } from './api';
 
 /**
  * Token events can arrive duplicated or out of order. Hold them until the next
@@ -261,7 +261,6 @@ export class AssistantStreamClient {
     this.socket = socket;
 
     socket.onopen = () => {
-      socket.send(JSON.stringify({ type: 'auth', token: api.getAuthToken() ?? '' }));
       const queued = this.pending;
       this.pending = [];
       for (const message of queued) socket.send(JSON.stringify(message));

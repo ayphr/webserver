@@ -1,6 +1,7 @@
 import type { Server } from 'bun';
 import { ASSISTANT_STREAM_PATH } from '@common';
 import { resolveRoute } from './router';
+import { getUserFromRequest } from './auth';
 import { assistantWebSocket, type AssistantSocketData } from './websocket';
 import { addCorsHeaders, SECURITY_HEADERS } from './routes/util';
 import { applyGlobalRateLimit } from './globalRateLimit';
@@ -79,6 +80,47 @@ export function isAllowedUpgradeOrigin(
   });
 }
 
+const CSRF_EXEMPT_PREFIXES = [
+  '/api/v1/subscriptions/stripe/webhook',
+  '/api/v1/devices/data',
+  '/api/v1/devices/pair',
+];
+
+function isMutatingMethod(method: string): boolean {
+  return method === 'POST' || method === 'PUT' || method === 'PATCH' || method === 'DELETE';
+}
+
+function isAllowedCsrfOrigin(request: Request, requestOrigin: string): boolean {
+  if (!isMutatingMethod(request.method)) return true;
+  if (!request.headers.get('cookie')) return true;
+
+  const pathname = new URL(request.url).pathname;
+  if (CSRF_EXEMPT_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`))) {
+    return true;
+  }
+
+  const originHeader = request.headers.get('origin');
+  const refererHeader = request.headers.get('referer');
+  const candidate = originHeader || refererHeader;
+  if (!candidate) return false;
+
+  let normalized: string;
+  try {
+    normalized = new URL(candidate).origin;
+  } catch {
+    return false;
+  }
+
+  if (normalized === requestOrigin) return true;
+  return CORS_ALLOWED_ORIGINS.some((allowed) => {
+    try {
+      return new URL(allowed).origin === normalized;
+    } catch {
+      return false;
+    }
+  });
+}
+
 function getRequestBaseOrigin(request: Request): string {
   // Only trust forwarded headers when explicitly configured; otherwise a client
   // could spoof the host/proto used to normalize the request URL.
@@ -132,7 +174,14 @@ export function setupServer(port: number, callback: () => void): Server<Assistan
             request,
           );
         }
-        if (!server.upgrade(request, { data: { userUuid: null } })) {
+        const wsUser = await getUserFromRequest(request);
+        if (!wsUser) {
+          return addCorsHeaders(
+            Response.json({ error: 'Unauthorized' }, { status: 401, headers: SECURITY_HEADERS }),
+            request,
+          );
+        }
+        if (!server.upgrade(request, { data: { userUuid: wsUser.uuid } })) {
           const response = Response.json(
             { error: 'WebSocket upgrade failed' },
             { status: 500, headers: SECURITY_HEADERS },
@@ -147,6 +196,13 @@ export function setupServer(port: number, callback: () => void): Server<Assistan
       // resolveRoute again after buffering duplicated work and let the route
       // change under a rewritten request.
       const { template, dispatch } = resolveRoute(normalized);
+
+      if (!isAllowedCsrfOrigin(normalized, url.origin)) {
+        return addCorsHeaders(
+          Response.json({ error: 'Forbidden' }, { status: 403, headers: SECURITY_HEADERS }),
+          request,
+        );
+      }
 
       const endTimer = httpRequestDuration.startTimer({ method, route: template });
       httpRequestsInFlight.inc();

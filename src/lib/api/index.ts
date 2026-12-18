@@ -20,7 +20,7 @@ import { createPoliciesApi } from './policies';
 import { getSafeRedirect } from '../redirects';
 import { API_PATHS, apiPath } from './generated/routes';
 import { queryClient, queryKeys } from '../query';
-import { clearAccountQueryCache, clearSensitiveQueryState } from '../query/cacheLifecycle';
+import { clearSensitiveQueryState } from '../query/cacheLifecycle';
 import { setUsersMeInvalidator } from './users';
 
 export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? (import.meta.env.DEV ? 'http://localhost:7233' : 'https://api.ayphr.com');
@@ -57,9 +57,6 @@ export function createApiClient(config: ApiClientConfig = {}): AyphrApiClient {
         const redirect = encodeURIComponent(getSafeRedirect(globalThis.location.pathname + globalThis.location.search));
         globalThis.location.assign(`/auth/login?redirect=${redirect}`);
       }
-    },
-    onAccountSwitch: async () => {
-      await clearAccountQueryCache(queryClient);
     },
     onAuthCleared: async () => {
       await clearSensitiveQueryState(queryClient);
