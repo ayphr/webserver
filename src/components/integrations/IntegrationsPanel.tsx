@@ -279,18 +279,39 @@ export function IntegrationsPanel({ isManager = false }: { isManager?: boolean }
                       onChange={(e) => void handleToggle(item, e.target.checked)}
                     />
                   </Tooltip>
-                  <Button variant="secondary" onClick={() => void handleTest(item)} isLoading={testingId === item.id} disabled={testingId === item.id}>
-                    <IconSend size={14} />
-                    Test
-                  </Button>
+                  <Tooltip content="Send test">
+                    <button
+                      type="button"
+                      className="integrations-panel__icon-btn"
+                      aria-label={`Send test for ${item.name}`}
+                      disabled={testingId === item.id}
+                      onClick={() => void handleTest(item)}
+                    >
+                      <IconSend size={14} strokeWidth={1.5} />
+                    </button>
+                  </Tooltip>
                   {isManager && (
                     <>
-                      <Button variant="secondary" onClick={() => openEdit(item)} aria-label={`Edit ${item.name}`}>
-                        <IconEdit size={14} />
-                      </Button>
-                      <Button variant="danger" onClick={() => setDeleteTarget(item.id)} aria-label={`Delete ${item.name}`}>
-                        <IconTrash size={14} />
-                      </Button>
+                      <Tooltip content="Edit integration">
+                        <button
+                          type="button"
+                          className="integrations-panel__icon-btn"
+                          aria-label={`Edit ${item.name}`}
+                          onClick={() => openEdit(item)}
+                        >
+                          <IconEdit size={14} strokeWidth={1.5} />
+                        </button>
+                      </Tooltip>
+                      <Tooltip content="Delete integration">
+                        <button
+                          type="button"
+                          className="integrations-panel__icon-btn integrations-panel__icon-btn--danger"
+                          aria-label={`Delete ${item.name}`}
+                          onClick={() => setDeleteTarget(item.id)}
+                        >
+                          <IconTrash size={14} strokeWidth={1.5} />
+                        </button>
+                      </Tooltip>
                     </>
                   )}
                 </div>
