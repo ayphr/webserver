@@ -18,6 +18,13 @@
   flex-wrap: wrap;
 }
 
+.notifications-panel__controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
 .notifications-panel__summary {
   color: #a1a1a6;
   font-size: 13px;

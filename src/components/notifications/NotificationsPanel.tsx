@@ -127,29 +127,30 @@ export function NotificationsPanel({ onNavigate, onUnreadChange }: Readonly<Noti
 
   return (
     <div className="notifications-panel">
-      <div className="ui-tabs" role="tablist" aria-label="Notification views" onKeyDown={handleTabsKeyDown}>
-        {(['unread', 'all'] as const).map((tab) => (
-          <button
-            key={tab}
-            type="button"
-            role="tab"
-            data-tab-id={tab}
-            aria-selected={activeTab === tab}
-            aria-controls={`${tabIdPrefix}-panel-list`}
-            id={`${tabIdPrefix}-tab-${tab}`}
-            tabIndex={activeTab === tab ? 0 : -1}
-            className={`ui-tab ${activeTab === tab ? 'ui-tab--active' : ''}`}
-            onClick={() => handleTabChange(tab)}
-          >
-            {tab === 'unread' ? 'Unread' : 'All'}
-          </button>
-        ))}
-      </div>
-
       <div className="notifications-panel__toolbar">
-        <span className="notifications-panel__summary" aria-live="polite">
-          {data.unreadCount > 0 ? `${data.unreadCount} unread` : 'All caught up'}
-        </span>
+        <div className="notifications-panel__controls">
+          <div className="ui-tabs" role="tablist" aria-label="Notification views" onKeyDown={handleTabsKeyDown}>
+            {(['unread', 'all'] as const).map((tab) => (
+              <button
+                key={tab}
+                type="button"
+                role="tab"
+                data-tab-id={tab}
+                aria-selected={activeTab === tab}
+                aria-controls={`${tabIdPrefix}-panel-list`}
+                id={`${tabIdPrefix}-tab-${tab}`}
+                tabIndex={activeTab === tab ? 0 : -1}
+                className={`ui-tab ${activeTab === tab ? 'ui-tab--active' : ''}`}
+                onClick={() => handleTabChange(tab)}
+              >
+                {tab === 'unread' ? 'Unread' : 'All'}
+              </button>
+            ))}
+          </div>
+          <span className="notifications-panel__summary" aria-live="polite">
+            {data.unreadCount > 0 ? `${data.unreadCount} unread` : 'All caught up'}
+          </span>
+        </div>
         <div className="notifications-panel__actions">
           <Button
             variant="secondary"
