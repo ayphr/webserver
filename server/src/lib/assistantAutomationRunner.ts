@@ -40,6 +40,27 @@ type AutomationSummaryRequest = Pick<
   'mode' | 'variant' | 'modelId' | 'messages' | 'usage'
 >;
 
+/**
+ * Strips any trailing model-turn steps from a failed/empty response so a
+ * stateless retry ends on the latest tool result (or base user message) rather
+ * than a model turn, which Gemini rejects.
+ */
+const continuationForRetry = (
+  continuation?: AssistantModelDraft['continuation'],
+): AssistantModelDraft['continuation'] | undefined => {
+  const steps = continuation?.steps;
+  if (!steps || steps.length === 0) return undefined;
+  let lastToolResultIndex = -1;
+  for (let index = steps.length - 1; index >= 0; index -= 1) {
+    if (steps[index]?.type === 'function_result') {
+      lastToolResultIndex = index;
+      break;
+    }
+  }
+  if (lastToolResultIndex < 0) return undefined;
+  return { steps: steps.slice(0, lastToolResultIndex + 1) };
+};
+
 export async function recoverEmptyAutomationSummary(
   adapter: Pick<AssistantModelAdapter, 'generate'>,
   request: AutomationSummaryRequest,
@@ -57,7 +78,7 @@ export async function recoverEmptyAutomationSummary(
           content: 'Your previous response was empty. Provide the requested concise summary now, without calling tools. If the available information is insufficient, say so.',
         },
       ],
-      continuation: finalDraft.continuation,
+      continuation: continuationForRetry(finalDraft.continuation),
       disableTools: true,
       maxOutputTokens: MAX_OUTPUT_TOKENS,
     });
