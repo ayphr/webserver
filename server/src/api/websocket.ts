@@ -65,8 +65,8 @@ import {
 } from '../modules/assistant/stateRepository';
 import { redactPII } from '@common';
 import { getUserFromUuid } from '../lib/db';
-import { getTeamForUser } from '../lib/db/teams';
-import { logTeamAudit } from '../lib/teamAuditService';
+import { getTeamForUser } from '../modules/teams/repository';
+import { logTeamAudit } from '../modules/teams/auditService';
 import { createLogger } from '../lib/logger';
 import {
   assistantActiveStreams,
@@ -84,13 +84,13 @@ import {
   assistantContextCompactionsTotal,
 } from '../lib/metrics';
 import { notifyUser, subscribeToNotifications } from '../modules/notifications';
-import { subscribeToPolicyUpdates } from '../lib/policyRealtime';
+import { subscribeToPolicyUpdates } from '../modules/policies/realtime';
 import { getUserFromToken } from './auth';
 import {
   getCreditBalanceFromUuid,
   holdCredits,
   settleCreditHold,
-} from '../lib/credits';
+} from '../modules/billing/credits';
 
 const log = createLogger('assistant-websocket');
 

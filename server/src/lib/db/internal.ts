@@ -580,6 +580,9 @@ export async function setupCollections(db: Db): Promise<Collections> {
     },
   ]);
 
+  const { ensureRegisteredIndexes } = await import('../../platform/db');
+  await ensureRegisteredIndexes(db);
+
   return cols;
 }
 

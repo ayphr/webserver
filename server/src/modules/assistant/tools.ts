@@ -18,9 +18,9 @@ import {
   ensureDefaultLocation,
   toPublicDevice,
 } from '../../lib/db';
-import { getTeamForUser, getTeamMembers } from '../../lib/db/teams';
-import { getTeamContext } from '../../lib/teamContext';
-import { getTeamMemberRole, toTeamMembers } from '../../lib/teamAccess';
+import { getTeamForUser, getTeamMembers } from '../teams/repository';
+import { getTeamContext } from '../teams/context';
+import { getTeamMemberRole, toTeamMembers } from '../teams/access';
 import {
   extendedAssistantToolData,
   resolveAssistantDevice,

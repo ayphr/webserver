@@ -117,7 +117,7 @@ mock.module('../modules/assistant/memoriesRepository', () => ({
     totalPages: 1,
   }),
 }));
-mock.module('../lib/credits', () => ({
+mock.module('../modules/billing/credits', () => ({
   getCreditBalanceFromUuid: async () => ({ available: availableCredits, total: 100, onHold: 0 }),
   holdCredits: async (_userUuid: string, amount: number) => {
     holds.push(amount);
@@ -149,10 +149,10 @@ mock.module('../lib/backgroundTasks', () => ({
 mock.module('../lib/db', () => ({
   getUserFromUuid: async () => ({ uuid: 'user-1', username: 'tester', teamId: 'team-1' }),
 }));
-mock.module('../lib/db/teams', () => ({
+mock.module('../modules/teams/repository', () => ({
   getTeamForUser: async () => ({ id: 'team-1' }),
 }));
-mock.module('../lib/teamAuditService', () => ({
+mock.module('../modules/teams/auditService', () => ({
   logTeamAudit: async (entry: TestAuditEntry) => {
     auditEntries.push(entry);
     return { ...entry, id: 'audit-1', createdAt: new Date() };

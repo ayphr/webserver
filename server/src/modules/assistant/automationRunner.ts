@@ -24,7 +24,7 @@ import {
   type AssistantModelToolResult,
 } from './model';
 import { buildAssistantSystemPrompt } from './geminiAdapter';
-import { getCreditBalanceFromUuid, holdCredits, settleCreditHold } from '../../lib/credits';
+import { getCreditBalanceFromUuid, holdCredits, settleCreditHold } from '../billing/credits';
 import { createLogger } from '../../lib/logger';
 
 const MAX_TOOL_ROUNDS = 4;

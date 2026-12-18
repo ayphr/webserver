@@ -46,17 +46,17 @@ import {
   markAllNotificationsRead,
   markNotificationRead as markNotificationReadInDb,
 } from '../notifications';
-import { canManageTeam, getTeamForUser, getTeamScopeUuid } from '../../lib/db/teams';
-import { getTeamContext } from '../../lib/teamContext';
-import { getDeviceUptime as getDeviceUptimeForSerial } from '../../lib/deviceUptimeService';
-import { listDeviceLogs as listDeviceLogsForSerial } from '../../lib/deviceLogService';
-import { toPresentedDeviceTokens } from '../../lib/deviceTokenService';
-import { getCreditBalanceFromUuid } from '../../lib/credits';
-import { toSelfUser } from '../../lib/user';
-import { listTeamAuditLogs } from '../../lib/teamAuditService';
-import { getTeamInvites } from '../../lib/teamInviteService';
-import { teamSupportsAlertsAndWebhooks } from '../../lib/planAccess';
-import { sendTestAlert } from '../../lib/alerts';
+import { canManageTeam, getTeamForUser, getTeamScopeUuid } from '../teams/repository';
+import { getTeamContext } from '../teams/context';
+import { getDeviceUptime as getDeviceUptimeForSerial } from '../devices/uptimeService';
+import { listDeviceLogs as listDeviceLogsForSerial } from '../devices/logService';
+import { toPresentedDeviceTokens } from '../devices/tokenService';
+import { getCreditBalanceFromUuid } from '../billing/credits';
+import { toSelfUser } from '../users/service';
+import { listTeamAuditLogs } from '../teams/auditService';
+import { getTeamInvites } from '../teams/inviteService';
+import { teamSupportsAlertsAndWebhooks } from '../billing/planAccess';
+import { sendTestAlert } from '../alerts/service';
 import {
   addMetricChanges,
   assertDeviceInScope,

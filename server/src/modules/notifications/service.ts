@@ -17,7 +17,7 @@ import {
   recordPushSubscriptionFailure,
 } from './pushRepository';
 import { buildNotificationEmail, sendEmail } from '../../lib/email';
-import { parseUserAgent, resolveLocationFromClient } from '../../lib/session';
+import { parseUserAgent, resolveLocationFromClient } from '../auth/session';
 import { createLogger } from '../../lib/logger';
 import { publishRealtimeNotification } from './realtime';
 

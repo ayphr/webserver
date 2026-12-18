@@ -23,7 +23,7 @@ mock.module('../../api/auth', () => ({
       handler(request, { uuid: 'user-1', teamId: 'team-1' }, params),
 }));
 mock.module('./stateRepository', () => ({ getAssistantState }));
-mock.module('../../lib/db/teams', () => ({ getTeamForUser }));
+mock.module('../teams/repository', () => ({ getTeamForUser }));
 mock.module('./suggestion', () => ({
   generateAssistantSuggestion: generate,
 }));

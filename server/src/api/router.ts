@@ -6,7 +6,7 @@ import {
   handlePasskeyRegistrationVerify,
   handlePasskeyRename,
   handlePasskeysList,
-} from './routes/passkeys';
+} from '../modules/auth/passkeysRoutes';
 import {
   handleAcceptPolicies,
   handleChangePassword,
@@ -20,14 +20,14 @@ import {
   handleSwitchAccount,
   handleMe as handleAuthMe,
   handleRegister as handleAuthRegister,
-} from './routes/auth';
+} from '../modules/auth/routes';
 import {
   handleRequestEmailCode,
   handleForgotPassword,
   handleResetPassword,
   handleEmailChangeRequest,
   handleEmailConfirm,
-} from './routes/email';
+} from '../modules/auth/emailRoutes';
 import {
   handleApiNotFoundRoute,
   handleNotFoundRoute,
@@ -35,7 +35,7 @@ import {
   handleReadinessRoute,
   handleStatusRoute,
 } from './routes/util';
-import { handlePunishment, handleMe as handlePunishmentsMe, handleAppealSubmit, handleAppealGet } from './routes/punishments';
+import { handlePunishment, handleMe as handlePunishmentsMe, handleAppealSubmit, handleAppealGet } from '../modules/staff/punishmentsRoutes';
 import {
   handleStaffPunishmentLift,
   handleStaffAppeals,
@@ -56,7 +56,7 @@ import {
   handleStaffUsers,
   handleStaffUserDelete,
   handleUsersSummary,
-} from './routes/staff';
+} from '../modules/staff/staffRoutes';
 import {
   handleDeviceDataFill,
   handleFetchPairingToken,
@@ -78,16 +78,16 @@ import {
   handleUpload,
   handleDeviceTokensList,
   handleDeviceTokenRevoke,
-} from './routes/devices';
-import { handleQueryAssist } from './routes/queries';
-import { handleLocationsListMine, handleLocationCreate, handleLocationGet, handleLocationUpdate, handleLocationDelete } from './routes/locations';
+} from '../modules/devices/routes';
+import { handleQueryAssist } from '../modules/devices/queriesRoutes';
+import { handleLocationsListMine, handleLocationCreate, handleLocationGet, handleLocationUpdate, handleLocationDelete } from '../modules/locations/routes';
 import {
   handleAlertsList,
   handleAlertCreate,
   handleAlertUpdate,
   handleAlertDelete,
   handleTestDeviceAlert,
-} from './routes/alerts';
+} from '../modules/alerts/routes';
 import {
   handleIntegrationsListMine,
   handleIntegrationCreate,
@@ -95,11 +95,11 @@ import {
   handleIntegrationUpdate,
   handleIntegrationDelete,
   handleIntegrationTest,
-} from './routes/integrations';
-import { handleAvatarDelete, handleAvatarGet, handleAvatarUpload } from './routes/avatars';
-import { handleUserByUuid, handleMe as handleUsersMe, handleUsernameChange } from './routes/users';
-import { handleCreditsMe, handleCreditsTransactions, handleCreditsCheckout } from './routes/credits';
-import { handleGetBests as handleGamesBestsGet, handleUpdateBest as handleGamesBestsUpdate } from './routes/games';
+} from '../modules/integrations/routes';
+import { handleAvatarDelete, handleAvatarGet, handleAvatarUpload } from '../modules/users/avatarsRoutes';
+import { handleUserByUuid, handleMe as handleUsersMe, handleUsernameChange } from '../modules/users/routes';
+import { handleCreditsMe, handleCreditsTransactions, handleCreditsCheckout } from '../modules/billing/creditsRoutes';
+import { handleGetBests as handleGamesBestsGet, handleUpdateBest as handleGamesBestsUpdate } from '../modules/staff/gamesRoutes';
 import {
   handleAssistantAttachmentUpload,
   handleAssistantAutomationCreate,
@@ -131,8 +131,8 @@ import {
   handlePatchSettings,
   handlePatchSettingsNamespace,
 } from '../modules/settings';
-import { handleStripeWebhook } from './routes/subscriptions';
-import { handleGetPolicies, handlePublishPolicies } from './routes/policies';
+import { handleStripeWebhook } from '../modules/billing/subscriptionsRoutes';
+import { handleGetPolicies, handlePublishPolicies } from '../modules/policies/routes';
 import {
   handleTeamMe,
   handleTeamUpdate,
@@ -153,8 +153,8 @@ import {
   handleTeamSubscriptionCheckout,
   handleTeamPlanFree,
   handleTeamSubscriptionPortal,
-} from './routes/teams';
-import { handleListMine as handleSessionsListMine, handleRevoke as handleSessionRevoke } from './routes/sessions';
+} from '../modules/teams/routes';
+import { handleListMine as handleSessionsListMine, handleRevoke as handleSessionRevoke } from '../modules/auth/sessionsRoutes';
 import {
   handleList as handleNotificationsList,
   handleUnreadCount as handleNotificationsUnreadCount,
@@ -170,8 +170,8 @@ import {
   handleCountryUpdate,
   handleMe as handleProfileMe,
   handleProfileEdit,
-} from './routes/profile';
-import { handleDomainChallenge, handleDomainVerify, handleDomainReverify } from './routes/profileDomain';
+} from '../modules/users/profileRoutes';
+import { handleDomainChallenge, handleDomainVerify, handleDomainReverify } from '../modules/users/profileDomainRoutes';
 import { buildOpenApiDocument } from './openapi';
 import {
   API_VERSION_PREFIX,

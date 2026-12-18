@@ -14,9 +14,9 @@ import {
   updateUser,
   updateUserLastActive,
 } from '../lib/db';
-import { getPolicyStatus } from '../lib/policies';
+import { getPolicyStatus } from '../modules/policies/service';
 import { hashToken } from '../lib/tokens';
-import { getAuthEntry, setAuthEntry } from '../lib/authCache';
+import { getAuthEntry, setAuthEntry } from '../modules/auth/cache';
 import {
   addSessionToBrowserJar,
   getSessionByTokenHash as getSessionRecordByTokenHash,
@@ -29,7 +29,7 @@ import {
   SESSION_COOKIE_NAME,
   withSetCookies,
 } from '../lib/cookies';
-import { isSessionDeviceType, parseUserAgent, resolveLocationFromClient } from '../lib/session';
+import { isSessionDeviceType, parseUserAgent, resolveLocationFromClient } from '../modules/auth/session';
 import { sessionsTotal } from '../lib/metrics';
 import type { RouteParams } from './types';
 

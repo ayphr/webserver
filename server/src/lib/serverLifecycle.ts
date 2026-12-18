@@ -1,5 +1,5 @@
 import { countActiveDevices, countDevices, getUserCount } from './db';
-import { reverifyAllDomains } from './domainReverification';
+import { reverifyAllDomains } from '../modules/users/domainReverification';
 import {
   setActiveDevices,
   setProcessMaxFds,

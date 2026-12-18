@@ -38,6 +38,11 @@ export async function getCols(): Promise<Collections> {
   return collections ?? connect();
 }
 
+export async function getDatabase(): Promise<Db> {
+  if (!database) await connect();
+  return database!;
+}
+
 export async function getCollection<K extends keyof Collections>(name: K): Promise<Collections[K]> {
   const cols = await getCols();
   return cols[name];

@@ -17,8 +17,8 @@ mock.module('../../lib/db', () => ({
   }),
 }));
 
-const actualTeams = await import('../../lib/db/teams');
-mock.module('../../lib/db/teams', () => ({
+const actualTeams = await import('../teams/repository');
+mock.module('../teams/repository', () => ({
   ...actualTeams,
   getTeamScopeUuid: async () => 'team-1',
 }));

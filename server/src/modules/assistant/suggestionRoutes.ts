@@ -2,7 +2,7 @@ import { getPlanTier } from '@common';
 import { json } from '../../lib/http';
 import { requireAuth } from '../../api/auth';
 import { getAssistantState } from './stateRepository';
-import { getTeamForUser } from '../../lib/db/teams';
+import { getTeamForUser } from '../teams/repository';
 import { generateAssistantSuggestion } from './suggestion';
 
 export const handleAssistantSuggestionGet = requireAuth(async (request, user) => {
