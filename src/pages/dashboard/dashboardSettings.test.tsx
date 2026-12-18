@@ -8,6 +8,8 @@ function params(overrides: Partial<SettingsSectionsParams> = {}): SettingsSectio
     defaultTab: 'overview',
     effectiveDefaultTab: 'overview',
     setDefaultTabPref: () => {},
+    temperatureUnit: 'celsius',
+    setTemperatureUnitPref: () => {},
     assistantVariant: 'standard',
     setAssistantVariantPref: () => {},
     availableAssistantVariants: ['standard'],

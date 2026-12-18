@@ -147,35 +147,6 @@ export async function createBillingPortalSession(params: {
   return session.url;
 }
 
-export async function createAdditionalCreditsCheckoutSession(params: {
-  customerId: string;
-  priceId: string;
-  teamId: string;
-  actorUuid: string;
-  credits: number;
-  successUrl: string;
-  cancelUrl: string;
-}): Promise<string | null> {
-  const stripe = getStripe();
-  if (!stripe) return null;
-
-  const session = await stripe.checkout.sessions.create({
-    mode: 'payment',
-    customer: params.customerId,
-    line_items: [{ price: params.priceId, quantity: Math.max(1, Math.floor(params.credits)) }],
-    success_url: params.successUrl,
-    cancel_url: params.cancelUrl,
-    metadata: {
-      kind: 'additional_credits',
-      teamId: params.teamId,
-      actorUuid: params.actorUuid,
-      credits: String(Math.max(1, Math.floor(params.credits))),
-    },
-  });
-
-  return session.url;
-}
-
 export async function retrieveStripeSubscription(id: string): Promise<Stripe.Subscription | null> {
   const stripe = getStripe();
   if (!stripe) return null;
