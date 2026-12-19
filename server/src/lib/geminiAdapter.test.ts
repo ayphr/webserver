@@ -40,7 +40,7 @@ describe('Gemini adapter', () => {
   });
 
   it('builds a stateless request without unsupported step fields', () => {
-    const body = buildGeminiRequestBody('gemini-4-hydrogen', [
+    const body = buildGeminiRequestBody('gemini-helium', [
       { role: 'system', content: 'Be brief' },
       { role: 'user', content: 'Hello' },
       { role: 'assistant', content: 'Hi' },
@@ -59,7 +59,7 @@ describe('Gemini adapter', () => {
   });
 
   it('includes PDF attachments as document parts', () => {
-    const body = buildGeminiRequestBody('gemini-4-hydrogen', [
+    const body = buildGeminiRequestBody('gemini-helium', [
       {
         role: 'user',
         content: 'Summarize this',
@@ -87,7 +87,7 @@ describe('Gemini adapter', () => {
   });
 
   it('includes non-image attachments as document parts when base64 is present', () => {
-    const body = buildGeminiRequestBody('gemini-4-hydrogen', [
+    const body = buildGeminiRequestBody('gemini-helium', [
       {
         role: 'user',
         content: 'Read these',
@@ -123,7 +123,7 @@ describe('Gemini adapter', () => {
 
   it('appends continuation steps and function results to the stateless input', () => {
     const body = buildGeminiRequestBody(
-      'gemini-4-hydrogen',
+      'gemini-helium',
       [{ role: 'user', content: 'What devices do I have?' }],
       {
         steps: [{ type: 'function_call', id: 'call-1', name: 'devices.list', arguments: {} }],
@@ -154,7 +154,7 @@ describe('Gemini adapter', () => {
 
   it('can omit tools on a forced final round', () => {
     const body = buildGeminiRequestBody(
-      'gemini-4-hydrogen',
+      'gemini-helium',
       [{ role: 'user', content: 'hi' }],
       undefined,
       undefined,

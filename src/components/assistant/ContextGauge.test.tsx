@@ -6,7 +6,7 @@ import { ContextGaugeDetails } from './ContextGauge';
 const usage: AssistantContextUsage = {
   chatId: 'c1',
   variant: 'standard',
-  modelId: 'gemini-4-hydrogen',
+  modelId: 'gemini-helium',
   modelLabel: 'Gemini',
   usedTokens: 11,
   budgetTokens: 983_040,

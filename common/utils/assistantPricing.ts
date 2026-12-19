@@ -19,7 +19,7 @@ export type AssistantModelPricing = {
  */
 export const ASSISTANT_MODEL_PRICING: Record<AssistantModelId, AssistantModelPricing> = {
   'gemini-3.5-flash-lite': { inputUsdPerMillionTokens: 0.3, outputUsdPerMillionTokens: 2.5 },
-  'gemini-4-hydrogen': { inputUsdPerMillionTokens: 1.5, outputUsdPerMillionTokens: 7.5 },
+  'gemini-helium': { inputUsdPerMillionTokens: 1.5, outputUsdPerMillionTokens: 7.5 },
   'gemini-4-neon': { inputUsdPerMillionTokens: 3, outputUsdPerMillionTokens: 15 },
   'gemini-4-carbon': { inputUsdPerMillionTokens: 4, outputUsdPerMillionTokens: 20 },
 };
@@ -55,7 +55,7 @@ export type AssistantCachePricing = {
  */
 export const ASSISTANT_CACHE_PRICING: Record<AssistantModelId, AssistantCachePricing> = {
   'gemini-3.5-flash-lite': { cachedInputMultiplier: 0.1, cacheWriteMultiplier: 1 },
-  'gemini-4-hydrogen': { cachedInputMultiplier: 0.05, cacheWriteMultiplier: 1.25 },
+  'gemini-helium': { cachedInputMultiplier: 0.05, cacheWriteMultiplier: 1.25 },
   'gemini-4-neon': { cachedInputMultiplier: 0.05, cacheWriteMultiplier: 1.25 },
   'gemini-4-carbon': { cachedInputMultiplier: 0.05, cacheWriteMultiplier: 1.25 },
 };

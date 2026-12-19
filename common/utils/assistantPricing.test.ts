@@ -33,7 +33,7 @@ describe('assistant credit pricing', () => {
       inputUsdPerMillionTokens: 0.3,
       outputUsdPerMillionTokens: 2.5,
     });
-    expect(ASSISTANT_MODEL_PRICING['gemini-4-hydrogen']).toEqual({
+    expect(ASSISTANT_MODEL_PRICING['gemini-helium']).toEqual({
       inputUsdPerMillionTokens: 1.5,
       outputUsdPerMillionTokens: 7.5,
     });
@@ -84,7 +84,7 @@ describe('assistant credit pricing', () => {
   it('estimates live cost from the prepared context and streamed text', () => {
     // 400 characters is 100 estimated output tokens.
     expect(estimateStreamingCredits('gemini-3.5-flash-lite', 1_000_000, 'a'.repeat(400), listRateDate)).toBeCloseTo(60.05, 6);
-    expect(estimateStreamingCredits('gemini-4-hydrogen', 0, '', listRateDate)).toBe(0);
+    expect(estimateStreamingCredits('gemini-helium', 0, '', listRateDate)).toBe(0);
   });
 
   it('formats running costs for the metadata footer', () => {

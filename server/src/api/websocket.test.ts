@@ -405,7 +405,7 @@ describe('assistant websocket streaming', () => {
     await waitFor(() => messagesOf('done').length === 1);
 
     expect(settlements).toHaveLength(1);
-    // 2,000 cached hydrogen tokens at $1.50/M * 0.05, one credit per $0.005.
+    // 2,000 cached helium tokens at $1.50/M * 0.05, one credit per $0.005.
     expect(settlements[0]!.cost).toBeCloseTo(0.03, 6);
   });
 
@@ -441,7 +441,7 @@ describe('assistant websocket streaming', () => {
 
     expect(messagesOf('error')).toHaveLength(0);
     expect(messagesOf('done')).toHaveLength(1);
-    // 2,000,000 cached hydrogen tokens at $1.50/M * 0.05, one credit per $0.005.
+    // 2,000,000 cached helium tokens at $1.50/M * 0.05, one credit per $0.005.
     expect(settlements[0]!.cost).toBeCloseTo(30, 6);
   });
 

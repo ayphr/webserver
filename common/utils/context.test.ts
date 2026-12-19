@@ -35,7 +35,7 @@ describe('assistant context helpers', () => {
 
   it('uses the model input budget for the selected variant', () => {
     const plan = planAssistantContext({ chat: chat(messages(2)), variant: 'standard' });
-    expect(plan.usage.modelId).toBe('gemini-4-hydrogen');
+    expect(plan.usage.modelId).toBe('gemini-helium');
     expect(plan.usage.budgetTokens).toBe(1_048_576 - 65_536);
     expect(plan.usage.contextWindowTokens).toBe(1_048_576);
     expect(plan.usage.usedTokens).toBeGreaterThan(0);

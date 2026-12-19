@@ -66,16 +66,16 @@ export const ASSISTANT_MODELS = {
     docsUrl: 'https://aistudio.google.com/docs/models/gemini-3.5-flash-lite',
     modelCardUrl: 'https://deepmind.google/models/model-cards/gemini-3-5-flash-lite/',
   },
-  'gemini-4-hydrogen': {
-    id: 'gemini-4-hydrogen',
-    label: 'Gemini 4 Hydrogen',
+  'gemini-helium': {
+    id: 'gemini-helium',
+    label: 'Gemini Helium',
     provider: 'google',
     contextWindowTokens: 1_048_576,
     maxOutputTokens: 65_536,
     unifiedContextWindow: true,
     inputTypes: ['text', 'image', 'video', 'audio', 'pdf'],
     outputTypes: ['text'],
-    thinkingLevels: ['low', 'medium', 'high', 'xhigh'],
+    thinkingLevels: ['minimal', 'low', 'medium', 'high', 'xhigh'],
     capabilities: [
       'codeExecution',
       'computerUse',
@@ -87,10 +87,10 @@ export const ASSISTANT_MODELS = {
       'structuredOutputs',
       'urlContext',
     ],
-    stableVersion: 'gemini-4-hydrogen',
-    latestUpdate: 'November 2026',
-    docsUrl: 'https://aistudio.google.com/docs/models/gemini-4-hydrogen',
-    modelCardUrl: 'https://deepmind.google/models/model-cards/gemini-4-hydrogen/',
+    stableVersion: 'gemini-helium',
+    latestUpdate: 'December 2026',
+    docsUrl: 'https://aistudio.google.com/docs/models/gemini-helium',
+    modelCardUrl: 'https://deepmind.google/models/model-cards/gemini-helium/',
   },
   'gemini-4-neon': {
     id: 'gemini-4-neon',
@@ -156,7 +156,7 @@ export function isAssistantModelId(value: string): value is AssistantModelId {
 
 export function getAssistantModel(id: string): AssistantModelInfo {
   if (isAssistantModelId(id)) return ASSISTANT_MODELS[id];
-  const fallback = ASSISTANT_MODELS['gemini-4-hydrogen'];
+  const fallback = ASSISTANT_MODELS['gemini-helium'];
   return { ...fallback, id, label: id };
 }
 

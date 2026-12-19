@@ -346,8 +346,8 @@ export const ASSISTANT_DATA: Record<AssistantVariant, AssistantData> = {
     usageRateMultiplierFromBaseline: 1,
   },
   standard: {
-    model: 'gemini-4-hydrogen',
-    modelLabel: 'Gemini 4 Hydrogen (low)',
+    model: 'gemini-helium',
+    modelLabel: 'Gemini Helium (low)',
     variantLabel: 'Standard',
     description: 'Balanced for everyday tasks',
     thinkingLevel: 'low',
