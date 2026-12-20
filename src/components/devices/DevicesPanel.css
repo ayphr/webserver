@@ -75,24 +75,6 @@
   font-weight: 500;
 }
 
-.devices__card--selected {
-  border-color: var(--border-selected);
-}
-
-.devices__card-select {
-  display: inline-flex;
-  align-items: center;
-  flex-shrink: 0;
-}
-
-.devices__card-select .checkbox {
-  align-items: center;
-}
-
-.devices__card-select .checkbox__box {
-  margin-top: 0;
-}
-
 .devices__empty p {
   margin: 0;
   font-size: 13px;

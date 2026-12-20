@@ -14,7 +14,7 @@ import { getPlanFeaturesForUser } from '@common';
 import { api } from '../../lib/api';
 import { isDeviceOnline as isOnline } from '../../lib/deviceActivity';
 import type { DashboardTarget, LocationDetailTab, LocationRouteState } from '../../lib/dashboardRoutes';
-import { BulkActionBar, Button, Card, Checkbox, ConfirmDialog, createTabKeyDownHandler, Input, Modal, Pagination, Select, Tooltip, useBulkSelection, type SelectOption } from '../common';
+import { Button, Card, ConfirmDialog, createTabKeyDownHandler, Input, Modal, Pagination, Select, Tooltip, type SelectOption } from '../common';
 import { useDevicesMine } from '../../lib/query/hooks/useDevices';
 import { useTemperatureUnit } from '../../context';
 import { Skeleton, SkeletonRows } from '../common/Skeleton';
@@ -91,9 +91,6 @@ export const LocationsPanel = ({ onDeviceNavigate, onNavigate, locationRoute, cr
   const [isSavingSettings, setIsSavingSettings] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
-  const locationSelection = useBulkSelection<string>();
-  const [isBulkDeleteOpen, setIsBulkDeleteOpen] = useState(false);
-  const [isBulkDeleting, setIsBulkDeleting] = useState(false);
 
   const selectedId = locationRoute?.id ?? null;
   const detailTab: LocationDetailTab = locationRoute?.detailTab ?? 'overview';
@@ -177,30 +174,6 @@ export const LocationsPanel = ({ onDeviceNavigate, onNavigate, locationRoute, cr
     () => filteredLocations.slice((currentLocationPage - 1) * PAGE_SIZE, currentLocationPage * PAGE_SIZE),
     [currentLocationPage, filteredLocations],
   );
-  const selectableLocationIds = visibleLocations
-    .filter((location) => !location.isDefault)
-    .map((location) => location.id);
-  const allVisibleLocationsSelected = selectableLocationIds.length > 0
-    && selectableLocationIds.every((id) => locationSelection.isSelected(id));
-
-  const handleBulkDeleteLocations = async () => {
-    const ids = Array.from(locationSelection.selectedIds);
-    if (ids.length === 0) return;
-    setIsBulkDeleting(true);
-    setActionError(null);
-    const results = await Promise.allSettled(ids.map((id) => api.locations.remove(id)));
-    const failed = ids.filter((_, index) => results[index]?.status === 'rejected');
-    await queryClient.invalidateQueries({ queryKey: queryKeys.locationsMine() });
-    await queryClient.invalidateQueries({ queryKey: queryKeys.devicesMine() });
-    if (failed.length > 0) {
-      locationSelection.setSelectedIds(new Set(failed));
-      setActionError(`Failed to delete ${failed.length} of ${ids.length} locations`);
-    } else {
-      locationSelection.clear();
-    }
-    setIsBulkDeleteOpen(false);
-    setIsBulkDeleting(false);
-  };
   const locationDeviceTotalPages = Math.max(1, Math.ceil(locationDevices.length / PAGE_SIZE));
   const currentLocationDevicePage = Math.min(locationDevicePage, locationDeviceTotalPages);
   const visibleLocationDevices = useMemo(
@@ -377,92 +350,48 @@ export const LocationsPanel = ({ onDeviceNavigate, onNavigate, locationRoute, cr
             )}
           </div>
         ) : (
-          <>
-            <BulkActionBar
-              selectedCount={locationSelection.count}
-              totalCount={selectableLocationIds.length}
-              allSelected={allVisibleLocationsSelected}
-              onToggleAll={() => locationSelection.toggleAll(selectableLocationIds)}
-              onClear={locationSelection.clear}
-              disabled={isBulkDeleting}
-            >
-              <Button
-                variant="danger"
-                onClick={() => setIsBulkDeleteOpen(true)}
-                disabled={isBulkDeleting}
-              >
-                <IconTrash size={16} /> Delete
-              </Button>
-            </BulkActionBar>
-            <div className="locations__list">
-              {visibleLocations.map((location) => {
-                const cardStats = locationStatsById.get(location.id) ?? { ...EMPTY_LOCATION_STATS, lastActive: 0 };
-                const isSelected = locationSelection.isSelected(location.id);
-                return (
-                  <Card
-                    key={location.id}
-                    elevated
-                    className={`locations__location-card${isSelected ? ' locations__location-card--selected' : ''}`}
-                    role="button"
-                    tabIndex={0}
-                    aria-label={`Open ${location.name}`}
-                    onClick={() => openLocation(location.id)}
-                    onKeyDown={(event) => handleLocationCardKeyDown(event, location.id)}
-                  >
-                    <div className="locations__location-card__header">
-                      <div className="locations__location-card__title-group">
-                        {!location.isDefault && (
-                          <span
-                            className="locations__location-card__select"
-                            onClick={(event) => event.stopPropagation()}
-                            onKeyDown={(event) => event.stopPropagation()}
-                          >
-                            <Checkbox
-                              checked={isSelected}
-                              onChange={() => locationSelection.toggle(location.id)}
-                              aria-label={`Select ${location.name}`}
-                            />
-                          </span>
-                        )}
-                        <span className="locations__location-card__name">{location.name}</span>
-                        <span className="locations__location-card__badge">
-                          {location.isDefault ? 'Default' : 'Custom'}
-                        </span>
-                      </div>
-                    </div>
-                    <div className="locations__location-card__footer">
-                      <span className="locations__location-card__stat">
-                        <IconMapPin aria-hidden="true" size={13} strokeWidth={1.75} />
-                        {cardStats.deviceCount} {cardStats.deviceCount === 1 ? 'device' : 'devices'}
-                      </span>
-                      <span className={`locations__location-card__stat${cardStats.onlineCount > 0 ? ' is-online' : ''}`}>
-                        {cardStats.onlineCount > 0 ? (
-                          <IconWifi aria-hidden="true" size={13} strokeWidth={1.75} />
-                        ) : (
-                          <IconWifiOff aria-hidden="true" size={13} strokeWidth={1.75} />
-                        )}
-                        {cardStats.onlineCount} online
+          <div className="locations__list">
+            {visibleLocations.map((location) => {
+              const cardStats = locationStatsById.get(location.id) ?? { ...EMPTY_LOCATION_STATS, lastActive: 0 };
+              return (
+                <Card
+                  key={location.id}
+                  elevated
+                  className="locations__location-card"
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`Open ${location.name}`}
+                  onClick={() => openLocation(location.id)}
+                  onKeyDown={(event) => handleLocationCardKeyDown(event, location.id)}
+                >
+                  <div className="locations__location-card__header">
+                    <div className="locations__location-card__title-group">
+                      <span className="locations__location-card__name">{location.name}</span>
+                      <span className="locations__location-card__badge">
+                        {location.isDefault ? 'Default' : 'Custom'}
                       </span>
                     </div>
-                  </Card>
-                );
-              })}
-            </div>
-          </>
+                  </div>
+                  <div className="locations__location-card__footer">
+                    <span className="locations__location-card__stat">
+                      <IconMapPin aria-hidden="true" size={13} strokeWidth={1.75} />
+                      {cardStats.deviceCount} {cardStats.deviceCount === 1 ? 'device' : 'devices'}
+                    </span>
+                    <span className={`locations__location-card__stat${cardStats.onlineCount > 0 ? ' is-online' : ''}`}>
+                      {cardStats.onlineCount > 0 ? (
+                        <IconWifi aria-hidden="true" size={13} strokeWidth={1.75} />
+                      ) : (
+                        <IconWifiOff aria-hidden="true" size={13} strokeWidth={1.75} />
+                      )}
+                      {cardStats.onlineCount} online
+                    </span>
+                  </div>
+                </Card>
+              );
+            })}
+          </div>
         )}
         <Pagination page={currentLocationPage} totalPages={locationTotalPages} onPageChange={setLocationPage} />
-
-        <ConfirmDialog
-          isOpen={isBulkDeleteOpen}
-          onCancel={() => setIsBulkDeleteOpen(false)}
-          onConfirm={() => void handleBulkDeleteLocations()}
-          title={`Delete ${locationSelection.count} location${locationSelection.count === 1 ? '' : 's'}?`}
-          confirmText={isBulkDeleting ? 'Deleting...' : 'Delete'}
-          cancelText="Cancel"
-          isDangerous
-        >
-          <p>Devices assigned to these locations will be moved to your default location.</p>
-        </ConfirmDialog>
 
         <Modal
           isOpen={isCreateOpen}

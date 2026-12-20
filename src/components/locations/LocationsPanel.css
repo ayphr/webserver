@@ -271,9 +271,6 @@
   background: var(--bg-card-hover);
 }
 
-.locations__location-card--selected {
-  border-color: var(--border-selected);
-}
 
 .locations__location-card:focus-visible {
   outline: 2px solid var(--border-outline);
@@ -296,19 +293,6 @@
   min-width: 0;
 }
 
-.locations__location-card__select {
-  display: inline-flex;
-  align-items: center;
-  flex-shrink: 0;
-}
-
-.locations__location-card__select .checkbox {
-  align-items: center;
-}
-
-.locations__location-card__select .checkbox__box {
-  margin-top: 0;
-}
 
 .locations__location-card__name {
   overflow: hidden;
