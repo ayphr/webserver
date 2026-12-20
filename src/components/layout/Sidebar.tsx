@@ -40,7 +40,7 @@ import { formatCredits } from '../../lib/credits';
 import type { BadgeId, CreditBalance } from '@common/types';
 import { preloadDashboardTab } from '../../lib/query/prefetch';
 import { loadSidebarPrefs, saveSidebarPrefs, type SidebarPrefs, type SidebarRecentWidgetId } from './sidebarPrefs';
-import { ACCOUNT_NAV_TABS, getAvailableSidebarTabs, sidebarIconFor, type SidebarTabItem } from './sidebarTabs';
+import { ACCOUNT_NAV_TABS, STAFF_SIDEBAR_TABS, getAvailableSidebarTabs, sidebarIconFor, type SidebarTabItem } from './sidebarTabs';
 
 type Tab = SidebarTabItem;
 
@@ -248,7 +248,10 @@ export const Sidebar: React.FC<Props> = ({
     .filter((tab): tab is Tab => Boolean(tab));
   const missingPrimaryTabs = allTabs.filter((tab) => !sidebarPrefs.tabOrder.includes(tab.id));
   const availablePrimaryTabs = [...orderedPrimaryTabs, ...missingPrimaryTabs];
+  const staffTabIds = useMemo(() => new Set(STAFF_SIDEBAR_TABS.map((tab) => tab.id)), []);
   const primaryTabs = availablePrimaryTabs.filter((tab) => !sidebarPrefs.hiddenTabs.includes(tab.id));
+  const navTabs = primaryTabs.filter((tab) => !staffTabIds.has(tab.id));
+  const staffTabs = isStaff ? primaryTabs.filter((tab) => staffTabIds.has(tab.id)) : [];
 
   const { setNodeRef: setTabsDropRef, isOver: isOverTabs } = useDroppable({
     id: 'sidebar-tabs',
@@ -624,10 +627,10 @@ export const Sidebar: React.FC<Props> = ({
               </>
             ) : isCustomising ? (
               <SortableContext
-                items={primaryTabs.map((t) => `sidebar-tab:${t.id}`)}
+                items={navTabs.map((t) => `sidebar-tab:${t.id}`)}
                 strategy={verticalListSortingStrategy}
               >
-                {primaryTabs.map((t) => (
+                {navTabs.map((t) => (
                   <SortableSidebarTab
                     key={t.id}
                     tab={t}
@@ -643,7 +646,7 @@ export const Sidebar: React.FC<Props> = ({
                 ))}
               </SortableContext>
             ) : (
-              primaryTabs.map((t) => {
+              navTabs.map((t) => {
                 const isActive = activeTab === t.id;
                 return (
                   <button
@@ -669,6 +672,60 @@ export const Sidebar: React.FC<Props> = ({
               })
             )}
           </nav>
+
+          {!isSuspended && staffTabs.length > 0 && (
+            <>
+              <div className="n-sidebar__section-heading">Staff</div>
+              <nav className="n-sidebar__tabs" aria-label="Staff">
+                {isCustomising ? (
+                  <SortableContext
+                    items={staffTabs.map((t) => `sidebar-tab:${t.id}`)}
+                    strategy={verticalListSortingStrategy}
+                  >
+                    {staffTabs.map((t) => (
+                      <SortableSidebarTab
+                        key={t.id}
+                        tab={t}
+                        canRemove={primaryTabs.length > 1}
+                        onRemove={(id) => {
+                          if (primaryTabs.length <= 1 || sidebarPrefs.hiddenTabs.includes(id)) return;
+                          updateSidebarPrefs({
+                            ...sidebarPrefs,
+                            hiddenTabs: [...sidebarPrefs.hiddenTabs, id],
+                          });
+                        }}
+                      />
+                    ))}
+                  </SortableContext>
+                ) : (
+                  staffTabs.map((t) => {
+                    const isActive = activeTab === t.id;
+                    return (
+                      <button
+                        key={t.id}
+                        className={`n-sidebar__tab ${isActive ? 'active sq-border' : 'sq-pill'}`}
+                        onClick={() => onChange(t.id)}
+                        type="button"
+                        aria-label={t.name}
+                        title={t.name}
+                        aria-current={isActive ? 'page' : undefined}
+                        onMouseEnter={() => preloadDashboardTab(t.id)}
+                        onFocus={() => preloadDashboardTab(t.id)}
+                      >
+                        <span className="n-sidebar__icon" aria-hidden="true">{iconFor(t.id)}</span>
+                        <span className="n-sidebar__label">{t.name}</span>
+                        {(navCounts[t.id] ?? 0) > 0 && (
+                          <span className="n-sidebar__count" title={navCounts[t.id].toLocaleString()}>
+                            {formatCompactCount(navCounts[t.id])}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })
+                )}
+              </nav>
+            </>
+          )}
 
           {(() => {
             const activeWidgets: SidebarRecentWidgetId[] = isCustomising
