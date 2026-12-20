@@ -1,6 +1,6 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { IconAlertCircle, IconBell, IconCheck, IconClock, IconDots, IconMenu2, IconX, IconSend, IconChevronDown, IconChevronUp, IconGavel, IconExternalLink, IconPlus } from '@tabler/icons-react';
+import { IconBell, IconCheck, IconClock, IconDots, IconMenu2, IconX, IconSend, IconChevronDown, IconChevronUp, IconGavel, IconExternalLink, IconPlus } from '@tabler/icons-react';
 import { api } from '../../lib/api';
 import { NotificationStreamClient } from '../../lib/notificationStream';
 import { getStoredAccounts, removeStoredAccount, updateStoredAccount } from '../../lib/accounts';
@@ -19,7 +19,7 @@ import type { Appeal, AssistantVariant, AssistantSendShortcut, RealtimeNotificat
 import { ASSISTANT_VARIANTS, getPlanFeaturesForUser, getPlanTier } from '@common';
 
 import logo from '../../assets/logo.svg';
-import { BulkActionBar, Checkbox, ProfileCard, Button, ConfirmDialog, Pagination, ProgressBar, ErrorBoundary, KeyboardShortcutsDialog, useBulkSelection } from '../../components/common';
+import { AppBanner, BulkActionBar, Checkbox, ProfileCard, Button, ConfirmDialog, Pagination, ProgressBar, ErrorBoundary, KeyboardShortcutsDialog, useBulkSelection } from '../../components/common';
 import { useAssistantState } from '../../components/assistant/useAssistantState';
 import { NotificationToastStack } from '../../components/notifications';
 import { AssistantMemoriesLoadingStatus, AssistantMemoriesSkeleton } from '../../components/assistant/AssistantMemoriesSkeleton';
@@ -51,6 +51,7 @@ import { useDevicesMine } from '../../lib/query/hooks/useDevices';
 import { useLocationsMine } from '../../lib/query/hooks/useLocations';
 import { useTemperatureUnit } from '../../context';
 import { useSeasonalTouches } from '../../hooks/useSeasonalTouches';
+import { dismissServerError, reportServerError } from '../../lib/serverErrors';
 import { STORAGE_KEYS, readStorage, writeStorage, removeStorage } from '../../lib/storage';
 import { useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '../../lib/query/keys';
@@ -176,33 +177,8 @@ type DashboardBannerProps = {
   onDismiss?: () => void;
 };
 
-const DashboardBanner = ({
-  title,
-  message,
-  actionLabel,
-  onAction,
-  isActionLoading = false,
-  onDismiss,
-}: DashboardBannerProps) => (
-  <div className="dashboard-page__banner" role="alert">
-    <IconAlertCircle aria-hidden="true" size={18} strokeWidth={1.75} />
-    <div className="dashboard-page__banner-body">
-      <strong className="dashboard-page__banner-title">{title}</strong>
-      <span className="dashboard-page__banner-message">{message}</span>
-    </div>
-    <div className="dashboard-page__banner-actions">
-      {onAction && actionLabel && (
-        <Button variant="secondary" onClick={onAction} isLoading={isActionLoading} disabled={isActionLoading}>
-          {actionLabel}
-        </Button>
-      )}
-      {onDismiss && (
-        <Button variant="secondary" onClick={onDismiss} disabled={isActionLoading}>
-          Dismiss
-        </Button>
-      )}
-    </div>
-  </div>
+const DashboardBanner = (props: DashboardBannerProps) => (
+  <AppBanner {...props} variant="absolute" />
 );
 
 const APPEALS_PAGE_SIZE = 5;
@@ -357,7 +333,19 @@ export const DashboardPage = () => {
   const [inviteRetry, setInviteRetry] = useState(0);
   const [isAcceptingInvite, setIsAcceptingInvite] = useState(false);
   const acceptedInviteRef = useRef<string | null>(null);
-  const [dismissedAssistantSyncError, setDismissedAssistantSyncError] = useState<string | null>(null);
+  useEffect(() => {
+    if (!assistant.error) {
+      dismissServerError('iris-sync-error');
+      return;
+    }
+    reportServerError({
+      id: 'iris-sync-error',
+      title: 'Iris could not save changes',
+      message: assistant.error,
+      actionLabel: 'Retry',
+      onAction: () => assistant.retry(),
+    });
+  }, [assistant.error, assistant.retry]);
   const [punishmentToRemove, setPunishmentToRemove] = useState<{ id: string; label: string } | null>(null);
   const [appealToDelete, setAppealToDelete] = useState<{ id: string; label: string } | null>(null);
 
@@ -669,11 +657,6 @@ export const DashboardPage = () => {
 
   // Dismiss only hides the failure; the token stays in the URL so a reload can retry.
   const dismissInvite = () => setDismissedInviteError(inviteError);
-
-  const retryAssistantError = () => {
-    setDismissedAssistantSyncError(null);
-    assistant.retry();
-  };
 
   const handleSwitchAccount = async (userUuid: string) => {
     try {
@@ -1347,15 +1330,6 @@ export const DashboardPage = () => {
             onAction={retryInvite}
             isActionLoading={isAcceptingInvite}
             onDismiss={dismissInvite}
-          />
-        )}
-        {assistant.error && dismissedAssistantSyncError !== assistant.error && (
-          <DashboardBanner
-            title="Iris could not save changes"
-            message={assistant.error}
-            actionLabel="Retry"
-            onAction={retryAssistantError}
-            onDismiss={() => setDismissedAssistantSyncError(assistant.error)}
           />
         )}
         {isSuspended && activePage !== 'profile' && activePage !== 'settings' && activePage !== 'credits' && activePage !== 'appeal' && activePage !== 'notifications' ? (

@@ -2,6 +2,7 @@ import { Suspense, lazy, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { PolicyGate } from './components/policy';
 import { EmailGate } from './components/auth/EmailGate';
+import { AppErrorBanner } from './components/common';
 import { ModalProvider, RadioProvider, TemperatureUnitProvider, TooltipProvider, useTooltip } from './context';
 import { DashboardLoadingSkeleton } from './pages/dashboard/DashboardLoadingSkeleton';
 import { parseDashboardPath } from './lib/dashboardRoutes';
@@ -151,6 +152,7 @@ function App() {
       <ModalProvider>
         <RadioProvider>
           <BrowserRouter>
+            <AppErrorBanner />
             <TooltipRouteWatcher />
             <DocumentTitle />
             <Suspense fallback={<RouteFallback />}>

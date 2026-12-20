@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { createDefaultAssistantState, type AssistantMessage, type AssistantState } from '@common';
-import { buildAssistantContextUpdate, mergeStreamResults } from './assistant';
+import { buildAssistantContextUpdate, buildAssistantStateUpsert, mergeStreamResults } from './assistant';
 import type { StreamResultRecord } from './internal';
 
 const assistantMessage = (id: number, content: string, createdAt = 2): AssistantMessage => ({
@@ -164,4 +164,40 @@ test('builds one atomic update for summary, marker, and event', () => {
     $slice: -50,
   });
   expect(update.$slice).toBeUndefined();
+});
+
+describe('buildAssistantStateUpsert', () => {
+  test('never overlaps keys between $set and $setOnInsert', () => {
+    const cases: Array<Record<string, unknown>> = [
+      { preferences: { defaultVariant: 'standard' } },
+      { activeChatId: 'chat-1', activeFolderId: null, activeMode: 'chat' },
+      { folders: [], activeFolderId: 'folder-1' },
+      { chats: [], activeChatId: 'chat-1', activeMode: 'task' },
+      { 'streamResults.chat-1:2': record('chat-1', 2) },
+    ];
+
+    for (const setFields of cases) {
+      const update = buildAssistantStateUpsert('user-1', setFields, new Date(100));
+      const setKeys = Object.keys(update.$set);
+      const insertKeys = Object.keys(update.$setOnInsert);
+
+      for (const insertKey of insertKeys) {
+        const overlaps = setKeys.some(
+          (setKey) =>
+            setKey === insertKey ||
+            setKey.startsWith(`${insertKey}.`) ||
+            insertKey.startsWith(`${setKey}.`),
+        );
+        expect(overlaps).toBe(false);
+      }
+      expect(update.$setOnInsert.userUuid).toBe('user-1');
+      expect(update.$set.updatedAt).toEqual(new Date(100));
+    }
+  });
+
+  test('omits parent key from $setOnInsert when $set uses a nested dot path', () => {
+    const update = buildAssistantStateUpsert('user-1', { 'preferences.defaultVariant': 'lite' });
+    expect(update.$setOnInsert.preferences).toBeUndefined();
+    expect(update.$set['preferences.defaultVariant']).toBe('lite');
+  });
 });

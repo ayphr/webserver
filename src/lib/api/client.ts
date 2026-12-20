@@ -1,5 +1,6 @@
 import { type ApiErrorBody } from '@common';
 import { getActiveUserUuid, removeStoredAccount } from '../accounts';
+import { isAbortError, reportServerError } from '../serverErrors';
 
 export type ApiClientConfig = {
   baseUrl?: string;
@@ -14,6 +15,8 @@ export type RequestOptions = Omit<RequestInit, 'body'> & {
   auth?: boolean;
   /** Return the response body verbatim instead of parsing JSON. */
   raw?: boolean;
+  /** Skip automatically surfacing 5xx and network failures in the global error banner. */
+  suppressErrorBanner?: boolean;
 };
 
 export class ApiError extends Error {
@@ -112,12 +115,24 @@ export function createRequestClient(config: ApiClientConfig = {}) {
       }
     }
 
-    const response = await fetch(buildUrl(baseUrl, path), {
-      ...options,
-      credentials: options.auth === false ? 'include' : 'include',
-      headers,
-      body,
-    });
+    const { suppressErrorBanner = false, ...fetchOptions } = options;
+    let response: Response;
+    try {
+      response = await fetch(buildUrl(baseUrl, path), {
+        ...fetchOptions,
+        credentials: options.auth === false ? 'include' : 'include',
+        headers,
+        body,
+      });
+    } catch (error) {
+      if (!suppressErrorBanner && !isAbortError(error)) {
+        reportServerError({
+          title: 'Connection error',
+          message: 'Could not reach the server. Check your connection and try again.',
+        });
+      }
+      throw error;
+    }
 
     // Raw exports are already the exact text we want to hand to the browser.
     // Errors still go through the regular parser so messages and 429/401 handling stay intact.
@@ -137,6 +152,11 @@ export function createRequestClient(config: ApiClientConfig = {}) {
         if (currentUserUuid) removeStoredAccount(currentUserUuid);
         await onAuthCleared?.();
         onUnauthorized?.();
+      } else if (response.status >= 500 && !suppressErrorBanner) {
+        reportServerError({
+          title: 'Server error',
+          message: errorMessage,
+        });
       }
 
       throw new ApiError(errorMessage, response.status, responseBody, response.url);

@@ -1,3 +1,4 @@
+export { AppBanner, AppErrorBanner, type AppBannerProps } from './AppBanner';
 export { Button, type ButtonProps } from './Button';
 export { BulkActionBar, type BulkActionBarProps } from './BulkActionBar';
 export { useBulkSelection } from './useBulkSelection';

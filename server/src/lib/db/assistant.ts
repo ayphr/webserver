@@ -173,6 +173,36 @@ async function getOrCreateAssistantState(userUuid: string): Promise<AssistantSta
   return (await getAssistantState(userUuid)) ?? createDefaultAssistantState();
 }
 
+/**
+ * Build a Mongo upsert update without overlapping paths between `$set` and
+ * `$setOnInsert` (Mongo rejects updates that touch the same path in both).
+ */
+export function buildAssistantStateUpsert(
+  userUuid: string,
+  setFields: Record<string, unknown>,
+  updatedAt: Date = new Date(),
+): {
+  $set: Record<string, unknown>;
+  $setOnInsert: Record<string, unknown>;
+} {
+  const $set: Record<string, unknown> = { ...setFields, updatedAt };
+  const setKeys = Object.keys($set);
+  const defaults: Record<string, unknown> = {
+    ...createDefaultAssistantState(),
+    userUuid,
+  };
+  const $setOnInsert: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(defaults)) {
+    const conflicts = setKeys.some(
+      (setKey) => setKey === key || setKey.startsWith(`${key}.`) || key.startsWith(`${setKey}.`),
+    );
+    if (!conflicts) {
+      $setOnInsert[key] = value;
+    }
+  }
+  return { $set, $setOnInsert };
+}
+
 export async function updateAssistantPreferences(
   userUuid: string,
   patch: Partial<AssistantPreferences>,
@@ -183,10 +213,7 @@ export async function updateAssistantPreferences(
   trackMongoOperation('updateOne', ASSISTANT_STATES_COLLECTION);
   await assistantStates.updateOne(
     { userUuid },
-    {
-      $set: { preferences, updatedAt: new Date() },
-      $setOnInsert: { ...createDefaultAssistantState(), userUuid, preferences },
-    },
+    buildAssistantStateUpsert(userUuid, { preferences }),
     { upsert: true },
   );
   return { ...current, preferences };
@@ -218,10 +245,7 @@ export async function updateAssistantSelection(
   trackMongoOperation('updateOne', ASSISTANT_STATES_COLLECTION);
   await assistantStates.updateOne(
     { userUuid },
-    {
-      $set: { activeChatId, activeFolderId, activeMode, updatedAt: new Date() },
-      $setOnInsert: { ...createDefaultAssistantState(), userUuid, activeChatId, activeFolderId, activeMode },
-    },
+    buildAssistantStateUpsert(userUuid, { activeChatId, activeFolderId, activeMode }),
     { upsert: true },
   );
   return { ...current, activeChatId, activeFolderId, activeMode };
@@ -251,10 +275,7 @@ export async function createAssistantFolder(
   trackMongoOperation('updateOne', ASSISTANT_STATES_COLLECTION);
   await assistantStates.updateOne(
     { userUuid },
-    {
-      $set: { folders, activeFolderId, updatedAt: new Date() },
-      $setOnInsert: { ...createDefaultAssistantState(), userUuid, folders, activeFolderId },
-    },
+    buildAssistantStateUpsert(userUuid, { folders, activeFolderId }),
     { upsert: true },
   );
   return { ...current, folders, activeFolderId };
@@ -344,10 +365,7 @@ export async function createAssistantChat(
   trackMongoOperation('updateOne', ASSISTANT_STATES_COLLECTION);
   await assistantStates.updateOne(
     { userUuid },
-    {
-      $set: { chats, activeChatId, activeMode, updatedAt: new Date(now) },
-      $setOnInsert: { ...createDefaultAssistantState(), userUuid, chats, activeChatId, activeMode },
-    },
+    buildAssistantStateUpsert(userUuid, { chats, activeChatId, activeMode }, new Date(now)),
     { upsert: true },
   );
   return { state: { ...current, chats, activeChatId, activeMode }, chat };
@@ -516,13 +534,9 @@ export async function saveStreamResult(
   const unset = Object.fromEntries(
     olderResults.slice(MAX_STREAM_RESULTS - 1).map(([resultKey]) => [`streamResults.${resultKey}`, '']),
   );
-  const update: Record<string, unknown> = {
-    $set: {
-      [`streamResults.${key}`]: record,
-      updatedAt: new Date(),
-    },
-    $setOnInsert: { ...createDefaultAssistantState(), userUuid },
-  };
+  const update: Record<string, unknown> = buildAssistantStateUpsert(userUuid, {
+    [`streamResults.${key}`]: record,
+  });
   if (Object.keys(unset).length > 0) update.$unset = unset;
   trackMongoOperation('updateOne', ASSISTANT_STATES_COLLECTION);
   await assistantStates.updateOne({ userUuid }, update, { upsert: true });
