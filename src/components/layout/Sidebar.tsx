@@ -243,9 +243,11 @@ export const Sidebar: React.FC<Props> = ({
   };
 
   const allTabs = getAvailableSidebarTabs({ isTeamMember, canUseAlertsAndWebhooks, isStaff });
-  const availablePrimaryTabs = sidebarPrefs.tabOrder
+  const orderedPrimaryTabs = sidebarPrefs.tabOrder
     .map((id) => allTabs.find((tab) => tab.id === id))
     .filter((tab): tab is Tab => Boolean(tab));
+  const missingPrimaryTabs = allTabs.filter((tab) => !sidebarPrefs.tabOrder.includes(tab.id));
+  const availablePrimaryTabs = [...orderedPrimaryTabs, ...missingPrimaryTabs];
   const primaryTabs = availablePrimaryTabs.filter((tab) => !sidebarPrefs.hiddenTabs.includes(tab.id));
 
   const { setNodeRef: setTabsDropRef, isOver: isOverTabs } = useDroppable({

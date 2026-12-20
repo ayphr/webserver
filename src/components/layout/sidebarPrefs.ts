@@ -7,7 +7,7 @@ export const DEFAULT_SIDEBAR_TAB_ORDER = [
   'locations',
   'assistant',
   'team',
-  'integrations',
+  'automations',
   'users',
   'appeals',
   'games',
@@ -50,7 +50,9 @@ export function loadSidebarPrefs(): SidebarPrefs {
   if (!saved || typeof saved !== 'object') return DEFAULT_SIDEBAR_PREFS;
 
   const savedOrder = Array.isArray(saved.tabOrder)
-    ? saved.tabOrder.filter((id): id is string => typeof id === 'string')
+    ? saved.tabOrder
+        .filter((id): id is string => typeof id === 'string')
+        .map((id) => (id === 'integrations' ? 'automations' : id))
     : [];
   const mergedOrder = [
     ...savedOrder.filter((id, index) => savedOrder.indexOf(id) === index),
@@ -58,7 +60,10 @@ export function loadSidebarPrefs(): SidebarPrefs {
   ];
 
   const hiddenTabs = Array.isArray(saved.hiddenTabs)
-    ? saved.hiddenTabs.filter((id): id is string => typeof id === 'string')
+    ? saved.hiddenTabs
+        .filter((id): id is string => typeof id === 'string')
+        .map((id) => (id === 'integrations' ? 'automations' : id))
+        .filter((id, index, list) => list.indexOf(id) === index)
     : [];
 
   const savedRecentOrder = Array.isArray(saved.recentOrder)
