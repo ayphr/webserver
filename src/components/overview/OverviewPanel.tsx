@@ -20,7 +20,7 @@ import { useLocationsMine } from '../../lib/query/hooks/useLocations';
 import { useTemperatureUnit } from '../../context';
 import { useSeasonalTouches } from '../../hooks/useSeasonalTouches';
 import { getHolidayOverviewGreeting, getHolidayPhase } from '../../lib/holiday';
-import { buildUploadActivity, lastReadingLabel, latestDeviceReading } from './overviewUtils';
+import { buildUploadActivity, deviceLastActivity, lastReadingLabel, latestDeviceReading } from './overviewUtils';
 import { GraphLoader } from '../graphs';
 import './OverviewPanel.css';
 
@@ -99,7 +99,7 @@ export const OverviewPanel = ({ credits, onNavigate, onDeviceNavigate }: Props) 
   const recentDevices = useMemo(
     () =>
       [...devices]
-        .sort((a, b) => toDate(b.lastUploadAt ?? b.registeredAt).getTime() - toDate(a.lastUploadAt ?? a.registeredAt).getTime())
+        .sort((a, b) => (deviceLastActivity(b) ?? toDate(b.registeredAt)).getTime() - (deviceLastActivity(a) ?? toDate(a.registeredAt)).getTime())
         .slice(0, 5),
     [devices],
   );
@@ -221,9 +221,12 @@ export const OverviewPanel = ({ credits, onNavigate, onDeviceNavigate }: Props) 
             >
               {deviceLabel(offlineDevices[0])}
             </button>
-            {offlineDevices[0].lastUploadAt
-              ? ` last reported ${formatDeviceRelativeTime(offlineDevices[0].lastUploadAt).toLowerCase()}`
-              : ' has not reported yet'}
+            {(() => {
+              const lastActivity = deviceLastActivity(offlineDevices[0]);
+              return lastActivity
+                ? ` last reported ${formatDeviceRelativeTime(lastActivity).toLowerCase()}`
+                : ' has not reported yet';
+            })()}
           </p>
           <button
             type="button"
@@ -272,7 +275,10 @@ export const OverviewPanel = ({ credits, onNavigate, onDeviceNavigate }: Props) 
                 ? `${featuredDevice.latestDataPoint.humidity.toFixed(0)}% RH`
                 : 'No humidity'}
             </em>{' '}
-            {featuredDevice?.lastUploadAt ? formatDeviceRelativeTime(featuredDevice.lastUploadAt) : 'waiting'}
+            {(() => {
+              const lastActivity = featuredDevice ? deviceLastActivity(featuredDevice) : undefined;
+              return lastActivity ? formatDeviceRelativeTime(lastActivity) : 'waiting';
+            })()}
           </span>
         </button>
 
@@ -445,7 +451,10 @@ export const OverviewPanel = ({ credits, onNavigate, onDeviceNavigate }: Props) 
                       <span className="ov-device-row__name">{deviceLabel(device)}</span>
                       <span className="ov-device-row__meta">
                         {online ? 'Reporting' : 'Offline'}
-                        {device.lastUploadAt ? ` · ${formatDeviceRelativeTime(device.lastUploadAt)}` : ''}
+                        {(() => {
+                          const lastActivity = deviceLastActivity(device);
+                          return lastActivity ? ` · ${formatDeviceRelativeTime(lastActivity)}` : '';
+                        })()}
                       </span>
                     </span>
                     <span className="ov-device-row__value">

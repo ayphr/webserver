@@ -19,12 +19,21 @@ export function buildUploadActivity(activityData: DeviceUploadActivityDay[] | un
   });
 }
 
+export function deviceLastActivity(device: DeviceSummary): Date | undefined {
+  const candidates = [device.lastUploadAt, device.latestDataPoint?.timestamp]
+    .filter((value): value is NonNullable<typeof value> => Boolean(value))
+    .map((value) => toDate(value));
+  if (candidates.length === 0) return undefined;
+  return candidates.reduce((latest, current) =>
+    current.getTime() > latest.getTime() ? current : latest,
+  );
+}
+
 export function latestDeviceReading(devices: DeviceSummary[]): Date | undefined {
   let latest: Date | undefined;
   for (const device of devices) {
-    const candidate = device.latestDataPoint?.timestamp ?? device.lastUploadAt;
-    if (!candidate) continue;
-    const date = toDate(candidate);
+    const date = deviceLastActivity(device);
+    if (!date) continue;
     if (!latest || date.getTime() > latest.getTime()) latest = date;
   }
   return latest;
