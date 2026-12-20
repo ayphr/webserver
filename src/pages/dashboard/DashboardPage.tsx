@@ -50,6 +50,7 @@ import { useDashboardUser } from './useDashboardUser';
 import { useDevicesMine } from '../../lib/query/hooks/useDevices';
 import { useLocationsMine } from '../../lib/query/hooks/useLocations';
 import { useTemperatureUnit } from '../../context';
+import { useSeasonalTouches } from '../../hooks/useSeasonalTouches';
 import { STORAGE_KEYS, readStorage, writeStorage, removeStorage } from '../../lib/storage';
 import { useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '../../lib/query/keys';
@@ -318,6 +319,7 @@ export const DashboardPage = () => {
   const [isKeyboardShortcutsOpen, setIsKeyboardShortcutsOpen] = useState(false);
   const [sidebarPinned, setSidebarPinned] = useState(true);
   const { unit: temperatureUnit, setUnit: setTemperatureUnitPref } = useTemperatureUnit();
+  const { enabled: seasonalTouchesEnabled, setEnabled: setSeasonalTouchesPref } = useSeasonalTouches();
   const assistant = useAssistantState();
   const [chatAction, setChatAction] = useState<AssistantChatAction | null>(null);
   const [assistantActivities, setAssistantActivities] = useState<Map<string, AssistantRunActivity>>(
@@ -973,6 +975,8 @@ export const DashboardPage = () => {
         setDefaultTabPref,
         temperatureUnit,
         setTemperatureUnitPref,
+        seasonalTouchesEnabled,
+        setSeasonalTouchesPref,
         assistantVariant: effectiveAssistantVariant,
         setAssistantVariantPref,
         availableAssistantVariants,
@@ -992,7 +996,7 @@ export const DashboardPage = () => {
         setIsChangeEmailOpen,
         setIsChangeUsernameOpen,
       }),
-    [credits, defaultTab, preferredDefaultTab, temperatureUnit, setTemperatureUnitPref, effectiveAssistantVariant, setAssistantVariantPref, availableAssistantVariants, assistantSendShortcut, setAssistantSendShortcutPref, chatRetentionDays, setChatRetentionDaysPref, piiRedactionEnabled, setPiiRedactionPref, navigate, isStaff, isTeamMember, user, now],
+    [credits, defaultTab, preferredDefaultTab, temperatureUnit, setTemperatureUnitPref, seasonalTouchesEnabled, setSeasonalTouchesPref, effectiveAssistantVariant, setAssistantVariantPref, availableAssistantVariants, assistantSendShortcut, setAssistantSendShortcutPref, chatRetentionDays, setChatRetentionDaysPref, piiRedactionEnabled, setPiiRedactionPref, navigate, isStaff, isTeamMember, user, now],
   );
 
   if (isLoading) {

@@ -38,6 +38,8 @@ import type {
   QueuedAssistantMessage,
 } from './types';
 import type { AssistantController } from './useAssistantState';
+import { useSeasonalTouches } from '../../hooks/useSeasonalTouches';
+import { getHolidayChatSubtitles, getHolidayComposerPlaceholder, getHolidayPhase } from '../../lib/holiday';
 import { createChatTitle, createId, mergeById } from './utils';
 import './AssistantInput.css';
 
@@ -176,7 +178,7 @@ const persistChatDrafts = (drafts: Map<string, string>) => {
 };
 
 export const AssistantInput = ({
-  placeholder = 'Ask Iris',
+  placeholder,
   className = '',
   availableVariants = ASSISTANT_VARIANTS,
   username,
@@ -197,10 +199,15 @@ export const AssistantInput = ({
   const prefersReducedMotion = usePrefersReducedMotion();
   const { unit: temperatureUnit } = useTemperatureUnit();
   const { state } = assistant;
+  const { enabled: seasonalTouchesEnabled } = useSeasonalTouches();
+  const holidayPhase = seasonalTouchesEnabled ? getHolidayPhase() : 'none';
+  const resolvedPlaceholder = placeholder ?? getHolidayComposerPlaceholder(holidayPhase);
   const subtitles =
     state.activeMode === 'task'
       ? TASK_SUBTITLE_TEXTS(displayName)
-      : CHAT_SUBTITLE_TEXTS(displayName);
+      : holidayPhase !== 'none'
+        ? getHolidayChatSubtitles(displayName, holidayPhase)
+        : CHAT_SUBTITLE_TEXTS(displayName);
 
   const [chatDrafts] = useState<Map<string, string>>(loadChatDrafts);
   const chatDraftsRef = useRef(chatDrafts);
@@ -1564,7 +1571,7 @@ export const AssistantInput = ({
           {!safetyLocked && (
             <div ref={composerBoxRef}>
               <AssistantComposer
-                placeholder={placeholder}
+                placeholder={resolvedPlaceholder}
                 suggestion={visiblePromptSuggestion}
                 value={value}
                 onValueChange={setValue}

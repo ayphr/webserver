@@ -28,6 +28,8 @@ export interface SettingsSectionsParams {
   setDefaultTabPref: (value: string) => void;
   temperatureUnit: TemperatureUnit;
   setTemperatureUnitPref: (value: TemperatureUnit) => void;
+  seasonalTouchesEnabled: boolean;
+  setSeasonalTouchesPref: (value: boolean) => void;
   assistantVariant: AssistantVariant;
   setAssistantVariantPref: (value: AssistantVariant) => void;
   availableAssistantVariants: readonly AssistantVariant[];
@@ -56,6 +58,8 @@ export function buildSettingsSections(params: SettingsSectionsParams): SettingsS
     setDefaultTabPref,
     temperatureUnit,
     setTemperatureUnitPref,
+    seasonalTouchesEnabled,
+    setSeasonalTouchesPref,
     assistantVariant,
     setAssistantVariantPref,
     availableAssistantVariants,
@@ -264,6 +268,15 @@ export function buildSettingsSections(params: SettingsSectionsParams): SettingsS
           value: temperatureUnit,
           options: TEMPERATURE_UNIT_OPTIONS.map((opt) => ({ value: opt.value, label: opt.label })),
           onChange: (value) => setTemperatureUnitPref(value as TemperatureUnit),
+        },
+        {
+          id: 'seasonal-touches',
+          optionType: 'checkbox',
+          icon: <IconSparkle2 size={18} strokeWidth={1.75} />,
+          title: 'Seasonal touches',
+          description: 'Show subtle holiday greetings and copy across Iris, Overview, and 404 pages.',
+          checked: seasonalTouchesEnabled,
+          onChange: setSeasonalTouchesPref,
         },
       ],
     },

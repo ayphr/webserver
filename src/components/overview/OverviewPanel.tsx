@@ -18,6 +18,8 @@ import { toDate } from '../../lib/date';
 import { useDeviceUploadActivity, useDevicesMine } from '../../lib/query/hooks/useDevices';
 import { useLocationsMine } from '../../lib/query/hooks/useLocations';
 import { useTemperatureUnit } from '../../context';
+import { useSeasonalTouches } from '../../hooks/useSeasonalTouches';
+import { getHolidayOverviewGreeting, getHolidayPhase } from '../../lib/holiday';
 import { buildUploadActivity, lastReadingLabel, latestDeviceReading } from './overviewUtils';
 import { GraphLoader } from '../graphs';
 import './OverviewPanel.css';
@@ -123,6 +125,10 @@ export const OverviewPanel = ({ credits, onNavigate, onDeviceNavigate }: Props) 
   const now = new Date();
   const monthLabel = now.toLocaleDateString(undefined, { month: 'long' });
   const yearLabel = now.getFullYear();
+  const { enabled: seasonalTouchesEnabled } = useSeasonalTouches();
+  const holidayGreeting = seasonalTouchesEnabled && offlineDevices.length === 0
+    ? getHolidayOverviewGreeting(getHolidayPhase(now))
+    : null;
 
   const chartModel = useMemo(() => {
     const width = 100;
@@ -187,8 +193,8 @@ export const OverviewPanel = ({ credits, onNavigate, onDeviceNavigate }: Props) 
               : devicesError
                 ? 'Fleet status unavailable'
                 : devices.length === 0
-                  ? 'No devices connected yet'
-                  : `${onlineCount} of ${devices.length} ${devices.length === 1 ? 'device' : 'devices'} reporting · ${lastReadingLabel(latestReading).replace(/\.$/, '')}`}
+                  ? `No devices connected yet${holidayGreeting ? ` · ${holidayGreeting}` : ''}`
+                  : `${onlineCount} of ${devices.length} ${devices.length === 1 ? 'device' : 'devices'} reporting · ${lastReadingLabel(latestReading).replace(/\.$/, '')}${holidayGreeting ? ` · ${holidayGreeting}` : ''}`}
           </p>
         </div>
 
