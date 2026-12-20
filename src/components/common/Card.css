@@ -1,21 +1,21 @@
 .card {
-  background-color: #141518;
-  border: 1px solid rgba(237, 237, 237, 0.08);
-  border-radius: 14px;
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
   padding: 24px;
-  transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: background-color var(--motion-fast) var(--ease-out-expo), border-color var(--motion-fast) var(--ease-out-expo);
 
   &.card--elevated {
-    background-color: #191b1f;
-    border-color: rgba(237, 237, 237, 0.12);
+    background-color: var(--bg-card-hover);
+    border-color: var(--border);
   }
 
   &:has(a) {
     cursor: pointer;
 
     &:hover {
-      background-color: #191b1f;
-      border-color: rgba(237, 237, 237, 0.16);
+      background-color: var(--bg-card-hover);
+      border-color: var(--border-hover);
     }
   }
 }
@@ -32,7 +32,7 @@
   h5,
   h6 {
     margin: 0;
-    color: #ededed;
+    color: var(--text-primary);
     font-weight: 500;
     font-size: 16px;
     letter-spacing: 0;
@@ -40,7 +40,7 @@
 
   p {
     margin: 4px 0 0 0;
-    color: #a1a1a6;
+    color: var(--text-tertiary);
     font-size: 14px;
     line-height: 1.45;
   }
@@ -48,7 +48,7 @@
 
 .card__body {
   margin: 0;
-  color: #ededed;
+  color: var(--text-primary);
   line-height: 1.5;
 
   &>*:last-child {
@@ -58,7 +58,7 @@
   p {
     margin-bottom: 12px;
     font-size: 14px;
-    color: #a1a1a6;
+    color: var(--text-tertiary);
   }
 }
 

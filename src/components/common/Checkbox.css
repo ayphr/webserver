@@ -42,9 +42,19 @@
   background-color: var(--bg-input-off);
   color: transparent;
   transition:
-    background-color var(--motion-fast, 150ms) var(--ease-out-expo),
-    border-color var(--motion-fast, 150ms) var(--ease-out-expo),
-    color var(--motion-fast, 150ms) var(--ease-out-expo);
+    background-color var(--motion-fast) var(--ease-out-expo),
+    border-color var(--motion-fast) var(--ease-out-expo),
+    color var(--motion-fast) var(--ease-out-expo);
+}
+
+.checkbox:not(:has(.checkbox__label)),
+.checkbox:has(.checkbox__label:empty) {
+  align-items: center;
+}
+
+.checkbox:not(:has(.checkbox__label)) .checkbox__box,
+.checkbox:has(.checkbox__label:empty) .checkbox__box {
+  margin-top: 0;
 }
 
 .checkbox:hover .checkbox__box {

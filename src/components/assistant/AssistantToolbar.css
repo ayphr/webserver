@@ -12,10 +12,10 @@
   opacity: 1;
   transform: translateY(0);
   transition:
-    max-width var(--motion-base, 240ms) var(--ease-out-expo, ease),
-    opacity var(--motion-fast, 150ms) var(--ease-out-expo, ease),
-    transform var(--motion-fast, 150ms) var(--ease-out-expo, ease),
-    margin-inline var(--motion-base, 240ms) var(--ease-out-expo, ease);
+    max-width var(--motion-base) var(--ease-out-expo, ease),
+    opacity var(--motion-fast) var(--ease-out-expo, ease),
+    transform var(--motion-fast) var(--ease-out-expo, ease),
+    margin-inline var(--motion-base) var(--ease-out-expo, ease);
 }
 
 .assistant-toolbar__group--hidden {
@@ -34,7 +34,7 @@
   height: 1.9rem;
   padding: 0 0.6rem;
   border: none;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   background-color: transparent;
   color: var(--text-muted);
   font-family: var(--font-family-base);
@@ -43,7 +43,7 @@
   line-height: 1;
   white-space: nowrap;
   cursor: pointer;
-  transition: color 0.15s ease;
+  transition: color var(--motion-fast) ease;
 }
 
 .assistant-toolbar__item:hover,
@@ -71,7 +71,7 @@
   height: 1.9rem;
   padding: 0 0.45rem;
   border: none;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   background-color: transparent;
   color: var(--text-muted);
   font-family: var(--font-family-base);
@@ -81,7 +81,7 @@
   white-space: nowrap;
   opacity: 0.7;
   cursor: pointer;
-  transition: color 0.15s ease, opacity 0.15s ease;
+  transition: color var(--motion-fast) ease, opacity var(--motion-fast) ease;
 }
 
 .assistant-toolbar__mode-button:hover {
@@ -111,7 +111,7 @@
   margin-left: auto;
   padding: 0 0.6rem;
   border: none;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   background-color: transparent;
   color: var(--text-muted);
   font-family: var(--font-family-base);
@@ -121,8 +121,8 @@
   white-space: nowrap;
   opacity: 0.7;
   cursor: pointer;
-  transition: color 0.15s ease, opacity 0.15s ease;
-  animation: assistant-toolbar-menu-in 0.18s ease both;
+  transition: color var(--motion-fast) ease, opacity var(--motion-fast) ease;
+  animation: ayphr-rise-sm var(--motion-snappy) ease both;
 }
 
 .assistant-toolbar__jump:hover {
@@ -142,13 +142,11 @@
   display: inline-flex;
 }
 
-
-
 .assistant-menu {
   position: absolute;
   bottom: calc(100% + 0.4rem);
   left: 0;
-  z-index: 20;
+  z-index: var(--z-overlay);
   display: flex;
   flex-direction: column;
   gap: 0.1rem;
@@ -159,9 +157,9 @@
   padding: 0.3rem;
   background-color: var(--bg-surface);
   border: 1px solid var(--border-subtle);
-  border-radius: 0.875rem;
+  border-radius: var(--radius-lg);
   /* flat hairline surface */
-  animation: assistant-toolbar-menu-in 0.14s ease;
+  animation: ayphr-rise-sm var(--motion-press) ease;
 }
 
 .assistant-menu__item {
@@ -172,14 +170,14 @@
   min-height: 1.9rem;
   padding: 0.35rem 0.5rem;
   border: none;
-  border-radius: 0.55rem;
+  border-radius: var(--radius-md);
   background-color: transparent;
   color: var(--text-muted);
   font-family: var(--font-family-base);
   font-size: 0.8rem;
   text-align: left;
   cursor: pointer;
-  transition: background-color 0.15s ease, color 0.15s ease;
+  transition: background-color var(--motion-fast) ease, color var(--motion-fast) ease;
 }
 
 .assistant-menu__item:hover {
@@ -258,13 +256,3 @@
   color: var(--text-muted);
 }
 
-@keyframes assistant-toolbar-menu-in {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}

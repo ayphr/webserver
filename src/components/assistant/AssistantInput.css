@@ -6,7 +6,7 @@
   min-height: 50vh;
   padding: 1.5rem;
   box-sizing: border-box;
-  transition: padding 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: padding var(--motion-emphasis) var(--ease-out-expo);
 }
 
 .assistant-input__stack {
@@ -30,7 +30,7 @@
   transform: translateX(-50%);
   pointer-events: none;
   z-index: 1;
-  transition: bottom 0.2s ease;
+  transition: bottom var(--motion-base) ease;
 }
 
 .assistant-input__animation {
@@ -48,18 +48,7 @@
   color: var(--text-primary);
   font-size: 1.5rem;
   font-weight: var(--font-weight-md);
-  animation: assistant-subtitle-in 0.45s ease;
-}
-
-@keyframes assistant-subtitle-in {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+  animation: ayphr-rise-md var(--motion-emphasis) ease;
 }
 
 @media (max-height: 520px) {
@@ -82,8 +71,8 @@
   display: flex;
   flex-direction: column;
   gap: 0.45rem;
-  transition: top 0.45s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: top var(--motion-emphasis) var(--ease-out-expo),
+    transform 0.45s var(--ease-out-expo);
   z-index: 2;
 }
 
@@ -124,13 +113,13 @@
 }
 
 .assistant-input__attachment-error {
-  color: var(--status-error, #ef4444);
+  color: var(--status-error, var(--status-danger-solid));
   text-align: left;
 }
 
 .assistant-input__safety-lock {
   padding: 0.85rem 1rem;
-  border-radius: 0.75rem;
+  border-radius: var(--radius-card);
   background: var(--bg-elevated);
   border: 1px solid var(--border-subtle);
   color: var(--text-primary);

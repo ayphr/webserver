@@ -8,7 +8,7 @@ import type { PolicyKey } from '@common';
 import { Button, Card, CardBody, CardHeader, ConfirmDialog, Input, Skeleton, SkeletonRows } from '../common';
 import { bootstrapQueryOptions } from '../../lib/query/bootstrap';
 import { queryKeys } from '../../lib/query';
-import './PolicyGate.css';
+import '../common/Gate.css';
 
 const POLICY_META: Record<PolicyKey, { title: string; to: string }> = {
   tos: { title: 'Terms of Service', to: '/policies/terms' },

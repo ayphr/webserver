@@ -1,0 +1,32 @@
+/* Shared code theme for Queries (CodeMirror) and Iris Assistant (highlight.js).
+ * Derived from the Queries workbench surface and mapped exclusively to global
+ * Ayphr design tokens so both surfaces stay visually identical.
+ */
+
+:root {
+  --code-bg: var(--bg-sidebar);
+  --code-fg: var(--text-primary);
+  --code-border: var(--border-hairline);
+  --code-gutter-bg: var(--bg-sidebar);
+  --code-gutter-fg: var(--text-dim);
+  --code-gutter-border: var(--border-hairline);
+  --code-active-line: var(--surface-hover-faint);
+  --code-selection: var(--surface-overlay-heavy);
+  --code-cursor: var(--text-primary);
+  --code-tooltip-bg: var(--bg-elevated);
+
+  --code-font-family: var(--font-family-mono);
+  --code-line-height: 1.55;
+
+  /* Syntax colors mapped to the global Ayphr palette */
+  --code-comment: var(--text-subtle);
+  --code-keyword: var(--accent-purple-solid);
+  --code-operator: var(--accent-aqua-solid);
+  --code-string: var(--accent-green-solid);
+  --code-number: var(--accent-orange-solid);
+  --code-function: var(--accent-blue-solid);
+  --code-type: var(--accent-yellow-solid);
+  --code-property: var(--accent-red-solid);
+  --code-literal: var(--accent-cyan-solid);
+  --code-invalid: var(--status-error);
+}

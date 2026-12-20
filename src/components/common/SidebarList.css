@@ -12,9 +12,9 @@
   display: flex;
   align-items: center;
   min-height: 2rem;
-  border-radius: 0.55rem;
+  border-radius: var(--radius-md);
   color: var(--text-muted);
-  transition: background-color 0.15s ease, color 0.15s ease;
+  transition: background-color var(--motion-fast) ease, color var(--motion-fast) ease;
 }
 
 .sidebar-list__row:hover {
@@ -90,7 +90,7 @@
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  transition: opacity 0.15s ease, visibility 0.15s ease;
+  transition: opacity var(--motion-fast) ease, visibility var(--motion-fast) ease;
 }
 
 .sidebar-list__row:hover .sidebar-list__actions,
@@ -113,7 +113,7 @@
   background-color: transparent;
   color: var(--text-muted);
   cursor: pointer;
-  transition: background-color 0.15s ease, color 0.15s ease;
+  transition: background-color var(--motion-fast) ease, color var(--motion-fast) ease;
 }
 
 .sidebar-list__action:hover {
@@ -165,7 +165,7 @@
   cursor: grab;
   opacity: 0;
   touch-action: none;
-  transition: opacity 0.15s ease, color 0.15s ease;
+  transition: opacity var(--motion-fast) ease, color var(--motion-fast) ease;
 }
 
 .sidebar-list__row:hover .sidebar-list__drag-handle,

@@ -1,4 +1,4 @@
-import './BioText.css';
+import './BioEditor.css';
 
 export interface BioTextProps {
   value: string;

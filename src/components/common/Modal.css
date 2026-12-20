@@ -10,11 +10,11 @@
   justify-content: center;
   z-index: var(--z-modal-backdrop);
   backdrop-filter: blur(4px);
-  animation: fadeIn 0.2s var(--ease-out-expo, ease) both;
+  animation: fadeIn var(--motion-base) var(--ease-out-expo) both;
 }
 
 .modal-backdrop--closing {
-  animation: fadeOut 0.18s var(--ease-out-expo, ease) both;
+  animation: fadeOut var(--motion-snappy) var(--ease-out-expo) both;
   pointer-events: none;
 }
 
@@ -43,7 +43,7 @@
 }
 
 .modal {
-  background-color: var(--bg-surface);
+  background-color: var(--bg-base);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-lg);
   box-shadow: var(--modal-shadow);
@@ -51,12 +51,12 @@
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  animation: slideUp 0.26s var(--ease-out-soft, cubic-bezier(0.16, 1, 0.3, 1)) both;
+  animation: slideUp var(--motion-base) var(--ease-out-soft) both;
   z-index: var(--z-modal);
 }
 
 .modal--closing {
-  animation: slideDown 0.18s var(--ease-out-expo, ease) both;
+  animation: slideDown var(--motion-snappy) var(--ease-out-expo) both;
 }
 
 .modal--sm {
@@ -127,7 +127,9 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: color 0.2s ease, background-color 0.2s ease;
+  transition:
+    color var(--motion-fast) var(--ease-out-expo),
+    background-color var(--motion-fast) var(--ease-out-expo);
   width: 36px;
   height: 36px;
 
@@ -163,7 +165,7 @@
 }
 
 .modal__error {
-  margin: 0 1.75rem 0.5rem;
+  margin: 0 1.5rem 0.75rem;
   color: var(--status-error);
   font-size: 0.875rem;
 }
@@ -172,8 +174,8 @@
   display: flex;
   gap: 0.5rem;
   justify-content: flex-end;
-  padding: 0.25rem 1.5rem 1.25rem;
-  border-top: none;
+  padding: 0.75rem 1.5rem 1.25rem;
+  border-top: 1px solid var(--border-hairline);
   flex-shrink: 0;
   align-items: center;
 }

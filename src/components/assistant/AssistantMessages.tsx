@@ -787,12 +787,22 @@ export const AssistantMessages = forwardRef<AssistantMessagesHandle, AssistantMe
     scheduleScrollToBottom();
   }, [messages, queuedMessages, streamingMessageId, activity, recovery, checklist, scheduleScrollToBottom]);
 
+  const isLiveRef = useRef(streamingMessageId !== null || hasActivity);
+  useEffect(() => {
+    isLiveRef.current = streamingMessageId !== null || hasActivity;
+  }, [streamingMessageId, hasActivity]);
+
   // Markdown, thinking panels and tool groups can change height after a token
-  // lands. Keep following as the inner content grows.
+  // lands. Keep following as the inner content grows during a live response,
+  // but avoid snapping the scroll position when a user toggles disclosures at rest.
   useEffect(() => {
     const inner = innerRef.current;
     if (!inner || typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(scheduleScrollToBottom);
+    const observer = new ResizeObserver(() => {
+      if (isLiveRef.current) {
+        scheduleScrollToBottom();
+      }
+    });
     observer.observe(inner);
     return () => observer.disconnect();
   }, [scheduleScrollToBottom]);

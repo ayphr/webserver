@@ -30,7 +30,7 @@
   font-size: 0.875rem;
   line-height: 1.2;
   cursor: pointer;
-  transition: background-color 0.15s ease, color 0.15s ease;
+  transition: background-color var(--motion-fast) ease, color var(--motion-fast) ease;
   border-radius: var(--radius-sm);
   min-height: 2rem;
   box-sizing: border-box;
@@ -74,7 +74,7 @@
 .assistant-dropdown__chevron {
   flex: 0 0 auto;
   color: var(--text-muted);
-  transition: transform 0.18s ease, color 0.15s ease;
+  transition: transform var(--motion-snappy) ease, color var(--motion-fast) ease;
 }
 
 .assistant-dropdown__chevron--open {
@@ -92,8 +92,6 @@
   gap: 0.5rem;
   cursor: pointer;
 }
-
-
 
 .assistant-dropdown__item:disabled {
   cursor: not-allowed;
@@ -128,7 +126,7 @@
 
 .assistant-dropdown__menu {
   position: absolute;
-  z-index: 20;
+  z-index: var(--z-overlay);
   top: calc(100% + 0.4rem);
   left: 0;
   display: flex;
@@ -137,10 +135,10 @@
   width: min(16.5rem, calc(100vw - 2rem));
   padding: 0.3rem;
   border: 1px solid var(--border-subtle);
-  border-radius: 0.875rem;
+  border-radius: var(--radius-lg);
   background-color: var(--bg-surface);
   box-shadow: var(--container-shadow);
-  animation: assistant-dropdown-menu-in 0.14s ease;
+  animation: ayphr-rise-sm var(--motion-press) ease;
 }
 
 .assistant-dropdown__item-tooltip {
@@ -155,7 +153,7 @@
   width: 100%;
   padding: 0.45rem 0.5rem;
   border: none;
-  border-radius: 0.55rem;
+  border-radius: var(--radius-md);
   background-color: transparent;
   color: var(--text-muted);
   font-family: var(--font-family-base);
@@ -163,7 +161,7 @@
   line-height: 1.2;
   text-align: left;
   cursor: pointer;
-  transition: background-color 0.15s ease, color 0.15s ease, opacity 0.15s ease;
+  transition: background-color var(--motion-fast) ease, color var(--motion-fast) ease, opacity var(--motion-fast) ease;
 }
 
 .assistant-dropdown__menu .assistant-dropdown__item:hover:not(:disabled):not(.assistant-dropdown__item--locked) {
@@ -196,13 +194,3 @@
   bottom: calc(100% + 0.4rem);
 }
 
-@keyframes assistant-dropdown-menu-in {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}

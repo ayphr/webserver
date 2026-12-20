@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { IconPhotoOff } from '@tabler/icons-react';
-import './Avatar.css';
+import './Identity.css';
 import { API_BASE_URL } from '../../lib/api';
 import { API_VERSION } from '../../lib/api/generated/routes';
 

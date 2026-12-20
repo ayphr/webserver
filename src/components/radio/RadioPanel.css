@@ -57,15 +57,15 @@
   width: 3.25rem;
   height: 3.25rem;
   border: 1px solid var(--border-subtle);
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   background: var(--bg-elevated);
   color: var(--text-primary);
   cursor: pointer;
   transition:
-    transform 250ms cubic-bezier(0.22, 1, 0.36, 1),
-    color 250ms cubic-bezier(0.22, 1, 0.36, 1),
-    background-color 250ms cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 250ms cubic-bezier(0.22, 1, 0.36, 1);
+    transform 250ms var(--ease-out-expo),
+    color 250ms var(--ease-out-expo),
+    background-color 250ms var(--ease-out-expo),
+    border-color 250ms var(--ease-out-expo);
 }
 
 .radio__play:hover:not(:disabled) {
@@ -86,13 +86,13 @@
 .radio__play--active {
   border-color: var(--text-primary);
   background: var(--text-primary);
-  color: #0b0c0e;
+  color: var(--bg-deep);
 }
 
 .radio__play--active:hover:not(:disabled) {
   border-color: color-mix(in srgb, var(--text-primary) 86%, var(--bg-base));
   background: color-mix(in srgb, var(--text-primary) 86%, var(--bg-base));
-  color: #0b0c0e;
+  color: var(--bg-deep);
 }
 
 .radio__play:disabled {

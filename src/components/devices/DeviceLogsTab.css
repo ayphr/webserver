@@ -99,7 +99,7 @@
 
 .device-logs__date-toggle.is-active {
   color: var(--text-primary);
-  border-color: rgba(237, 237, 237, 0.28);
+  border-color: var(--border-selected);
   background: var(--bg-surface);
 }
 
@@ -114,8 +114,8 @@
   opacity: 0;
   pointer-events: none;
   transition:
-    grid-template-rows var(--motion-base, 240ms) var(--ease-out-expo, ease),
-    opacity var(--motion-fast, 150ms) var(--ease-out-expo, ease);
+    grid-template-rows var(--motion-base) var(--ease-out-expo, ease),
+    opacity var(--motion-fast) var(--ease-out-expo, ease);
 }
 
 .device-logs__date-collapse.is-open {
@@ -278,7 +278,7 @@
   background: transparent;
   color: var(--text-dim);
   cursor: pointer;
-  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+  transition: border-color var(--motion-fast) ease, color var(--motion-fast) ease, background var(--motion-fast) ease;
 }
 
 .device-logs__copy:hover {

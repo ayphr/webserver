@@ -1,7 +1,7 @@
 .keyboard-shortcuts__label {
   display: block;
   margin-bottom: 8px;
-  color: #ededed;
+  color: var(--text-primary);
   font-size: 14px;
   font-weight: 500;
 }
@@ -11,28 +11,28 @@
   box-sizing: border-box;
   padding: 8px 12px;
   min-height: 36px;
-  border: 1px solid rgba(237, 237, 237, 0.1);
-  border-radius: 10px;
-  background: #141518;
-  color: #ededed;
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  color: var(--text-primary);
   font: inherit;
   font-size: 14px;
-  transition: border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: border-color var(--motion-fast) var(--ease-out-expo), background-color var(--motion-fast) var(--ease-out-expo);
 }
 
 .keyboard-shortcuts__search::placeholder {
-  color: #76767d;
+  color: var(--text-subtle);
 }
 
 .keyboard-shortcuts__search:focus-visible {
-  background: #191b1f;
-  border-color: rgba(237, 237, 237, 0.3);
+  background: var(--bg-card-hover);
+  border-color: var(--border-focus);
   outline: none;
 }
 
 .keyboard-shortcuts__hint {
   margin: 8px 0 16px;
-  color: #a1a1a6;
+  color: var(--text-tertiary);
   font-size: 12px;
 }
 
@@ -44,10 +44,10 @@
   min-width: 24px;
   min-height: 24px;
   padding: 0 6px;
-  border: 1px solid rgba(237, 237, 237, 0.12);
-  border-radius: 6px;
-  background: #1c1e22;
-  color: #ededed;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-popover);
+  color: var(--text-primary);
   font-family: var(--font-family-mono);
   font-size: 11px;
   line-height: 1;
@@ -65,7 +65,7 @@
 
 .keyboard-shortcuts__group h3 {
   margin: 0 0 8px;
-  color: #76767d;
+  color: var(--text-subtle);
   font-size: 12px;
   font-weight: 500;
   letter-spacing: 0;
@@ -86,7 +86,7 @@
 }
 
 .keyboard-shortcuts__row + .keyboard-shortcuts__row {
-  border-top: 1px solid rgba(237, 237, 237, 0.06);
+  border-top: 1px solid var(--border-faint);
 }
 
 .keyboard-shortcuts__copy {
@@ -97,13 +97,13 @@
 }
 
 .keyboard-shortcuts__name {
-  color: #ededed;
+  color: var(--text-primary);
   font-size: 14px;
   font-weight: 500;
 }
 
 .keyboard-shortcuts__description {
-  color: #a1a1a6;
+  color: var(--text-tertiary);
   font-size: 12px;
   text-wrap: pretty;
 }
@@ -116,13 +116,13 @@
 }
 
 .keyboard-shortcuts__separator {
-  color: #76767d;
+  color: var(--text-subtle);
   font-size: 11px;
 }
 
 .keyboard-shortcuts__empty {
   margin: 16px 0 0;
-  color: #a1a1a6;
+  color: var(--text-tertiary);
   font-size: 13px;
   text-align: center;
 }

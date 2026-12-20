@@ -30,12 +30,7 @@
 }
 
 .forecast-tab__spin {
-  animation: forecast-spin 1s linear infinite;
-}
-
-@keyframes forecast-spin {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
+  animation: ayphr-spin 1s linear infinite;
 }
 
 .forecast-tab__chart-card {
@@ -97,7 +92,7 @@
   width: 100%;
   max-width: 360px;
   height: 6px;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   background: var(--surface-overlay-strong);
   overflow: hidden;
 }
@@ -105,9 +100,9 @@
 .forecast-tab__progress-bar {
   height: 100%;
   width: 0%;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   background: var(--text-primary);
-  transition: width 0.3s ease-out;
+  transition: width var(--motion-slow) ease-out;
 }
 
 .forecast-tab__progress-caption {

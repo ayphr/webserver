@@ -17,7 +17,7 @@ import {
 } from '../../lib/push';
 import { Button, Checkbox } from '../common';
 import '../settings/SettingsPanel.css';
-import './NotificationPreferencesSettings.css';
+import './NotificationsPanel.css';
 
 const NOTIFICATION_TYPE_LABELS: Record<ConfigurableNotificationType, string> = {
   team_invite: 'Team invites',

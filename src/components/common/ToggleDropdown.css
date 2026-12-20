@@ -24,7 +24,7 @@
   cursor: pointer;
   text-align: left;
   width: 100%;
-  transition: border-color 0.15s ease, background-color 0.15s ease;
+  transition: border-color var(--motion-fast) ease, background-color var(--motion-fast) ease;
 
   &:hover {
     background-color: var(--bg-input-off);
@@ -86,7 +86,7 @@
   height: 1rem;
   flex: 0 0 auto;
   border: 1px solid var(--border-focus);
-  border-radius: 0.25rem;
+  border-radius: var(--radius-xs);
   background-color: var(--bg-surface);
   color: transparent;
 }

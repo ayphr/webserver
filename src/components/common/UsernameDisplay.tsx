@@ -1,4 +1,4 @@
-import './UsernameDisplay.css';
+import './Identity.css';
 import type { BadgeId } from '@common';
 import { BADGES, countryCodeToFlag } from '@common';
 import { EmojiText } from './EmojiText';

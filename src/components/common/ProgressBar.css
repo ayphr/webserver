@@ -1,7 +1,7 @@
 .progress-bar {
   width: 100%;
   height: 6px;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   background: var(--bg-input-off);
   overflow: hidden;
   position: relative;
@@ -9,9 +9,9 @@
 
 .progress-bar__fill {
   height: 100%;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   background: var(--text-primary);
-  transition: width 0.3s ease;
+  transition: width var(--motion-slow) ease;
 }
 
 .progress-bar__label {

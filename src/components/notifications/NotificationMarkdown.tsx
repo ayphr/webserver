@@ -1,6 +1,6 @@
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import './NotificationMarkdown.css';
+import './NotificationsPanel.css';
 
 type NotificationMarkdownProps = {
   content: string;

@@ -57,7 +57,7 @@
   color: var(--text-primary);
   cursor: pointer;
   text-align: left;
-  transition: border-color 0.15s ease;
+  transition: border-color var(--motion-fast) ease;
 }
 
 .games-panel__menu-card:hover {
@@ -121,7 +121,7 @@
   position: absolute;
   inset: 0;
   transform-style: preserve-3d;
-  transition: transform 0.45s ease;
+  transition: transform var(--motion-emphasis) ease;
 }
 
 .memory-card--flipped .memory-card__inner,

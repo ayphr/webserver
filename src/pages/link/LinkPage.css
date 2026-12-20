@@ -56,7 +56,7 @@
   font-family: var(--font-family-mono);
   text-transform: uppercase;
   color: var(--text-primary);
-  caret-color: #ededed;
+  caret-color: var(--text-primary);
 }
 
 .link-page__code-input:focus {

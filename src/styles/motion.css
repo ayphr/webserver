@@ -5,9 +5,12 @@
 :root {
   --ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-out-soft: cubic-bezier(0.16, 1, 0.3, 1);
+  --motion-press: 140ms;
   --motion-fast: 150ms;
+  --motion-snappy: 180ms;
   --motion-base: 240ms;
   --motion-slow: 360ms;
+  --motion-emphasis: 450ms;
 }
 
 /* Native cross-document View Transitions & progressive keyword height interpolation */
@@ -83,6 +86,53 @@
   }
   50% {
     box-shadow: 0 0 0 5px rgba(96, 165, 250, 0);
+  }
+}
+
+@keyframes ayphr-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes ayphr-skeleton-pulse {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes ayphr-skeleton-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+@keyframes ayphr-rise-sm {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes ayphr-rise-md {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }
 

@@ -5,7 +5,7 @@
   /* Grow from zero so the reading area opens up while the composer stays put. */
   flex: 0 0 0%;
   min-height: 0;
-  animation: assistant-chat-grow 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: assistant-chat-grow var(--motion-emphasis) var(--ease-out-expo) both;
 }
 
 .assistant-chat__messages {
@@ -21,7 +21,7 @@
   scroll-padding-bottom: 3.5rem;
   scrollbar-width: thin;
   scrollbar-color: transparent transparent;
-  transition: scrollbar-color 0.2s ease;
+  transition: scrollbar-color var(--motion-base) ease;
 }
 
 .assistant-chat__messages-inner {
@@ -51,7 +51,7 @@
   padding: 0;
   border: 0;
   background: transparent;
-  color: var(--accent);
+  color: var(--accent-primary);
   font: inherit;
   text-decoration: underline;
   text-underline-offset: 0.15em;
@@ -68,7 +68,7 @@
   width: min(100%, 30rem);
   padding: 0.75rem 0.9rem;
   border: 1px solid var(--border);
-  border-radius: 0.75rem;
+  border-radius: var(--radius-card);
   background: var(--bg-surface);
   color: var(--text-primary);
   font-size: 0.84rem;
@@ -115,7 +115,7 @@
   place-items: center;
   margin-top: 0.1rem;
   border: 1px solid var(--border);
-  border-radius: 0.25rem;
+  border-radius: var(--radius-xs);
   color: var(--status-success);
   font-size: 0.72rem;
   text-decoration: none;
@@ -163,7 +163,7 @@
 
 .assistant-chat__message {
   display: flex;
-  animation: assistant-message-in 0.3s ease both;
+  animation: ayphr-rise-sm var(--motion-slow) ease both;
   content-visibility: auto;
   contain-intrinsic-size: 0 80px;
 }
@@ -301,12 +301,12 @@
   min-height: 2.5rem;
   padding: 0;
   border: 1px solid var(--border-subtle);
-  border-radius: 0.65rem;
+  border-radius: var(--radius-md);
   background: var(--bg-surface);
   color: var(--text-primary);
   box-sizing: border-box;
   overflow: visible;
-  transition: max-width 0.22s ease, gap 0.22s ease, padding 0.22s ease;
+  transition: max-width var(--motion-base) ease, gap var(--motion-base) ease, padding var(--motion-base) ease;
 }
 
 .assistant-chat__message-attachment:hover,
@@ -333,7 +333,7 @@
   max-width: 0;
   opacity: 0;
   overflow: hidden;
-  transition: max-width 0.22s ease, opacity 0.18s ease;
+  transition: max-width var(--motion-base) ease, opacity var(--motion-snappy) ease;
 }
 
 .assistant-chat__message-attachment:hover .assistant-chat__message-attachment-meta,
@@ -371,7 +371,7 @@
   color: var(--text-muted);
   cursor: pointer;
   opacity: 0;
-  transition: opacity 0.18s ease, color 0.18s ease;
+  transition: opacity var(--motion-snappy) ease, color var(--motion-snappy) ease;
   z-index: 3;
 }
 
@@ -404,15 +404,15 @@
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
   transform-origin: top right;
-  animation: assistant-menu-in 0.16s ease both;
-  z-index: 10;
+  animation: assistant-menu-in var(--motion-fast) ease both;
+  z-index: var(--z-raised);
 }
 
 .assistant-chat__menu--portal {
   position: fixed;
   right: auto;
   bottom: auto;
-  z-index: 100;
+  z-index: var(--z-dropdown);
 }
 
 .assistant-chat__menu-time {
@@ -436,7 +436,7 @@
   font-family: var(--font-family-base);
   font-size: 0.85rem;
   cursor: pointer;
-  transition: background-color 0.18s ease, color 0.18s ease;
+  transition: background-color var(--motion-snappy) ease, color var(--motion-snappy) ease;
 }
 
 .assistant-chat__menu-item:hover {
@@ -488,7 +488,7 @@
   background: transparent;
   color: var(--text-muted);
   cursor: pointer;
-  transition: color 0.15s ease, background-color 0.15s ease;
+  transition: color var(--motion-fast) ease, background-color var(--motion-fast) ease;
 }
 
 .assistant-chat__tool:hover:not(:disabled) {
@@ -510,16 +510,7 @@
   display: inline-block;
   color: var(--text-muted);
   font-size: 0.88rem;
-  animation: assistant-pending-in 0.2s ease both;
-}
-
-@keyframes assistant-pending-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
+  animation: ayphr-fade-in var(--motion-base) ease both;
 }
 
 .assistant-chat__tool--active {
@@ -541,7 +532,7 @@
 .assistant-chat__copy-icons svg {
   position: absolute;
   inset: 0;
-  transition: opacity 0.2s ease;
+  transition: opacity var(--motion-base) ease;
 }
 
 .assistant-chat__copied-icon,
@@ -563,7 +554,7 @@
   white-space: nowrap;
   opacity: 0;
   transform: translateX(-3px);
-  transition: opacity 0.2s ease, transform 0.2s ease;
+  transition: opacity var(--motion-base) ease, transform var(--motion-base) ease;
   pointer-events: none;
 }
 
@@ -646,7 +637,7 @@
   color: var(--text-primary);
   text-decoration: underline;
   text-underline-offset: 2px;
-  transition: color 0.18s ease;
+  transition: color var(--motion-snappy) ease;
 }
 
 .assistant-markdown a:hover {
@@ -696,15 +687,15 @@
   border: 1px solid transparent;
   border-radius: var(--radius-sm);
   background: transparent;
-  color: var(--hljs-comment, var(--text-muted));
+  color: var(--code-comment);
   cursor: pointer;
-  transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
+  transition: color var(--motion-base) var(--ease-out-expo), background-color var(--motion-base) var(--ease-out-expo), border-color var(--motion-base) var(--ease-out-expo);
 }
 
 .assistant-code-block__copy:hover {
-  color: var(--hljs-fg, var(--text-primary));
+  color: var(--code-fg);
   background: var(--surface-hover-subtle);
-  border-color: #383e4a;
+  border-color: var(--code-border);
 }
 
 .assistant-code-block__copy:focus-visible {
@@ -713,7 +704,7 @@
 }
 
 .assistant-code-block__copy--copied {
-  color: var(--hljs-green, var(--accent-green));
+  color: var(--code-string);
 }
 
 .assistant-code-block__copy-icons {
@@ -726,7 +717,7 @@
 .assistant-code-block__copy-icons svg {
   position: absolute;
   inset: 0;
-  transition: opacity 0.2s ease;
+  transition: opacity var(--motion-base) var(--ease-out-expo);
 }
 
 .assistant-code-block__copied-icon,
@@ -739,37 +730,27 @@
 }
 
 .assistant-markdown pre {
-  /* Atom One Dark palette, applied to highlight.js classes emitted by rehype-highlight. */
-  --hljs-bg: #282c34;
-  --hljs-fg: #abb2bf;
-  --hljs-comment: #5c6370;
-  --hljs-purple: #c678dd;
-  --hljs-red: #e06c75;
-  --hljs-cyan: #56b6c2;
-  --hljs-green: #98c379;
-  --hljs-orange: #d19a66;
-  --hljs-blue: #61afef;
-
   margin: 0.65rem 0;
   padding: 0.75rem 0.9rem;
-  border: 1px solid #383e4a;
-  border-radius: var(--radius-sm);
-  background-color: var(--hljs-bg);
-  color: var(--hljs-fg);
+  border: 1px solid var(--code-border);
+  border-radius: var(--radius-md);
+  background-color: var(--code-bg);
+  color: var(--code-fg);
   overflow-x: auto;
 }
 
 .assistant-markdown pre code {
   padding: 0;
   background: transparent;
-  color: var(--hljs-fg);
+  color: var(--code-fg);
+  font-family: var(--code-font-family);
   font-size: 0.8rem;
-  line-height: 1.55;
+  line-height: var(--code-line-height);
 }
 
 .assistant-markdown pre .hljs-comment,
 .assistant-markdown pre .hljs-quote {
-  color: var(--hljs-comment);
+  color: var(--code-comment);
   font-style: italic;
 }
 
@@ -780,7 +761,7 @@
 .assistant-markdown pre .hljs-bullet,
 .assistant-markdown pre .hljs-link,
 .assistant-markdown pre .hljs-selector-id {
-  color: var(--hljs-purple);
+  color: var(--code-keyword);
 }
 
 .assistant-markdown pre .hljs-section,
@@ -788,11 +769,11 @@
 .assistant-markdown pre .hljs-selector-tag,
 .assistant-markdown pre .hljs-deletion,
 .assistant-markdown pre .hljs-subst {
-  color: var(--hljs-red);
+  color: var(--code-property);
 }
 
 .assistant-markdown pre .hljs-literal {
-  color: var(--hljs-cyan);
+  color: var(--code-literal);
 }
 
 .assistant-markdown pre .hljs-string,
@@ -800,7 +781,7 @@
 .assistant-markdown pre .hljs-addition,
 .assistant-markdown pre .hljs-attribute,
 .assistant-markdown pre .hljs-meta .hljs-string {
-  color: var(--hljs-green);
+  color: var(--code-string);
 }
 
 .assistant-markdown pre .hljs-attr,
@@ -811,7 +792,7 @@
 .assistant-markdown pre .hljs-selector-attr,
 .assistant-markdown pre .hljs-selector-pseudo,
 .assistant-markdown pre .hljs-number {
-  color: var(--hljs-orange);
+  color: var(--code-number);
 }
 
 .assistant-markdown pre .hljs-built_in,
@@ -819,7 +800,7 @@
 .assistant-markdown pre .hljs-title.class_,
 .assistant-markdown pre .hljs-title.function_,
 .assistant-markdown pre .hljs-meta {
-  color: var(--hljs-blue);
+  color: var(--code-function);
 }
 
 .assistant-markdown pre .hljs-emphasis {
@@ -882,7 +863,7 @@
   cursor: pointer;
   list-style: none;
   user-select: none;
-  transition: color 0.18s ease;
+  transition: color var(--motion-snappy) ease;
 }
 
 .assistant-chat__disclosure-summary::-webkit-details-marker {
@@ -891,6 +872,10 @@
 
 .assistant-chat__disclosure-summary:hover {
   color: var(--text-primary);
+}
+
+.assistant-chat__disclosure-summary:not(:disabled):active {
+  transform: none;
 }
 
 .assistant-chat__disclosure-label {
@@ -904,7 +889,7 @@
   color: var(--text-dim);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-  transition: color 0.18s ease;
+  transition: color var(--motion-snappy) ease;
 }
 
 .assistant-chat__disclosure-summary:hover .assistant-chat__disclosure-meta {
@@ -914,7 +899,7 @@
 .assistant-chat__disclosure-chevron {
   flex: none;
   color: var(--text-dim);
-  transition: transform 0.2s ease, color 0.18s ease;
+  transition: transform var(--motion-base) ease, color var(--motion-snappy) ease;
 }
 
 .assistant-chat__disclosure-chevron--open {
@@ -929,7 +914,7 @@
   width: 100%;
   color: var(--text-muted);
   font-size: 0.78rem;
-  animation: assistant-details-in 0.22s ease both;
+  animation: ayphr-fade-in var(--motion-base) ease both;
 }
 
 .assistant-chat__thinking-steps {
@@ -940,7 +925,7 @@
   margin-left: 0.15rem;
   padding-left: 0.75rem;
   border-left: 1px solid var(--border-subtle);
-  animation: assistant-details-in 0.22s ease both;
+  animation: ayphr-fade-in var(--motion-base) ease both;
 }
 
 .assistant-chat__thinking:not([open]) > .assistant-chat__thinking-steps {
@@ -952,8 +937,8 @@
   align-items: baseline;
   min-width: 0;
   line-height: 1.5;
-  animation: assistant-tool-in 0.28s ease both;
-  transition: color 0.18s ease;
+  animation: ayphr-fade-in var(--motion-base) ease both;
+  transition: color var(--motion-snappy) ease;
 }
 
 .assistant-chat__thinking-step:nth-child(2) { animation-delay: 0.03s; }
@@ -971,7 +956,7 @@
 .assistant-chat__thinking-label {
   flex: none;
   color: var(--text-muted);
-  transition: color 0.18s ease;
+  transition: color var(--motion-snappy) ease;
 }
 
 .assistant-chat__thinking-step--running .assistant-chat__thinking-label {
@@ -983,7 +968,7 @@
   color: var(--text-dim);
   text-overflow: ellipsis;
   white-space: nowrap;
-  transition: color 0.18s ease;
+  transition: color var(--motion-snappy) ease;
 }
 
 .assistant-chat__thinking-step:hover .assistant-chat__thinking-label,
@@ -996,7 +981,7 @@
   margin: 0.4rem 0;
   color: var(--text-muted);
   font-size: 0.78rem;
-  animation: assistant-details-in 0.22s ease both;
+  animation: ayphr-fade-in var(--motion-base) ease both;
 }
 
 .assistant-markdown > p:has(+ .assistant-chat__tool-group) {
@@ -1019,7 +1004,7 @@
   margin-left: 0.15rem;
   padding-left: 0.75rem;
   border-left: 1px solid var(--border-subtle);
-  animation: assistant-details-in 0.22s ease both;
+  animation: ayphr-fade-in var(--motion-base) ease both;
 }
 
 .assistant-chat__history-toggle {
@@ -1044,14 +1029,14 @@
   min-width: 0;
   color: var(--text-dim);
   line-height: 1.5;
-  animation: assistant-tool-in 0.28s ease both;
-  transition: color 0.18s ease, transform 0.18s ease;
+  animation: ayphr-fade-in var(--motion-base) ease both;
+  transition: color var(--motion-snappy) ease, transform var(--motion-snappy) ease;
 }
 
 .assistant-chat__tool-line-icon {
   flex: none;
   color: var(--text-dim);
-  transition: color 0.18s ease;
+  transition: color var(--motion-snappy) ease;
 }
 
 .assistant-chat__tool-line--running .assistant-chat__tool-line-icon {
@@ -1078,7 +1063,7 @@
   color: var(--text-muted);
   text-overflow: ellipsis;
   white-space: nowrap;
-  transition: color 0.18s ease;
+  transition: color var(--motion-snappy) ease;
 }
 
 .assistant-chat__tool-line--running .assistant-chat__tool-line-label {
@@ -1160,7 +1145,7 @@
   min-height: 1.6rem;
   padding: 0 0.5rem;
   border: 1px solid var(--border-subtle);
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   background-color: var(--bg-elevated);
   color: var(--text-muted);
   font-family: var(--font-family-base);
@@ -1169,7 +1154,7 @@
   line-height: 1;
   white-space: nowrap;
   cursor: pointer;
-  transition: color 0.15s ease, background-color 0.15s ease;
+  transition: color var(--motion-fast) ease, background-color var(--motion-fast) ease;
 }
 
 .assistant-chat__tool-permission-actions button:hover:not(:disabled) {
@@ -1191,17 +1176,6 @@
   color: var(--status-error, var(--text-primary));
 }
 
-@keyframes assistant-message-in {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
 @keyframes assistant-menu-in {
   from {
     opacity: 0;
@@ -1213,29 +1187,11 @@
   }
 }
 
-@keyframes assistant-details-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-@keyframes assistant-tool-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
 .assistant-chat__empty-state {
   margin: 2rem auto;
   max-width: 32rem;
   text-align: center;
-  color: var(--assistant-muted, #6b7280);
+  color: var(--assistant-muted, var(--text-muted));
 }
 .assistant-chat__empty-state h3 {
   margin: 0 0 0.5rem;
@@ -1254,18 +1210,15 @@
 .assistant-chat__skeleton-line {
   display: block;
   height: 0.75rem;
-  border-radius: 0.375rem;
+  border-radius: var(--radius-sm);
   background: linear-gradient(90deg, var(--surface-hover-subtle), var(--surface-active-subtle), var(--surface-hover-subtle));
   background-size: 200% 100%;
-  animation: assistant-skeleton-shimmer 1.4s ease-in-out infinite;
+  animation: ayphr-skeleton-shimmer 1.4s ease-in-out infinite;
 }
 .assistant-chat__skeleton-line--short {
   width: 60%;
 }
-@keyframes assistant-skeleton-shimmer {
-  0% { background-position: 200% 0; }
-  100% { background-position: -200% 0; }
-}
+
 .assistant-chat__compaction {
   display: flex;
   align-items: center;
@@ -1299,7 +1252,7 @@
 }
 
 .assistant-safety-card {
-  border-radius: 0.75rem;
+  border-radius: var(--radius-card);
   padding: 1rem 1.25rem;
   margin: 0.5rem 0;
   border: 1px solid var(--border-subtle);
@@ -1330,8 +1283,8 @@
   align-items: center;
   padding: 0.04rem 0.4rem;
   border: 1px solid var(--border-hairline);
-  border-radius: 6px;
-  background: rgba(255, 255, 255, 0.055);
+  border-radius: var(--radius-sm);
+  background: var(--surface-active-subtle);
   color: var(--text-primary);
   font-size: 0.88em;
   font-variant-numeric: tabular-nums;
@@ -1340,11 +1293,29 @@
   vertical-align: baseline;
   cursor: default;
   transition:
-    background-color var(--motion-fast, 150ms) var(--ease-out-expo),
-    border-color var(--motion-fast, 150ms) var(--ease-out-expo);
+    background-color var(--motion-fast) var(--ease-out-expo),
+    border-color var(--motion-fast) var(--ease-out-expo);
 }
 
 .assistant-datetime:hover {
   background: rgba(255, 255, 255, 0.09);
   border-color: var(--border-strong);
 }
+
+/* AssistantActivitySpinner */
+
+.assistant-activity-spinner {
+  display: inline-block;
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  border: 1.5px solid currentColor;
+  border-top-color: transparent;
+  border-radius: var(--radius-round);
+  vertical-align: middle;
+  animation: ayphr-spin 0.8s linear infinite;
+}
+
+.assistant-activity-spinner--reduced {
+  animation: none;
+}
+

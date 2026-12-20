@@ -33,7 +33,7 @@
   color: var(--text-primary);
   font-family: var(--font-family-base);
   font-size: 0.95rem;
-  transition: border-color 0.15s ease, background-color 0.15s ease;
+  transition: border-color var(--motion-fast) ease, background-color var(--motion-fast) ease;
 
   &::placeholder {
     color: var(--text-dim);
@@ -60,7 +60,7 @@
   cursor: pointer;
   font-family: var(--font-family-base);
   font-size: 0.95rem;
-  transition: background-color 0.15s ease, color 0.15s ease;
+  transition: background-color var(--motion-fast) ease, color var(--motion-fast) ease;
 
   &:hover {
     background-color: var(--bg-surface);

@@ -8,7 +8,7 @@ import { Button, Card, CardBody, CardHeader, CodeInput, Input, Skeleton, Skeleto
 import { EMAIL_CODE_LENGTH, getEmailValidationError, normalizeEmail } from '@common/utils/email';
 import { bootstrapQueryOptions } from '../../lib/query/bootstrap';
 import { queryKeys } from '../../lib/query';
-import './EmailGate.css';
+import '../common/Gate.css';
 
 type GateStep = 'email' | 'code';
 

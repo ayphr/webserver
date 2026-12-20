@@ -1,7 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import CodeMirror from '@uiw/react-codemirror';
-import { oneDark } from '@codemirror/theme-one-dark';
+import { ayphrCodeTheme } from '../../lib/codeTheme';
 import { EditorView, tooltips } from '@codemirror/view';
 import {
   IconAlertCircle,
@@ -818,7 +818,7 @@ export const QueriesPanel = ({ user, credits, onCreditsChange, onNavigate }: Que
             <CodeMirror
               value={draft.query}
               height="220px"
-              theme={oneDark}
+              theme={ayphrCodeTheme}
               extensions={[
                 tqlLanguage,
                 tqlAutocompletion,

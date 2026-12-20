@@ -57,9 +57,9 @@
 .user-question-card__progress-dot {
   width: 0.35rem;
   height: 0.35rem;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   background: var(--border);
-  transition: background-color 0.15s ease, transform 0.15s ease;
+  transition: background-color var(--motion-fast) ease, transform var(--motion-fast) ease;
 }
 
 .user-question-card__progress-dot--done {
@@ -98,13 +98,13 @@
   gap: 0.45rem;
   padding: 0.5rem 0.75rem;
   border: 1px solid var(--border-subtle);
-  border-radius: 0.55rem;
+  border-radius: var(--radius-md);
   background: var(--bg-base);
   color: var(--text-primary);
   font-size: 0.82rem;
   line-height: 1.35;
   cursor: pointer;
-  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+  transition: background-color var(--motion-fast) ease, border-color var(--motion-fast) ease, transform var(--motion-fast) ease;
 }
 
 .user-question-card__answer:hover:not(:disabled) {
@@ -139,7 +139,7 @@
 
 .user-question-card__recommended {
   padding: 0.1rem 0.4rem;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   color: var(--text-dim);
@@ -169,7 +169,7 @@
   color: var(--text-primary);
   font-family: var(--font-family-base);
   font-size: 0.85rem;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  transition: border-color var(--motion-fast) ease, box-shadow var(--motion-fast) ease;
 }
 
 .user-question-card__custom input:focus {
@@ -194,13 +194,13 @@
   gap: 0.35rem;
   padding: 0.45rem 0.8rem;
   border: 1px solid var(--border-subtle);
-  border-radius: 0.5rem;
+  border-radius: var(--radius-control);
   background: var(--bg-surface);
   color: var(--text-primary);
   font-size: 0.8rem;
   font-weight: var(--font-weight-md);
   cursor: pointer;
-  transition: background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+  transition: background-color var(--motion-fast) ease, border-color var(--motion-fast) ease, opacity var(--motion-fast) ease;
 }
 
 .user-question-card__next {

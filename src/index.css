@@ -1,5 +1,6 @@
 @import './styles/squircle.css';
 @import './styles/motion.css';
+@import './styles/codeTheme.css';
 
 :root {
   --font-family-base: 'DM Sans', sans-serif;
@@ -9,56 +10,66 @@
   --bg-deep: #0b0c0e;
   --bg-sidebar: #0e0f11;
   --bg-base: #111214;
+  --bg-card: #141518;
   --bg-surface: #16171a;
+  --bg-card-hover: #191b1f;
+  --bg-popover: #1c1e22;
   --bg-elevated: #1e2024;
   --bg-input: #1b1d21;
   --bg-input-off: #141518;
   --bg-input-hover: #191b1f;
+  --bg-control-hover: #22242a;
+  --bg-active: #23252a;
+  --bg-active-hover: #25282e;
 
+  --border-faint: rgba(237, 237, 237, 0.06);
   --border-hairline: rgba(237, 237, 237, 0.08);
-  --border-strong: rgba(237, 237, 237, 0.14);
-  --border: rgba(237, 237, 237, 0.12);
-  --border-control: rgba(237, 237, 237, 0.1);
-  --border-control-hover: rgba(237, 237, 237, 0.18);
-  --border-focus: rgba(237, 237, 237, 0.32);
   --border-subtle: rgba(237, 237, 237, 0.08);
+  --border-control: rgba(237, 237, 237, 0.1);
+  --border: rgba(237, 237, 237, 0.12);
+  --border-strong: rgba(237, 237, 237, 0.14);
+  --border-hover: rgba(237, 237, 237, 0.16);
+  --border-control-hover: rgba(237, 237, 237, 0.18);
+  --border-emphasis: rgba(237, 237, 237, 0.2);
+  --border-active: rgba(237, 237, 237, 0.24);
+  --border-selected: rgba(237, 237, 237, 0.28);
+  --border-focus: rgba(237, 237, 237, 0.32);
+  --border-outline: rgba(237, 237, 237, 0.4);
+  --border-outline-strong: rgba(237, 237, 237, 0.45);
 
   --control-height: 36px;
   --control-font-size: 14px;
   --control-padding-x: 12px;
   --control-padding-y: 8px;
 
+  --surface-hover-faint: rgba(255, 255, 255, 0.025);
   --surface-hover-subtle: rgba(255, 255, 255, 0.035);
+  --surface-overlay-soft: rgba(255, 255, 255, 0.05);
   --surface-active-subtle: rgba(255, 255, 255, 0.055);
   --surface-overlay-subtle: rgba(237, 237, 237, 0.06);
   --surface-overlay: rgba(255, 255, 255, 0.06);
+  --surface-overlay-hover: rgba(255, 255, 255, 0.07);
+  --surface-overlay-muted: rgba(255, 255, 255, 0.08);
   --surface-overlay-strong: rgba(255, 255, 255, 0.1);
-  --surface-overlay-border: rgba(237, 237, 237, 0.14);
+  --surface-overlay-heavy: rgba(255, 255, 255, 0.12);
 
+  --text-white: #ffffff;
   --text-primary: #ededed;
   --text-secondary: #b4b4ba;
+  --text-tertiary: #a1a1a6;
   --text-muted: #9898a0;
   --text-dim: #8b8b93;
+  --text-subtle: #76767d;
+  --text-danger: #fca5a5;
+  --text-success: #86efac;
+  --text-warning: #fcd34d;
+  --text-info: #93c5fd;
 
   --accent-primary: #4ade80;
-  --accent-primary-soft: rgba(74, 222, 128, 0.14);
   --accent-primary-border: rgba(74, 222, 128, 0.3);
 
   --accent-green: rgba(74, 222, 128, 0.85);
-  --accent-yellow: rgba(245, 158, 11, 0.85);
   --accent-red: rgba(248, 113, 113, 0.85);
-  --accent-purple: hsla(270, 70%, 60%, 0.8);
-  --accent-orange: hsla(25, 95%, 55%, 0.8);
-  --accent-pink: hsla(330, 80%, 60%, 0.8);
-  --accent-aqua: hsla(180, 70%, 50%, 0.8);
-  --accent-blue: rgba(96, 165, 250, 0.85);
-  --accent-teal: hsla(170, 70%, 45%, 0.8);
-  --accent-indigo: hsla(235, 75%, 60%, 0.8);
-  --accent-lime: hsla(85, 60%, 45%, 0.8);
-  --accent-amber: rgba(245, 158, 11, 0.85);
-  --accent-rose: hsla(350, 80%, 60%, 0.8);
-  --accent-violet: rgba(167, 139, 250, 0.85);
-  --accent-cyan: hsla(190, 85%, 50%, 0.8);
   --accent-green-solid: #4ade80;
   --accent-yellow-solid: #f59e0b;
   --accent-red-solid: #f87171;
@@ -75,18 +86,25 @@
   --accent-violet-solid: #a78bfa;
   --accent-cyan-solid: #22d3ee;
 
+  --radius-xs: 4px;
   --radius-sm: 6px;
+  --radius-control: 8px;
   --radius-md: 10px;
+  --radius-card: 12px;
   --radius-lg: 14px;
   --radius-xl: 18px;
+  --radius-full: 999px;
+  --radius-round: 50%;
 
-  --z-base: 0;
   --z-raised: 10;
+  --z-overlay: 20;
   --z-sticky: 50;
+  --z-mobile-nav: 60;
   --z-dropdown: 100;
-  --z-tooltip: 1200;
   --z-modal-backdrop: 1000;
   --z-modal: 1001;
+  --z-tooltip: 1200;
+  --z-editor-tooltip: 10000;
   --z-skip-link: 11000;
 
   --ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);
@@ -97,9 +115,7 @@
 
   --font-weight-li: 400;
   --font-weight-md: 500;
-  --font-weight-hv: 600;
 
-  --divider-color: rgba(237, 237, 237, 0.08);
   --chart-grid: rgba(237, 237, 237, 0.06);
   --chart-border: rgba(237, 237, 237, 0.12);
   --chart-tooltip-bg: #16171a;
@@ -107,11 +123,15 @@
   --status-success: #4ade80;
   --status-success-soft: rgba(74, 222, 128, 0.12);
   --status-success-border: rgba(74, 222, 128, 0.28);
+  --status-warning: #f59e0b;
+  --status-warning-soft: rgba(245, 158, 11, 0.12);
   --status-error: #f87171;
+  --status-danger-solid: #ef4444;
   --status-error-bg: rgba(248, 113, 113, 0.08);
   --status-error-soft: rgba(248, 113, 113, 0.12);
+  --status-error-border-subtle: rgba(248, 113, 113, 0.22);
   --status-error-border: rgba(248, 113, 113, 0.28);
-  --status-warning-soft: rgba(245, 158, 11, 0.12);
+  --status-error-border-strong: rgba(248, 113, 113, 0.35);
 }
 
 * {
@@ -263,3 +283,82 @@ select {
 }
 
 
+
+/* Shared deduplicated UI patterns */
+
+/* Shared inline error banners */
+.credits__error,
+.devices__error,
+.notifications-panel__error,
+.team-panel__error {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  border: 1px solid var(--status-error-border-strong);
+  border-radius: var(--radius-card);
+  background: var(--bg-card);
+  color: var(--text-danger);
+  font-size: 13px;
+}
+
+/* Shared transparent icon buttons */
+.automations-panel__icon-btn,
+.integrations-panel__icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-control);
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: background-color var(--motion-fast) ease, color var(--motion-fast) ease, border-color var(--motion-fast) ease;
+}
+
+/* Shared stacked list resets */
+.locations__list,
+.locations__device-list,
+.notifications-panel__list,
+.users-panel__list,
+.staff-user-detail__teamList,
+.team-panel__list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Shared 8px status dots */
+.n-sidebar__dot,
+.ov-device-row__dot,
+.ov-skel--dot {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-round);
+  flex-shrink: 0;
+}
+
+/* Shared 16px section titles */
+.credits__surface-title,
+.devices__settings-title,
+.integrations-panel__title {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 16px;
+  font-weight: 500;
+}
+
+/* Shared 15px card/section headings */
+.devices__chart-header h4,
+.sidebar-customise-page__sectionHead h2,
+.team-panel__section-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--text-primary);
+}

@@ -12,7 +12,7 @@
   height: 1.75rem;
   padding: 0;
   border: none;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   background: transparent;
   color: var(--text-primary);
   cursor: pointer;
@@ -66,7 +66,7 @@
   position: absolute;
   bottom: calc(100% + 0.375rem);
   right: 0;
-  z-index: 100;
+  z-index: var(--z-dropdown);
   display: flex;
   flex-direction: column;
   width: min(17rem, calc(100vw - 2rem));
@@ -118,14 +118,14 @@
   width: 100%;
   padding: 0.5rem 0.75rem;
   border: 1px solid var(--border-subtle);
-  border-radius: calc(var(--radius-md) - 2px);
+  border-radius: var(--radius-control);
   background: var(--bg-surface);
   color: var(--text-primary);
   font: inherit;
   font-size: 0.82rem;
   font-weight: var(--font-weight-md);
   cursor: pointer;
-  transition: background-color 0.15s ease, border-color 0.15s ease;
+  transition: background-color var(--motion-fast) ease, border-color var(--motion-fast) ease;
 }
 
 .context-gauge__action:hover:not(:disabled) {

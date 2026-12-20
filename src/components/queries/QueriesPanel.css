@@ -104,7 +104,7 @@
   border-color: var(--border-strong);
   background: var(--bg-elevated);
   color: var(--text-primary);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 1px 0 var(--surface-overlay-muted);
 }
 
 .queries-panel__assist-upgrade {
@@ -281,7 +281,7 @@
   border-color: var(--border-hairline);
   background: var(--bg-elevated);
   color: var(--text-primary);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 1px 0 var(--surface-overlay-muted);
 }
 
 .queries-panel__format-button {
@@ -319,7 +319,7 @@
 }
 
 .queries-panel__editor {
-  background: var(--bg-sidebar);
+  background: var(--code-bg);
 }
 
 .queries-panel__editor .cm-theme,
@@ -329,20 +329,21 @@
 }
 
 .queries-panel__editor .cm-editor {
-  background: var(--bg-sidebar);
-  font-family: var(--font-family-mono);
+  background: var(--code-bg);
+  color: var(--code-fg);
+  font-family: var(--code-font-family);
   font-size: 13px;
-  line-height: 1.55;
+  line-height: var(--code-line-height);
 }
 
 .queries-panel__editor .cm-gutters {
-  background: var(--bg-sidebar);
-  border-right: 1px solid var(--border-hairline);
-  color: var(--text-dim);
+  background: var(--code-gutter-bg);
+  border-right: 1px solid var(--code-gutter-border);
+  color: var(--code-gutter-fg);
 }
 
 .queries-panel__editor .cm-activeLine {
-  background: rgba(255, 255, 255, 0.025);
+  background: var(--code-active-line);
 }
 
 .queries-panel__editor .cm-activeLineGutter {
@@ -387,7 +388,7 @@
 .queries-panel__meta-dot {
   width: 3px;
   height: 3px;
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   background: var(--text-dim);
   opacity: 0.7;
 }
@@ -426,7 +427,7 @@
   margin-left: 4px;
   padding: 2px 6px;
   border: 1px solid rgba(0, 0, 0, 0.16);
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   background: rgba(0, 0, 0, 0.12);
 }
 
@@ -470,7 +471,7 @@
 
 /* CodeMirror Tooltips */
 body .cm-tooltip {
-  z-index: 10000 !important;
+  z-index: var(--z-editor-tooltip) !important;
 }
 
 body .cm-tooltip:not(.cm-tooltip-autocomplete) {
@@ -737,7 +738,7 @@ body .cm-tooltip-lint .cm-diagnostic:first-child {
   max-width: 280px;
   height: 40px;
   padding: 0 12px;
-  border-bottom: 1px solid rgba(237, 237, 237, 0.05);
+  border-bottom: 1px solid var(--border-faint);
   color: var(--text-secondary);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -755,7 +756,7 @@ body .cm-tooltip-lint .cm-diagnostic:first-child {
 }
 
 .queries-panel__table tbody tr:hover td {
-  background: rgba(255, 255, 255, 0.025);
+  background: var(--surface-hover-faint);
   color: var(--text-primary);
 }
 
@@ -784,13 +785,13 @@ body .cm-tooltip-lint .cm-diagnostic:first-child {
   margin: 0;
   overflow: auto;
   padding: 16px;
-  border: 1px solid var(--border-hairline);
+  border: 1px solid var(--code-border);
   border-radius: var(--radius-lg);
-  background: var(--bg-sidebar);
-  color: var(--text-primary);
-  font-family: var(--font-family-mono);
+  background: var(--code-bg);
+  color: var(--code-fg);
+  font-family: var(--code-font-family);
   font-size: 12px;
-  line-height: 1.55;
+  line-height: var(--code-line-height);
   white-space: pre;
   user-select: text;
   animation: ayphr-view-in var(--motion-base) var(--ease-out-expo) both;

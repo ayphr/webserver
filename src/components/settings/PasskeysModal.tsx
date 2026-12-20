@@ -6,7 +6,7 @@ import { api } from '../../lib/api';
 import { browserSupportsPasskeys, registerPasskey } from '../../lib/passkeys';
 import { getRelativeTime } from '../../lib/date';
 import { Button, ConfirmDialog, Input, Modal, SkeletonRows } from '../common';
-import './PasskeysModal.css';
+import '../common/ModalForm.css';
 
 export interface PasskeysModalProps {
   isOpen: boolean;
@@ -22,21 +22,21 @@ export interface PasskeyRowProps {
 
 export function PasskeyRow({ passkey, disabled, onRename, onRemove }: PasskeyRowProps) {
   return (
-    <li className="passkeys-modal__item">
-      <span className="passkeys-modal__icon">
+    <li className="modal-list__item">
+      <span className="modal-list__icon">
         <IconFingerprint size={20} strokeWidth={1.75} />
       </span>
-      <div className="passkeys-modal__details">
-        <div className="passkeys-modal__title-row">
-          <span className="passkeys-modal__title">{passkey.name}</span>
-          {passkey.backedUp && <span className="passkeys-modal__badge">Synced</span>}
+      <div className="modal-list__details">
+        <div className="modal-list__title-row">
+          <span className="modal-list__title">{passkey.name}</span>
+          {passkey.backedUp && <span className="modal-list__badge">Synced</span>}
         </div>
-        <span className="passkeys-modal__meta">Added {getRelativeTime(passkey.createdAt)}</span>
+        <span className="modal-list__meta">Added {getRelativeTime(passkey.createdAt)}</span>
         {passkey.lastUsedAt && (
-          <span className="passkeys-modal__meta">Last used {getRelativeTime(passkey.lastUsedAt)}</span>
+          <span className="modal-list__meta">Last used {getRelativeTime(passkey.lastUsedAt)}</span>
         )}
       </div>
-      <div className="passkeys-modal__actions">
+      <div className="modal-list__actions">
         <Button variant="secondary" disabled={disabled} onClick={() => onRename(passkey)}>Rename</Button>
         <Button variant="secondary" disabled={disabled} onClick={() => onRemove(passkey)}>Remove</Button>
       </div>
@@ -149,21 +149,21 @@ export function PasskeysModal({ isOpen, onClose }: PasskeysModalProps) {
         {isLoading && <div aria-busy="true" aria-label="Loading passkeys"><SkeletonRows count={3} height={56} /></div>}
 
         {!supported && (
-          <p className="passkeys-modal__notice" role="status">
+          <p className="modal-form__notice" role="status">
             This browser cannot use passkeys. You can still manage passkeys created elsewhere.
           </p>
         )}
 
         {!isLoading && error && (
-          <div className="passkeys-modal__error" role="alert">
+          <div className="modal-form__error" role="alert">
             <IconAlertCircle aria-hidden="true" size={18} strokeWidth={1.75} />
             <span>{error}</span>
           </div>
         )}
 
-        <div className="passkeys-modal__bulk">
+        <div className="modal-list__bulk modal-list__bulk--split">
           {passkeysQuery.data && (
-            <span className="passkeys-modal__count">{passkeys.length} of {MAX_PASSKEYS_PER_USER} passkeys</span>
+            <span className="modal-list__count">{passkeys.length} of {MAX_PASSKEYS_PER_USER} passkeys</span>
           )}
           <Button
             variant="primary"
@@ -180,11 +180,11 @@ export function PasskeysModal({ isOpen, onClose }: PasskeysModalProps) {
         </div>
 
         {!isLoading && !error && passkeys.length === 0 && (
-          <p className="passkeys-modal__status">No passkeys yet. Add one to sign in without a password.</p>
+          <p className="modal-list__status">No passkeys yet. Add one to sign in without a password.</p>
         )}
 
         {!isLoading && passkeys.length > 0 && (
-          <ul className="passkeys-modal__list">
+          <ul className="modal-list__items">
             {passkeys.map((passkey) => (
               <PasskeyRow
                 key={passkey.id}
@@ -207,19 +207,21 @@ export function PasskeysModal({ isOpen, onClose }: PasskeysModalProps) {
         confirmDisabled={!addPassword || isAdding}
         size="sm"
       >
-        <Input
-          label="Current password"
-          type="password"
-          revealable
-          autoComplete="current-password"
-          value={addPassword}
-          onChange={(event) => {
-            setAddPassword(event.target.value);
-            setAddError(null);
-          }}
-        />
-        <p className="passkeys-modal__note">Your password is only used to authorize the new passkey.</p>
-        {addError && <p className="passkeys-modal__error" role="alert">{addError}</p>}
+        <div className="modal-form__body">
+          <Input
+            label="Current password"
+            type="password"
+            revealable
+            autoComplete="current-password"
+            value={addPassword}
+            onChange={(event) => {
+              setAddPassword(event.target.value);
+              setAddError(null);
+            }}
+          />
+          <p className="modal-form__note">Your password is only used to authorize the new passkey.</p>
+          {addError && <p className="modal-form__error" role="alert">{addError}</p>}
+        </div>
       </Modal>
 
       <Modal

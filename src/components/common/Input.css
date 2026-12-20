@@ -38,8 +38,8 @@
   font-size: var(--control-font-size);
   font-weight: var(--font-weight-li);
   transition:
-    border-color var(--motion-fast, 150ms) var(--ease-out-expo),
-    background-color var(--motion-fast, 150ms) var(--ease-out-expo);
+    border-color var(--motion-fast) var(--ease-out-expo),
+    background-color var(--motion-fast) var(--ease-out-expo);
 
   &::placeholder {
     color: var(--text-dim);
@@ -87,8 +87,8 @@
   color: var(--text-secondary);
   cursor: pointer;
   transition:
-    color var(--motion-fast, 150ms) var(--ease-out-expo),
-    background-color var(--motion-fast, 150ms) var(--ease-out-expo);
+    color var(--motion-fast) var(--ease-out-expo),
+    background-color var(--motion-fast) var(--ease-out-expo);
 
   &:hover {
     color: var(--text-primary);

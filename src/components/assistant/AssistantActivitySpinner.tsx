@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react';
 import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion';
-import './AssistantActivitySpinner.css';
+import './AssistantMessages.css';
 
 type AssistantActivitySpinnerProps = {
   size?: number;

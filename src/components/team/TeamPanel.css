@@ -6,20 +6,8 @@
 
 .team-panel__loading,
 .team-panel__empty {
-  color: #a1a1a6;
+  color: var(--text-tertiary);
   font-size: 14px;
-}
-
-.team-panel__error {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 12px 16px;
-  border: 1px solid rgba(248, 113, 113, 0.35);
-  border-radius: 12px;
-  background: #141518;
-  color: #fca5a5;
-  font-size: 13px;
 }
 
 .team-panel__switcher {
@@ -47,7 +35,7 @@
 
 .team-panel__team-count {
   padding-bottom: 10px;
-  color: #76767d;
+  color: var(--text-subtle);
   font-size: 12px;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -73,15 +61,15 @@
   font-size: 20px;
   font-weight: 500;
   letter-spacing: 0;
-  color: #ededed;
+  color: var(--text-primary);
 }
 
 .team-panel__badge {
   padding: 2px 10px;
-  border-radius: 999px;
-  border: 1px solid rgba(237, 237, 237, 0.1);
-  background: #1c1e22;
-  color: #a1a1a6;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--border-control);
+  background: var(--bg-popover);
+  color: var(--text-tertiary);
   font-size: 12px;
   font-weight: 400;
   text-transform: capitalize;
@@ -98,9 +86,9 @@
   flex-direction: column;
   gap: 16px;
   padding: 20px;
-  border: 1px solid rgba(237, 237, 237, 0.08);
-  border-radius: 14px;
-  background: #141518;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--bg-card);
 }
 
 .team-panel__section--plain {
@@ -110,7 +98,7 @@
 }
 
 .team-panel__section--danger {
-  border-color: rgba(248, 113, 113, 0.22);
+  border-color: var(--status-error-border-subtle);
 }
 
 .team-panel__section-head {
@@ -119,17 +107,10 @@
   gap: 4px;
 }
 
-.team-panel__section-title {
-  margin: 0;
-  font-size: 15px;
-  font-weight: 500;
-  color: #ededed;
-}
-
 .team-panel__section-desc {
   margin: 0;
   font-size: 13px;
-  color: #a1a1a6;
+  color: var(--text-tertiary);
 }
 
 .team-panel__name-form {
@@ -153,7 +134,7 @@
   margin: 0;
   padding: 8px 12px;
   border: 1px solid var(--status-success-border);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--status-success-soft);
   color: var(--status-success);
   font-size: 13px;
@@ -167,24 +148,15 @@
   flex-wrap: wrap;
 }
 
-.team-panel__list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
 .team-panel__list-item {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
   padding: 12px 16px;
-  border: 1px solid rgba(237, 237, 237, 0.08);
-  border-radius: 12px;
-  background: #191b1f;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  background: var(--bg-card-hover);
 }
 
 .team-panel__member-info {
@@ -196,13 +168,13 @@
 }
 
 .team-panel__member-name {
-  color: #ededed;
+  color: var(--text-primary);
   font-size: 14px;
   font-weight: 500;
 }
 
 .team-panel__member-role {
-  color: #76767d;
+  color: var(--text-subtle);
   font-size: 12px;
   text-transform: capitalize;
 }
@@ -251,7 +223,7 @@
   top: 50%;
   left: 12px;
   z-index: 1;
-  color: #76767d;
+  color: var(--text-subtle);
   pointer-events: none;
   transform: translateY(-50%);
 }
@@ -272,31 +244,31 @@
 .team-panel__audit-filter-btn {
   height: 30px;
   padding: 0 10px;
-  border: 1px solid rgba(237, 237, 237, 0.08);
-  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-control);
   background: transparent;
-  color: #a1a1a6;
+  color: var(--text-tertiary);
   font-family: inherit;
   font-size: 12px;
   font-weight: 500;
   cursor: pointer;
-  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+  transition: background-color var(--motion-fast) ease, border-color var(--motion-fast) ease, color var(--motion-fast) ease;
 }
 
 .team-panel__audit-filter-btn:hover {
   background: rgba(255, 255, 255, 0.04);
-  color: #ededed;
+  color: var(--text-primary);
 }
 
 .team-panel__audit-filter-btn.is-active {
-  border-color: rgba(237, 237, 237, 0.18);
-  background: #1e2024;
-  color: #ededed;
+  border-color: var(--border-control-hover);
+  background: var(--bg-elevated);
+  color: var(--text-primary);
 }
 
 .team-panel__audit-summary {
   margin-left: auto;
-  color: #76767d;
+  color: var(--text-subtle);
   font-family: var(--font-family-mono);
   font-size: 12px;
   font-variant-numeric: tabular-nums;
@@ -306,9 +278,9 @@
   list-style: none;
   margin: 0;
   padding: 0;
-  border: 1px solid rgba(237, 237, 237, 0.08);
-  border-radius: 12px;
-  background: #16171a;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  background: var(--bg-surface);
   overflow: hidden;
 }
 
@@ -317,7 +289,7 @@
   align-items: flex-start;
   gap: 12px;
   padding: 12px 16px;
-  border-bottom: 1px solid rgba(237, 237, 237, 0.06);
+  border-bottom: 1px solid var(--border-faint);
 }
 
 .team-panel__audit-row:last-child {
@@ -331,10 +303,10 @@
   width: 32px;
   height: 32px;
   flex: 0 0 32px;
-  border: 1px solid rgba(237, 237, 237, 0.08);
-  border-radius: 8px;
-  background: #1e2024;
-  color: #a1a1a6;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-control);
+  background: var(--bg-elevated);
+  color: var(--text-tertiary);
 }
 
 .team-panel__audit-body {
@@ -353,13 +325,13 @@
 }
 
 .team-panel__audit-action {
-  color: #ededed;
+  color: var(--text-primary);
   font-size: 13px;
   font-weight: 500;
 }
 
 .team-panel__audit-actor {
-  color: #a1a1a6;
+  color: var(--text-tertiary);
   font-size: 12px;
 }
 
@@ -371,17 +343,17 @@
 
 .team-panel__audit-tag {
   padding: 2px 8px;
-  border: 1px solid rgba(237, 237, 237, 0.08);
-  border-radius: 6px;
-  background: rgba(255, 255, 255, 0.025);
-  color: #76767d;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--surface-hover-faint);
+  color: var(--text-subtle);
   font-family: var(--font-family-mono);
   font-size: 11px;
 }
 
 .team-panel__audit-time {
   flex: 0 0 auto;
-  color: #76767d;
+  color: var(--text-subtle);
   font-family: var(--font-family-mono);
   font-size: 12px;
   font-variant-numeric: tabular-nums;
@@ -404,7 +376,7 @@
   justify-content: space-between;
   gap: 16px;
   padding: 12px 0;
-  border-bottom: 1px solid rgba(237, 237, 237, 0.06);
+  border-bottom: 1px solid var(--border-faint);
 }
 
 .team-panel__member-row:last-child {
@@ -412,7 +384,7 @@
 }
 
 .team-panel__invite-meta {
-  color: #76767d;
+  color: var(--text-subtle);
   font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
@@ -421,16 +393,16 @@
   align-self: flex-start;
   margin-top: 4px;
   padding: 2px 8px;
-  border-radius: 999px;
-  border: 1px solid rgba(248, 113, 113, 0.3);
-  background: rgba(248, 113, 113, 0.1);
-  color: #fca5a5;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--status-error-border);
+  background: var(--status-error-soft);
+  color: var(--text-danger);
   font-size: 11px;
   font-weight: 500;
 }
 
 .team-panel__invite-copy-error {
-  color: #fca5a5;
+  color: var(--text-danger);
   font-size: 12px;
 }
 
@@ -474,14 +446,14 @@
 
 .team-panel__usage-row-modern__icon {
   display: inline-flex;
-  color: #76767d;
+  color: var(--text-subtle);
   flex-shrink: 0;
 }
 
 .team-panel__usage-row-modern__label {
   font-size: 14px;
   font-weight: 500;
-  color: #ededed;
+  color: var(--text-primary);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -489,7 +461,7 @@
 
 .team-panel__usage-row-modern__value {
   font-size: 13px;
-  color: #a1a1a6;
+  color: var(--text-tertiary);
   font-family: var(--font-family-mono);
   font-variant-numeric: tabular-nums;
   flex-shrink: 0;
@@ -509,7 +481,7 @@
 
 .team-panel__subscription-current {
   margin: 4px 0 0;
-  color: #a1a1a6;
+  color: var(--text-tertiary);
   font-size: 13px;
 }
 
@@ -535,20 +507,20 @@
   flex-direction: column;
   gap: 16px;
   padding: 20px;
-  border: 1px solid rgba(237, 237, 237, 0.08);
-  border-radius: 12px;
-  background: #111214;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  background: var(--bg-base);
 }
 
 .team-panel__plan--current {
-  border-color: rgba(237, 237, 237, 0.22);
-  background: #191b1f;
+  border-color: var(--border-active);
+  background: var(--bg-card-hover);
 }
 
 .team-panel__free-plan {
-  border: 1px solid rgba(237, 237, 237, 0.08);
-  border-radius: 12px;
-  background: #111214;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  background: var(--bg-base);
   overflow: hidden;
 }
 
@@ -560,17 +532,17 @@
   padding: 12px 16px;
   border: 0;
   background: transparent;
-  color: #a1a1a6;
+  color: var(--text-tertiary);
   cursor: pointer;
   font: inherit;
   font-size: 13px;
   text-align: left;
-  transition: color 150ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: color var(--motion-fast) var(--ease-out-expo), background-color var(--motion-fast) var(--ease-out-expo);
 }
 
 .team-panel__free-toggle:hover {
-  color: #ededed;
-  background: rgba(255, 255, 255, 0.03);
+  color: var(--text-primary);
+  background: var(--surface-hover-subtle);
 }
 
 .team-panel__free-content {
@@ -580,8 +552,8 @@
   flex-wrap: wrap;
   gap: 12px;
   padding: 12px 16px;
-  border-top: 1px solid rgba(237, 237, 237, 0.06);
-  color: #a1a1a6;
+  border-top: 1px solid var(--border-faint);
+  color: var(--text-tertiary);
   font-size: 13px;
 }
 
@@ -600,22 +572,22 @@
 
 .team-panel__plan-badge {
   padding: 2px 8px;
-  border-radius: 6px;
-  border: 1px solid rgba(237, 237, 237, 0.14);
-  background: rgba(255, 255, 255, 0.05);
-  color: #ededed;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--surface-overlay-soft);
+  color: var(--text-primary);
   font-size: 11px;
   font-weight: 500;
 }
 
 .team-panel__plan-name {
-  color: #ededed;
+  color: var(--text-primary);
   font-size: 15px;
   font-weight: 500;
 }
 
 .team-panel__plan-price {
-  color: #ededed;
+  color: var(--text-primary);
   font-size: 24px;
   font-weight: 500;
   letter-spacing: -0.02em;
@@ -623,7 +595,7 @@
 }
 
 .team-panel__plan-price span {
-  color: #76767d;
+  color: var(--text-subtle);
   font-size: 13px;
   font-weight: 400;
 }
@@ -635,14 +607,14 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  color: #a1a1a6;
+  color: var(--text-tertiary);
   font-size: 13px;
   flex: 1;
 }
 
 .team-panel__subscription-note {
   margin: 0;
-  color: #76767d;
+  color: var(--text-subtle);
   font-size: 12px;
 }
 

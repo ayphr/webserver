@@ -1,0 +1,63 @@
+/* Shared identity display primitives (Avatar, UsernameDisplay). */
+
+.avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border-radius: var(--radius-round);
+  object-fit: cover;
+  overflow: hidden;
+}
+
+.avatar--fallback {
+  background-color: var(--bg-input);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  font-weight: var(--font-weight-md);
+  line-height: 1;
+  user-select: none;
+}
+
+.avatar--error {
+  background-color: var(--status-error-bg);
+  border: 1px solid var(--status-error-border);
+  color: var(--status-error);
+  line-height: 1;
+  user-select: none;
+}
+
+.username-display {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  font-size: 1.1rem;
+}
+
+.username-display__icons {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+  flex-shrink: 0;
+}
+
+.username-display__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+}
+
+.username-display__username {
+  font-weight: var(--font-weight-md);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.username-display__flag {
+  font-size: 1.1rem;
+  flex-shrink: 0;
+}

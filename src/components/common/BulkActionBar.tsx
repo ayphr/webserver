@@ -40,6 +40,7 @@ export function BulkActionBar({
             </span>
           }
         />
+        <span className="bulk-action-bar__divider" aria-hidden="true" />
         <button
           type="button"
           className="bulk-action-bar__clear"

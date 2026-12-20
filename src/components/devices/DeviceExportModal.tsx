@@ -3,7 +3,7 @@ import { IconBraces, IconDownload, IconFileSpreadsheet } from '@tabler/icons-rea
 import { api } from '../../lib/api';
 import { downloadTextFile, slugifyFilename, type ExportFormat } from '../../lib/export';
 import { Button, Input, Modal } from '../common';
-import './DeviceExportModal.css';
+import '../common/ModalForm.css';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -76,7 +76,6 @@ export const DeviceExportModal = ({
     const start = toLocalInput(new Date(now.getTime() - DAY_MS));
     const end = toLocalInput(now);
     // Each opening starts from a fresh last-24h range.
-     
     setFormat('csv');
     setFrom(start);
     setTo(end);
@@ -125,106 +124,13 @@ export const DeviceExportModal = ({
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="Export telemetry data" size="md" showCancel={false}>
-      <div className="device-export">
-        <p className="device-export__intro">
-          Download every telemetry point recorded for <strong>{deviceName}</strong> in the selected range,
-          straight from the server. This is independent of the graph&apos;s current time period.
-        </p>
-
-        <div className="device-export__range">
-          <label className="device-export__field">
-            <span className="device-export__label">From</span>
-            <Input
-              type="datetime-local"
-              value={from}
-              onChange={(event) => {
-                setFrom(event.target.value);
-                changeRange(event.target.value, to);
-              }}
-            />
-          </label>
-          <label className="device-export__field">
-            <span className="device-export__label">To</span>
-            <Input
-              type="datetime-local"
-              value={to}
-              onChange={(event) => {
-                setTo(event.target.value);
-                changeRange(from, event.target.value);
-              }}
-            />
-          </label>
-        </div>
-
-        {rangeInvalid && (
-          <p className="device-export__error" role="alert">Choose a valid range with From before To.</p>
-        )}
-        {error && (
-          <p className="device-export__error" role="alert">{error}</p>
-        )}
-
-        <div className="device-export__summary">
-          <div>
-            <span className="device-export__label">Points</span>
-            <span className="device-export__value">
-              {isPreviewLoading
-                ? 'Counting...'
-                : previewCount === null
-                  ? '—'
-                  : previewCount.toLocaleString()}
-            </span>
-          </div>
-          <div>
-            <span className="device-export__label">Range</span>
-            <span className="device-export__value device-export__value--range">
-              {fromIso && toIsoValue
-                ? `${new Date(fromIso).toLocaleString()} → ${new Date(toIsoValue).toLocaleString()}`
-                : '—'}
-            </span>
-          </div>
-          <div>
-            <span className="device-export__label">File</span>
-            <span className="device-export__value device-export__value--file">{filename}</span>
-          </div>
-        </div>
-
-        <div className="device-export__formats" role="radiogroup" aria-label="Export format">
-          <button
-            type="button"
-            role="radio"
-            aria-checked={format === 'csv'}
-            className={`device-export__format ${format === 'csv' ? 'is-active' : ''}`}
-            onClick={() => setFormat('csv')}
-          >
-            <IconFileSpreadsheet size={20} strokeWidth={1.75} />
-            <span>
-              <strong>CSV</strong>
-              <small>Spreadsheet-friendly, one row per data point</small>
-            </span>
-          </button>
-          <button
-            type="button"
-            role="radio"
-            aria-checked={format === 'json'}
-            className={`device-export__format ${format === 'json' ? 'is-active' : ''}`}
-            onClick={() => setFormat('json')}
-          >
-            <IconBraces size={20} strokeWidth={1.75} />
-            <span>
-              <strong>JSON</strong>
-              <small>Structured data for scripts and APIs</small>
-            </span>
-          </button>
-        </div>
-
-        {!rangeInvalid && !isPreviewLoading && previewCount === 0 && (
-          <div className="device-export__empty">
-            There are no data points to export in this range.
-          </div>
-        )}
-
-        <div className="device-export__actions">
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title="Export telemetry data"
+      size="md"
+      footer={(
+        <>
           <Button variant="secondary" onClick={onClose}>
             Cancel
           </Button>
@@ -237,7 +143,106 @@ export const DeviceExportModal = ({
             <IconDownload size={16} strokeWidth={1.75} />
             Download {format.toUpperCase()}
           </Button>
+        </>
+      )}
+    >
+      <div className="modal-form__body">
+        <p className="modal-form__hint">
+          Download every telemetry point recorded for <strong>{deviceName}</strong> in the selected range,
+          straight from the server. This is independent of the graph&apos;s current time period.
+        </p>
+
+        <div className="modal-form__grid-2">
+          <label className="modal-form__section">
+            <span className="modal-form__summary-label">From</span>
+            <Input
+              type="datetime-local"
+              value={from}
+              onChange={(event) => {
+                setFrom(event.target.value);
+                changeRange(event.target.value, to);
+              }}
+            />
+          </label>
+          <label className="modal-form__section">
+            <span className="modal-form__summary-label">To</span>
+            <Input
+              type="datetime-local"
+              value={to}
+              onChange={(event) => {
+                setTo(event.target.value);
+                changeRange(from, event.target.value);
+              }}
+            />
+          </label>
         </div>
+
+        {rangeInvalid && (
+          <p className="modal-form__error" role="alert">Choose a valid range with From before To.</p>
+        )}
+        {error && (
+          <p className="modal-form__error" role="alert">{error}</p>
+        )}
+
+        <div className="modal-form__summary modal-form__grid-3">
+          <div className="modal-form__summary-item">
+            <span className="modal-form__summary-label">Points</span>
+            <span className="modal-form__value">
+              {isPreviewLoading
+                ? 'Counting...'
+                : previewCount === null
+                  ? '—'
+                  : previewCount.toLocaleString()}
+            </span>
+          </div>
+          <div className="modal-form__summary-item">
+            <span className="modal-form__summary-label">Range</span>
+            <span className="modal-form__value modal-form__value--wrap">
+              {fromIso && toIsoValue
+                ? `${new Date(fromIso).toLocaleString()} → ${new Date(toIsoValue).toLocaleString()}`
+                : '—'}
+            </span>
+          </div>
+          <div className="modal-form__summary-item">
+            <span className="modal-form__summary-label">File</span>
+            <span className="modal-form__value">{filename}</span>
+          </div>
+        </div>
+
+        <div className="modal-form__grid-2" role="radiogroup" aria-label="Export format">
+          <button
+            type="button"
+            role="radio"
+            aria-checked={format === 'csv'}
+            className={`modal-form__option ${format === 'csv' ? 'is-active' : ''}`}
+            onClick={() => setFormat('csv')}
+          >
+            <IconFileSpreadsheet size={20} strokeWidth={1.75} />
+            <span>
+              <strong>CSV</strong>
+              <small>Spreadsheet-friendly, one row per data point</small>
+            </span>
+          </button>
+          <button
+            type="button"
+            role="radio"
+            aria-checked={format === 'json'}
+            className={`modal-form__option ${format === 'json' ? 'is-active' : ''}`}
+            onClick={() => setFormat('json')}
+          >
+            <IconBraces size={20} strokeWidth={1.75} />
+            <span>
+              <strong>JSON</strong>
+              <small>Structured data for scripts and APIs</small>
+            </span>
+          </button>
+        </div>
+
+        {!rangeInvalid && !isPreviewLoading && previewCount === 0 && (
+          <div className="modal-form__empty">
+            There are no data points to export in this range.
+          </div>
+        )}
       </div>
     </Modal>
   );

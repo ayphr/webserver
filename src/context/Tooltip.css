@@ -23,7 +23,7 @@
   opacity: 0;
   visibility: hidden;
   transform: translate(-50%, 0);
-  transition: opacity 0.12s ease;
+  transition: opacity var(--motion-press) ease;
 }
 
 .ayphr-tooltip--visible {

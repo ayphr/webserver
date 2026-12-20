@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { api } from '../../lib/api';
 import { Modal, Button } from './index';
-import './PunishModal.css';
+import './ModalForm.css';
 import { formatDuration, parseDuration } from '@common';
 import type { Punishment } from '@common';
 
@@ -84,63 +84,13 @@ export const PunishModal: React.FC<PunishModalProps> = ({
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title={`Suspend ${username}`} size="md" showCancel={false}>
-      <div className="punish-modal__body">
-        <div className="punish-modal__section">
-          <label className="punish-modal__label">Duration</label>
-          <div className="punish-modal__presets">
-            {[
-              { label: '1 hour', value: '1h' },
-              { label: '1 day', value: '1d' },
-              { label: '3 days', value: '3d' },
-              { label: '1 week', value: '1w' },
-              { label: '2 weeks', value: '2w' },
-              { label: 'Permanent', value: 'permanent' },
-            ].map((preset) => (
-              <button
-                key={preset.value}
-                type="button"
-                className={`punish-modal__preset ${durationInput === preset.value ? 'punish-modal__preset--active' : ''}`}
-                onClick={() => setDurationInput(preset.value)}
-                disabled={isLoading}
-              >
-                {preset.label}
-              </button>
-            ))}
-          </div>
-          <p className="punish-modal__hint">Or enter a custom duration (e.g. 1w2d3h, 30m) or "permanent"</p>
-          <div className="punish-modal__duration-wrapper">
-            <input
-              id="duration"
-              type="text"
-              className="punish-modal__duration-input"
-              value={durationInput}
-              onChange={(e) => setDurationInput(e.target.value)}
-              disabled={isLoading}
-              placeholder="e.g., 1d or 1w2d"
-            />
-            <div className="punish-modal__duration-display">
-              {durationFormatted}
-            </div>
-          </div>
-        </div>
-
-        <div className="punish-modal__section">
-          <label htmlFor="reason" className="punish-modal__label">Reason</label>
-          <textarea
-            id="reason"
-            className="punish-modal__textarea"
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
-            disabled={isLoading}
-            placeholder="Explain the suspension..."
-            rows={4}
-          />
-        </div>
-
-        {error && <div className="punish-modal__error" role="alert">{error}</div>}
-
-        <div className="punish-modal__footer">
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title={`Suspend ${username}`}
+      size="md"
+      footer={(
+        <>
           <Button
             variant="secondary"
             onClick={onClose}
@@ -156,7 +106,63 @@ export const PunishModal: React.FC<PunishModalProps> = ({
           >
             Confirm
           </Button>
+        </>
+      )}
+    >
+      <div className="modal-form__body">
+        <div className="modal-form__section">
+          <label className="modal-form__label">Duration</label>
+          <div className="modal-form__presets">
+            {[
+              { label: '1 hour', value: '1h' },
+              { label: '1 day', value: '1d' },
+              { label: '3 days', value: '3d' },
+              { label: '1 week', value: '1w' },
+              { label: '2 weeks', value: '2w' },
+              { label: 'Permanent', value: 'permanent' },
+            ].map((preset) => (
+              <button
+                key={preset.value}
+                type="button"
+                className={`modal-form__preset ${durationInput === preset.value ? 'modal-form__preset--active' : ''}`}
+                onClick={() => setDurationInput(preset.value)}
+                disabled={isLoading}
+              >
+                {preset.label}
+              </button>
+            ))}
+          </div>
+          <p className="modal-form__note">Or enter a custom duration (e.g. 1w2d3h, 30m) or &quot;permanent&quot;</p>
+          <div className="modal-form__row">
+            <input
+              id="duration"
+              type="text"
+              className="modal-form__input"
+              value={durationInput}
+              onChange={(e) => setDurationInput(e.target.value)}
+              disabled={isLoading}
+              placeholder="e.g., 1d or 1w2d"
+            />
+            <div className="modal-form__display">
+              {durationFormatted}
+            </div>
+          </div>
         </div>
+
+        <div className="modal-form__section">
+          <label htmlFor="reason" className="modal-form__label">Reason</label>
+          <textarea
+            id="reason"
+            className="modal-form__textarea"
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            disabled={isLoading}
+            placeholder="Explain the suspension..."
+            rows={4}
+          />
+        </div>
+
+        {error && <div className="modal-form__error" role="alert">{error}</div>}
       </div>
     </Modal>
   );

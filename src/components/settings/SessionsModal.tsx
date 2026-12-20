@@ -15,7 +15,7 @@ import { api } from '../../lib/api';
 import { getRelativeTime } from '../../lib/date';
 import { formatLocation } from '../../lib/region';
 import { Button, ConfirmDialog, Modal, SkeletonRows } from '../common';
-import './SessionsModal.css';
+import '../common/ModalForm.css';
 
 export interface SessionsModalProps {
   isOpen: boolean;
@@ -101,18 +101,18 @@ export const SessionsModal = ({ isOpen, onClose }: SessionsModalProps) => {
         {isLoading && <div aria-busy="true" aria-label="Loading sessions"><SkeletonRows count={3} height={56} /></div>}
 
         {!isLoading && error && (
-          <div className="sessions-modal__error" role="alert">
+          <div className="modal-form__error" role="alert">
             <IconAlertCircle aria-hidden="true" size={18} strokeWidth={1.75} />
             <span>{error}</span>
           </div>
         )}
 
         {!isLoading && !error && sessions.length === 0 && (
-          <p className="sessions-modal__status">No active sessions found.</p>
+          <p className="modal-list__status">No active sessions found.</p>
         )}
 
         {!isLoading && otherSessionCount > 0 && (
-          <div className="sessions-modal__bulk">
+          <div className="modal-list__bulk">
             <Button
               variant="secondary"
               onClick={() => setIsLogoutOthersOpen(true)}
@@ -126,31 +126,31 @@ export const SessionsModal = ({ isOpen, onClose }: SessionsModalProps) => {
         )}
 
         {!isLoading && !error && sessions.length > 0 && (
-          <ul className="sessions-modal__list">
+          <ul className="modal-list__items">
             {sessions.map((session) => (
-              <li className="sessions-modal__item" key={session.id}>
-                <span className="sessions-modal__icon">
+              <li className="modal-list__item" key={session.id}>
+                <span className="modal-list__icon">
                   <DeviceIcon deviceType={session.deviceType} />
                 </span>
 
-                <div className="sessions-modal__details">
-                  <div className="sessions-modal__title-row">
-                    <span className="sessions-modal__title">{describeClient(session)}</span>
-                    {session.current && <span className="sessions-modal__badge">This device</span>}
+                <div className="modal-list__details">
+                  <div className="modal-list__title-row">
+                    <span className="modal-list__title">{describeClient(session)}</span>
+                    {session.current && <span className="modal-list__badge">This device</span>}
                   </div>
 
-                  <span className="sessions-modal__meta">
+                  <span className="modal-list__meta">
                     <IconMapPin size={14} strokeWidth={1.75} />
                     {formatLocation(session.location)}
                   </span>
 
-                  <span className="sessions-modal__meta">
+                  <span className="modal-list__meta">
                     Last active {getRelativeTime(session.lastActive)}
                   </span>
                 </div>
 
                 {!session.current && (
-                  <div className="sessions-modal__actions">
+                  <div className="modal-list__actions">
                     <Button
                       variant="secondary"
                       disabled={revokingId !== null}

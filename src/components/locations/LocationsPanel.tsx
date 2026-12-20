@@ -409,27 +409,40 @@ export const LocationsPanel = ({ onDeviceNavigate, onNavigate, locationRoute, cr
                     onClick={() => openLocation(location.id)}
                     onKeyDown={(event) => handleLocationCardKeyDown(event, location.id)}
                   >
-                    <div className="locations__location-card__content">
-                      {!location.isDefault && (
-                        <span
-                          className="locations__location-card__select"
-                          onClick={(event) => event.stopPropagation()}
-                          onKeyDown={(event) => event.stopPropagation()}
-                        >
-                          <Checkbox
-                            checked={isSelected}
-                            onChange={() => locationSelection.toggle(location.id)}
-                            aria-label={`Select ${location.name}`}
-                          />
+                    <div className="locations__location-card__header">
+                      <div className="locations__location-card__title-group">
+                        {!location.isDefault && (
+                          <span
+                            className="locations__location-card__select"
+                            onClick={(event) => event.stopPropagation()}
+                            onKeyDown={(event) => event.stopPropagation()}
+                          >
+                            <Checkbox
+                              checked={isSelected}
+                              onChange={() => locationSelection.toggle(location.id)}
+                              aria-label={`Select ${location.name}`}
+                            />
+                          </span>
+                        )}
+                        <span className="locations__location-card__name">{location.name}</span>
+                        <span className="locations__location-card__badge">
+                          {location.isDefault ? 'Default' : 'Custom'}
                         </span>
-                      )}
-                      <IconMapPin aria-hidden="true" size={18} strokeWidth={1.75} />
-                      <div>
-                        <div className="locations__location-card__name">{location.name}</div>
-                        <div className="locations__location-card__meta">
-                          {location.isDefault ? 'Default location' : 'Custom location'} · {cardStats.deviceCount} devices · {cardStats.onlineCount} online
-                        </div>
                       </div>
+                    </div>
+                    <div className="locations__location-card__footer">
+                      <span className="locations__location-card__stat">
+                        <IconMapPin aria-hidden="true" size={13} strokeWidth={1.75} />
+                        {cardStats.deviceCount} {cardStats.deviceCount === 1 ? 'device' : 'devices'}
+                      </span>
+                      <span className={`locations__location-card__stat${cardStats.onlineCount > 0 ? ' is-online' : ''}`}>
+                        {cardStats.onlineCount > 0 ? (
+                          <IconWifi aria-hidden="true" size={13} strokeWidth={1.75} />
+                        ) : (
+                          <IconWifiOff aria-hidden="true" size={13} strokeWidth={1.75} />
+                        )}
+                        {cardStats.onlineCount} online
+                      </span>
                     </div>
                   </Card>
                 );

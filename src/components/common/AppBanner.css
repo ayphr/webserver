@@ -3,17 +3,17 @@
   top: 16px;
   left: 16px;
   right: 16px;
-  z-index: 1200;
+  z-index: var(--z-tooltip);
   display: flex;
   align-items: flex-start;
   gap: 12px;
   width: min(100% - 32px, 800px);
   margin: 0 auto;
   padding: 12px 16px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 12px;
-  background: #141518;
-  color: #ededed;
+  border: 1px solid var(--surface-overlay-heavy);
+  border-radius: var(--radius-card);
+  background: var(--bg-card);
+  color: var(--text-primary);
   font-size: 13px;
   font-weight: 400;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
@@ -21,7 +21,7 @@
 
 .app-banner--absolute {
   position: absolute;
-  z-index: 40;
+  z-index: var(--z-sticky);
   box-shadow: none;
 }
 
@@ -43,7 +43,7 @@
 }
 
 .app-banner__message {
-  color: #a1a1a6;
+  color: var(--text-tertiary);
   overflow-wrap: anywhere;
 }
 

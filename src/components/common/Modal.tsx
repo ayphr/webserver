@@ -11,6 +11,8 @@ export interface ModalProps {
   onConfirm?: () => void | boolean | Promise<void | boolean>;
   title?: string;
   children?: ReactNode;
+  /** Optional custom footer content rendered inside the shared `.modal__footer`. */
+  footer?: ReactNode;
   confirmText?: string;
   cancelText?: string;
   showCancel?: boolean;
@@ -38,6 +40,7 @@ export const Modal = ({
   onConfirm,
   title,
   children,
+  footer,
   confirmText = 'Confirm',
   cancelText = 'Cancel',
   showCancel = true,
@@ -62,9 +65,9 @@ export const Modal = ({
     const frame = requestAnimationFrame(() => {
       const dialog = dialogRef.current;
       const body = dialog?.querySelector<HTMLElement>('.modal__body');
-      const footer = dialog?.querySelector<HTMLElement>('.modal__footer');
+      const footerEl = dialog?.querySelector<HTMLElement>('.modal__footer');
       const target = body?.querySelector<HTMLElement>(FOCUSABLE)
-        ?? footer?.querySelector<HTMLElement>(FOCUSABLE)
+        ?? footerEl?.querySelector<HTMLElement>(FOCUSABLE)
         ?? dialog?.querySelector<HTMLElement>('[data-modal-confirm]')
         ?? dialog?.querySelector<HTMLElement>('.modal__close')
         ?? dialog;
@@ -149,6 +152,8 @@ export const Modal = ({
     }
   };
 
+  const hasFooter = Boolean(footer) || showCancel || Boolean(onConfirm);
+
   return createPortal(
     <div className="modal-backdrop" onClick={handleBackdropClick} role="presentation">
       <div
@@ -174,23 +179,27 @@ export const Modal = ({
           {confirmError && (
             <p className="modal__error" role="alert">{confirmError}</p>
           )}
-          {(showCancel || onConfirm) && (
+          {hasFooter && (
             <div className="modal__footer">
-              {showCancel && (
-                <Button variant="secondary" onClick={requestClose} disabled={isConfirming}>
-                  {cancelText}
-                </Button>
-              )}
-              {onConfirm && (
-                <Button
-                  type="submit"
-                  data-modal-confirm
-                  variant={isDangerous ? 'danger' : 'primary'}
-                  disabled={confirmDisabled || isConfirming}
-                  isLoading={isConfirming}
-                >
-                  {confirmText}
-                </Button>
+              {footer ?? (
+                <>
+                  {showCancel && (
+                    <Button variant="secondary" onClick={requestClose} disabled={isConfirming}>
+                      {cancelText}
+                    </Button>
+                  )}
+                  {onConfirm && (
+                    <Button
+                      type="submit"
+                      data-modal-confirm
+                      variant={isDangerous ? 'danger' : 'primary'}
+                      disabled={confirmDisabled || isConfirming}
+                      isLoading={isConfirming}
+                    >
+                      {confirmText}
+                    </Button>
+                  )}
+                </>
               )}
             </div>
           )}

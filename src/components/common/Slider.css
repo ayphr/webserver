@@ -61,7 +61,7 @@
   width: 14px;
   height: 14px;
   margin-top: -5px;
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   border: 1px solid var(--border-focus);
   background: var(--text-primary);
 }
@@ -81,7 +81,7 @@
 .slider__input::-moz-range-thumb {
   width: 12px;
   height: 12px;
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   border: 1px solid var(--border-focus);
   background: var(--text-primary);
 }

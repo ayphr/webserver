@@ -8,12 +8,12 @@
   padding: 4px;
   border-radius: var(--radius-lg);
   border: 1px solid transparent;
-  transition: border-color 150ms var(--ease-out-expo), background-color 150ms var(--ease-out-expo);
+  transition: border-color var(--motion-fast) var(--ease-out-expo), background-color var(--motion-fast) var(--ease-out-expo);
 }
 
 .sidebar-customise-page.is-drop-target {
   border-color: var(--border-strong);
-  background: rgba(255, 255, 255, 0.02);
+  background: var(--surface-hover-faint);
 }
 
 .sidebar-customise-page__header {
@@ -75,13 +75,6 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-}
-
-.sidebar-customise-page__sectionHead h2 {
-  margin: 0;
-  color: var(--text-primary);
-  font-size: 15px;
-  font-weight: 500;
 }
 
 .sidebar-customise-page__meta {
