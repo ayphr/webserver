@@ -1,10 +1,11 @@
-import { useEffect, useId, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   IconAlertCircle,
   IconCalendar,
   IconCheck,
   IconCoin,
+  IconCopy,
   IconLock,
   IconPlus,
 } from '@tabler/icons-react';
@@ -19,15 +20,18 @@ import {
   type CreditTransactionWindow,
 } from '@common';
 import {
+  Avatar,
   Button,
+  DateTimeChip,
   Input,
   Pagination,
   Select,
+  Tooltip,
   createTabKeyDownHandler,
 } from '../common';
 import { Skeleton, SkeletonCards, SkeletonRows } from '../common/Skeleton';
 import '../common/Tabs.css';
-import { formatCreditDateTime, formatCredits } from '../../lib/credits';
+import { formatCredits } from '../../lib/credits';
 import { getActiveUserUuid } from '../../lib/accounts';
 import { api } from '../../lib/api';
 import { queryKeys } from '../../lib/query/keys';
@@ -51,7 +55,7 @@ const TABS: Array<{ id: CreditsTab; label: string }> = [
 ];
 
 const PRESET_AMOUNTS = [50, 100, 250, 500, 1000];
-const HISTORY_PAGE_SIZE = 15;
+const HISTORY_PAGE_SIZE = 8;
 
 const KIND_LABELS: Record<CreditTransaction['kind'], string> = {
   grant: 'Added',
@@ -68,9 +72,15 @@ const REASON_LABELS: Record<string, string> = {
   assistant_stream_charge: 'Assistant usage',
 };
 
+function capitalizeFirst(value: string): string {
+  const trimmed = value.trim();
+  if (!trimmed) return trimmed;
+  return trimmed.charAt(0).toUpperCase() + trimmed.slice(1);
+}
+
 function formatTransactionReason(tx: CreditTransaction): string {
   if (tx.reason && REASON_LABELS[tx.reason]) return REASON_LABELS[tx.reason];
-  if (tx.reason) return tx.reason.replace(/_/g, ' ');
+  if (tx.reason) return capitalizeFirst(tx.reason.replace(/_/g, ' '));
   switch (tx.kind) {
     case 'grant':
       return 'Additional credits granted';
@@ -94,6 +104,48 @@ function formatAud(creditsAmount: number): string {
   const dollars = (creditsAmount * ADDITIONAL_CREDIT_PRICE_CENTS) / 100;
   return `A$${dollars.toFixed(2)}`;
 }
+
+const CopyReferenceButton = ({ value, hasReference }: { value: string; hasReference: boolean }) => {
+  const [copied, setCopied] = useState(false);
+  const resetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => () => {
+    if (resetTimerRef.current) clearTimeout(resetTimerRef.current);
+  }, []);
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopied(true);
+      if (resetTimerRef.current) clearTimeout(resetTimerRef.current);
+      resetTimerRef.current = setTimeout(() => setCopied(false), 1800);
+    } catch {
+      // Clipboard access can be unavailable; leave the button in its default state.
+    }
+  };
+
+  const tooltipLabel = copied
+    ? 'Copied'
+    : hasReference
+      ? 'Copy reference'
+      : 'Copy transaction ID';
+
+  return (
+    <Tooltip content={tooltipLabel}>
+      <button
+        type="button"
+        className={`credits__tx-copy${copied ? ' credits__tx-copy--copied' : ''}`}
+        onClick={() => { void handleCopy(); }}
+        aria-label={tooltipLabel}
+      >
+        <span className="credits__tx-copy-icons" aria-hidden="true">
+          <IconCopy size={15} strokeWidth={1.75} className="credits__tx-copy-icon" />
+          <IconCheck size={15} strokeWidth={2} className="credits__tx-copied-icon" />
+        </span>
+      </button>
+    </Tooltip>
+  );
+};
 
 export const CreditsPanel = ({ initialCredits = null, onCreditsChange, userUuid }: Props) => {
   const tabsId = useId();
@@ -160,6 +212,14 @@ export const CreditsPanel = ({ initialCredits = null, onCreditsChange, userUuid 
     const n = Number(purchaseAmount);
     return Number.isInteger(n) ? n : 0;
   }, [purchaseAmount]);
+
+  const memberByUuid = useMemo(() => {
+    const map = new Map<string, { uuid: string; username: string }>();
+    for (const member of teamQuery.data?.members ?? []) {
+      map.set(member.uuid, { uuid: member.uuid, username: member.username });
+    }
+    return map;
+  }, [teamQuery.data?.members]);
 
   const currentUserUuid = userUuid ?? getActiveUserUuid();
   const isTeamManager = Boolean(
@@ -229,7 +289,6 @@ export const CreditsPanel = ({ initialCredits = null, onCreditsChange, userUuid 
   const historyData = transactionsQuery.data;
   const transactions = historyData?.transactions ?? [];
   const totalPages = historyData?.totalPages ?? 1;
-  const totalTransactions = historyData?.total ?? 0;
 
   return (
     <div className="credits">
@@ -354,7 +413,7 @@ export const CreditsPanel = ({ initialCredits = null, onCreditsChange, userUuid 
           </div>
 
           <p className="credits__note">
-            Monthly credits reset on {formatCreditDateTime(credits.monthlyResetsAt)} local time. Additional credits carry over every month and do not reset.
+            Monthly credits reset on <DateTimeChip date={credits.monthlyResetsAt} variant="inline" />. Additional credits carry over every month and do not reset.
           </p>
         </div>
       )}
@@ -497,9 +556,6 @@ export const CreditsPanel = ({ initialCredits = null, onCreditsChange, userUuid 
                   Archive (31–{CREDIT_TRANSACTION_RETENTION_DAYS}d)
                 </button>
               </div>
-              <span className="credits__retention-note">
-                Retained for {CREDIT_TRANSACTION_RETENTION_DAYS} days · {totalTransactions.toLocaleString()} matching
-              </span>
             </div>
 
             <div className="credits__history-filters">
@@ -558,35 +614,52 @@ export const CreditsPanel = ({ initialCredits = null, onCreditsChange, userUuid 
                 <div className="credits__tx-header" role="row">
                   <span role="columnheader">Type</span>
                   <span role="columnheader">Details</span>
+                  <span role="columnheader">Member</span>
                   <span role="columnheader">Date</span>
                   <span role="columnheader" className="credits__tx-right">Amount</span>
+                  <span role="columnheader" className="sr-only">Copy reference</span>
                 </div>
-                {transactions.map((tx) => (
-                  <div key={tx.id} className="credits__tx-row" role="row">
-                    <div role="cell">
-                      <span className={`credits__tx-badge credits__tx-badge--${tx.kind}`}>
-                        {KIND_LABELS[tx.kind]}
-                      </span>
+                {transactions.map((tx) => {
+                  const member = tx.actorUuid ? memberByUuid.get(tx.actorUuid) : undefined;
+                  return (
+                    <div key={tx.id} className="credits__tx-row" role="row">
+                      <div role="cell">
+                        <span className={`credits__tx-badge credits__tx-badge--${tx.kind}`}>
+                          {KIND_LABELS[tx.kind]}
+                        </span>
+                      </div>
+                      <div className="credits__tx-main" role="cell">
+                        <span className="credits__tx-reason">{formatTransactionReason(tx)}</span>
+                      </div>
+                      <div className="credits__tx-member" role="cell">
+                        {member ? (
+                          <>
+                            <Avatar username={member.username} size={20} />
+                            <span className="credits__tx-member-name">{member.username}</span>
+                          </>
+                        ) : (
+                          <span className="credits__tx-member-fallback">
+                            {tx.actorUuid ? 'Former member' : 'System'}
+                          </span>
+                        )}
+                      </div>
+                      <div className="credits__tx-date" role="cell">
+                        <DateTimeChip date={tx.createdAt} variant="plain" />
+                      </div>
+                      <div className="credits__tx-meta credits__tx-right" role="cell">
+                        <span className={`credits__tx-amount credits__tx-amount--${tx.kind}`}>
+                          {formatTransactionDelta(tx)}
+                        </span>
+                      </div>
+                      <div className="credits__tx-actions" role="cell">
+                        <CopyReferenceButton
+                          value={tx.referenceId ?? tx.id}
+                          hasReference={Boolean(tx.referenceId)}
+                        />
+                      </div>
                     </div>
-                    <div className="credits__tx-main" role="cell">
-                      <span className="credits__tx-reason">{formatTransactionReason(tx)}</span>
-                      <span className="credits__tx-ref">
-                        {tx.referenceId ? `Ref: ${tx.referenceId}` : `ID: ${tx.id.slice(0, 8)}`}
-                      </span>
-                    </div>
-                    <div className="credits__tx-date" role="cell">
-                      {formatCreditDateTime(tx.createdAt)}
-                    </div>
-                    <div className="credits__tx-meta credits__tx-right" role="cell">
-                      <span className={`credits__tx-amount credits__tx-amount--${tx.kind}`}>
-                        {formatTransactionDelta(tx)}
-                      </span>
-                      <span className="credits__tx-balance">
-                        Add: {formatCredits(tx.additional)}
-                      </span>
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
 

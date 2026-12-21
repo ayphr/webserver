@@ -22,6 +22,7 @@ export { ProfileCard, type ProfileCardProps } from './ProfileCard';
 export { PunishModal, type PunishModalProps } from './PunishModal';
 
 export { Tooltip, type TooltipProps } from './Tooltip';
+export { DateTimeChip, type DateTimeChipProps } from './DateTimeChip';
 export { ListInput, type ListInputProps } from './ListInput';
 export { ToggleDropdown, type ToggleDropdownProps } from './ToggleDropdown';
 export { Pagination, type PaginationProps } from './Pagination';

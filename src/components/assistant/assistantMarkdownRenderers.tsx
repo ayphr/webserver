@@ -9,8 +9,9 @@ import {
   type ReactNode,
 } from 'react';
 import { IconCheck, IconCopy } from '@tabler/icons-react';
+import { DateTimeChip } from '../common/DateTimeChip';
 import { MarkdownToolSlotsContext } from './assistantMarkdownContext';
-import { formatAssistantDateTime } from './assistantDateTime';
+import { resolveZonedDate } from './assistantDateTime';
 import { TOOL_SLOT_PATTERN } from './utils';
 
 const getCodeText = (node: ReactNode): string => {
@@ -99,22 +100,27 @@ export const DateTimeBadge = ({ node, ...props }: DateTimeProps) => {
   const tz = props['data-tz'] ?? 'UTC';
   if (!date && !time) return null;
 
-  const formatted = formatAssistantDateTime({
+  const hasDate = Boolean(date);
+  const hasTime = Boolean(time);
+  const instant = resolveZonedDate({
     ...(date ? { date } : {}),
     ...(time ? { time } : {}),
     tz,
   });
 
-  if (!formatted) {
-    return <span className="assistant-datetime">{[date, time, tz].filter(Boolean).join(' ')}</span>;
+  if (!instant) {
+    return <span className="dt-chip dt-chip--inline assistant-datetime">{[date, time, tz].filter(Boolean).join(' ')}</span>;
   }
 
   return (
-    <time
+    <DateTimeChip
+      date={instant}
+      hasDate={hasDate}
+      hasTime={hasTime}
+      sourceTimeZone={tz}
+      iso={hasDate && hasTime ? instant.toISOString() : date ?? time}
+      variant="inline"
       className="assistant-datetime"
-      dateTime={formatted.iso}
-    >
-      {formatted.text}
-    </time>
+    />
   );
 };

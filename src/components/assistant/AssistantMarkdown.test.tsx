@@ -59,13 +59,14 @@ describe('assistant markdown rendering', () => {
     expect(formatted?.text).not.toContain('AEDT');
   });
 
-  it('renders ::dt directives as styled <time> chips without a title or timezone', () => {
+  it('renders ::dt directives as clickable DateTimeChip buttons without a title attribute', () => {
     const html = renderToStaticMarkup(
       <AssistantMarkdown
         content={'Updated ::dt{date="2026-12-17" time="09:30" tz="UTC"} — example `::dt{date="2026-12-17" tz="UTC"}`'}
       />,
     );
-    expect(html).toContain('<time class="assistant-datetime"');
+    expect(html).toContain('class="dt-chip dt-chip--inline assistant-datetime"');
+    expect(html).toContain('<time dateTime="2026-12-17T09:30:00.000Z">');
     expect(html).not.toContain('title=');
     expect(html).toContain('<code>::dt{date=&quot;2026-12-17&quot; tz=&quot;UTC&quot;}</code>');
   });

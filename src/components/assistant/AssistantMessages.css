@@ -1279,27 +1279,7 @@
 }
 
 .assistant-datetime {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.04rem 0.4rem;
-  border: 1px solid var(--border-hairline);
-  border-radius: var(--radius-sm);
-  background: var(--surface-active-subtle);
-  color: var(--text-primary);
-  font-size: 0.88em;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.4;
-  white-space: nowrap;
   vertical-align: baseline;
-  cursor: default;
-  transition:
-    background-color var(--motion-fast) var(--ease-out-expo),
-    border-color var(--motion-fast) var(--ease-out-expo);
-}
-
-.assistant-datetime:hover {
-  background: rgba(255, 255, 255, 0.09);
-  border-color: var(--border-strong);
 }
 
 /* AssistantActivitySpinner */
