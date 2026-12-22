@@ -8,10 +8,6 @@
   animation: ayphr-view-in var(--motion-base) var(--ease-out-expo) both;
 }
 
-.dashboard-queries.is-centered {
-  align-items: center;
-}
-
 .queries-panel__content {
   display: flex;
   width: 100%;
@@ -19,6 +15,7 @@
   max-width: 920px;
   flex-direction: column;
   gap: 16px;
+  margin-block: auto;
 }
 
 /* Header */
@@ -411,6 +408,7 @@
 .queries-panel__run-group {
   display: flex;
   align-items: center;
+  gap: 8px;
   margin-left: auto;
 }
 
