@@ -78,6 +78,7 @@ export const AssistantDropdown = ({
       >
         <span className="assistant-dropdown__value">
           <span className="assistant-dropdown__name">{getAssistantData(current).variantLabel}</span>
+          <span className="assistant-dropdown__model">{getAssistantData(current).modelLabel}</span>
         </span>
         <IconChevronDown
           size={14}

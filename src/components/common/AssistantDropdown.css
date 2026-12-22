@@ -56,6 +56,14 @@
   color: var(--text-primary);
 }
 
+.assistant-dropdown__model {
+  color: var(--text-muted);
+  font-size: 0.65rem;
+  line-height: 1.2;
+  margin-left: 0.15rem;
+  white-space: nowrap;
+}
+
 .assistant-dropdown__value {
   display: inline-flex;
   align-items: center;
