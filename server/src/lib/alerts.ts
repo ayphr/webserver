@@ -15,6 +15,7 @@ import { teamSupportsAlertsAndWebhooks } from './planAccess';
 import { executeSqlQuery } from './sqlExecutor';
 import { createLogger } from './logger';
 import { postToPinnedWebhook } from './webhookUrl';
+import { isAutomationsEnabled } from './systemControls';
 
 const log = createLogger('alerts');
 
@@ -236,6 +237,7 @@ export async function evaluateAlertsForDevice(
   points: DataPoint[],
 ): Promise<void> {
   if (points.length === 0) return;
+  if (!(await isAutomationsEnabled())) return;
 
   const latest = points.reduce((current, point) =>
     new Date(point.timestamp).getTime() > new Date(current.timestamp).getTime() ? point : current,

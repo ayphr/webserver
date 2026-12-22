@@ -28,6 +28,7 @@ import {
 } from '../../lib/passkeyService';
 
 const log = createLogger('passkeys');
+import { isGlobalServiceSuspended, serviceSuspendedResponse } from '../../lib/systemControls';
 import { attachSessionCookies, getExpiryDate, requireAuth, startSession } from '../auth';
 import { deviceFingerprint } from './auth';
 
@@ -231,6 +232,9 @@ const handlePasskeyLoginVerify = async (request: Request) => {
 
   try {
     const user = await verifyAuthentication(body);
+    if (user.role !== 'staff' && (await isGlobalServiceSuspended())) {
+      return serviceSuspendedResponse();
+    }
     return await completePasskeyLogin(user, request, body);
   } catch (error) {
     return passkeyFailure(error, 'passkey_login');

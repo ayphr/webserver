@@ -36,8 +36,9 @@ import { queryKeys } from '../../lib/query/keys';
 import { useDevicesMine } from '../../lib/query/hooks/useDevices';
 import { useLocationsMine } from '../../lib/query/hooks/useLocations';
 import { useTeamMembers } from '../../lib/query/hooks/useTeams';
+import { useSystemControls } from '../../lib/hooks/useSystemControls';
 import { formatCredits } from '../../lib/credits';
-import type { BadgeId, CreditBalance } from '@common/types';
+import type { BadgeId, CreditBalance, DeviceAlert } from '@common/types';
 import { preloadDashboardTab } from '../../lib/query/prefetch';
 import { loadSidebarPrefs, saveSidebarPrefs, type SidebarPrefs, type SidebarRecentWidgetId } from './sidebarPrefs';
 import { ACCOUNT_NAV_TABS, STAFF_SIDEBAR_TABS, getAvailableSidebarTabs, sidebarIconFor, type SidebarTabItem } from './sidebarTabs';
@@ -281,11 +282,29 @@ export const Sidebar: React.FC<Props> = ({
     queryFn: () => api.staff.appeals.list(),
     enabled: isStaff,
   });
+  const { controls: systemControls } = useSystemControls();
   const devices = useMemo(() => devicesQuery.data ?? [], [devicesQuery.data]);
   const locations = useMemo(() => locationsQuery.data ?? [], [locationsQuery.data]);
+  const deviceSerialsKey = devices.map((d) => d.serial).join(',');
+  const irisAutomationsQuery = useQuery({
+    queryKey: ['assistant', 'automations'],
+    queryFn: async () => (await api.assistant.getAutomations()).automations,
+    enabled: !isSuspended && systemControls.automationsEnabled,
+  });
+  const alertsQuery = useQuery({
+    queryKey: ['alerts', 'all', deviceSerialsKey],
+    enabled: !isSuspended && systemControls.automationsEnabled && isTeamMember && canUseAlertsAndWebhooks && devices.length > 0,
+    queryFn: async () => {
+      const lists = await Promise.all(
+        devices.map((d) => api.alerts.list(d.serial).catch(() => [] as DeviceAlert[])),
+      );
+      return lists.flat();
+    },
+  });
   const navCounts: Record<string, number> = {
     devices: devices.length,
     locations: locations.length,
+    automations: (alertsQuery.data?.length ?? 0) + (irisAutomationsQuery.data?.length ?? 0),
     team: teamMembersQuery.data?.length ?? 0,
     integrations: integrationsQuery.data?.length ?? 0,
     users: staffSummaryQuery.data?.userCount ?? 0,

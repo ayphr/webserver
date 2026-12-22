@@ -19,7 +19,7 @@ import type { Appeal, AssistantVariant, AssistantSendShortcut, RealtimeNotificat
 import { ASSISTANT_VARIANTS, getPlanFeaturesForUser, getPlanTier } from '@common';
 
 import logo from '../../assets/logo.svg';
-import { AppBanner, BulkActionBar, Checkbox, ProfileCard, Button, ConfirmDialog, Pagination, ProgressBar, ErrorBoundary, KeyboardShortcutsDialog, useBulkSelection } from '../../components/common';
+import { AppBanner, BulkActionBar, Checkbox, ProfileCard, Button, ConfirmDialog, ControlDisabledNotice, Pagination, ProgressBar, ErrorBoundary, KeyboardShortcutsDialog, useBulkSelection } from '../../components/common';
 import { useAssistantState } from '../../components/assistant/useAssistantState';
 import { NotificationToastStack } from '../../components/notifications';
 import { AssistantMemoriesLoadingStatus, AssistantMemoriesSkeleton } from '../../components/assistant/AssistantMemoriesSkeleton';
@@ -58,6 +58,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '../../lib/query/keys';
 import { useNotificationsUnreadCount } from '../../lib/query/hooks/useNotifications';
 import { preloadDashboardTab, registerDashboardPanelPreloads } from '../../lib/query/prefetch';
+import { useSystemControls } from '../../lib/hooks/useSystemControls';
 import { DASHBOARD_NAVIGATION_SHORTCUTS } from '../../components/common/keyboardShortcuts';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- preload wrapper must accept any component props
@@ -75,6 +76,7 @@ const CreditsPanel = lazyWithPreload(() => import('../../components/credits').th
 const TeamPanel = lazyWithPreload(() => import('../../components/team/TeamPanel').then((m) => ({ default: m.TeamPanel })));
 const AutomationsPanel = lazyWithPreload(() => import('../../components/automations').then((m) => ({ default: m.AutomationsPanel })));
 const UsersPanel = lazyWithPreload(() => import('../../components/staff').then((m) => ({ default: m.UsersPanel })));
+const ControlsPanel = lazyWithPreload(() => import('../../components/staff').then((m) => ({ default: m.ControlsPanel })));
 const GamesPanel = lazyWithPreload(() => import('../../components/games/GamesPanel').then((m) => ({ default: m.GamesPanel })));
 const RadioPanel = lazyWithPreload(() => import('../../components/radio/RadioPanel').then((m) => ({ default: m.RadioPanel })));
 const AssistantInput = lazyWithPreload(() => import('../../components/assistant/AssistantInput').then((m) => ({ default: m.AssistantInput })));
@@ -204,6 +206,7 @@ export const DashboardPage = () => {
   const [isSubmittingAppeal, setIsSubmittingAppeal] = useState(false);
   const [appealError, setAppealError] = useState<string | null>(null);
   const [staffAppeals, setStaffAppeals] = useState<Appeal[]>([]);
+  const { controls: systemControls } = useSystemControls();
   const [appealsError, setAppealsError] = useState<string | null>(null);
   const [appealsRetry, setAppealsRetry] = useState(0);
   const [resolvingAppealId, setResolvingAppealId] = useState<string | null>(null);
@@ -378,6 +381,7 @@ export const DashboardPage = () => {
       team: TeamPanel,
       automations: AutomationsPanel,
       users: UsersPanel,
+      controls: ControlsPanel,
       games: GamesPanel,
       radio: RadioPanel,
     });
@@ -902,7 +906,7 @@ export const DashboardPage = () => {
   }, [routeChatId]);
 
   useEffect(() => {
-    if (!isLoading && user && activePage === 'users' && user.role !== 'staff') {
+    if (!isLoading && user && (activePage === 'users' || activePage === 'controls') && user.role !== 'staff') {
       navigateToDashboard('overview', { replace: true });
     }
   }, [isLoading, user, activePage, navigateToDashboard]);
@@ -1187,6 +1191,7 @@ export const DashboardPage = () => {
     integrations: 'Integrations',
     appeal: 'Appeal',
     appeals: 'Appeals',
+    controls: 'Controls',
   };
   const mobileHeaderTitle = isCustomisingSidebar
     ? 'Customise sidebar'
@@ -1334,7 +1339,16 @@ export const DashboardPage = () => {
             onDismiss={dismissInvite}
           />
         )}
-        {isSuspended && activePage !== 'profile' && activePage !== 'settings' && activePage !== 'credits' && activePage !== 'appeal' && activePage !== 'notifications' ? (
+        {systemControls.globalServiceSuspension && !isStaff ? (
+          <ControlDisabledNotice
+            fullPage
+            title="Service temporarily suspended"
+            description="Ayphr is currently paused for maintenance. Non-staff access is temporarily unavailable — please check back soon."
+            updatedAt={systemControls.updatedAt}
+            actionLabel="Sign out"
+            onAction={() => void handleLogoutAccount(user.uuid)}
+          />
+        ) : isSuspended && activePage !== 'profile' && activePage !== 'settings' && activePage !== 'credits' && activePage !== 'appeal' && activePage !== 'notifications' ? (
           <DashboardPanel title="Account Suspended" description="You are currently under a suspension">
             <div className="dashboard-page__suspension-card">
               <div className="dashboard-page__suspension-card__header">
@@ -1405,7 +1419,18 @@ export const DashboardPage = () => {
           </DashboardPanel>
         ) : (
           <>
-            {activePage === 'assistant' && (
+            {activePage === 'assistant' && !systemControls.irisEnabled && (
+              <DashboardPanel title="Iris" description="AI assistant for your devices and telemetry" className="dashboard-panel--wide">
+                <ControlDisabledNotice
+                  title="Iris is currently disabled"
+                  description="Iris assistant usage has been temporarily disabled by staff. Your chats and memories are safe and will return once Iris is re-enabled."
+                  updatedAt={systemControls.updatedAt}
+                  staffHint={isStaff}
+                  onManageControls={() => changeTab('controls')}
+                />
+              </DashboardPanel>
+            )}
+            {activePage === 'assistant' && systemControls.irisEnabled && (
               <Suspense fallback={<DashboardContentSkeleton />}>
                 <div className="dashboard-assistant">
                   <div
@@ -1511,7 +1536,18 @@ export const DashboardPage = () => {
               </DashboardPanel>
             )}
 
-            {activePage === 'queries' && (
+            {activePage === 'queries' && !systemControls.queriesEnabled && (
+              <DashboardPanel title="Queries" description="Run SQL queries across your device telemetry" className="dashboard-panel--wide">
+                <ControlDisabledNotice
+                  title="Queries are currently disabled"
+                  description="SQL queries and query assistance have been temporarily disabled by staff. Your devices and telemetry data are unaffected."
+                  updatedAt={systemControls.updatedAt}
+                  staffHint={isStaff}
+                  onManageControls={() => changeTab('controls')}
+                />
+              </DashboardPanel>
+            )}
+            {activePage === 'queries' && systemControls.queriesEnabled && (
               <Suspense fallback={<DashboardContentSkeleton />}>
                 <QueriesPanel
                   user={user}
@@ -1659,6 +1695,15 @@ export const DashboardPage = () => {
                 description="Device alerts, Iris schedules, and delivery integrations."
                 className="dashboard-panel--wide"
               >
+                {!systemControls.automationsEnabled ? (
+                  <ControlDisabledNotice
+                    title="Automations are currently disabled"
+                    description="Alerts, Iris Automations, and Integrations have been temporarily disabled by staff. All alert rules are paused and will not fire until automations are re-enabled."
+                    updatedAt={systemControls.updatedAt}
+                    staffHint={isStaff}
+                    onManageControls={() => changeTab('controls')}
+                  />
+                ) : (
                 <Suspense fallback={<DashboardContentSkeleton />}>
                   <AutomationsPanel
                     activeTab={(dashboardRoute.section as AutomationsSection | undefined) ?? 'rules'}
@@ -1671,6 +1716,7 @@ export const DashboardPage = () => {
                     onConsumeAlertDraft={() => setAlertDraft(null)}
                   />
                 </Suspense>
+                )}
               </DashboardPanel>
             )}
 
@@ -1875,6 +1921,14 @@ export const DashboardPage = () => {
                     </ConfirmDialog>
                   </>
                 )}
+              </DashboardPanel>
+            )}
+
+            {activePage === 'controls' && isStaff && (
+              <DashboardPanel title="Controls" description="Manage global platform controls and maintenance mode" className="dashboard-panel--wide">
+                <Suspense fallback={<DashboardContentSkeleton />}>
+                  <ControlsPanel />
+                </Suspense>
               </DashboardPanel>
             )}
           </>

@@ -81,6 +81,7 @@ import {
 import { notifyUser } from '../lib/notifications';
 import { subscribeToNotifications } from '../lib/notificationRealtime';
 import { subscribeToPolicyUpdates } from '../lib/policyRealtime';
+import { isGlobalServiceSuspended, isIrisEnabled } from '../lib/systemControls';
 import { getUserFromToken } from './auth';
 import {
   getCreditBalanceFromUuid,
@@ -549,6 +550,11 @@ const startStream = async (
 ) => {
   const streams = activeStreams.get(ws);
   if (!streams) return;
+
+  if (!(await isIrisEnabled())) {
+    send(ws, { type: 'error', requestId, error: 'Iris is currently disabled.' });
+    return;
+  }
 
   const notificationLink = assistantChatLink(chatId);
   cancelStream(ws, requestId);
@@ -1899,6 +1905,10 @@ const handleMessage = async (ws: AssistantWebSocket, raw: string | Buffer<ArrayB
     }
     if (!user) {
       rejectUnauthenticated(ws, 'Unauthorized');
+      return;
+    }
+    if (user.role !== 'staff' && (await isGlobalServiceSuspended())) {
+      rejectUnauthenticated(ws, 'Service is temporarily suspended for maintenance.');
       return;
     }
     if (ws.readyState !== 1) return;

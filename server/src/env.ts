@@ -79,6 +79,7 @@ export const PASSKEYS_COLLECTION = 'passkeys';
 export const WEBAUTHN_CHALLENGES_COLLECTION = 'webauthn_challenges';
 export const POLICIES_COLLECTION = 'policies';
 export const POLICY_REVISIONS_COLLECTION = 'policy_revisions';
+export const SYSTEM_CONTROLS_COLLECTION = 'system_controls';
 
 export const API_PORT = envNumber('API_PORT', 7233);
 export const METRICS_PORT = envNumber('METRICS_PORT', 7234);

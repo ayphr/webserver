@@ -1,5 +1,6 @@
 export const queryKeys = {
   bootstrap: () => ['bootstrap'] as const,
+  systemControls: () => ['system-controls'] as const,
   policies: () => ['policies'] as const,
   devicesMine: () => ['devices', 'mine'] as const,
   deviceUploadActivity: (days: number, timezone: string) => ['devices', 'uploadActivity', days, timezone] as const,

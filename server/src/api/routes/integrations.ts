@@ -10,6 +10,7 @@ import {
 import { canManageTeam } from '../../lib/db/teams';
 import { parseName } from '../../lib/deviceValidation';
 import { requireAlertsAndWebhooksPlan } from '../../lib/planAccess';
+import { featureDisabledResponse, isAutomationsEnabled } from '../../lib/systemControls';
 import { getTeamContext } from '../../lib/teamContext';
 import { postToPinnedWebhook, validateWebhookUrl } from '../../lib/webhookUrl';
 import type { Integration, IntegrationProvider, User } from '@common';
@@ -30,6 +31,7 @@ async function parseUrl(value: unknown): Promise<string | null> {
 }
 
 const handleListMine = requireAuth(async (_request, user: User) => {
+  if (!(await isAutomationsEnabled())) return featureDisabledResponse('automations');
   const planError = await requireAlertsAndWebhooksPlan(user);
   if (planError) return planError;
 
@@ -39,6 +41,7 @@ const handleListMine = requireAuth(async (_request, user: User) => {
 });
 
 const handleCreate = requireAuth(async (request, user: User) => {
+  if (!(await isAutomationsEnabled())) return featureDisabledResponse('automations');
   const planError = await requireAlertsAndWebhooksPlan(user);
   if (planError) return planError;
 
@@ -71,6 +74,7 @@ const handleCreate = requireAuth(async (request, user: User) => {
 });
 
 const handleGet = requireAuth(async (_request, user: User, params) => {
+  if (!(await isAutomationsEnabled())) return featureDisabledResponse('automations');
   const planError = await requireAlertsAndWebhooksPlan(user);
   if (planError) return planError;
 
@@ -86,6 +90,7 @@ const handleGet = requireAuth(async (_request, user: User, params) => {
 });
 
 const handleUpdate = requireAuth(async (request, user: User, params) => {
+  if (!(await isAutomationsEnabled())) return featureDisabledResponse('automations');
   const planError = await requireAlertsAndWebhooksPlan(user);
   if (planError) return planError;
 
@@ -128,6 +133,7 @@ const handleUpdate = requireAuth(async (request, user: User, params) => {
 });
 
 const handleDelete = requireAuth(async (_request, user: User, params) => {
+  if (!(await isAutomationsEnabled())) return featureDisabledResponse('automations');
   const planError = await requireAlertsAndWebhooksPlan(user);
   if (planError) return planError;
 
@@ -147,6 +153,7 @@ const handleDelete = requireAuth(async (_request, user: User, params) => {
 });
 
 const handleTest = requireAuth(async (_request, user: User, params) => {
+  if (!(await isAutomationsEnabled())) return featureDisabledResponse('automations');
   const planError = await requireAlertsAndWebhooksPlan(user);
   if (planError) return planError;
 

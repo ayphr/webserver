@@ -27,6 +27,7 @@ export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? (import.meta.en
 
 export type AyphrApiClient = RequestClient & {
   getStatus: () => Promise<string>;
+  getSystemControls: () => Promise<import('@common').PublicSystemControlsPayload>;
   auth: ReturnType<typeof createAuthApi>;
   games: ReturnType<typeof createGamesApi>;
   users: ReturnType<typeof createUsersApi>;
@@ -70,6 +71,12 @@ export function createApiClient(config: ApiClientConfig = {}): AyphrApiClient {
     ...client,
     async getStatus() {
       return client.requestText(apiPath(API_PATHS.getStatus), { auth: false });
+    },
+    async getSystemControls() {
+      return client.requestJson<import('@common').PublicSystemControlsPayload>(
+        apiPath(API_PATHS.getSystemControls),
+        { auth: false },
+      );
     },
     auth: createAuthApi(client, () => users.invalidateMe()),
     users,

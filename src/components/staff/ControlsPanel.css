@@ -1,0 +1,117 @@
+.controls__switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 44px;
+  height: 24px;
+  padding: 2px;
+  border-radius: 999px;
+  border: 1px solid var(--border-control);
+  background: var(--bg-popover);
+  cursor: pointer;
+  transition: background-color var(--motion-fast) var(--ease-out-expo), border-color var(--motion-fast) var(--ease-out-expo);
+}
+
+.controls__switch:hover:not(:disabled) {
+  border-color: var(--border-emphasis);
+}
+
+.controls__switch:focus-visible {
+  outline: 2px solid var(--accent-primary, var(--text-primary));
+  outline-offset: 2px;
+}
+
+.controls__switch:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.controls__switch--checked {
+  background: var(--accent-primary, #2563eb);
+  border-color: var(--accent-primary, #2563eb);
+}
+
+.controls__switch--danger {
+  background: var(--status-error-soft, rgba(239, 68, 68, 0.2));
+  border-color: var(--status-error-border-strong, rgba(239, 68, 68, 0.6));
+}
+
+.controls__switch-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: var(--text-primary);
+  transform: translateX(0);
+  transition: transform var(--motion-fast) var(--ease-out-expo);
+}
+
+.controls__switch--checked .controls__switch-thumb {
+  background: #ffffff;
+  transform: translateX(20px);
+}
+
+.controls__switch--danger .controls__switch-thumb {
+  background: var(--text-danger, #ef4444);
+}
+
+.controls__meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 2px;
+  color: var(--text-tertiary);
+  font-size: 12px;
+}
+
+.controls__modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.controls__modal-summary {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.controls__modal-warning {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--status-error-border-strong);
+  background: var(--status-error-soft);
+  color: var(--text-danger);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.controls__verify-methods {
+  display: flex;
+  gap: 8px;
+}
+
+.controls__verify-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--bg-popover);
+}
+
+.controls__verify-hint {
+  margin: 0;
+  color: var(--text-tertiary);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.controls__code-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}

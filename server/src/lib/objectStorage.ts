@@ -1,8 +1,15 @@
 import { Storage, type Bucket } from '@google-cloud/storage';
+import { JWT } from 'google-auth-library';
 import { GCS_BUCKET, GCS_CLIENT_EMAIL, GCS_PRIVATE_KEY, GCS_PROJECT_ID } from '../env';
 import { createLogger } from './logger';
 
 const log = createLogger('object-storage');
+
+const GCS_SCOPES = [
+  'https://www.googleapis.com/auth/iam',
+  'https://www.googleapis.com/auth/cloud-platform',
+  'https://www.googleapis.com/auth/devstorage.full_control',
+];
 
 let storage: Storage | null = null;
 let bucket: Bucket | null = null;
@@ -16,12 +23,14 @@ function getBucket(): Bucket {
     throw new Error('GCS object storage is not configured');
   }
   if (!bucket) {
+    const authClient = new JWT({
+      email: GCS_CLIENT_EMAIL,
+      key: GCS_PRIVATE_KEY,
+      scopes: GCS_SCOPES,
+    });
     storage = new Storage({
       projectId: GCS_PROJECT_ID,
-      credentials: {
-        client_email: GCS_CLIENT_EMAIL,
-        private_key: GCS_PRIVATE_KEY,
-      },
+      authClient,
     });
     bucket = storage.bucket(GCS_BUCKET);
   }

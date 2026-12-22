@@ -139,6 +139,13 @@ mock.module('../lib/teamAuditService', () => ({
     return { ...entry, id: 'audit-1', createdAt: new Date() };
   },
 }));
+mock.module('../lib/systemControls', () => ({
+  isGlobalServiceSuspended: async () => false,
+  isIrisEnabled: async () => true,
+  isQueriesEnabled: async () => true,
+  isAutomationsEnabled: async () => true,
+  isGlobalSignUpsEnabled: async () => true,
+}));
 
 const { assistantWebSocket } = await import('./websocket');
 

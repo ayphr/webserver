@@ -22,6 +22,7 @@ export const DASHBOARD_TABS = [
   'integrations',
   'appeal',
   'appeals',
+  'controls',
 ] as const;
 
 export type DashboardTab = (typeof DASHBOARD_TABS)[number];

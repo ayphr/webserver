@@ -1,6 +1,7 @@
 import { json, parsePositiveInt, readJsonBody } from '../../lib/http';
 import { randomBytes, randomInt } from 'node:crypto';
 import { getUserFromRequest, requireAuth } from '../auth';
+import { featureDisabledResponse, isQueriesEnabled } from '../../lib/systemControls';
 import {
   createDevicePairing,
   createDeviceToken,
@@ -595,6 +596,10 @@ async function executeDeviceQuery(
   body: DeviceQueryRequest,
   options: { annotateResults?: boolean } = {},
 ): Promise<Response> {
+  if (!(await isQueriesEnabled())) {
+    return featureDisabledResponse('queries');
+  }
+
   const queryCheck = await deviceQueryLimiter.check(`user:${user.uuid}`);
   if (!queryCheck.allowed) return tooManyRequests(queryCheck.retryAfterMs);
 

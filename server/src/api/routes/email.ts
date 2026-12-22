@@ -22,6 +22,7 @@ import { createRateLimiter, tooManyRequests } from '../../lib/rateLimit';
 import { authEventsTotal } from '../../lib/metrics';
 import { verifyEmailCode, sendEmailCode, buildNotificationEmail, sendEmail } from '../../lib/email';
 import { notifyUser } from '../../lib/notifications';
+import { featureDisabledResponse, isGlobalSignUpsEnabled } from '../../lib/systemControls';
 
 type EmailPayload = JsonObject & {
   email?: string;
@@ -59,6 +60,11 @@ const passwordForgotUserLimiter = createRateLimiter(15 * 60 * 1000, 3, 'password
 const passwordResetLimiter = createRateLimiter(15 * 60 * 1000, 10, 'password-reset');
 
 async function handleRequestEmailCode(request: Request) {
+  if (!(await isGlobalSignUpsEnabled())) {
+    authEventsTotal.inc({ event: 'email_code', result: 'disabled' });
+    return featureDisabledResponse('sign_ups');
+  }
+
   const ipCheck = await emailCodeRequestLimiter.check(`ip:${getClientIp(request)}`);
   if (!ipCheck.allowed) {
     authEventsTotal.inc({ event: 'email_code', result: 'rate_limited' });

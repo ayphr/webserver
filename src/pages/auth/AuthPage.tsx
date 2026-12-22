@@ -10,7 +10,8 @@ import {
 } from '@tabler/icons-react';
 import logo from '../../assets/logo.svg';
 import './AuthPage.css';
-import { Checkbox, CodeInput, Input, Modal, UsernameDisplay } from '../../components/common';
+import { Checkbox, CodeInput, ControlDisabledNotice, Input, Modal, UsernameDisplay } from '../../components/common';
+import { useSystemControls } from '../../lib/hooks/useSystemControls';
 import { getActiveUserUuid, getStoredAccounts, removeStoredAccount, type StoredAccount } from '../../lib/accounts';
 import { getSafeRedirect, stripInviteParam, withInviteParam } from '../../lib/redirects';
 import { api } from '../../lib/api';
@@ -164,6 +165,7 @@ export const AuthPage = ({ initialMode }: AuthPageProps = {}) => {
   const [resendCooldown, setResendCooldown] = useState(0);
 
   const activeUserUuid = getActiveUserUuid();
+  const { controls: systemControls } = useSystemControls();
   const supportsPasskeys = useMemo(() => browserSupportsPasskeys(), []);
 
   useEffect(() => {
@@ -587,6 +589,12 @@ export const AuthPage = ({ initialMode }: AuthPageProps = {}) => {
             <StageDots total={loginStage === 'passkey-prompt' ? 4 : loginStage === 'device-code' ? 3 : 2} current={loginStageIndex} />
           )}
 
+          {systemControls.globalServiceSuspension && (
+            <div className="auth-banner auth-banner--error sq-border" role="status">
+              Service is temporarily suspended for maintenance. Only staff accounts can sign in right now.
+            </div>
+          )}
+
           {visibleError && (
             <div className="auth-banner auth-banner--error sq-border" role="alert">
               {visibleError}
@@ -600,7 +608,17 @@ export const AuthPage = ({ initialMode }: AuthPageProps = {}) => {
           )}
 
           {/* ===================== SIGNUP STAGES ===================== */}
-          {mode === 'signup' && signupStage === 'email' && (
+          {mode === 'signup' && !systemControls.globalSignUpsEnabled && (
+            <ControlDisabledNotice
+              title="Sign-ups are currently disabled"
+              description="New account registration is temporarily paused. Please try again later or sign in to an existing account."
+              updatedAt={systemControls.updatedAt}
+              actionLabel="Sign in instead"
+              onAction={() => switchMode('login')}
+            />
+          )}
+
+          {mode === 'signup' && systemControls.globalSignUpsEnabled && signupStage === 'email' && (
             <form onSubmit={handleSignupEmailNext} className="auth-form">
               <div className="auth-stage__heading">
                 <h1>Create your account</h1>
@@ -650,7 +668,7 @@ export const AuthPage = ({ initialMode }: AuthPageProps = {}) => {
             </form>
           )}
 
-          {mode === 'signup' && signupStage === 'password' && (
+          {mode === 'signup' && systemControls.globalSignUpsEnabled && signupStage === 'password' && (
             <form onSubmit={handleSignupPasswordNext} className="auth-form">
               <button type="button" className="auth-back" onClick={() => setSignupStage('email')}>
                 <IconArrowLeft size={15} strokeWidth={1.8} aria-hidden="true" />
@@ -719,7 +737,7 @@ export const AuthPage = ({ initialMode }: AuthPageProps = {}) => {
             </form>
           )}
 
-          {mode === 'signup' && signupStage === 'email-code' && (
+          {mode === 'signup' && systemControls.globalSignUpsEnabled && signupStage === 'email-code' && (
             <form onSubmit={handleSignupVerifySubmit} className="auth-form">
               <button type="button" className="auth-back" onClick={() => setSignupStage('password')}>
                 <IconArrowLeft size={15} strokeWidth={1.8} aria-hidden="true" />
@@ -762,7 +780,7 @@ export const AuthPage = ({ initialMode }: AuthPageProps = {}) => {
             </form>
           )}
 
-          {mode === 'signup' && signupStage === 'passkey-prompt' && (
+          {mode === 'signup' && systemControls.globalSignUpsEnabled && signupStage === 'passkey-prompt' && (
             <div className="auth-form">
               <div className="auth-hero-icon sq-border" aria-hidden="true">
                 <IconFingerprint size={28} strokeWidth={1.6} />

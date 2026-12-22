@@ -8,6 +8,8 @@ import type {
   StaffSummary,
   StaffUsersPayload,
   StaffUsersQuery,
+  SystemControlsPayload,
+  UpdateSystemControlRequest,
 } from '@common';
 import type { Appeal } from '@common';
 import type { RequestClient } from './client';
@@ -131,6 +133,29 @@ export function createStaffApi(client: RequestClient) {
     },
     async removeMember(teamId: string, userUuid: string) {
       await client.requestJson(apiPath(API_PATHS.deleteStaffTeamsIdMembersUuid, { id: teamId, uuid: userUuid }), { method: 'DELETE' });
+    },
+  },
+  controls: {
+    async get() {
+      return client.requestJson<SystemControlsPayload>(apiPath(API_PATHS.getStaffControls));
+    },
+    async sendEmailCode() {
+      return client.requestJson<{ sent: boolean; email: string; expiresAt: string }>(
+        apiPath(API_PATHS.postStaffControlsVerifyEmail),
+        { method: 'POST' },
+      );
+    },
+    async passkeyOptions() {
+      return client.requestJson<{ challengeId: string; options: unknown }>(
+        apiPath(API_PATHS.postStaffControlsVerifyPasskeyOptions),
+        { method: 'POST' },
+      );
+    },
+    async update(input: UpdateSystemControlRequest) {
+      return client.requestJson<SystemControlsPayload>(apiPath(API_PATHS.patchStaffControls), {
+        method: 'PATCH',
+        body: input,
+      });
     },
   },
 };

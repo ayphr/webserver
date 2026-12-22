@@ -18,6 +18,7 @@ import { evaluateAlert, sendTestAlert } from '../../lib/alerts';
 import { MAX_DEVICE_QUERY_LENGTH } from '../../lib/deviceQueryService';
 import { createRateLimiter, tooManyRequests } from '../../lib/rateLimit';
 import { requireAlertsAndWebhooksPlan } from '../../lib/planAccess';
+import { featureDisabledResponse, isAutomationsEnabled } from '../../lib/systemControls';
 import { getTeamContext } from '../../lib/teamContext';
 import {
   ALERT_LOGIC,
@@ -158,6 +159,7 @@ function computeFiring(alert: DeviceAlert, device: DeviceDocument, latest: DataP
 }
 
 const handleListAlerts = requireAuth(async (_request, user: User, params) => {
+  if (!(await isAutomationsEnabled())) return featureDisabledResponse('automations');
   const planError = await requireAlertsAndWebhooksPlan(user);
   if (planError) return planError;
 
@@ -176,6 +178,7 @@ const handleListAlerts = requireAuth(async (_request, user: User, params) => {
 });
 
 const handleCreateAlert = requireAuth(async (request, user: User, params) => {
+  if (!(await isAutomationsEnabled())) return featureDisabledResponse('automations');
   const planError = await requireAlertsAndWebhooksPlan(user);
   if (planError) return planError;
 
@@ -249,6 +252,7 @@ const handleCreateAlert = requireAuth(async (request, user: User, params) => {
 });
 
 const handleUpdateAlert = requireAuth(async (request, user: User, params) => {
+  if (!(await isAutomationsEnabled())) return featureDisabledResponse('automations');
   const planError = await requireAlertsAndWebhooksPlan(user);
   if (planError) return planError;
 
@@ -337,6 +341,7 @@ const handleUpdateAlert = requireAuth(async (request, user: User, params) => {
 });
 
 const handleDeleteAlert = requireAuth(async (_request, user: User, params) => {
+  if (!(await isAutomationsEnabled())) return featureDisabledResponse('automations');
   const planError = await requireAlertsAndWebhooksPlan(user);
   if (planError) return planError;
 
@@ -360,6 +365,7 @@ const handleDeleteAlert = requireAuth(async (_request, user: User, params) => {
 });
 
 const handleTestDeviceAlert = requireAuth(async (_request, user: User, params) => {
+  if (!(await isAutomationsEnabled())) return featureDisabledResponse('automations');
   const planError = await requireAlertsAndWebhooksPlan(user);
   if (planError) return planError;
 

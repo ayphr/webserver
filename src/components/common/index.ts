@@ -1,4 +1,5 @@
 export { AppBanner, AppErrorBanner, type AppBannerProps } from './AppBanner';
+export { ControlDisabledNotice, type ControlDisabledNoticeProps } from './ControlDisabledNotice';
 export { Button, type ButtonProps } from './Button';
 export { BulkActionBar, type BulkActionBarProps } from './BulkActionBar';
 export { useBulkSelection } from './useBulkSelection';

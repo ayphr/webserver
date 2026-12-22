@@ -10,6 +10,11 @@ export const API_ROUTES = [
   },
   {
     method: 'GET',
+    path: '/api/v1/system/controls',
+    operationId: 'getSystemControls',
+  },
+  {
+    method: 'GET',
     path: '/api/v1/ready',
     operationId: 'getReady',
   },
@@ -943,11 +948,32 @@ export const API_ROUTES = [
     path: '/api/v1/staff/appeals/:id',
     operationId: 'deleteStaffAppealsId',
   },
+  {
+    method: 'GET',
+    path: '/api/v1/staff/controls',
+    operationId: 'getStaffControls',
+  },
+  {
+    method: 'PATCH',
+    path: '/api/v1/staff/controls',
+    operationId: 'patchStaffControls',
+  },
+  {
+    method: 'POST',
+    path: '/api/v1/staff/controls/verify/email',
+    operationId: 'postStaffControlsVerifyEmail',
+  },
+  {
+    method: 'POST',
+    path: '/api/v1/staff/controls/verify/passkey/options',
+    operationId: 'postStaffControlsVerifyPasskeyOptions',
+  },
 ] as const;
 
 /** Typed path templates keyed by generated operation id. */
 export const API_PATHS = {
   getStatus: '/api/v1/status',
+  getSystemControls: '/api/v1/system/controls',
   getReady: '/api/v1/ready',
   getOpenapiJson: '/api/v1/openapi.json',
   postAuthRegister: '/api/v1/auth/register',
@@ -1135,6 +1161,10 @@ export const API_PATHS = {
   getStaffAppeals: '/api/v1/staff/appeals',
   postStaffAppealsIdResolve: '/api/v1/staff/appeals/:id/resolve',
   deleteStaffAppealsId: '/api/v1/staff/appeals/:id',
+  getStaffControls: '/api/v1/staff/controls',
+  patchStaffControls: '/api/v1/staff/controls',
+  postStaffControlsVerifyEmail: '/api/v1/staff/controls/verify/email',
+  postStaffControlsVerifyPasskeyOptions: '/api/v1/staff/controls/verify/passkey/options',
 } as const;
 
 export type ApiRoute = (typeof API_ROUTES)[number];

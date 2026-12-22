@@ -28,6 +28,7 @@ import { json, readJsonBody } from '../../lib/http';
 import { createLogger } from '../../lib/logger';
 import { assistantRateLimitedTotal } from '../../lib/metrics';
 import { createRateLimiter, tooManyRequests } from '../../lib/rateLimit';
+import { featureDisabledResponse, isIrisEnabled, isQueriesEnabled } from '../../lib/systemControls';
 import { requireAuth } from '../auth';
 
 const log = createLogger('query-assist');
@@ -92,6 +93,12 @@ export function parseQueryAssistBody(body: unknown): { request: QueryAssistReque
 }
 
 export const handleQueryAssist = requireAuth(async (request, user: User) => {
+  if (!(await isQueriesEnabled())) {
+    return featureDisabledResponse('queries');
+  }
+  if (!(await isIrisEnabled())) {
+    return featureDisabledResponse('iris');
+  }
   const limit = await queryAssistLimiter.check(`user:${user.uuid}`);
   if (!limit.allowed) {
     assistantRateLimitedTotal.labels('query-assist').inc();

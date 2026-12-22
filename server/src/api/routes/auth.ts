@@ -52,6 +52,12 @@ import { provisionRegisteredUser } from '../../lib/authRegistrationService';
 import { findUserByLoginIdentifier, shouldVerifyNewDevice } from '../../lib/authIdentityService';
 import { deleteUserAccount } from '../../lib/authAccountService';
 import { changeUserPassword } from '../../lib/authPasswordService';
+import {
+  featureDisabledResponse,
+  isGlobalServiceSuspended,
+  isGlobalSignUpsEnabled,
+  serviceSuspendedResponse,
+} from '../../lib/systemControls';
 
 const POLICY_FETCH_ERROR = 'Unable to load the latest policies, please try again later';
 
@@ -83,6 +89,11 @@ export function deviceVerificationFailure(result: FailedDeviceVerification): Res
 }
 
 async function handleRegister(request: Request) {
+  if (!(await isGlobalSignUpsEnabled())) {
+    authEventsTotal.inc({ event: 'register', result: 'disabled' });
+    return featureDisabledResponse('sign_ups');
+  }
+
   const ipCheck = await registerLimiter.check(`ip:${getClientIp(request)}`);
   if (!ipCheck.allowed) {
     authEventsTotal.inc({ event: 'register', result: 'rate_limited' });
@@ -260,6 +271,11 @@ async function handleLogin(request: Request) {
     return json({ error: 'invalid username or password' }, 401);
   }
 
+  if (user.role !== 'staff' && (await isGlobalServiceSuspended())) {
+    authEventsTotal.inc({ event: 'login', result: 'service_suspended' });
+    return serviceSuspendedResponse();
+  }
+
   const activeSuspension = await getActiveSuspensionForUserUuid(user.uuid);
 
   const fingerprint = deviceFingerprint(request);
@@ -351,6 +367,11 @@ async function handleVerifyLogin(request: Request) {
     return json({ error: 'invalid or expired code' }, 400);
   }
 
+  if (user.role !== 'staff' && (await isGlobalServiceSuspended())) {
+    authEventsTotal.inc({ event: 'login_verify', result: 'service_suspended' });
+    return serviceSuspendedResponse();
+  }
+
   const fingerprint = deviceFingerprint(request);
   const trusted = user.trustedDevices ?? [];
   const fingerprintTrusted = Boolean(fingerprint) && trusted.includes(fingerprint!);
@@ -393,7 +414,7 @@ const handleMe = requireAuth(async (request, user) => {
     suspension: activeSuspension,
     policyStatus,
   });
-}, { allowSuspended: true, allowPolicyPending: true, allowEmailMissing: true });
+}, { allowSuspended: true, allowPolicyPending: true, allowEmailMissing: true, allowDuringServiceSuspension: true });
 
 async function resolveValidJarAccounts(jarId: string) {
   const jar = await getBrowserJar(jarId);
@@ -447,7 +468,7 @@ const handleLogout = requireAuth(async (request, user) => {
   const { nextUserUuid, cookies } = await rotateToNextJarAccount(jarId);
   authEventsTotal.inc({ event: 'logout', result: 'success' });
   return withSetCookies(json({ switchedToUserUuid: nextUserUuid }), cookies);
-}, { allowSuspended: true, allowPolicyPending: true, allowEmailMissing: true });
+}, { allowSuspended: true, allowPolicyPending: true, allowEmailMissing: true, allowDuringServiceSuspension: true });
 
 const handleLogoutAll = requireAuth(async (request, user) => {
   await endAllSessions(user);
@@ -456,7 +477,7 @@ const handleLogoutAll = requireAuth(async (request, user) => {
   const { nextUserUuid, cookies } = await rotateToNextJarAccount(jarId);
   authEventsTotal.inc({ event: 'logout_all', result: 'success' });
   return withSetCookies(json({ switchedToUserUuid: nextUserUuid }), cookies);
-}, { allowSuspended: true, allowPolicyPending: true, allowEmailMissing: true });
+}, { allowSuspended: true, allowPolicyPending: true, allowEmailMissing: true, allowDuringServiceSuspension: true });
 
 const handleListAccounts = async (request: Request) => {
   const jarId = getCookie(request, JAR_COOKIE_NAME);
@@ -495,6 +516,10 @@ const handleSwitchAccount = async (request: Request) => {
   const target = valid.find((entry) => entry.userUuid === targetUserUuid);
   if (!target) {
     return json({ error: 'Account session not found or expired' }, 401);
+  }
+
+  if (target.user.role !== 'staff' && (await isGlobalServiceSuspended())) {
+    return serviceSuspendedResponse();
   }
 
   const newToken = randomBytes(32).toString('hex');

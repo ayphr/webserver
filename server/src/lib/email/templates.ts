@@ -89,6 +89,11 @@ const TITLE_BY_PURPOSE: Record<EmailCodePurpose, { subject: string; heading: str
     heading: 'Verify your login',
     intro: 'We noticed a sign-in from a new device. Enter this code to finish signing in.',
   },
+  staff_control: {
+    subject: 'Your Ayphr staff verification code',
+    heading: 'Verify system control change',
+    intro: 'Enter this code to confirm your change to Ayphr system controls.',
+  },
 };
 
 import type { EmailCodePurpose } from '../db/internal';

@@ -83,6 +83,10 @@ mock.module('../../lib/rateLimit', () => ({
   }),
   tooManyRequests: () => new Response(null, { status: 429 }),
 }));
+mock.module('../../lib/systemControls', () => ({
+  isGlobalServiceSuspended: async () => false,
+  serviceSuspendedResponse: () => new Response(JSON.stringify({ serviceSuspended: true }), { status: 503 }),
+}));
 
 let handlers: typeof import('./passkeys');
 const routeModulePath = './passkeys?route-test';

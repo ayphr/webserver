@@ -39,7 +39,8 @@ import {
   PASSKEYS_COLLECTION,
   WEBAUTHN_CHALLENGES_COLLECTION,
   POLICIES_COLLECTION,
-  POLICY_REVISIONS_COLLECTION
+  POLICY_REVISIONS_COLLECTION,
+  SYSTEM_CONTROLS_COLLECTION
 } from '../../env';
 export * from './serialization';
 export * from './cacheKeys';
@@ -82,7 +83,7 @@ export type DevicePairing = {
   fetched?: boolean;
 };
 
-export type EmailCodePurpose = 'register' | 'reset' | 'change' | 'login';
+export type EmailCodePurpose = 'register' | 'reset' | 'change' | 'login' | 'staff_control';
 
 export type WebAuthnChallengeKind = 'registration' | 'authentication';
 
@@ -177,7 +178,20 @@ export interface Collections {
   webauthnChallenges: Collection<WebAuthnChallenge>;
   policies: Collection<PolicyDocument>;
   policyRevisions: Collection<PolicyRevisionDocument>;
+  systemControls: Collection<SystemControlsDocument>;
 }
+
+export type SystemControlsDocument = {
+  _id: 'global';
+  globalSignUpsEnabled: boolean;
+  irisEnabled: boolean;
+  queriesEnabled: boolean;
+  automationsEnabled: boolean;
+  globalServiceSuspension: boolean;
+  updatedAt: Date;
+  updatedByUuid?: string;
+  updatedByUsername?: string;
+};
 
 export type PolicyDocument = {
   key: PublishedPolicyKey;
@@ -464,6 +478,7 @@ export async function setupCollections(db: Db): Promise<Collections> {
     webauthnChallenges: db.collection<WebAuthnChallenge>(WEBAUTHN_CHALLENGES_COLLECTION),
     policies: db.collection<PolicyDocument>(POLICIES_COLLECTION),
     policyRevisions: db.collection<PolicyRevisionDocument>(POLICY_REVISIONS_COLLECTION),
+    systemControls: db.collection<SystemControlsDocument>(SYSTEM_CONTROLS_COLLECTION),
   };
 
   const indexSpecs: Array<[string, () => Promise<unknown>]> = [

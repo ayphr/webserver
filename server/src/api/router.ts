@@ -58,6 +58,13 @@ import {
   handleUsersSummary,
 } from './routes/staff';
 import {
+  handleSystemControlsStatus,
+  handleStaffControlsGet,
+  handleStaffControlsPasskeyOptions,
+  handleStaffControlsSendEmailCode,
+  handleStaffControlsUpdate,
+} from './routes/staffControls';
+import {
   handleDeviceDataFill,
   handleFetchPairingToken,
   handleGetBySerial,
@@ -191,6 +198,7 @@ const VERSION_PREFIX = API_VERSION_PREFIX;
 
 const ROUTES: readonly RouteDefinition[] = [
   { method: 'GET', path: '/api/status', handle: handleStatusRoute },
+  { method: 'GET', path: '/api/system/controls', handle: handleSystemControlsStatus },
   { method: 'GET', path: '/api/ready', handle: handleReadinessRoute },
   {
     method: 'GET',
@@ -398,6 +406,10 @@ const ROUTES: readonly RouteDefinition[] = [
   { method: 'GET', path: '/api/staff/appeals', handle: handleStaffAppeals },
   { method: 'POST', path: '/api/staff/appeals/:id/resolve', handle: handleStaffAppealResolve },
   { method: 'DELETE', path: '/api/staff/appeals/:id', handle: handleStaffAppealDelete },
+  { method: 'GET', path: '/api/staff/controls', handle: handleStaffControlsGet },
+  { method: 'PATCH', path: '/api/staff/controls', handle: handleStaffControlsUpdate },
+  { method: 'POST', path: '/api/staff/controls/verify/email', handle: handleStaffControlsSendEmailCode },
+  { method: 'POST', path: '/api/staff/controls/verify/passkey/options', handle: handleStaffControlsPasskeyOptions },
 
 ];
 

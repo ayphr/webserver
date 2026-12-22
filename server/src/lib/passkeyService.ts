@@ -234,3 +234,71 @@ export async function verifyAuthentication(body: PasskeyAuthenticationRequest): 
 
   return user;
 }
+
+export async function buildReauthenticationOptions(user: User): Promise<PasskeyOptionsPayload> {
+  assertConfigured();
+  const existing = await listPasskeysForUser(user.uuid);
+  if (existing.length === 0) {
+    throw new PasskeyError('no passkeys registered on this account', 400);
+  }
+
+  const options = await generateAuthenticationOptions({
+    rpID: WEBAUTHN_RP_ID,
+    userVerification: 'required',
+    allowCredentials: existing.map((credential) => ({
+      id: credential.id,
+      transports: transportList(credential.transports),
+    })),
+  });
+  const challengeId = crypto.randomUUID();
+  const now = new Date();
+  await createWebAuthnChallenge({
+    id: challengeId,
+    challenge: options.challenge,
+    kind: 'authentication',
+    userUuid: user.uuid,
+    createdAt: now,
+    expiresAt: new Date(now.getTime() + WEBAUTHN_CHALLENGE_TTL_MS),
+  });
+  return { challengeId, options };
+}
+
+export async function verifyReauthentication(
+  expectedUser: User,
+  body: Pick<PasskeyAuthenticationRequest, 'challengeId' | 'response'>,
+): Promise<void> {
+  assertConfigured();
+  const challenge = await consumeWebAuthnChallenge(body.challengeId, 'authentication');
+  if (!challenge || challenge.userUuid !== expectedUser.uuid) {
+    throw new PasskeyError('verification challenge expired', 400);
+  }
+
+  const response = body.response as AuthenticationResponseJSON;
+  const credential = await getPasskeyById(response.id);
+  if (!credential || credential.userUuid !== expectedUser.uuid) {
+    throw new PasskeyError('passkey not recognized', 400);
+  }
+
+  let verification;
+  try {
+    verification = await verifyAuthenticationResponse({
+      response,
+      expectedChallenge: challenge.challenge,
+      expectedOrigin: WEBAUTHN_ORIGINS,
+      expectedRPID: WEBAUTHN_RP_ID,
+      requireUserVerification: true,
+      credential: {
+        id: credential.id,
+        publicKey: new Uint8Array(Buffer.from(credential.publicKey, 'base64url')),
+        counter: credential.counter,
+        transports: transportList(credential.transports),
+      },
+    });
+  } catch {
+    throw new PasskeyError('could not verify passkey', 400);
+  }
+
+  if (!verification.verified) throw new PasskeyError('could not verify passkey', 400);
+
+  await updatePasskeyAfterUse(credential.id, verification.authenticationInfo.newCounter, new Date());
+}

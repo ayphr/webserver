@@ -2,6 +2,7 @@ import { json, readJsonBody } from '../../lib/http';
 import { requireAuth } from '../auth';
 import { getUserFromUuid } from '../../lib/db';
 import { startAssistantAutomationNow } from '../../lib/assistantAutomationRunner';
+import { featureDisabledResponse, isAutomationsEnabled } from '../../lib/systemControls';
 import {
   createAssistantAutomation,
   deleteAssistantAutomation,
@@ -55,10 +56,12 @@ async function requireEmailDestination(userUuid: string, delivery: string): Prom
 }
 
 export const handleAssistantAutomationsGet = requireAuth(async (_request, user) => {
+  if (!(await isAutomationsEnabled())) return featureDisabledResponse('automations');
   return json({ automations: await listAssistantAutomations(user.uuid) });
 });
 
 export const handleAssistantAutomationCreate = requireAuth(async (request, user) => {
+  if (!(await isAutomationsEnabled())) return featureDisabledResponse('automations');
   const body = await readJsonBody<unknown>(request);
   let input: CreateAssistantAutomationInput;
   try {
@@ -76,6 +79,7 @@ export const handleAssistantAutomationCreate = requireAuth(async (request, user)
 });
 
 export const handleAssistantAutomationUpdate = requireAuth(async (request, user, params) => {
+  if (!(await isAutomationsEnabled())) return featureDisabledResponse('automations');
   const id = typeof params.id === 'string' ? params.id : '';
   if (!id) return json({ error: 'Invalid automation id.' }, 400);
   const body = await readJsonBody<unknown>(request);
@@ -96,6 +100,7 @@ export const handleAssistantAutomationUpdate = requireAuth(async (request, user,
 });
 
 export const handleAssistantAutomationDelete = requireAuth(async (_request, user, params) => {
+  if (!(await isAutomationsEnabled())) return featureDisabledResponse('automations');
   const id = typeof params.id === 'string' ? params.id : '';
   if (!id) return json({ error: 'Invalid automation id.' }, 400);
   const deleted = await deleteAssistantAutomation(user.uuid, id);
@@ -103,6 +108,7 @@ export const handleAssistantAutomationDelete = requireAuth(async (_request, user
 });
 
 export const handleAssistantAutomationRunNow = requireAuth(async (_request, user, params) => {
+  if (!(await isAutomationsEnabled())) return featureDisabledResponse('automations');
   const id = typeof params.id === 'string' ? params.id : '';
   if (!id) return json({ error: 'Invalid automation id.' }, 400);
   const result = await startAssistantAutomationNow(user.uuid, id);

@@ -13,6 +13,7 @@ import {
   IconPlugConnected,
   IconRadio,
   IconSettings,
+  IconShieldLock,
   IconSparkle2,
   IconTerminal2,
   IconUser,
@@ -46,6 +47,7 @@ export const ACCOUNT_NAV_TABS: SidebarTabItem[] = [
 export const STAFF_SIDEBAR_TABS: SidebarTabItem[] = [
   { id: 'users', name: 'Users' },
   { id: 'appeals', name: 'Appeals' },
+  { id: 'controls', name: 'Controls' },
 ];
 
 export function getAvailableSidebarTabs(options: {
@@ -85,6 +87,8 @@ export function sidebarIconFor(id: string) {
       return <IconUsers size={16} strokeWidth={1.5} />;
     case 'appeals':
       return <IconMessage size={16} strokeWidth={1.5} />;
+    case 'controls':
+      return <IconShieldLock size={16} strokeWidth={1.5} />;
     case 'team':
       return <IconUsersGroup size={16} strokeWidth={1.5} />;
     case 'team-audit':
