@@ -34,6 +34,8 @@ export {
   formatAlertCondition,
   getAlertMetricValue,
   operatorNeedsTolerance,
+  validateAlertSqlQuery,
+  type AlertSqlValidationResult,
 } from './alerts';
 export { computeCurrentUptime, DEVICE_ONLINE_THRESHOLD_MS } from './deviceUptime';
 export {

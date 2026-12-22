@@ -14,7 +14,8 @@ import type { DeviceDocument } from '../../lib/db';
 import { canManageTeam } from '../../lib/db/teams';
 import { parseName, parseSerial } from '../../lib/deviceValidation';
 import { parseIsoTimestamp } from '../../lib/deviceExportService';
-import { sendTestAlert } from '../../lib/alerts';
+import { evaluateAlert, sendTestAlert } from '../../lib/alerts';
+import { MAX_DEVICE_QUERY_LENGTH } from '../../lib/deviceQueryService';
 import { createRateLimiter, tooManyRequests } from '../../lib/rateLimit';
 import { requireAlertsAndWebhooksPlan } from '../../lib/planAccess';
 import { getTeamContext } from '../../lib/teamContext';
@@ -25,7 +26,7 @@ import {
   ALERT_METRICS,
   ALERT_MIN_REPEAT_MINUTES,
   ALERT_OPERATORS,
-  evaluateAlertConditions,
+  validateAlertSqlQuery,
   type AlertCondition,
   type AlertLogic,
   type AlertMetric,
@@ -101,6 +102,20 @@ function parseMutedUntil(value: unknown): ParsedMutedUntil {
   return parsed ? { ok: true, value: parsed } : { ok: false };
 }
 
+function parseAlertQuery(value: unknown): { ok: true; query: string } | { ok: false; error: string } {
+  if (typeof value !== 'string') return { ok: false, error: 'query must be a string' };
+  const trimmed = value.trim();
+  if (!trimmed) return { ok: false, error: 'query is required' };
+  if (trimmed.length > MAX_DEVICE_QUERY_LENGTH) {
+    return { ok: false, error: `query must be ${MAX_DEVICE_QUERY_LENGTH.toLocaleString()} characters or fewer` };
+  }
+  const validation = validateAlertSqlQuery(trimmed);
+  if (!validation.valid || !validation.normalized) {
+    return { ok: false, error: validation.error ?? 'invalid query' };
+  }
+  return { ok: true, query: validation.normalized };
+}
+
 type ScopedDevice = {
   device: DeviceDocument;
   scopeUuid: string;
@@ -137,9 +152,9 @@ async function validateIntegrationIds(
   return ids;
 }
 
-function computeFiring(alert: DeviceAlert, latest: DataPoint | null): boolean {
+function computeFiring(alert: DeviceAlert, device: DeviceDocument, latest: DataPoint | null): boolean {
   if (!alert.enabled || !latest) return false;
-  return evaluateAlertConditions(alert.conditions, alert.logic, latest);
+  return evaluateAlert(alert, device, latest);
 }
 
 const handleListAlerts = requireAuth(async (_request, user: User, params) => {
@@ -155,7 +170,7 @@ const handleListAlerts = requireAuth(async (_request, user: User, params) => {
   ]);
 
   const latest = stats.get(scope.serial)?.latest ?? null;
-  const presented = alerts.map((alert) => ({ ...alert, firing: computeFiring(alert, latest) }));
+  const presented = alerts.map((alert) => ({ ...alert, firing: computeFiring(alert, scope.device, latest) }));
 
   return json({ alerts: presented });
 });
@@ -173,11 +188,22 @@ const handleCreateAlert = requireAuth(async (request, user: User, params) => {
   const name = parseName(body?.name);
   if (!name) return json({ error: 'invalid name' }, 400);
 
-  const logic = parseLogic(body?.logic);
-  if (!logic) return json({ error: 'invalid logic' }, 400);
+  let query: string | undefined;
+  let logic: AlertLogic | undefined;
+  let conditions: AlertCondition[] | undefined;
 
-  const conditions = parseConditions(body?.conditions);
-  if (!conditions) return json({ error: 'invalid conditions' }, 400);
+  if (body?.query !== undefined) {
+    const parsedQuery = parseAlertQuery(body.query);
+    if (!parsedQuery.ok) return json({ error: parsedQuery.error }, 400);
+    query = parsedQuery.query;
+  } else {
+    const parsedLogic = parseLogic(body?.logic);
+    if (!parsedLogic) return json({ error: 'query is required' }, 400);
+    const parsedConditions = parseConditions(body?.conditions);
+    if (!parsedConditions) return json({ error: 'invalid conditions' }, 400);
+    logic = parsedLogic;
+    conditions = parsedConditions;
+  }
 
   const integrationIds = parseIntegrationIds(body?.integrationIds ?? []);
   if (!integrationIds) return json({ error: 'invalid integrations' }, 400);
@@ -205,8 +231,9 @@ const handleCreateAlert = requireAuth(async (request, user: User, params) => {
     teamId: scope.scopeUuid,
     name,
     enabled,
-    logic,
-    conditions,
+    ...(query !== undefined ? { query } : {}),
+    ...(logic !== undefined ? { logic } : {}),
+    ...(conditions !== undefined ? { conditions } : {}),
     integrationIds: validIntegrationIds,
     repeatIntervalMinutes,
     firing: false,
@@ -218,7 +245,7 @@ const handleCreateAlert = requireAuth(async (request, user: User, params) => {
   const created = await createAlert(alert);
   const stats = await getDataPointStats([scope.serial]);
   const latest = stats.get(scope.serial)?.latest ?? null;
-  return json({ alert: { ...created, firing: computeFiring(created, latest) } }, 201);
+  return json({ alert: { ...created, firing: computeFiring(created, scope.device, latest) } }, 201);
 });
 
 const handleUpdateAlert = requireAuth(async (request, user: User, params) => {
@@ -249,6 +276,13 @@ const handleUpdateAlert = requireAuth(async (request, user: User, params) => {
   }
 
   let rulesChanged = false;
+  if (body?.query !== undefined) {
+    const parsedQuery = parseAlertQuery(body.query);
+    if (!parsedQuery.ok) return json({ error: parsedQuery.error }, 400);
+    updates.query = parsedQuery.query;
+    rulesChanged = true;
+  }
+
   if (body?.logic !== undefined) {
     const logic = parseLogic(body.logic);
     if (!logic) return json({ error: 'invalid logic' }, 400);
@@ -297,7 +331,7 @@ const handleUpdateAlert = requireAuth(async (request, user: User, params) => {
   const stats = await getDataPointStats([scope.serial]);
   const latest = stats.get(scope.serial)?.latest ?? null;
 
-  return json({ alert: { ...updated, firing: computeFiring(updated, latest) } });
+  return json({ alert: { ...updated, firing: computeFiring(updated, scope.device, latest) } });
 });
 
 const handleDeleteAlert = requireAuth(async (_request, user: User, params) => {

@@ -43,6 +43,7 @@ import { getAvailableSidebarTabs, sidebarIconFor } from '../../components/layout
 import { SessionsModal, PasskeysModal, ChangePasswordModal, ChangeEmailModal, ChangeUsernameModal } from '../../components/settings';
 import { SettingsPanel } from '../../components/settings';
 import { OverviewPanel } from '../../components/overview/OverviewPanel';
+import type { AlertDraft } from '../../components/automations';
 import { DashboardContentSkeleton, DashboardLoadingSkeleton } from './DashboardLoadingSkeleton';
 import { useDashboardClock } from './useDashboardClock';
 import { buildSettingsSections } from './dashboardSettings';
@@ -316,6 +317,7 @@ export const DashboardPage = () => {
     () => typeof window !== 'undefined' && !window.matchMedia('(max-width: 768px)').matches,
   );
   const chatActionTokenRef = useRef(0);
+  const [alertDraft, setAlertDraft] = useState<AlertDraft | null>(null);
   const queryClient = useQueryClient();
   const unreadQuery = useNotificationsUnreadCount({ enabled: Boolean(user?.uuid) });
   const unreadNotifications = unreadQuery.data ?? 0;
@@ -1516,6 +1518,10 @@ export const DashboardPage = () => {
                   credits={credits}
                   onCreditsChange={setCredits}
                   onNavigate={changeTab}
+                  onSaveAsAlert={(draft) => {
+                    setAlertDraft(draft);
+                    navigateToDashboard({ tab: 'automations' });
+                  }}
                 />
               </Suspense>
             )}
@@ -1661,6 +1667,8 @@ export const DashboardPage = () => {
                     isTeamManager={isTeamManager}
                     canUseAlertsAndWebhooks={canUseAlertsAndWebhooks}
                     onNavigateCredits={() => changeTab('credits')}
+                    initialAlertDraft={alertDraft}
+                    onConsumeAlertDraft={() => setAlertDraft(null)}
                   />
                 </Suspense>
               </DashboardPanel>

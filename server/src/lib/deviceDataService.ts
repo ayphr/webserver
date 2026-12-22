@@ -52,7 +52,10 @@ export function calculateQueryCreditCost(
   features: QueryRateFeatures,
   type: QueryType = 'standard',
 ): number {
-  return Math.max(0.1, computeUnits * getQueryCreditRate(features, type));
+  if (type === 'standard') return 0;
+  const rate = getQueryCreditRate(features, type);
+  if (rate <= 0) return 0;
+  return Math.max(0.1, computeUnits * rate);
 }
 
 export function calculateDataFillCreditCost(

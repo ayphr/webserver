@@ -40,8 +40,11 @@ export type DeviceAlert = {
   teamId: string;
   name: string;
   enabled: boolean;
-  logic: AlertLogic;
-  conditions: AlertCondition[];
+  /** Standard read-only SQLite SQL query against `readings`; fires when at least one row is returned. */
+  query?: string;
+  /** Legacy condition-builder fields kept optional for backward compatibility. */
+  logic?: AlertLogic;
+  conditions?: AlertCondition[];
   integrationIds: string[];
   /** Minutes between repeated notifications while the alert stays firing. */
   repeatIntervalMinutes: number;
@@ -66,12 +69,17 @@ export type AlertPayload = {
 export type AlertCreateRequest = {
   name: string;
   enabled?: boolean;
-  logic: AlertLogic;
-  conditions: AlertCondition[];
+  query?: string;
+  logic?: AlertLogic;
+  conditions?: AlertCondition[];
   integrationIds: string[];
   repeatIntervalMinutes: number;
   mutedUntil?: Date | null;
 };
+
+export const DEFAULT_ALERT_SQL_QUERY = `SELECT timestamp, temperature, humidity, airPressure
+FROM readings
+WHERE temperature > 30`;
 
 export type AlertUpdateRequest = Partial<AlertCreateRequest>;
 

@@ -7,6 +7,7 @@ import {
   IconAlertCircle,
   IconArrowDown,
   IconArrowUp,
+  IconBell,
   IconBolt,
   IconBraces,
   IconCommand,
@@ -73,6 +74,7 @@ export interface QueriesPanelProps {
   credits: CreditBalance | null;
   onCreditsChange?: (credits: CreditBalance) => void;
   onNavigate?: (tab: string) => void;
+  onSaveAsAlert?: (draft: { serial?: number; name?: string; query: string }) => void;
 }
 
 function resultRows(result: unknown): ExportRow[] {
@@ -268,7 +270,7 @@ function CopyFeedbackButton({ value, label, className = '' }: CopyFeedbackButton
   );
 }
 
-export const QueriesPanel = ({ user, credits, onCreditsChange, onNavigate }: QueriesPanelProps) => {
+export const QueriesPanel = ({ user, credits, onCreditsChange, onNavigate, onSaveAsAlert }: QueriesPanelProps) => {
   const planFeatures = useMemo(() => getPlanFeaturesForUser(user), [user]);
   const queryClient = useQueryClient();
   const devicesQuery = useDevicesMine();
@@ -375,7 +377,9 @@ export const QueriesPanel = ({ user, credits, onCreditsChange, onNavigate }: Que
       return null;
     }
   }, [trimmedQuery, validation.valid, effectivePointCount]);
-  const creditCost = Math.max(0.1, (computeEstimate?.units ?? 0) * creditRate);
+  const creditCost = draft.type === 'standard'
+    ? 0
+    : Math.max(0.1, (computeEstimate?.units ?? 0) * creditRate);
   const exceedsComputeLimit = Boolean(
     planFeatures.queryComputeUnitLimit
     && computeEstimate
@@ -852,9 +856,9 @@ export const QueriesPanel = ({ user, credits, onCreditsChange, onNavigate }: Que
               {computeEstimate && (
                 <>
                   <span className="queries-panel__meta-dot" aria-hidden="true" />
-                  <Tooltip content="Estimated credits for this query">
+                  <Tooltip content={draft.type === 'standard' ? 'Standard queries are free' : 'Estimated credits for this query'}>
                     <span className="queries-panel__estimate-item">
-                      {formatCredits(creditCost)} credits
+                      {draft.type === 'standard' ? 'Free' : `${formatCredits(creditCost)} credits`}
                     </span>
                   </Tooltip>
                 </>
@@ -870,6 +874,33 @@ export const QueriesPanel = ({ user, credits, onCreditsChange, onNavigate }: Que
             </div>
 
             <div className="queries-panel__run-group">
+              {onSaveAsAlert && (() => {
+                const canSaveAsAlert = validation.valid
+                  && selectedSerials.length > 0
+                  && draft.type === 'standard'
+                  && boostOnlySteps.length === 0;
+                const saveAlertTitle = draft.type !== 'standard' || boostOnlySteps.length > 0
+                  ? 'Alerts can only use standard SQL queries'
+                  : selectedSerials.length === 0
+                    ? 'Select a device first'
+                    : !validation.valid
+                      ? 'Enter a valid SQL query'
+                      : 'Save this query as a device alert';
+                return (
+                  <Button
+                    variant="secondary"
+                    onClick={() => onSaveAsAlert({
+                      serial: selectedSerials[0],
+                      query: trimmedQuery,
+                    })}
+                    disabled={!canSaveAsAlert}
+                    title={saveAlertTitle}
+                  >
+                    <IconBell size={15} strokeWidth={1.5} aria-hidden="true" />
+                    <span>Save as alert</span>
+                  </Button>
+                );
+              })()}
               <Button
                 variant="primary"
                 className="queries-panel__run-button"

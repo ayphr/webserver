@@ -1,6 +1,5 @@
 import { randomUUID } from 'node:crypto';
 import {
-  evaluateAlertConditions,
   forecastFromHistory,
   forecastHorizons,
   getPlanFeatures,
@@ -9,6 +8,7 @@ import {
   type AssistantChecklist,
   type NormalizedAssistantToolInput,
 } from '@common';
+import { evaluateAlert } from './alerts';
 import {
   countLocations,
   createAlert as insertAlert,
@@ -113,12 +113,15 @@ const validateAlertIntegrations = async (scopeUuid: string, ids: string[]) => {
 };
 
 const presentAlert = async (alert: DeviceAlert) => {
-  const stats = await getDataPointStats([alert.serial]);
+  const [stats, device] = await Promise.all([
+    getDataPointStats([alert.serial]),
+    getDeviceBySerial(alert.serial),
+  ]);
   const latest = stats.get(alert.serial)?.latest ?? null;
   return {
     ...alert,
     firing: Boolean(
-      alert.enabled && latest && evaluateAlertConditions(alert.conditions, alert.logic, latest),
+      alert.enabled && latest && device && evaluateAlert(alert, device, latest),
     ),
   };
 };

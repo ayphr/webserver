@@ -4,15 +4,15 @@ import { createDeviceQueryPlan } from './deviceQueryService';
 describe('device query service', () => {
   const features = {
     queryComputeUnitLimit: 150,
-    queryCostCredits: 0.5,
-    boostedQueryCostCredits: 2,
+    queryCostCredits: 0,
+    boostedQueryCostCredits: 0.5,
   };
 
-  test('normalizes valid SQL queries and calculates cost', () => {
+  test('normalizes valid SQL queries and makes standard queries free', () => {
     const plan = createDeviceQueryPlan('  SELECT * FROM readings WHERE temperature > 20;  ', 10, features);
     expect(plan.query).toBe('SELECT * FROM readings WHERE temperature > 20');
     expect(plan.computeUnits).toBeGreaterThan(0);
-    expect(plan.creditCost).toBeGreaterThanOrEqual(0.1);
+    expect(plan.creditCost).toBe(0);
   });
 
   test('rejects empty and over-limit queries', () => {
@@ -39,15 +39,16 @@ describe('device query service', () => {
     expect(createDeviceQueryPlan(query, 10, features).type).toBe('standard');
   });
 
-  test('charges boost queries at the boosted plan rate', () => {
+  test('charges boost queries at the boosted plan rate while standard is free', () => {
     const standard = createDeviceQueryPlan('SELECT * FROM readings WHERE temperature > 20', 1000, features);
     const boost = createDeviceQueryPlan('SELECT * FROM readings WHERE temperature > 20', 1000, features, 'boost');
 
     expect(standard.type).toBe('standard');
-    expect(standard.creditRate).toBe(0.5);
+    expect(standard.creditRate).toBe(0);
+    expect(standard.creditCost).toBe(0);
     expect(boost.type).toBe('boost');
-    expect(boost.creditRate).toBe(2);
-    expect(boost.creditCost).toBeCloseTo(standard.creditCost * 4);
+    expect(boost.creditRate).toBe(0.5);
+    expect(boost.creditCost).toBeCloseTo(Math.max(0.1, boost.computeUnits * 0.5));
     expect(boost.computeUnits).toBe(standard.computeUnits);
   });
 });

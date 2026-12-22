@@ -974,6 +974,90 @@
   color: var(--text-muted);
 }
 
+.automations-panel__sql-chip {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  padding: 4px 9px;
+  border-radius: var(--radius-control);
+  background: var(--bg-card-hover);
+  border: 1px solid var(--border-hairline);
+  font-family: var(--font-family-mono);
+  font-size: 12px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.automations-panel__sql-inline {
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rule-details__sql-block {
+  margin: 0;
+  padding: 12px;
+  border-radius: var(--radius-md);
+  background: var(--bg-card, var(--bg-card));
+  border: 1px solid var(--border-hairline);
+  font-family: var(--font-family-mono);
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-primary);
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow-x: auto;
+}
+
+.rule-builder__sql-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.rule-builder__sql-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-muted);
+  text-decoration: none;
+  transition: color var(--motion-fast) ease;
+}
+
+.rule-builder__sql-link:hover {
+  color: var(--text-primary);
+}
+
+.rule-builder__sql-editor {
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-control);
+  overflow: hidden;
+  background: var(--bg-input-off, var(--bg-card));
+}
+
+.rule-builder__sql-editor:focus-within {
+  border-color: var(--border-focus);
+}
+
+.rule-builder__sql-error {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--status-error);
+}
+
+.rule-builder__sql-hint {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--text-dim);
+}
+
 @media (max-width: 640px) {
   .int-modal__provider-grid,
   .rule-builder__trigger-grid,

@@ -68,6 +68,8 @@ export function RuleDetailsModal({
     <IconPlayerPause size={12} strokeWidth={1.5} />
   );
 
+  const conditions = alert.conditions ?? [];
+
   return (
     <Modal isOpen={true} onClose={onClose} title={alert.name} size="md" showCancel={false}>
       <div className="rule-details">
@@ -90,26 +92,34 @@ export function RuleDetailsModal({
 
         <div className="rule-details__section">
           <div className="rule-details__section-head">
-            <span className="rule-builder__label">Conditions</span>
+            <span className="rule-builder__label">{alert.query ? 'SQL Query' : 'Conditions'}</span>
             <span className="rule-details__logic-badge">
-              {alert.logic === 'and' ? 'All must match' : 'Any can match'}
+              {alert.query
+                ? 'Standard SQL'
+                : alert.logic === 'and'
+                  ? 'All must match'
+                  : 'Any can match'}
             </span>
           </div>
-          <div className="rule-details__cond-list">
-            {alert.conditions.map((cond, idx) => {
-              const meta = ALERT_METRIC_META[cond.metric];
-              const fullExpr = formatAlertCondition(cond, false);
-              const exprWithoutMetric = fullExpr.startsWith(meta.label)
-                ? fullExpr.slice(meta.label.length).trim()
-                : fullExpr;
-              return (
-                <div key={idx} className="rule-details__cond-row">
-                  <span className="rule-details__cond-metric">{meta.label}</span>
-                  <span className="rule-details__cond-expr">{exprWithoutMetric}</span>
-                </div>
-              );
-            })}
-          </div>
+          {alert.query ? (
+            <pre className="rule-details__sql-block">{alert.query}</pre>
+          ) : (
+            <div className="rule-details__cond-list">
+              {conditions.map((cond, idx) => {
+                const meta = ALERT_METRIC_META[cond.metric];
+                const fullExpr = formatAlertCondition(cond, false);
+                const exprWithoutMetric = fullExpr.startsWith(meta.label)
+                  ? fullExpr.slice(meta.label.length).trim()
+                  : fullExpr;
+                return (
+                  <div key={idx} className="rule-details__cond-row">
+                    <span className="rule-details__cond-metric">{meta.label}</span>
+                    <span className="rule-details__cond-expr">{exprWithoutMetric}</span>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
 
         <div className="rule-details__grid">

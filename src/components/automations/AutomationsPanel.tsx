@@ -26,8 +26,6 @@ import {
   ACTIVITY_RETENTION_DAYS,
   ACTIVITY_RETENTION_MS,
   formatAlertCondition,
-  type AlertCondition,
-  type AlertLogic,
   type AssistantAutomation,
   type AssistantAutomationDelivery,
   type AssistantAutomationInterval,
@@ -40,7 +38,7 @@ import { useDevicesMine } from '../../lib/query/hooks/useDevices';
 import type { AutomationsSection } from '../../lib/dashboardRoutes';
 import { Button, ConfirmDialog, SkeletonRows, Tooltip } from '../common';
 import { IntegrationsPanel } from '../integrations';
-import { UnifiedRuleModal, type RuleModalTarget } from './UnifiedRuleModal';
+import { UnifiedRuleModal, type AlertDraft, type RuleModalTarget } from './UnifiedRuleModal';
 import { RuleDetailsModal } from './RuleDetailsModal';
 import './AutomationsPanel.css';
 
@@ -82,6 +80,10 @@ function integrationIcon(provider: Integration['provider'], size = 13) {
   return <IconPlugConnected size={size} strokeWidth={1.6} />;
 }
 
+function compactSql(query: string): string {
+  return query.trim().replace(/\s+/g, ' ');
+}
+
 export function AutomationsPanel({
   activeTab,
   onTabChange,
@@ -89,6 +91,8 @@ export function AutomationsPanel({
   isTeamManager,
   canUseAlertsAndWebhooks,
   onNavigateCredits,
+  initialAlertDraft = null,
+  onConsumeAlertDraft,
 }: {
   activeTab: AutomationsSection;
   onTabChange: (tab: AutomationsSection) => void;
@@ -96,6 +100,8 @@ export function AutomationsPanel({
   isTeamManager: boolean;
   canUseAlertsAndWebhooks: boolean;
   onNavigateCredits: () => void;
+  initialAlertDraft?: AlertDraft | null;
+  onConsumeAlertDraft?: () => void;
 }) {
   const queryClient = useQueryClient();
   const devicesQuery = useDevicesMine();
@@ -151,6 +157,12 @@ export function AutomationsPanel({
       return new Set();
     }
   });
+
+  useEffect(() => {
+    if (!initialAlertDraft) return;
+    setModalTarget({ kind: 'create', draft: initialAlertDraft });
+    onConsumeAlertDraft?.();
+  }, [initialAlertDraft, onConsumeAlertDraft]);
 
   const updateArchivedIds = (updater: (prev: Set<string>) => Set<string>) => {
     setArchivedIds((prev) => {
@@ -251,7 +263,8 @@ export function AutomationsPanel({
       return (
         a.name.toLowerCase().includes(q) ||
         String(a.serial).includes(q) ||
-        Boolean(dev?.name?.toLowerCase().includes(q))
+        Boolean(dev?.name?.toLowerCase().includes(q)) ||
+        Boolean(a.query?.toLowerCase().includes(q))
       );
     });
   }, [alerts, filter, search, deviceBySerial]);
@@ -273,8 +286,7 @@ export function AutomationsPanel({
     serial: number,
     payload: {
       name: string;
-      logic: AlertLogic;
-      conditions: AlertCondition[];
+      query: string;
       integrationIds: string[];
       repeatIntervalMinutes: number;
       enabled: boolean;
@@ -510,6 +522,7 @@ export function AutomationsPanel({
                 const muted = isAlertMuted(alert);
                 const dev = deviceBySerial.get(alert.serial);
                 const notice = inlineNotice[alert.id];
+                const conditions = alert.conditions ?? [];
                 return (
                   <article
                     key={`alert-${alert.id}`}
@@ -583,19 +596,32 @@ export function AutomationsPanel({
                     </div>
 
                     <div className="automations-panel__conditions">
-                      {alert.conditions.slice(0, 2).map((cond, idx) => (
-                        <span key={idx} className="automations-panel__cond-chip">
-                          {formatAlertCondition(cond)}
-                        </span>
-                      ))}
-                      {alert.conditions.length > 2 && (
+                      {alert.query ? (
                         <button
                           type="button"
-                          className="automations-panel__cond-more"
+                          className="automations-panel__sql-chip"
                           onClick={() => setDetailsAlert(alert)}
+                          title={alert.query}
                         >
-                          &amp; {alert.conditions.length - 2} more
+                          <code>{compactSql(alert.query)}</code>
                         </button>
+                      ) : (
+                        <>
+                          {conditions.slice(0, 2).map((cond, idx) => (
+                            <span key={idx} className="automations-panel__cond-chip">
+                              {formatAlertCondition(cond)}
+                            </span>
+                          ))}
+                          {conditions.length > 2 && (
+                            <button
+                              type="button"
+                              className="automations-panel__cond-more"
+                              onClick={() => setDetailsAlert(alert)}
+                            >
+                              &amp; {conditions.length - 2} more
+                            </button>
+                          )}
+                        </>
                       )}
                     </div>
 
@@ -831,6 +857,7 @@ export function AutomationsPanel({
               {visibleActivity.map((entry) => {
                 const isErr = entry.status === 'Firing' || entry.status === 'Failed';
                 const isArchived = archivedIds.has(entry.id);
+                const alertConditions = entry.alert?.conditions ?? [];
                 return (
                   <div
                     key={entry.id}
@@ -861,15 +888,23 @@ export function AutomationsPanel({
                         </div>
                         {entry.alert ? (
                           <div className="automations-panel__conditions">
-                            {entry.alert.conditions.slice(0, 2).map((cond, idx) => (
-                              <span key={idx} className="automations-panel__cond-chip">
-                                {formatAlertCondition(cond)}
+                            {entry.alert.query ? (
+                              <span className="automations-panel__cond-chip automations-panel__sql-inline">
+                                {compactSql(entry.alert.query)}
                               </span>
-                            ))}
-                            {entry.alert.conditions.length > 2 && (
-                              <span className="automations-panel__cond-more automations-panel__cond-more--static">
-                                &amp; {entry.alert.conditions.length - 2} more
-                              </span>
+                            ) : (
+                              <>
+                                {alertConditions.slice(0, 2).map((cond, idx) => (
+                                  <span key={idx} className="automations-panel__cond-chip">
+                                    {formatAlertCondition(cond)}
+                                  </span>
+                                ))}
+                                {alertConditions.length > 2 && (
+                                  <span className="automations-panel__cond-more automations-panel__cond-more--static">
+                                    &amp; {alertConditions.length - 2} more
+                                  </span>
+                                )}
+                              </>
                             )}
                           </div>
                         ) : (
@@ -944,7 +979,7 @@ export function AutomationsPanel({
         confirmDisabled={busyKey === 'delete'}
       >
         {deleteTarget?.kind === 'alert'
-          ? `Delete threshold rule "${deleteTarget.alert.name}"?`
+          ? `Delete alert rule "${deleteTarget.alert.name}"?`
           : `Delete Iris automation "${deleteTarget?.automation.title || 'Untitled'}"?`}
       </ConfirmDialog>
     </div>

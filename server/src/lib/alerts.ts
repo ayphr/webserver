@@ -6,12 +6,13 @@ import type {
   DeviceAlert,
   Integration,
 } from '@common';
-import { evaluateAlertConditions, formatAlertCondition } from '@common';
+import { evaluateAlertConditions, formatAlertCondition, validateAlertSqlQuery } from '@common';
 import { getAlertsForSerial, getIntegrationsForTeamId, updateAlert } from './db';
 import { getCollection, trackMongoOperation, ALERTS_COLLECTION } from './db/internal';
 import type { DeviceDocument } from './db';
 import { getTeamById } from './db/teams';
 import { teamSupportsAlertsAndWebhooks } from './planAccess';
+import { executeSqlQuery } from './sqlExecutor';
 import { createLogger } from './logger';
 import { postToPinnedWebhook } from './webhookUrl';
 
@@ -76,6 +77,50 @@ export function describeAlertConditions(conditions: AlertCondition[], logic: Ale
     .join(logic === 'and' ? ' and ' : ' or ');
 }
 
+export function describeAlert(alert: DeviceAlert): string {
+  if (alert.query?.trim()) {
+    return `SQL: ${alert.query.trim().replace(/\s+/g, ' ')}`;
+  }
+  return describeAlertConditions(alert.conditions ?? [], alert.logic ?? 'and');
+}
+
+/**
+ * Evaluates an alert against a single reading. SQL alerts execute their
+ * validated standard-only query against that reading and fire when at least
+ * one row is returned; legacy alerts evaluate structured conditions.
+ */
+export function evaluateAlert(
+  alert: DeviceAlert,
+  device: Pick<DeviceDocument, 'serial' | 'name'>,
+  reading: DataPoint,
+): boolean {
+  if (alert.query?.trim()) {
+    const validation = validateAlertSqlQuery(alert.query);
+    if (!validation.valid || !validation.normalized) return false;
+    try {
+      const rows = executeSqlQuery(
+        validation.normalized,
+        [
+          {
+            timestamp: reading.timestamp,
+            temperature: reading.temperature,
+            humidity: reading.humidity,
+            airPressure: reading.airPressure,
+            serial: device.serial,
+            device: device.name?.trim() || `Device ${device.serial}`,
+          },
+        ],
+        { maxRows: 1 },
+      );
+      return rows.length > 0;
+    } catch (err) {
+      log.warn({ alertId: alert.id, serial: device.serial, err }, 'SQL alert evaluation failed');
+      return false;
+    }
+  }
+  return evaluateAlertConditions(alert.conditions ?? [], alert.logic ?? 'and', reading);
+}
+
 function readingSummary(reading: DataPoint): string {
   return [
     `Temperature ${reading.temperature.toFixed(1)} °C`,
@@ -91,7 +136,7 @@ function buildPayload(
   reading: DataPoint,
 ): unknown {
   const deviceName = device.name?.trim() || `Device ${device.serial}`;
-  const summary = describeAlertConditions(alert.conditions, alert.logic);
+  const summary = describeAlert(alert);
   const message = [
     `Alert: ${alert.name}`,
     `${deviceName} (#${device.serial})`,
@@ -113,8 +158,9 @@ function buildPayload(
     alert: {
       id: alert.id,
       name: alert.name,
-      logic: alert.logic,
-      conditions: alert.conditions,
+      ...(alert.query ? { query: alert.query } : {}),
+      ...(alert.logic ? { logic: alert.logic } : {}),
+      ...(alert.conditions ? { conditions: alert.conditions } : {}),
       repeatIntervalMinutes: alert.repeatIntervalMinutes,
     },
     device: {
@@ -212,7 +258,7 @@ export async function evaluateAlertsForDevice(
         return;
       }
 
-      const firing = evaluateAlertConditions(alert.conditions, alert.logic, latest);
+      const firing = evaluateAlert(alert, device, latest);
       const wasFiring = alert.firing;
       const muted = isAlertMuted(alert, now);
       const lastNotifiedAt = alert.lastNotifiedAt ? new Date(alert.lastNotifiedAt).getTime() : 0;

@@ -1,23 +1,22 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import CodeMirror from '@uiw/react-codemirror';
+import { EditorView, tooltips } from '@codemirror/view';
 import {
+  IconAlertCircle,
   IconBrandDiscord,
   IconBrandSlack,
   IconCheck,
+  IconExternalLink,
   IconGauge,
   IconPlugConnected,
   IconSparkles,
-  IconTrash,
 } from '@tabler/icons-react';
 import {
-  ALERT_METRIC_META,
-  ALERT_METRICS,
   ASSISTANT_AUTOMATION_DELIVERIES,
   ASSISTANT_AUTOMATION_INTERVALS,
-  operatorNeedsTolerance,
-  type AlertCondition,
-  type AlertLogic,
-  type AlertMetric,
-  type AlertOperator,
+  DEFAULT_ALERT_SQL_QUERY,
+  formatSql,
+  validateAlertSqlQuery,
   type AssistantAutomation,
   type AssistantAutomationDelivery,
   type AssistantAutomationInterval,
@@ -25,31 +24,24 @@ import {
   type DeviceAlert,
   type Integration,
 } from '@common';
+import { ayphrCodeTheme } from '../../lib/codeTheme';
+import { EXTERNAL_URLS } from '../../lib/externalUrls';
+import { sqlHover, sqlLanguage, sqlLinter } from '../../lib/sqlEditor';
 import { Button, Input, Modal, Select } from '../common';
 
+export type AlertDraft = {
+  serial?: number;
+  name?: string;
+  query: string;
+};
+
 export type RuleModalTarget =
-  | { kind: 'create' }
+  | { kind: 'create'; draft?: AlertDraft }
   | { kind: 'edit-alert'; alert: DeviceAlert }
   | { kind: 'edit-iris'; automation: AssistantAutomation }
   | null;
 
 type TriggerSource = 'threshold' | 'iris';
-
-const METRIC_OPTIONS: { value: AlertMetric; label: string }[] = ALERT_METRICS.map((m) => ({
-  value: m,
-  label: `${ALERT_METRIC_META[m].label} (${ALERT_METRIC_META[m].unit})`,
-}));
-
-const OPERATOR_OPTIONS: { value: AlertOperator; label: string }[] = [
-  { value: 'gt', label: 'above (>)' },
-  { value: 'lt', label: 'below (<)' },
-  { value: 'eq', label: 'equals (=)' },
-  { value: 'neq', label: 'not equals (≠)' },
-  { value: 'within_abs', label: 'within (± amount)' },
-  { value: 'outside_abs', label: 'not within (± amount)' },
-  { value: 'within_pct', label: 'within (± %)' },
-  { value: 'outside_pct', label: 'not within (± %)' },
-];
 
 const REPEAT_OPTIONS = [
   { value: '1', label: 'Every 1m' },
@@ -83,10 +75,6 @@ const IRIS_DELIVERY_OPTIONS: { value: AssistantAutomationDelivery; label: string
     label: d === 'both' ? 'Push & email' : d === 'email' ? 'Email (3/day cap)' : 'Push notification',
   }));
 
-function unitForMetric(metric: AlertMetric): string {
-  return ALERT_METRIC_META[metric].unit;
-}
-
 function integrationIcon(provider: Integration['provider']) {
   if (provider === 'discord') return <IconBrandDiscord size={14} strokeWidth={1.5} />;
   if (provider === 'slack') return <IconBrandSlack size={14} strokeWidth={1.5} />;
@@ -111,8 +99,7 @@ export function UnifiedRuleModal({
     serial: number,
     payload: {
       name: string;
-      logic: AlertLogic;
-      conditions: AlertCondition[];
+      query: string;
       integrationIds: string[];
       repeatIntervalMinutes: number;
       enabled: boolean;
@@ -132,12 +119,9 @@ export function UnifiedRuleModal({
   const [trigger, setTrigger] = useState<TriggerSource>('threshold');
   const [name, setName] = useState('');
 
-  // Threshold state
+  // Alert state (standard SQL only)
   const [serial, setSerial] = useState<number>(devices[0]?.serial ?? 0);
-  const [logic, setLogic] = useState<AlertLogic>('and');
-  const [conditions, setConditions] = useState<AlertCondition[]>([
-    { metric: 'temperature', operator: 'gt', value: 30 },
-  ]);
+  const [query, setQuery] = useState<string>(DEFAULT_ALERT_SQL_QUERY);
   const [integrationIds, setIntegrationIds] = useState<string[]>([]);
   const [repeatMinutes, setRepeatMinutes] = useState<number>(15);
 
@@ -156,8 +140,7 @@ export function UnifiedRuleModal({
       setTrigger('threshold');
       setName(target.alert.name);
       setSerial(target.alert.serial);
-      setLogic(target.alert.logic);
-      setConditions(target.alert.conditions.map((c) => ({ ...c })));
+      setQuery(target.alert.query?.trim() || DEFAULT_ALERT_SQL_QUERY);
       setIntegrationIds([...target.alert.integrationIds]);
       setRepeatMinutes(target.alert.repeatIntervalMinutes);
     } else if (target.kind === 'edit-iris') {
@@ -167,11 +150,14 @@ export function UnifiedRuleModal({
       setIrisInterval(target.automation.intervalMinutes);
       setIrisDelivery(target.automation.delivery);
     } else {
+      const draft = target.draft;
+      const defaultSerial = draft?.serial && devices.some((d) => d.serial === draft.serial)
+        ? draft.serial
+        : (devices[0]?.serial ?? 0);
       setTrigger(canUseAlertsAndWebhooks && devices.length > 0 ? 'threshold' : 'iris');
-      setName('');
-      setSerial(devices[0]?.serial ?? 0);
-      setLogic('and');
-      setConditions([{ metric: 'temperature', operator: 'gt', value: 30 }]);
+      setName(draft?.name ?? '');
+      setSerial(defaultSerial);
+      setQuery(draft?.query?.trim() || DEFAULT_ALERT_SQL_QUERY);
       setIntegrationIds(integrations.filter((i) => i.enabled).slice(0, 1).map((i) => i.id));
       setRepeatMinutes(15);
       setPrompt('');
@@ -179,6 +165,8 @@ export function UnifiedRuleModal({
       setIrisDelivery('push');
     }
   }, [target, devices, integrations, canUseAlertsAndWebhooks]);
+
+  const queryValidation = useMemo(() => validateAlertSqlQuery(query), [query]);
 
   if (!target) return null;
 
@@ -188,6 +176,16 @@ export function UnifiedRuleModal({
     setIntegrationIds((prev) =>
       prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
     );
+  };
+
+  const handleFormat = () => {
+    if (!query.trim()) return;
+    try {
+      const formatted = formatSql(query.trim());
+      if (formatted !== query) setQuery(formatted);
+    } catch {
+      // Leave query text untouched if formatting fails.
+    }
   };
 
   const handleSubmit = async () => {
@@ -201,15 +199,8 @@ export function UnifiedRuleModal({
         setError('Select a device.');
         return;
       }
-      if (
-        conditions.length === 0 ||
-        conditions.some(
-          (c) =>
-            !Number.isFinite(c.value) ||
-            (operatorNeedsTolerance(c.operator) && (!Number.isFinite(c.tolerance) || (c.tolerance ?? 0) < 0)),
-        )
-      ) {
-        setError('Enter valid numeric values for all conditions.');
+      if (!queryValidation.valid || !queryValidation.normalized) {
+        setError(queryValidation.error ?? 'Enter a valid standard SQL query.');
         return;
       }
       setSaving(true);
@@ -218,8 +209,7 @@ export function UnifiedRuleModal({
           serial,
           {
             name: name.trim(),
-            logic,
-            conditions,
+            query: queryValidation.normalized,
             integrationIds,
             repeatIntervalMinutes: repeatMinutes,
             enabled: target.kind === 'edit-alert' ? target.alert.enabled : true,
@@ -315,23 +305,24 @@ export function UnifiedRuleModal({
           <>
             <div className="rule-builder__section">
               <div className="rule-builder__section-top">
-                <span className="rule-builder__label">Conditions</span>
-                <div className="rule-builder__logic-toggle" role="group" aria-label="Condition matching logic">
+                <span className="rule-builder__label">SQL condition (standard only)</span>
+                <div className="rule-builder__sql-actions">
+                  <a
+                    className="rule-builder__sql-link"
+                    href={EXTERNAL_URLS.sqlDocs}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <span>SQL docs</span>
+                    <IconExternalLink size={13} strokeWidth={1.5} aria-hidden="true" />
+                  </a>
                   <button
                     type="button"
-                    aria-pressed={logic === 'and'}
-                    className={`rule-builder__logic-btn ${logic === 'and' ? 'rule-builder__logic-btn--active' : ''}`}
-                    onClick={() => setLogic('and')}
+                    className="rule-builder__logic-btn"
+                    onClick={handleFormat}
+                    disabled={!query.trim()}
                   >
-                    All match
-                  </button>
-                  <button
-                    type="button"
-                    aria-pressed={logic === 'or'}
-                    className={`rule-builder__logic-btn ${logic === 'or' ? 'rule-builder__logic-btn--active' : ''}`}
-                    onClick={() => setLogic('or')}
-                  >
-                    Any matches
+                    Format
                   </button>
                 </div>
               </div>
@@ -347,108 +338,41 @@ export function UnifiedRuleModal({
                 }))}
               />
 
-              {conditions.map((cond, idx) => {
-                const needsTol = operatorNeedsTolerance(cond.operator);
-                const isPct = cond.operator === 'within_pct' || cond.operator === 'outside_pct';
-                return (
-                  <div key={idx} className="rule-builder__cond-block">
-                    <div className="rule-builder__cond-row">
-                      <Select
-                        fullWidth
-                        horizontalScroll
-                        value={cond.metric}
-                        onChange={(e) =>
-                          setConditions((prev) =>
-                            prev.map((c, i) => (i === idx ? { ...c, metric: e.target.value as AlertMetric } : c)),
-                          )
-                        }
-                        options={METRIC_OPTIONS}
-                      />
-                      <Select
-                        fullWidth
-                        horizontalScroll
-                        value={cond.operator}
-                        onChange={(e) => {
-                          const nextOp = e.target.value as AlertOperator;
-                          setConditions((prev) =>
-                            prev.map((c, i) =>
-                              i === idx
-                                ? {
-                                    ...c,
-                                    operator: nextOp,
-                                    tolerance: operatorNeedsTolerance(nextOp) ? (c.tolerance ?? 2) : undefined,
-                                  }
-                                : c,
-                            ),
-                          );
-                        }}
-                        options={OPERATOR_OPTIONS}
-                      />
-                      <div className="rule-builder__value-wrap">
-                        <input
-                          type="number"
-                          step="any"
-                          aria-label="Target value"
-                          className="rule-builder__value-input"
-                          value={Number.isFinite(cond.value) ? cond.value : ''}
-                          onChange={(e) => {
-                            const num = e.target.value === '' ? Number.NaN : Number(e.target.value);
-                            setConditions((prev) =>
-                              prev.map((c, i) => (i === idx ? { ...c, value: num } : c)),
-                            );
-                          }}
-                        />
-                        <span className="rule-builder__unit">{unitForMetric(cond.metric)}</span>
-                      </div>
-                      <button
-                        type="button"
-                        className="automations-panel__icon-btn"
-                        aria-label="Remove condition"
-                        disabled={conditions.length <= 1}
-                        onClick={() => setConditions((prev) => prev.filter((_, i) => i !== idx))}
-                      >
-                        <IconTrash size={14} strokeWidth={1.5} />
-                      </button>
-                    </div>
-                    {needsTol && (
-                      <div className="rule-builder__cond-tol-row">
-                        <span className="rule-builder__tol-label">Tolerance (±)</span>
-                        <div className="rule-builder__value-wrap">
-                          <input
-                            type="number"
-                            min="0"
-                            step="any"
-                            aria-label="Tolerance value"
-                            className="rule-builder__value-input"
-                            value={Number.isFinite(cond.tolerance) ? cond.tolerance : ''}
-                            onChange={(e) => {
-                              const num = e.target.value === '' ? Number.NaN : Number(e.target.value);
-                              setConditions((prev) =>
-                                prev.map((c, i) => (i === idx ? { ...c, tolerance: num } : c)),
-                              );
-                            }}
-                          />
-                          <span className="rule-builder__unit">{isPct ? '%' : unitForMetric(cond.metric)}</span>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
+              <div className="rule-builder__sql-editor">
+                <CodeMirror
+                  value={query}
+                  height="156px"
+                  theme={ayphrCodeTheme}
+                  extensions={[
+                    sqlLanguage,
+                    sqlLinter,
+                    sqlHover,
+                    tooltips({ parent: document.body }),
+                    EditorView.contentAttributes.of({
+                      spellcheck: 'false',
+                      autocorrect: 'off',
+                      autocapitalize: 'off',
+                      translate: 'no',
+                    }),
+                    EditorView.lineWrapping,
+                  ]}
+                  basicSetup={{ autocompletion: true }}
+                  onChange={(value) => {
+                    setError(null);
+                    setQuery(value);
+                  }}
+                />
+              </div>
 
-              {conditions.length < 6 && (
-                <button
-                  type="button"
-                  className="rule-builder__add-cond"
-                  onClick={() =>
-                    setConditions((prev) => [
-                      ...prev,
-                      { metric: 'humidity', operator: 'gt', value: 65 },
-                    ])
-                  }
-                >
-                  + Add condition (max 6)
-                </button>
+              {query.trim() && !queryValidation.valid ? (
+                <p className="rule-builder__sql-error" role="alert">
+                  <IconAlertCircle size={14} strokeWidth={1.5} aria-hidden="true" />
+                  <span>{queryValidation.error}</span>
+                </p>
+              ) : (
+                <p className="rule-builder__sql-hint">
+                  Fires when this standard SQL query returns one or more rows for the latest reading.
+                </p>
               )}
             </div>
 
@@ -530,7 +454,11 @@ export function UnifiedRuleModal({
           <Button variant="secondary" onClick={onClose} disabled={saving}>
             Cancel
           </Button>
-          <Button variant="primary" onClick={() => void handleSubmit()} disabled={saving}>
+          <Button
+            variant="primary"
+            onClick={() => void handleSubmit()}
+            disabled={saving || (trigger === 'threshold' && !queryValidation.valid)}
+          >
             {saving ? 'Saving…' : isEditing ? 'Save' : 'Create'}
           </Button>
         </div>

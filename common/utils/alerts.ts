@@ -1,5 +1,7 @@
 import type { AlertCondition, AlertLogic, AlertMetric, AlertOperator } from '../types/alert';
 import type { DataPoint } from '../types/device';
+import { getBoostRequiredClauses } from '../sql/requirements';
+import { inspectSqlQuery, validateSqlQuery } from '../sql/validator';
 import * as P from './psychrometrics';
 
 export const ALERT_METRIC_META: Record<AlertMetric, { label: string; shortLabel: string; unit: string }> = {
@@ -121,4 +123,35 @@ export function evaluateAlertConditions(
   return logic === 'and'
     ? conditions.every((condition) => conditionMatches(condition, reading))
     : conditions.some((condition) => conditionMatches(condition, reading));
+}
+
+export type AlertSqlValidationResult = {
+  valid: boolean;
+  normalized?: string;
+  error?: string;
+};
+
+/**
+ * Validates that an alert query is a safe, read-only standard SQL query
+ * (Boost-only clauses are not allowed for alerts).
+ */
+export function validateAlertSqlQuery(query: string): AlertSqlValidationResult {
+  const trimmed = query.trim();
+  if (!trimmed) return { valid: false, error: 'Enter a SQL query' };
+
+  const syntax = validateSqlQuery(trimmed);
+  if (!syntax.valid) {
+    return { valid: false, error: syntax.error ?? 'Invalid SQL query' };
+  }
+
+  const inspection = inspectSqlQuery(trimmed);
+  const boostClauses = getBoostRequiredClauses(inspection);
+  if (boostClauses.length > 0) {
+    return {
+      valid: false,
+      error: `Alerts can only use standard SQL queries. Remove boost-only features: ${boostClauses.join(', ')}.`,
+    };
+  }
+
+  return { valid: true, normalized: inspection.normalized };
 }
