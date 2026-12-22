@@ -333,7 +333,6 @@ export type AssistantData = {
   variantLabel: string;
   description: string;
   thinkingLevel?: AssistantThinkingLevel;
-  usageRateMultiplierFromBaseline: number;
 };
 
 export const ASSISTANT_DATA: Record<AssistantVariant, AssistantData> = {
@@ -343,7 +342,6 @@ export const ASSISTANT_DATA: Record<AssistantVariant, AssistantData> = {
     variantLabel: 'Lite',
     description: 'Quick help & basic summaries',
     thinkingLevel: 'minimal',
-    usageRateMultiplierFromBaseline: 1,
   },
   standard: {
     model: 'gemini-helium',
@@ -351,15 +349,13 @@ export const ASSISTANT_DATA: Record<AssistantVariant, AssistantData> = {
     variantLabel: 'Standard',
     description: 'Multi-device analysis',
     thinkingLevel: 'low',
-    usageRateMultiplierFromBaseline: 5,
   },
   ultra: {
     model: 'gemini-4-neon',
-    modelLabel: 'Gemini 4 Neon (high)',
+    modelLabel: 'Gemini 4 Neon (medium)',
     variantLabel: 'Ultra',
     description: 'Deep historical forecasting',
-    thinkingLevel: 'high',
-    usageRateMultiplierFromBaseline: 25,
+    thinkingLevel: 'medium',
   },
 };
 
