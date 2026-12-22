@@ -1,7 +1,6 @@
 import { useEffect, useId, useMemo, useState, type ChangeEvent, type KeyboardEvent } from 'react';
 import {
   IconAlertCircle,
-  IconArrowLeft,
   IconMapPin,
   IconSearch,
   IconTrash,
@@ -422,13 +421,6 @@ export const LocationsPanel = ({ onDeviceNavigate, onNavigate, locationRoute, cr
           <span>{error}</span>
         </div>
       )}
-
-      <div className="locations__toolbar">
-        <Button variant="secondary" onClick={() => onNavigate({ tab: 'locations' })}>
-          <IconArrowLeft aria-hidden="true" size={16} strokeWidth={1.75} />
-          Back to locations
-        </Button>
-      </div>
 
       <h3 className="locations__title">{selectedLocation.name}</h3>
 

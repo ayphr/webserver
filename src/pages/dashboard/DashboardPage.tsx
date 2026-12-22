@@ -1,6 +1,6 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { IconBell, IconCheck, IconClock, IconDots, IconMenu2, IconX, IconSend, IconChevronDown, IconChevronUp, IconGavel, IconExternalLink, IconPlus } from '@tabler/icons-react';
+import { IconArrowLeft, IconBell, IconCheck, IconClock, IconDots, IconMenu2, IconX, IconSend, IconChevronDown, IconChevronUp, IconGavel, IconExternalLink, IconPlus } from '@tabler/icons-react';
 import { api } from '../../lib/api';
 import { NotificationStreamClient } from '../../lib/notificationStream';
 import { getStoredAccounts, removeStoredAccount, updateStoredAccount } from '../../lib/accounts';
@@ -154,18 +154,21 @@ type DashboardPanelProps = {
   title: string;
   description?: string;
   actions?: ReactNode;
+  actionsRef?: (el: HTMLDivElement | null) => void;
   className?: string;
   children: ReactNode;
 };
 
-const DashboardPanel = ({ title, description, actions, className = '', children }: DashboardPanelProps) => (
+const DashboardPanel = ({ title, description, actions, actionsRef, className = '', children }: DashboardPanelProps) => (
   <section key={title} className={`dashboard-panel ${className}`}>
     <header className="dashboard-panel__header">
       <div className="dashboard-panel__header-text">
         <h1>{title}</h1>
         {description && <p>{description}</p>}
       </div>
-      {actions && <div className="dashboard-panel__header-actions">{actions}</div>}
+      {(actions || actionsRef) && (
+        <div ref={actionsRef} className="dashboard-panel__header-actions">{actions}</div>
+      )}
     </header>
     <div className="dashboard-panel__content">{children}</div>
   </section>
@@ -295,6 +298,7 @@ export const DashboardPage = () => {
   const [isChangeEmailOpen, setIsChangeEmailOpen] = useState(false);
   const [isChangeUsernameOpen, setIsChangeUsernameOpen] = useState(false);
   const [createLocationToken, setCreateLocationToken] = useState(0);
+  const [devicesHeaderActionsEl, setDevicesHeaderActionsEl] = useState<HTMLDivElement | null>(null);
   const [searchFocusToken, setSearchFocusToken] = useState(0);
   const [isKeyboardShortcutsOpen, setIsKeyboardShortcutsOpen] = useState(false);
   const [sidebarPinned, setSidebarPinned] = useState(true);
@@ -1507,6 +1511,7 @@ export const DashboardPage = () => {
                 title="Devices"
                 description="Ayphr devices registered to your account"
                 className="dashboard-panel--devices"
+                actionsRef={activeDevice ? setDevicesHeaderActionsEl : undefined}
                 actions={!activeDevice ? (
                   <>
                     {maxDevices !== null && (
@@ -1531,6 +1536,7 @@ export const DashboardPage = () => {
                     onNavigate={navigateToDashboard}
                     credits={credits}
                     onCreditsChange={setCredits}
+                    headerActionsEl={devicesHeaderActionsEl}
                   />
                 </Suspense>
               </DashboardPanel>
@@ -1583,7 +1589,15 @@ export const DashboardPage = () => {
                       Create location
                     </Button>
                   </>
-                ) : undefined}
+                ) : (
+                  <Button
+                    variant="secondary"
+                    onClick={() => navigateToDashboard({ tab: 'locations' })}
+                  >
+                    <IconArrowLeft aria-hidden="true" size={16} strokeWidth={1.75} />
+                    Back
+                  </Button>
+                )}
               >
                 <Suspense fallback={<DashboardContentSkeleton />}>
                   <LocationsPanel

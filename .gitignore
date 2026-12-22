@@ -34,6 +34,9 @@ requests/
 # Local worktrees
 .worktrees/
 
+# TypeScript build cache
+*.tsbuildinfo
+
 # Superpowers
 docs/
 .superpowers/

@@ -1,4 +1,5 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   IconAlertCircle,
   IconArrowLeft,
@@ -179,6 +180,7 @@ type Props = {
   onNavigate?: (target: string | DashboardTarget) => void;
   credits?: CreditBalance | null;
   onCreditsChange?: (credits: CreditBalance) => void;
+  headerActionsEl?: HTMLElement | null;
 };
 
 
@@ -233,7 +235,7 @@ function createMetricConfig(
   };
 }
 
-export const DevicesPanel = ({ activeDevice = null, onNavigate, credits: initialCredits = null, onCreditsChange }: Props) => {
+export const DevicesPanel = ({ activeDevice = null, onNavigate, credits: initialCredits = null, onCreditsChange, headerActionsEl = null }: Props) => {
   const queryClient = useQueryClient();
   const devicesQuery = useDevicesMine();
   const locationsQuery = useLocationsMine();
@@ -271,6 +273,7 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, credits: initial
   const [isGraphExportMenuOpen, setIsGraphExportMenuOpen] = useState(false);
   const [isExportingGraph, setIsExportingGraph] = useState(false);
   const graphBodyRef = useRef<HTMLDivElement>(null);
+  const forecastBodyRef = useRef<HTMLDivElement>(null);
   const graphExportMenuRef = useRef<HTMLDivElement>(null);
   useDismiss(graphExportMenuRef, () => setIsGraphExportMenuOpen(false), { enabled: isGraphExportMenuOpen });
   const { enabled: enabledSeries, setEnabled: setEnabledSeries } = useEnabledSeries();
@@ -351,11 +354,53 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, credits: initial
     }
   }, [graphMode]);
 
-  // Handle fullscreen graph overlay: escape to close and prevent background scrolling
+  const toggleGraphFullscreen = useCallback(async () => {
+    const targetEl = detailTab === 'forecasts' ? forecastBodyRef.current : graphBodyRef.current;
+    if (!isGraphFullscreen) {
+      if (targetEl && typeof targetEl.requestFullscreen === 'function') {
+        try {
+          await targetEl.requestFullscreen();
+          setIsGraphFullscreen(true);
+          return;
+        } catch {
+          // Fall back to fixed full-viewport overlay if Fullscreen API is blocked
+        }
+      }
+      setIsGraphFullscreen(true);
+      return;
+    }
+
+    if (document.fullscreenElement && typeof document.exitFullscreen === 'function') {
+      try {
+        await document.exitFullscreen();
+      } catch {
+        // Ignore and still clear overlay state
+      }
+    }
+    setIsGraphFullscreen(false);
+  }, [detailTab, isGraphFullscreen]);
+
+  // Keep fullscreen state synced with browser fullscreen changes and Escape key
+  useEffect(() => {
+    const handleFullscreenChange = () => {
+      const active = document.fullscreenElement;
+      if (!active && (graphBodyRef.current || forecastBodyRef.current)) {
+        setIsGraphFullscreen(false);
+      }
+    };
+    document.addEventListener('fullscreenchange', handleFullscreenChange);
+    return () => document.removeEventListener('fullscreenchange', handleFullscreenChange);
+  }, []);
+
   useEffect(() => {
     if (!isGraphFullscreen) return;
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setIsGraphFullscreen(false);
+      if (event.key === 'Escape') {
+        if (document.fullscreenElement && typeof document.exitFullscreen === 'function') {
+          void document.exitFullscreen().catch(() => {});
+        }
+        setIsGraphFullscreen(false);
+      }
     };
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
@@ -800,7 +845,7 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, credits: initial
           <p>The device may have been unlinked, or it is no longer shared with your team.</p>
           <Button variant="secondary" onClick={closeDevice}>
             <IconArrowLeft aria-hidden="true" size={16} strokeWidth={1.75} />
-            Back to devices
+            Back
           </Button>
         </div>
       </div>
@@ -1014,50 +1059,39 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, credits: initial
         </div>
       )}
 
-      <div className="devices__toolbar">
-        <Button
-          variant="secondary"
-          onClick={() => {
-            setIsExportOpen(false);
-            closeDevice();
-          }}
-        >
-          <IconArrowLeft aria-hidden="true" size={16} strokeWidth={1.75} />
-          Back to devices
-        </Button>
-        <div className="devices__actions">
-          {(detailTab === 'graphs' || detailTab === 'forecasts') && (
-            <Tooltip content={isGraphFullscreen ? 'Exit fullscreen' : 'View graph fullscreen'}>
-              <button
-                type="button"
-                className="devices__fullscreen-btn"
-                onClick={() => setIsGraphFullscreen((current) => !current)}
-                disabled={!canFullscreenGraph}
-                aria-label={isGraphFullscreen ? 'Exit fullscreen' : 'View graph fullscreen'}
-                aria-pressed={isGraphFullscreen}
-              >
-                {isGraphFullscreen ? (
-                  <IconMinimize aria-hidden="true" size={18} strokeWidth={1.75} />
-                ) : (
-                  <IconMaximize aria-hidden="true" size={18} strokeWidth={1.75} />
-                )}
-              </button>
-            </Tooltip>
-          )}
-          {detailTab !== 'forecasts' && detailTab !== 'settings' && detailTab !== 'tokens' && detailTab !== 'logs' && (
-            <Button variant="secondary" onClick={() => setIsDataFillOpen(true)}>
-              <IconDatabase aria-hidden="true" size={16} strokeWidth={1.75} />
-              Data fill
+      {(() => {
+        const headerButtons = (
+          <>
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setIsExportOpen(false);
+                closeDevice();
+              }}
+            >
+              <IconArrowLeft aria-hidden="true" size={16} strokeWidth={1.75} />
+              Back
             </Button>
-          )}
-          {detailTab !== 'tokens' && detailTab !== 'logs' && (
-            <Button variant="secondary" onClick={() => setIsExportOpen(true)}>
-              <IconFileDownload aria-hidden="true" size={16} strokeWidth={1.75} />
-              Export
-            </Button>
-          )}
-        </div>
-      </div>
+            {detailTab !== 'forecasts' && detailTab !== 'settings' && detailTab !== 'tokens' && detailTab !== 'logs' && (
+              <Button variant="secondary" onClick={() => setIsDataFillOpen(true)}>
+                <IconDatabase aria-hidden="true" size={16} strokeWidth={1.75} />
+                Data fill
+              </Button>
+            )}
+            {detailTab !== 'tokens' && detailTab !== 'logs' && (
+              <Button variant="secondary" onClick={() => setIsExportOpen(true)}>
+                <IconFileDownload aria-hidden="true" size={16} strokeWidth={1.75} />
+                Export
+              </Button>
+            )}
+          </>
+        );
+        return headerActionsEl ? createPortal(headerButtons, headerActionsEl) : (
+          <div className="devices__toolbar">
+            <div className="devices__actions">{headerButtons}</div>
+          </div>
+        );
+      })()}
 
       <div className="devices__detail-header">
         <div className="devices__title-row">
@@ -1281,35 +1315,56 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, credits: initial
                 ref={graphBodyRef}
                 className={`devices__graphs-body ${isGraphFullscreen ? 'is-fullscreen' : ''}`}
               >
-                {canExportGraphImage && (
-                  <div className="devices__export-menu" ref={graphExportMenuRef}>
-                    <Tooltip content="Export graph">
-                      <button
-                        type="button"
-                        className="devices__export-iconBtn"
-                        onClick={() => setIsGraphExportMenuOpen((open) => !open)}
-                        disabled={isExportingGraph}
-                        aria-label="Export graph"
-                        aria-expanded={isGraphExportMenuOpen}
-                        aria-haspopup="menu"
-                      >
-                        <IconDownload aria-hidden="true" size={16} strokeWidth={1.75} />
-                      </button>
-                    </Tooltip>
-                    {isGraphExportMenuOpen && (
-                      <div className="devices__export-popover" role="menu" aria-label="Export graph format">
-                        {(['png', 'jpg', 'webp', 'pdf'] as const).map((format) => (
+                {(canExportGraphImage || canFullscreenGraph) && (
+                  <div className="devices__graph-top-actions">
+                    {canFullscreenGraph && (
+                      <Tooltip content={isGraphFullscreen ? 'Exit fullscreen' : 'View graph fullscreen'}>
+                        <button
+                          type="button"
+                          className="devices__fullscreen-btn"
+                          onClick={() => void toggleGraphFullscreen()}
+                          aria-label={isGraphFullscreen ? 'Exit fullscreen' : 'View graph fullscreen'}
+                          aria-pressed={isGraphFullscreen}
+                        >
+                          {isGraphFullscreen ? (
+                            <IconMinimize aria-hidden="true" size={16} strokeWidth={1.75} />
+                          ) : (
+                            <IconMaximize aria-hidden="true" size={16} strokeWidth={1.75} />
+                          )}
+                        </button>
+                      </Tooltip>
+                    )}
+                    {canExportGraphImage && (
+                      <div className="devices__export-menu" ref={graphExportMenuRef}>
+                        <Tooltip content="Export graph">
                           <button
-                            key={format}
                             type="button"
-                            role="menuitem"
-                            className="devices__export-option"
-                            onClick={() => void handleExportGraph(format)}
+                            className="devices__export-iconBtn"
+                            onClick={() => setIsGraphExportMenuOpen((open) => !open)}
+                            disabled={isExportingGraph}
+                            aria-label="Export graph"
+                            aria-expanded={isGraphExportMenuOpen}
+                            aria-haspopup="menu"
                           >
-                            <span>Export as {format.toUpperCase()}</span>
-                            <span className="devices__export-ext">.{format}</span>
+                            <IconDownload aria-hidden="true" size={16} strokeWidth={1.75} />
                           </button>
-                        ))}
+                        </Tooltip>
+                        {isGraphExportMenuOpen && (
+                          <div className="devices__export-popover" role="menu" aria-label="Export graph format">
+                            {(['png', 'jpg', 'webp', 'pdf'] as const).map((format) => (
+                              <button
+                                key={format}
+                                type="button"
+                                role="menuitem"
+                                className="devices__export-option"
+                                onClick={() => void handleExportGraph(format)}
+                              >
+                                <span>Export as {format.toUpperCase()}</span>
+                                <span className="devices__export-ext">.{format}</span>
+                              </button>
+                            ))}
+                          </div>
+                        )}
                       </div>
                     )}
                   </div>
@@ -1468,7 +1523,27 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, credits: initial
 
         {/* FORECASTS TAB */}
         {detailTab === 'forecasts' && selectedDevice && (
-          <div className={`devices__graphs-body ${isGraphFullscreen ? 'is-fullscreen' : ''}`}>
+          <div
+            ref={forecastBodyRef}
+            className={`devices__graphs-body ${isGraphFullscreen ? 'is-fullscreen' : ''}`}
+          >
+            <div className="devices__graph-top-actions">
+              <Tooltip content={isGraphFullscreen ? 'Exit fullscreen' : 'View graph fullscreen'}>
+                <button
+                  type="button"
+                  className="devices__fullscreen-btn"
+                  onClick={() => void toggleGraphFullscreen()}
+                  aria-label={isGraphFullscreen ? 'Exit fullscreen' : 'View graph fullscreen'}
+                  aria-pressed={isGraphFullscreen}
+                >
+                  {isGraphFullscreen ? (
+                    <IconMinimize aria-hidden="true" size={16} strokeWidth={1.75} />
+                  ) : (
+                    <IconMaximize aria-hidden="true" size={16} strokeWidth={1.75} />
+                  )}
+                </button>
+              </Tooltip>
+            </div>
             <div className="devices__forecasts">
               <ForecastTab
                 serial={selectedDevice.serial}
