@@ -156,9 +156,9 @@ const HELP_ARTICLES = [
   },
   {
     title: 'Run a device query',
-    topics: ['query', 'queries', 'tql', 'filter', 'aggregate'],
+    topics: ['query', 'queries', 'sql', 'filter', 'aggregate'],
     summary:
-      'The Queries page lets you filter and aggregate readings across devices with TQL. Boost queries can process more points and consume credits.',
+      'The Queries page lets you filter and aggregate readings across devices with SQL. Boost queries can process more points and consume credits.',
   },
   {
     title: 'Understand credits and billing',

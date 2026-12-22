@@ -15,7 +15,7 @@ import {
   Hardware,
   HeroAppWindow,
   SiteFooter,
-  TqlSection,
+  SqlSection,
 } from './LandingSections';
 import './landing-tokens.css';
 import './LandingPage.css';
@@ -120,8 +120,8 @@ export const LandingPage = () => {
 
   const glyphCell = 9;
   const heroSubtitle = isPhone
-    ? 'Live readings, TQL queries and alerts in one dashboard.'
-    : 'Ayphr collects live readings from your sensors, lets you query history in TQL and routes alerts from one dashboard.';
+    ? 'Live readings, SQL queries and alerts in one dashboard.'
+    : 'Ayphr collects live readings from your sensors, lets you query history in SQL and routes alerts from one dashboard.';
 
   const introClass = isDesktop ? `is-intro-${introPhase}` : 'is-intro-simple';
 
@@ -271,7 +271,7 @@ export const LandingPage = () => {
           <Capabilities tier={tier} />
         </Reveal>
         <Reveal>
-          <TqlSection tier={tier} />
+          <SqlSection tier={tier} />
         </Reveal>
         <Reveal>
           <Hardware tier={tier} />

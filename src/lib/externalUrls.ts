@@ -2,5 +2,5 @@
 export const EXTERNAL_URLS = {
   store: 'https://store.ayphr.com',
   link: 'https://ayphr.com/link',
-  tqlDocs: 'https://docs.ayphr.com/tql/overview/',
+  sqlDocs: 'https://www.sqlite.org/lang_select.html',
 } as const;

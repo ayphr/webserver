@@ -945,27 +945,27 @@
   margin-top: 2px;
 }
 
-/* TQL Section */
-.lp-tql {
+/* SQL Section */
+.lp-sql {
   display: grid;
   grid-template-columns: 280px minmax(0, 1fr);
   gap: 16px;
   align-items: start;
 }
 
-.lp-tql__sidebar {
+.lp-sql__sidebar {
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
 
-.lp-tql__tabs {
+.lp-sql__tabs {
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
 
-.lp-tql__tab {
+.lp-sql__tab {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -985,19 +985,19 @@
     color 150ms var(--lp-ease);
 }
 
-.lp-tql__tab:hover {
+.lp-sql__tab:hover {
   background-color: var(--lp-surface);
   color: var(--lp-text);
 }
 
-.lp-tql__tab.is-active {
+.lp-sql__tab.is-active {
   background-color: var(--lp-surface-raised);
   border-color: var(--lp-hairline-strong);
   color: var(--lp-text);
   box-shadow: inset 0 1px 0 var(--surface-overlay-muted);
 }
 
-.lp-tql__docs-link {
+.lp-sql__docs-link {
   margin-top: 12px;
   padding: 0 16px;
   font-size: 13px;
@@ -1006,23 +1006,23 @@
   transition: color var(--motion-fast) var(--lp-ease);
 }
 
-.lp-tql__docs-link:hover {
+.lp-sql__docs-link:hover {
   color: var(--lp-text);
 }
 
-.lp-tql__docs-link--inline {
+.lp-sql__docs-link--inline {
   margin-top: 4px;
   padding: 0;
 }
 
-.lp-tql__panel {
+.lp-sql__panel {
   background-color: var(--lp-surface);
   border: 1px solid var(--lp-hairline);
   border-radius: var(--lp-radius-lg);
   overflow: hidden;
 }
 
-.lp-tql__code {
+.lp-sql__code {
   margin: 0;
   padding: 20px 24px;
   background-color: var(--lp-bg);
@@ -1034,7 +1034,7 @@
   overflow-x: auto;
 }
 
-.lp-tql__line {
+.lp-sql__line {
   display: block;
 }
 
@@ -1062,46 +1062,46 @@
   color: var(--lp-text-secondary);
 }
 
-.lp-tql__table-wrap {
+.lp-sql__table-wrap {
   overflow-x: auto;
 }
 
-.lp-tql__table {
+.lp-sql__table {
   width: 100%;
   border-collapse: collapse;
   font-size: 13px;
 }
 
-.lp-tql__table th,
-.lp-tql__table td {
+.lp-sql__table th,
+.lp-sql__table td {
   padding: 12px 24px;
   text-align: left;
   border-bottom: 1px solid var(--lp-hairline);
 }
 
-.lp-tql__table th {
+.lp-sql__table th {
   font-size: 12px;
   font-weight: 500;
   color: var(--lp-text-muted);
 }
 
-.lp-tql__table tr:last-child td {
+.lp-sql__table tr:last-child td {
   border-bottom: 0;
 }
 
-.lp-tql__val {
+.lp-sql__val {
   font-family: var(--lp-font-mono);
   font-variant-numeric: tabular-nums;
   color: var(--lp-accent);
 }
 
-.lp-tql__cards {
+.lp-sql__cards {
   list-style: none;
   display: flex;
   flex-direction: column;
 }
 
-.lp-tql__card-row {
+.lp-sql__card-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1111,23 +1111,23 @@
   font-size: 13px;
 }
 
-.lp-tql__card-row:last-child {
+.lp-sql__card-row:last-child {
   border-bottom: 0;
 }
 
-.lp-tql__card-meta {
+.lp-sql__card-meta {
   display: flex;
   flex-direction: column;
   gap: 2px;
 }
 
-.lp-tql__card-time {
+.lp-sql__card-time {
   font-family: var(--lp-font-mono);
   font-size: 12px;
   color: var(--lp-text-muted);
 }
 
-.lp-tql__card-label {
+.lp-sql__card-label {
   color: var(--lp-text);
   font-weight: 500;
 }
@@ -1414,17 +1414,17 @@
     grid-column: 1 / -1;
   }
 
-  .lp-tql {
+  .lp-sql {
     grid-template-columns: 1fr;
   }
 
-  .lp-tql__tabs {
+  .lp-sql__tabs {
     flex-direction: row;
     flex-wrap: wrap;
     gap: 8px;
   }
 
-  .lp-tql__tab {
+  .lp-sql__tab {
     height: 40px;
     padding: 0 14px;
     background-color: var(--lp-surface);
@@ -1481,13 +1481,13 @@
     grid-column: auto;
   }
 
-  .lp-tql__tabs {
+  .lp-sql__tabs {
     flex-wrap: wrap;
     overflow-x: visible;
     gap: 8px;
   }
 
-  .lp-tql__tab {
+  .lp-sql__tab {
     flex: 1 1 auto;
     justify-content: center;
     text-align: center;
@@ -1496,7 +1496,7 @@
     padding: 8px 12px;
   }
 
-  .lp-tql__code {
+  .lp-sql__code {
     padding: 16px;
     font-size: 12px;
     white-space: pre-wrap;
@@ -1720,8 +1720,8 @@
   .landing-page .lp-window__devices-card,
   .landing-page .lp-window__alert,
   .landing-page .lp-cap-card,
-  .landing-page .lp-tql__tab,
-  .landing-page .lp-tql__panel,
+  .landing-page .lp-sql__tab,
+  .landing-page .lp-sql__panel,
   .landing-page .lp-hardware__grid,
   .landing-page .lp-final__card {
     --sq-r: 10px;
@@ -1755,7 +1755,7 @@
   .landing-page .lp-window__filter,
   .landing-page .lp-window__phone-tabs,
   .landing-page .lp-window__alert,
-  .landing-page .lp-tql__tab {
+  .landing-page .lp-sql__tab {
     --sq-r: 8px;
   }
 
@@ -1763,7 +1763,7 @@
   .landing-page .lp-window__chart-card,
   .landing-page .lp-window__devices-card,
   .landing-page .lp-cap-card,
-  .landing-page .lp-tql__panel {
+  .landing-page .lp-sql__panel {
     --sq-r: 12px;
   }
 
@@ -1843,7 +1843,7 @@
   .landing-page .lp-window__devices-card,
   .landing-page .lp-window__alert,
   .landing-page .lp-cap-card,
-  .landing-page .lp-tql__tab,
+  .landing-page .lp-sql__tab,
   .landing-page .lp-hardware__grid,
   .landing-page .lp-final__card,
   .landing-page .lp-window--phone {
@@ -1864,7 +1864,7 @@
   .landing-page .lp-window__devices-card::before,
   .landing-page .lp-window__alert::before,
   .landing-page .lp-cap-card::before,
-  .landing-page .lp-tql__tab::before,
+  .landing-page .lp-sql__tab::before,
   .landing-page .lp-hardware__grid::before,
   .landing-page .lp-final__card::before,
   .landing-page .lp-window--phone::before {
@@ -1931,27 +1931,27 @@
     background-color: var(--lp-surface-raised);
   }
 
-  .landing-page .lp-tql__tab {
+  .landing-page .lp-sql__tab {
     background-color: transparent;
   }
 
-  .landing-page .lp-tql__tab::before {
+  .landing-page .lp-sql__tab::before {
     background-color: transparent;
   }
 
-  .landing-page .lp-tql__tab:hover {
+  .landing-page .lp-sql__tab:hover {
     background-color: transparent;
   }
 
-  .landing-page .lp-tql__tab:hover::before {
+  .landing-page .lp-sql__tab:hover::before {
     background-color: var(--lp-surface);
   }
 
-  .landing-page .lp-tql__tab.is-active {
+  .landing-page .lp-sql__tab.is-active {
     background-color: var(--lp-hairline-strong);
   }
 
-  .landing-page .lp-tql__tab.is-active::before {
+  .landing-page .lp-sql__tab.is-active::before {
     background-color: var(--lp-surface-raised);
   }
 
@@ -1971,14 +1971,14 @@
     background-color: var(--status-warning-soft);
   }
 
-  /* TQL panel uses 1px padding shell so internal <pre> / <table> backgrounds clip cleanly */
-  .landing-page .lp-tql__panel {
+  /* SQL panel uses 1px padding shell so internal <pre> / <table> backgrounds clip cleanly */
+  .landing-page .lp-sql__panel {
     border: 0;
     padding: 1px;
     background-color: var(--lp-hairline);
   }
 
-  .landing-page .lp-tql__panel > .lp-tql__code {
+  .landing-page .lp-sql__panel > .lp-sql__code {
     --_ri: calc(var(--sq-r) - 1px);
     --_ki: calc(var(--_ri) * 1.5);
     --_hi: calc(var(--_ri) * 0.45);
@@ -1993,8 +1993,8 @@
     );
   }
 
-  .landing-page .lp-tql__panel > .lp-tql__table-wrap,
-  .landing-page .lp-tql__panel > .lp-tql__cards {
+  .landing-page .lp-sql__panel > .lp-sql__table-wrap,
+  .landing-page .lp-sql__panel > .lp-sql__cards {
     --_ri: calc(var(--sq-r) - 1px);
     --_ki: calc(var(--_ri) * 1.5);
     --_hi: calc(var(--_ri) * 0.45);
@@ -2010,16 +2010,16 @@
     );
   }
 
-  /* Tablet TQL tabs have borders too */
+  /* Tablet SQL tabs have borders too */
   @media (max-width: 960px) {
-    .landing-page .lp-tql__tab {
+    .landing-page .lp-sql__tab {
       position: relative;
       isolation: isolate;
       border: 0;
       background-color: var(--lp-hairline);
     }
 
-    .landing-page .lp-tql__tab::before {
+    .landing-page .lp-sql__tab::before {
       content: '';
       position: absolute;
       inset: 1px;
@@ -2043,11 +2043,11 @@
       );
     }
 
-    .landing-page .lp-tql__tab.is-active {
+    .landing-page .lp-sql__tab.is-active {
       background-color: var(--lp-hairline-strong);
     }
 
-    .landing-page .lp-tql__tab.is-active::before {
+    .landing-page .lp-sql__tab.is-active::before {
       background-color: var(--lp-surface-raised);
     }
   }

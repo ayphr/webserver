@@ -463,9 +463,9 @@ const CAPABILITIES = [
   },
   {
     icon: IconTerminal2,
-    title: 'Query in TQL, or ask Iris',
-    body: 'Write TQL when you want precision. Describe the result when you do not, and Iris drafts the query for you.',
-    shortBody: 'Write TQL directly, or let Iris draft it.',
+    title: 'Query in SQL, or ask Iris',
+    body: 'Write standard SQL when you want precision. Describe the result when you do not, and Iris drafts the query for you.',
+    shortBody: 'Write SQL directly, or let Iris draft it.',
   },
   {
     icon: IconBell,
@@ -511,11 +511,11 @@ export const Capabilities = ({ tier = 'desktop' }: { tier?: ViewportTier }) => {
   );
 };
 
-const TQL_EXAMPLES = [
+const SQL_EXAMPLES = [
   {
     id: 'latest',
     label: 'Live readings',
-    query: `findAll()\n  then sortDescending(p -> { p.timestamp })\n  then select(p -> { p.device }, p -> { p.temperature })\n  then limit(3)`,
+    query: `SELECT timestamp, device, temperature\nFROM readings\nORDER BY timestamp DESC\nLIMIT 3`,
     columns: ['timestamp', 'device', 'temperature'] as const,
     rows: [
       ['14:15', 'Geo 01', '21.4 °C'],
@@ -526,7 +526,7 @@ const TQL_EXAMPLES = [
   {
     id: 'threshold',
     label: 'Threshold alerts',
-    query: `findAll(p -> { p.device == "Geo 03" } & { p.temperature > 18.0 })\n  then sortDescending(p -> { p.timestamp })\n  then select(p -> { p.temperature }, p -> { p.humidity })\n  then limit(3)`,
+    query: `SELECT timestamp, temperature, humidity\nFROM readings\nWHERE device = 'Geo 03' AND temperature > 18.0\nORDER BY timestamp DESC\nLIMIT 3`,
     columns: ['timestamp', 'temperature', 'humidity'] as const,
     rows: [
       ['14:12', '18.4 °C', '41.5 %'],
@@ -537,8 +537,8 @@ const TQL_EXAMPLES = [
   {
     id: 'averages',
     label: 'Hourly averages',
-    query: `findAll()\n  then window('1h', 'avg', p -> { p.temperature })\n  then sortDescending(p -> { p.timestamp })\n  then limit(3)`,
-    columns: ['timestamp', 'temperature', 'count'] as const,
+    query: `SELECT strftime('%H:00', timestamp) AS hour, ROUND(AVG(temperature), 1) AS temperature, COUNT(*) AS count\nFROM readings\nGROUP BY hour\nORDER BY hour DESC\nLIMIT 3`,
+    columns: ['hour', 'temperature', 'count'] as const,
     rows: [
       ['14:00', '21.4 °C', '12'],
       ['13:00', '21.1 °C', '12'],
@@ -547,75 +547,26 @@ const TQL_EXAMPLES = [
   },
 ];
 
-const TQL_KEYWORDS = new Set([
-  'findAll',
-  'findFirst',
-  'findLast',
-  'count',
-  'exists',
-  'then',
-  'and',
-  'or',
-  'not',
-  'in',
-  'between',
-  'is',
-  'null',
-  'missing',
-  'present',
-  'contains',
-  'startsWith',
-  'endsWith',
-  'true',
-  'false',
+const SQL_KEYWORDS = new Set([
+  'SELECT', 'FROM', 'WHERE', 'ORDER', 'BY', 'GROUP', 'HAVING', 'LIMIT', 'OFFSET',
+  'ASC', 'DESC', 'AS', 'AND', 'OR', 'NOT', 'IN', 'BETWEEN', 'IS', 'NULL',
+  'DISTINCT', 'JOIN', 'ON', 'CASE', 'WHEN', 'THEN', 'ELSE', 'END', 'WITH',
 ]);
 
-const TQL_FUNCTIONS = new Set([
-  'sortAscending',
-  'sortDescending',
-  'limit',
-  'offset',
-  'skip',
-  'slice',
-  'head',
-  'tail',
-  'timeRange',
-  'select',
-  'project',
-  'omit',
-  'rename',
-  'distinct',
-  'dedup',
-  'dropNulls',
-  'fill',
-  'fillPrevious',
-  'clamp',
-  'movingAverage',
-  'rate',
-  'diff',
-  'window',
-  'resample',
-  'summary',
-  'filter',
-  'compute',
-  'groupBy',
-  'avg',
-  'min',
-  'max',
-  'sum',
-  'median',
-  'stddev',
+const SQL_FUNCTIONS = new Set([
+  'COUNT', 'AVG', 'MIN', 'MAX', 'SUM', 'ROUND', 'STRFTIME', 'DATETIME',
+  'DATE', 'TIME', 'COALESCE', 'ABS',
 ]);
 
-const TQL_TOKEN_RE =
-  /('[^']*'|"[^"]*"|\b[A-Za-z_][A-Za-z0-9_]*\.[A-Za-z_][A-Za-z0-9_]*\b|\b\d+(?:\.\d+)?\b|\b[A-Za-z_][A-Za-z0-9_]*\b|->|>=|<=|==|!=|=~|!~|[&|!<>+\-*/%])/g;
+const SQL_TOKEN_RE =
+  /('[^']*'|"[^"]*"|\b\d+(?:\.\d+)?\b|\b[A-Za-z_][A-Za-z0-9_]*\b|>=|<=|!=|<>|[=<>+\-*/%()])/g;
 
-const renderHighlightedTql = (query: string) =>
+const renderHighlightedSql = (query: string) =>
   query.split('\n').map((line, lineIndex) => {
     const parts: React.ReactNode[] = [];
     let lastIndex = 0;
 
-    for (const match of line.matchAll(TQL_TOKEN_RE)) {
+    for (const match of line.matchAll(SQL_TOKEN_RE)) {
       const token = match[0];
       const start = match.index ?? 0;
 
@@ -623,25 +574,20 @@ const renderHighlightedTql = (query: string) =>
         parts.push(line.slice(lastIndex, start));
       }
 
+      const upper = token.toUpperCase();
       if (token.startsWith('"') || token.startsWith("'")) {
         parts.push(
           <span key={`${lineIndex}-${start}`} className="lp-tok-string">
             {token}
           </span>,
         );
-      } else if (token.includes('.') && /^[A-Za-z_]/.test(token)) {
-        parts.push(
-          <span key={`${lineIndex}-${start}`} className="lp-tok-prop">
-            {token}
-          </span>,
-        );
-      } else if (TQL_KEYWORDS.has(token)) {
+      } else if (SQL_KEYWORDS.has(upper)) {
         parts.push(
           <span key={`${lineIndex}-${start}`} className="lp-tok-keyword">
             {token}
           </span>,
         );
-      } else if (TQL_FUNCTIONS.has(token)) {
+      } else if (SQL_FUNCTIONS.has(upper)) {
         parts.push(
           <span key={`${lineIndex}-${start}`} className="lp-tok-fn">
             {token}
@@ -653,7 +599,7 @@ const renderHighlightedTql = (query: string) =>
             {token}
           </span>,
         );
-      } else if (/^(?:->|>=|<=|==|!=|=~|!~|[&|!<>+\-*/%])$/.test(token)) {
+      } else if (/^(?:>=|<=|!=|<>|[=<>+\-*/%])$/.test(token)) {
         parts.push(
           <span key={`${lineIndex}-${start}`} className="lp-tok-op">
             {token}
@@ -671,77 +617,77 @@ const renderHighlightedTql = (query: string) =>
     }
 
     return (
-      <span key={lineIndex} className="lp-tql__line">
+      <span key={lineIndex} className="lp-sql__line">
         {parts}
         {'\n'}
       </span>
     );
   });
 
-export const TqlSection = ({ tier = 'desktop' }: { tier?: ViewportTier }) => {
-  const [activeId, setActiveId] = useState(TQL_EXAMPLES[0].id);
-  const tqlBaseId = useId();
-  const current = TQL_EXAMPLES.find((ex) => ex.id === activeId) ?? TQL_EXAMPLES[0];
+export const SqlSection = ({ tier = 'desktop' }: { tier?: ViewportTier }) => {
+  const [activeId, setActiveId] = useState(SQL_EXAMPLES[0].id);
+  const sqlBaseId = useId();
+  const current = SQL_EXAMPLES.find((ex) => ex.id === activeId) ?? SQL_EXAMPLES[0];
   const isPhone = tier === 'phone';
   const isDesktop = tier === 'desktop';
 
   const handleTabKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
-    const currentIndex = TQL_EXAMPLES.findIndex((ex) => ex.id === current.id);
+    const currentIndex = SQL_EXAMPLES.findIndex((ex) => ex.id === current.id);
     if (currentIndex === -1) return;
 
     let nextIndex: number | null = null;
     if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
-      nextIndex = (currentIndex + 1) % TQL_EXAMPLES.length;
+      nextIndex = (currentIndex + 1) % SQL_EXAMPLES.length;
     } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
-      nextIndex = (currentIndex - 1 + TQL_EXAMPLES.length) % TQL_EXAMPLES.length;
+      nextIndex = (currentIndex - 1 + SQL_EXAMPLES.length) % SQL_EXAMPLES.length;
     } else if (event.key === 'Home') {
       nextIndex = 0;
     } else if (event.key === 'End') {
-      nextIndex = TQL_EXAMPLES.length - 1;
+      nextIndex = SQL_EXAMPLES.length - 1;
     }
 
     if (nextIndex !== null) {
       event.preventDefault();
-      const nextExample = TQL_EXAMPLES[nextIndex];
+      const nextExample = SQL_EXAMPLES[nextIndex];
       setActiveId(nextExample.id);
-      document.getElementById(`${tqlBaseId}-tab-${nextExample.id}`)?.focus();
+      document.getElementById(`${sqlBaseId}-tab-${nextExample.id}`)?.focus();
     }
   };
 
   return (
-    <section className="lp-section" id="queries" aria-labelledby="tql-title">
+    <section className="lp-section" id="queries" aria-labelledby="sql-title">
       <header className="lp-section__head">
-        <h2 id="tql-title" className="lp-section__title">
-          Query exact readings in TQL
+        <h2 id="sql-title" className="lp-section__title">
+          Query exact readings in SQL
         </h2>
         <p className="lp-section__lede">
           {isPhone
-            ? 'Shape device history with concise queries, or ask Iris to draft one.'
-            : 'Shape device history into tables or series with a concise query language, or describe what you need and let Iris draft it.'}
+            ? 'Shape device history with standard SQL, or ask Iris to draft one.'
+            : 'Shape device history into tables or series with standard SQL, or describe what you need and let Iris draft it.'}
         </p>
       </header>
 
-      <div className="lp-tql">
-        <div className="lp-tql__sidebar">
+      <div className="lp-sql">
+        <div className="lp-sql__sidebar">
           <div
-            className="lp-tql__tabs"
+            className="lp-sql__tabs"
             role="tablist"
-            aria-label="TQL query examples"
+            aria-label="SQL query examples"
             aria-orientation={isDesktop ? 'vertical' : 'horizontal'}
             onKeyDown={handleTabKeyDown}
           >
-            {TQL_EXAMPLES.map((example) => {
+            {SQL_EXAMPLES.map((example) => {
               const isActive = example.id === current.id;
               return (
                 <button
                   key={example.id}
-                  id={`${tqlBaseId}-tab-${example.id}`}
+                  id={`${sqlBaseId}-tab-${example.id}`}
                   type="button"
                   role="tab"
                   aria-selected={isActive}
-                  aria-controls={`${tqlBaseId}-panel`}
+                  aria-controls={`${sqlBaseId}-panel`}
                   tabIndex={isActive ? 0 : -1}
-                  className={`lp-tql__tab ${isActive ? 'is-active' : ''}`}
+                  className={`lp-sql__tab ${isActive ? 'is-active' : ''}`}
                   onClick={() => setActiveId(example.id)}
                 >
                   <span>{example.label}</span>
@@ -752,41 +698,41 @@ export const TqlSection = ({ tier = 'desktop' }: { tier?: ViewportTier }) => {
           </div>
           {isDesktop && (
             <a
-              href={EXTERNAL_URLS.tqlDocs}
+              href={EXTERNAL_URLS.sqlDocs}
               target="_blank"
               rel="noopener noreferrer"
-              className="lp-tql__docs-link"
+              className="lp-sql__docs-link"
             >
-              Read TQL documentation
+              Read SQL documentation
             </a>
           )}
         </div>
 
         <div
-          id={`${tqlBaseId}-panel`}
-          className="lp-tql__panel"
+          id={`${sqlBaseId}-panel`}
+          className="lp-sql__panel"
           role="tabpanel"
-          aria-labelledby={`${tqlBaseId}-tab-${current.id}`}
+          aria-labelledby={`${sqlBaseId}-tab-${current.id}`}
         >
-          <pre className="lp-tql__code">
-            <code>{renderHighlightedTql(current.query)}</code>
+          <pre className="lp-sql__code">
+            <code>{renderHighlightedSql(current.query)}</code>
           </pre>
 
           {isPhone ? (
-            <ul className="lp-tql__cards" aria-label="Query results">
+            <ul className="lp-sql__cards" aria-label="Query results">
               {current.rows.map((row, idx) => (
-                <li key={`${current.id}-${idx}`} className="lp-tql__card-row">
-                  <div className="lp-tql__card-meta">
-                    <span className="lp-tql__card-time">{row[0]}</span>
-                    <span className="lp-tql__card-label">{row[1]}</span>
+                <li key={`${current.id}-${idx}`} className="lp-sql__card-row">
+                  <div className="lp-sql__card-meta">
+                    <span className="lp-sql__card-time">{row[0]}</span>
+                    <span className="lp-sql__card-label">{row[1]}</span>
                   </div>
-                  <span className="lp-tql__val">{row[2]}</span>
+                  <span className="lp-sql__val">{row[2]}</span>
                 </li>
               ))}
             </ul>
           ) : (
-            <div className="lp-tql__table-wrap">
-              <table className="lp-tql__table">
+            <div className="lp-sql__table-wrap">
+              <table className="lp-sql__table">
                 <thead>
                   <tr>
                     {current.columns.map((col) => (
@@ -799,7 +745,7 @@ export const TqlSection = ({ tier = 'desktop' }: { tier?: ViewportTier }) => {
                     <tr key={`${current.id}-${idx}`}>
                       <td>{row[0]}</td>
                       <td>{row[1]}</td>
-                      <td className="lp-tql__val">{row[2]}</td>
+                      <td className="lp-sql__val">{row[2]}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -810,12 +756,12 @@ export const TqlSection = ({ tier = 'desktop' }: { tier?: ViewportTier }) => {
 
         {!isDesktop && (
           <a
-            href={EXTERNAL_URLS.tqlDocs}
+            href={EXTERNAL_URLS.sqlDocs}
             target="_blank"
             rel="noopener noreferrer"
-            className="lp-tql__docs-link lp-tql__docs-link--inline"
+            className="lp-sql__docs-link lp-sql__docs-link--inline"
           >
-            Read TQL documentation
+            Read SQL documentation
           </a>
         )}
       </div>
@@ -896,9 +842,9 @@ const FAQ = [
       'Open the connect page, enter the code shown on your device and choose a location. Ayphr confirms the link and the device starts sending readings to your account.',
   },
   {
-    question: 'What is TQL?',
+    question: 'What SQL dialect does Ayphr use?',
     answer:
-      'TQL is the query language in the Queries panel. Use it to shape readings into the table or series you need. If you would rather describe the result, Iris can draft the query for you.',
+      'The Queries panel runs read-only SQLite SQL against a readings table with your scoped telemetry. If you would rather describe the result, Iris can draft the query for you.',
   },
   {
     question: 'Can I share devices with a team?',
@@ -1016,7 +962,7 @@ export const SiteFooter = ({ tier = 'desktop' }: { tier?: ViewportTier }) => {
             <div>
               <p className="lp-footer__label">Product</p>
               <a href="#product">Overview</a>
-              <a href="#queries">TQL queries</a>
+              <a href="#queries">SQL queries</a>
               <a href="#hardware">Hardware</a>
               <a href={EXTERNAL_URLS.store} target="_blank" rel="noopener noreferrer">
                 Store
@@ -1024,8 +970,8 @@ export const SiteFooter = ({ tier = 'desktop' }: { tier?: ViewportTier }) => {
             </div>
             <div>
               <p className="lp-footer__label">Resources</p>
-              <a href={EXTERNAL_URLS.tqlDocs} target="_blank" rel="noopener noreferrer">
-                TQL documentation
+              <a href={EXTERNAL_URLS.sqlDocs} target="_blank" rel="noopener noreferrer">
+                SQL documentation
               </a>
               <Link to="/link">Connect a device</Link>
               <Link to="/auth/login">Sign in</Link>

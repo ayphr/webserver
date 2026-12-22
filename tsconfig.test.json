@@ -31,8 +31,6 @@
   "exclude": [
     "node_modules",
     "server/node_modules",
-    "dist",
-    // Legacy assertions treat QueryResult as an array; it still runs in `bun test`.
-    "common/tql/tql.test.ts"
+    "dist"
   ]
 }

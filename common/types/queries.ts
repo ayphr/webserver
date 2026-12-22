@@ -19,9 +19,11 @@ export type QueryDraft = {
   range: QueryRange;
 };
 
-export const DEFAULT_TQL_QUERY = `findAll(p -> { p.temperature > 20 })
-  then sortDescending(p -> { p.timestamp })
-  then limit(100)`;
+export const DEFAULT_SQL_QUERY = `SELECT timestamp, temperature, humidity, airPressure, serial, device
+FROM readings
+WHERE temperature > 20
+ORDER BY timestamp DESC
+LIMIT 100`;
 
 export const MAX_STANDARD_QUERY_POINTS = 50_000;
 export const MAX_BOOST_QUERY_POINTS = 500_000;
@@ -56,7 +58,7 @@ export type QueryAssistRequest = {
 };
 
 export type QueryAssistResponse = {
-  /** Validated, formatted TQL ready for the editor. */
+  /** Validated, formatted SQL ready for the editor. */
   query: string;
   /** One short sentence explaining what the query does. */
   explanation: string;

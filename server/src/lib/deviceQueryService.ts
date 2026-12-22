@@ -1,9 +1,9 @@
 import type { PlanFeatures, QueryType } from '@common';
 import {
-  estimateComputeUnits,
+  estimateSqlComputeUnitsFromInspection,
   formatBoostRequiredMessage,
-  getBoostRequiredSteps,
-  parseQuery,
+  getBoostRequiredClauses,
+  inspectSqlQuery,
 } from '@common';
 import { calculateQueryCreditCost, getQueryCreditRate } from './deviceDataService';
 
@@ -29,19 +29,19 @@ export function createDeviceQueryPlan(
     throw new Error(`query must be ${MAX_DEVICE_QUERY_LENGTH.toLocaleString()} characters or fewer`);
   }
 
-  const ast = parseQuery(normalized);
-  const boostOnlySteps = getBoostRequiredSteps(ast);
-  if (type === 'standard' && boostOnlySteps.length > 0) {
-    throw new Error(formatBoostRequiredMessage(boostOnlySteps));
+  const inspection = inspectSqlQuery(normalized);
+  const boostOnlyClauses = getBoostRequiredClauses(inspection);
+  if (type === 'standard' && boostOnlyClauses.length > 0) {
+    throw new Error(formatBoostRequiredMessage(boostOnlyClauses));
   }
 
-  const estimate = estimateComputeUnits(ast, pointCount);
+  const estimate = estimateSqlComputeUnitsFromInspection(inspection, pointCount);
   if (estimate.units > features.queryComputeUnitLimit) {
     throw new Error(`query exceeds your plan's compute unit limit of ${features.queryComputeUnitLimit}`);
   }
 
   return {
-    query: normalized,
+    query: inspection.normalized,
     type,
     computeUnits: estimate.units,
     creditCost: calculateQueryCreditCost(estimate.units, features, type),

@@ -1,8 +1,7 @@
 import {
   QUERY_TYPES,
-  compileQuery,
-  formatTql,
-  validateQuery,
+  formatSql,
+  validateSqlQuery,
   type QueryType,
 } from '@common';
 
@@ -23,15 +22,6 @@ export type AssistedQueryFallback = {
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
-
-const compiles = (query: string): boolean => {
-  try {
-    compileQuery(query);
-    return true;
-  } catch {
-    return false;
-  }
-};
 
 const normalizedTimestamp = (value: unknown): string | null => {
   if (value instanceof Date) {
@@ -59,20 +49,20 @@ export function prepareAssistedQuery(
   const rawQuery = response.query.trim();
   if (!rawQuery) throw new Error('Iris did not return a query. Try again.');
 
-  const rawValidation = validateQuery(rawQuery);
-  if (!rawValidation.valid || !compiles(rawQuery)) {
+  const rawValidation = validateSqlQuery(rawQuery);
+  if (!rawValidation.valid) {
     throw new Error('Iris returned an invalid query. Try describing it differently.');
   }
 
   let query = rawQuery;
   try {
-    query = formatTql(rawQuery);
+    query = formatSql(rawQuery);
   } catch {
-    // The original query already parsed; keep it if formatting cannot run.
+    // The original query already validated; keep it if formatting cannot run.
   }
 
-  const formattedValidation = validateQuery(query);
-  if (!formattedValidation.valid || !compiles(query)) {
+  const formattedValidation = validateSqlQuery(query);
+  if (!formattedValidation.valid) {
     throw new Error('Iris returned an invalid query. Try describing it differently.');
   }
 

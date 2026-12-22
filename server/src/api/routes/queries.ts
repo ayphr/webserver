@@ -20,7 +20,7 @@ import {
   MAX_QUERY_AUTHOR_CONTEXT_LENGTH,
   QUERY_AUTHOR_MODEL_ID,
   estimateQueryAuthorReserveCredits,
-  generateTqlQuery,
+  generateSqlQuery,
   QueryAuthorError,
 } from '../../lib/queryAuthor';
 import { loadQueryAuthorDeviceData } from '../../lib/queryAuthorData';
@@ -189,7 +189,7 @@ export const handleQueryAssist = requireAuth(async (request, user: User) => {
     heldCredits = reservedCredits;
     holdPlaced = true;
 
-    const result = await generateTqlQuery(authorInput, {
+    const result = await generateSqlQuery(authorInput, {
       signal: request.signal,
       countPoints,
     });
@@ -247,7 +247,7 @@ export const handleQueryAssist = requireAuth(async (request, user: User) => {
       log.error({ error, userUuid: user.uuid, referenceId }, 'GEMINI_API_KEY is not configured');
       return json({ error: 'Iris is unavailable right now.' }, 503);
     }
-    log.error({ error, userUuid: user.uuid, referenceId }, 'failed to generate a TQL query');
+    log.error({ error, userUuid: user.uuid, referenceId }, 'failed to generate a SQL query');
     return json({ error: 'Iris could not write a query. Try again.' }, 500);
   }
 });

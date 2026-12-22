@@ -52,7 +52,7 @@ import { consumeCredits, getCreditBalance } from '../../lib/credits';
 import { consumeQueryBoostAllowance } from '../../lib/db/queryBoostUsage';
 import { PAIRING_CODE_TTL_MS } from '../../env';
 import {
-  compileQuery,
+  validateSqlQuery,
   MAX_BOOST_QUERY_POINTS,
   MAX_QUERY_POINTS_BY_TYPE,
   MAX_STANDARD_QUERY_POINTS,
@@ -75,6 +75,7 @@ import { generateDevicePairingCode } from '../../lib/devicePairingService';
 import { toPresentedDeviceTokens } from '../../lib/deviceTokenService';
 import { createDeviceQueryPlan } from '../../lib/deviceQueryService';
 import { deviceQueryQueue } from '../../lib/deviceQueryQueue';
+import { executeSqlQuery, type SqlTelemetryRow } from '../../lib/sqlExecutor';
 import { linkDevice } from '../../lib/deviceLinkService';
 import { uploadDeviceTelemetry } from '../../lib/deviceUploadService';
 import { getDeviceUptime } from '../../lib/deviceUptimeService';
@@ -565,13 +566,6 @@ type QueryTarget = {
   name: string;
 };
 
-type QueryExecution = QueryTarget & {
-  result: unknown;
-  dataPointCount: number;
-  totalCount: number;
-  truncated: boolean;
-};
-
 /** Split the global point budget across devices without exceeding it. */
 function allocateQueryBudgets(counts: number[], maxPoints: number): number[] {
   const total = counts.reduce((sum, count) => sum + count, 0);
@@ -596,18 +590,6 @@ function allocateQueryBudgets(counts: number[], maxPoints: number): number[] {
   return budgets;
 }
 
-function annotateQueryRow(value: unknown, target: QueryTarget): Record<string, unknown> {
-  if (value && typeof value === 'object' && !Array.isArray(value) && !(value instanceof Date)) {
-    return {
-      ...(value as Record<string, unknown>),
-      serial: target.serial,
-      device: target.name,
-    };
-  }
-
-  return { result: value, serial: target.serial, device: target.name };
-}
-
 async function executeDeviceQuery(
   user: User,
   serials: number[],
@@ -623,11 +605,9 @@ async function executeDeviceQuery(
     return json({ error: 'invalid query type' }, 400);
   }
   const type: QueryType = body?.type === 'boost' ? 'boost' : 'standard';
-  let executor: ReturnType<typeof compileQuery>;
-  try {
-    executor = compileQuery(query);
-  } catch (error) {
-    return json({ error: error instanceof Error ? error.message : 'invalid query' }, 400);
+  const validation = validateSqlQuery(query);
+  if (!validation.valid) {
+    return json({ error: validation.error ?? 'invalid query' }, 400);
   }
 
   const period = typeof body?.period === 'string' && body.period ? body.period : '24h';
@@ -719,10 +699,17 @@ async function executeDeviceQuery(
 
   const budgets = allocateQueryBudgets(counts, maxPoints);
   const startedAt = performance.now();
-  let executions: QueryExecution[];
+  let result: Record<string, unknown>[];
+  let dataPointCount = 0;
+  let totalCount = 0;
+  let truncated = false;
   try {
-    executions = await deviceQueryQueue.run(type === 'boost' ? 1 : 0, async () => {
-      const completed: QueryExecution[] = [];
+    const outcome = await deviceQueryQueue.run(type === 'boost' ? 1 : 0, async () => {
+      const rows: SqlTelemetryRow[] = [];
+      let loadedPoints = 0;
+      let observedTotal = 0;
+      let anyTruncated = false;
+
       for (let index = 0; index < targets.length; index += 1) {
         const target = targets[index]!;
         const loaded = await getDataPointsForQuery(target.serial, {
@@ -731,30 +718,33 @@ async function executeDeviceQuery(
           maxPoints: budgets[index]!,
           knownTotalCount: counts[index]!,
         });
-        const points = loaded.points.map((point) => ({
-          timestamp: point.timestamp,
-          temperature: point.temperature,
-          humidity: point.humidity,
-          airPressure: point.airPressure,
-          serial: target.serial,
-          device: target.name,
-        })) as unknown as Parameters<typeof executor>[0];
-        const rawResult = executor(points);
-        const result = options.annotateResults
-          ? Array.isArray(rawResult)
-            ? rawResult.map((row) => annotateQueryRow(row, target))
-            : [annotateQueryRow(rawResult, target)]
-          : rawResult;
-        completed.push({
-          ...target,
-          result,
-          dataPointCount: loaded.points.length,
-          totalCount: loaded.totalCount,
-          truncated: loaded.truncated,
-        });
+        for (const point of loaded.points) {
+          rows.push({
+            timestamp: point.timestamp,
+            temperature: point.temperature,
+            humidity: point.humidity,
+            airPressure: point.airPressure,
+            serial: target.serial,
+            device: target.name,
+          });
+        }
+        loadedPoints += loaded.points.length;
+        observedTotal += loaded.totalCount;
+        if (loaded.truncated) anyTruncated = true;
       }
-      return completed;
+
+      const queried = executeSqlQuery(queryPlan.query, rows);
+      return {
+        result: queried,
+        dataPointCount: loadedPoints,
+        totalCount: observedTotal,
+        truncated: anyTruncated,
+      };
     });
+    result = outcome.result;
+    dataPointCount = outcome.dataPointCount;
+    totalCount = outcome.totalCount;
+    truncated = outcome.truncated;
   } catch (error) {
     return json({ error: error instanceof Error ? error.message : 'query failed' }, 400);
   }
@@ -763,9 +753,6 @@ async function executeDeviceQuery(
     await consumeCredits(user.uuid, creditCost);
   }
 
-  const result = options.annotateResults
-    ? executions.flatMap((execution) => execution.result as Record<string, unknown>[])
-    : executions[0]?.result ?? null;
   const deviceTargets = targets.map(({ serial, name }) => ({ serial, name }));
   return json({
     serials: serials.slice(),
@@ -774,10 +761,10 @@ async function executeDeviceQuery(
     query: queryPlan.query,
     type,
     result,
-    rowCount: Array.isArray(result) ? result.length : null,
-    dataPointCount: executions.reduce((sum, execution) => sum + execution.dataPointCount, 0),
-    totalCount: executions.reduce((sum, execution) => sum + execution.totalCount, 0),
-    truncated: executions.some((execution) => execution.truncated),
+    rowCount: result.length,
+    dataPointCount,
+    totalCount,
+    truncated,
     computeUnits: queryPlan.computeUnits,
     creditCost,
     durationMs: Math.max(0, Math.round(performance.now() - startedAt)),

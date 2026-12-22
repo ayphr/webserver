@@ -63,7 +63,7 @@ The root suite is the gate for PRs: the server job alone only covers the tests u
 
 Frontend coverage currently targets pure helpers (routing, redirects, stream/state helpers) rather than rendered components: adding a DOM environment would require a new dependency (happy-dom/jsdom), so component tests are intentionally out of scope for now.
 
-The legacy `common/tql/tql.test.ts` still runs but is excluded from `tsconfig.test.json` because its assertions rely on loose `QueryResult` narrowing.
+All `common/sql/` tests run under `bun test` and are included in `tsconfig.test.json`.
 
 ## Server configuration
 

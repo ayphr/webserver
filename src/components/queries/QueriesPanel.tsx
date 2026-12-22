@@ -26,13 +26,13 @@ import {
   MAX_QUERY_POINTS_BY_TYPE,
   MAX_STANDARD_QUERY_POINTS,
   QUERY_ASSIST_PROMPT_MAX_LENGTH,
-  estimateQueryComputeUnits,
+  estimateSqlComputeUnits,
   formatBoostRequiredMessage,
-  formatTql,
+  formatSql,
   getPlanFeaturesForUser,
   getPlanTier,
-  getQueryBoostRequiredSteps,
-  validateQuery,
+  getSqlBoostRequiredClauses,
+  validateSqlQuery,
   type CreditBalance,
   type DeviceQueryPayload,
   type DeviceSummary,
@@ -45,7 +45,7 @@ import { formatCredits } from '../../lib/credits';
 import { downloadRows, slugifyFilename, type ExportRow } from '../../lib/export';
 import { EXTERNAL_URLS } from '../../lib/externalUrls';
 import { prepareAssistedQuery } from '../../lib/queryAssist';
-import { tqlAutocompletion, tqlHover, tqlLanguage, tqlLinter } from '../../lib/tqlEditor';
+import { sqlHover, sqlLanguage, sqlLinter } from '../../lib/sqlEditor';
 import { useDevicesMine } from '../../lib/query/hooks/useDevices';
 import { queryKeys } from '../../lib/query';
 import { Button, Input, Pagination, Select, ToggleDropdown, Tooltip } from '../common';
@@ -348,14 +348,14 @@ export const QueriesPanel = ({ user, credits, onCreditsChange, onNavigate }: Que
 
   const trimmedQuery = draft.query.trim();
   const validation = useMemo(() => {
-    if (!trimmedQuery) return { valid: false, error: 'Enter a TQL query' };
-    return validateQuery(trimmedQuery);
+    if (!trimmedQuery) return { valid: false, error: 'Enter a SQL query' };
+    return validateSqlQuery(trimmedQuery);
   }, [trimmedQuery]);
 
   const boostOnlySteps = useMemo(() => {
     if (!validation.valid) return [];
     try {
-      return getQueryBoostRequiredSteps(trimmedQuery);
+      return getSqlBoostRequiredClauses(trimmedQuery);
     } catch {
       return [];
     }
@@ -370,7 +370,7 @@ export const QueriesPanel = ({ user, credits, onCreditsChange, onNavigate }: Que
   const computeEstimate = useMemo(() => {
     if (!validation.valid) return null;
     try {
-      return estimateQueryComputeUnits(trimmedQuery, effectivePointCount);
+      return estimateSqlComputeUnits(trimmedQuery, effectivePointCount);
     } catch {
       return null;
     }
@@ -464,7 +464,7 @@ export const QueriesPanel = ({ user, credits, onCreditsChange, onNavigate }: Que
   const handleFormat = () => {
     if (!trimmedQuery || !validation.valid) return;
     try {
-      const formatted = formatTql(trimmedQuery);
+      const formatted = formatSql(trimmedQuery);
       if (formatted !== draft.query) patchDraft({ query: formatted });
     } catch {
       // Leave editor text untouched if formatting fails.
@@ -644,11 +644,11 @@ export const QueriesPanel = ({ user, credits, onCreditsChange, onNavigate }: Que
           <div className="queries-panel__header-actions">
             <a
               className="queries-panel__docs-link"
-              href={EXTERNAL_URLS.tqlDocs}
+              href={EXTERNAL_URLS.sqlDocs}
               target="_blank"
               rel="noopener noreferrer"
             >
-              <span>TQL docs</span>
+              <span>SQL docs</span>
               <IconExternalLink size={15} strokeWidth={1.5} aria-hidden="true" />
             </a>
             <button
@@ -735,7 +735,7 @@ export const QueriesPanel = ({ user, credits, onCreditsChange, onNavigate }: Que
           </section>
         )}
 
-        <section className="queries-panel__workbench" aria-label="TQL query workbench">
+        <section className="queries-panel__workbench" aria-label="SQL query workbench">
           <div className="queries-panel__scope-bar">
             <ToggleDropdown
               options={isDevicesLoading ? [] : deviceOptions}
@@ -820,10 +820,9 @@ export const QueriesPanel = ({ user, credits, onCreditsChange, onNavigate }: Que
               height="220px"
               theme={ayphrCodeTheme}
               extensions={[
-                tqlLanguage,
-                tqlAutocompletion,
-                tqlLinter,
-                tqlHover,
+                sqlLanguage,
+                sqlLinter,
+                sqlHover,
                 tooltips({ parent: document.body }),
                 EditorView.contentAttributes.of({
                   spellcheck: 'false',
@@ -833,7 +832,7 @@ export const QueriesPanel = ({ user, credits, onCreditsChange, onNavigate }: Que
                 }),
                 EditorView.lineWrapping,
               ]}
-              basicSetup={{ autocompletion: false }}
+              basicSetup={{ autocompletion: true }}
               onChange={(value) => {
                 setAssistExplanation(null);
                 patchDraft({ query: value });

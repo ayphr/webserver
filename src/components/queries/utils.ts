@@ -1,13 +1,13 @@
 import {
   createDefaultQueryRange,
-  DEFAULT_TQL_QUERY,
+  DEFAULT_SQL_QUERY,
   type QueryDraft,
 } from '@common';
 
 export function createQueryDraft(serials: number[] = []): QueryDraft {
   return {
     type: 'standard',
-    query: DEFAULT_TQL_QUERY,
+    query: DEFAULT_SQL_QUERY,
     context: { serials: [...serials] },
     range: createDefaultQueryRange(),
   };

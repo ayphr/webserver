@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import { prepareAssistedQuery } from './queryAssist';
 
 const validResponse = {
-  query: 'findAll(p->{p.temperature>20})',
+  query: 'select * from readings where temperature > 20',
   explanation: 'Finds warm readings.',
   from: '2026-01-01T00:00:00.000Z',
   to: '2026-01-02T00:00:00.000Z',
@@ -11,10 +11,11 @@ const validResponse = {
 };
 
 describe('prepareAssistedQuery', () => {
-  test('accepts and formats a valid query with chosen run settings', () => {
+  test('accepts and formats a valid SQL query with chosen run settings', () => {
     const result = prepareAssistedQuery(validResponse);
 
     expect(result.explanation).toBe('Finds warm readings.');
+    expect(result.query).toContain('SELECT');
     expect(result.from).toBe(validResponse.from);
     expect(result.to).toBe(validResponse.to);
     expect(result.type).toBe('standard');
@@ -50,11 +51,16 @@ describe('prepareAssistedQuery', () => {
     expect(() => prepareAssistedQuery({ ...validResponse, query: '   ' })).toThrow('Iris did not return a query');
   });
 
-  test('rejects invalid TQL before it reaches the editor', () => {
+  test('rejects invalid or non-SQL queries before they reach the editor', () => {
     expect(() => prepareAssistedQuery({
       ...validResponse,
-      query: 'SELECT temperature FROM readings',
-      explanation: 'Not TQL.',
+      query: 'findAll(p -> { p.temperature > 20 })',
+      explanation: 'Legacy TQL.',
+    })).toThrow('Iris returned an invalid query');
+    expect(() => prepareAssistedQuery({
+      ...validResponse,
+      query: 'DELETE FROM readings',
+      explanation: 'Unsafe write.',
     })).toThrow('Iris returned an invalid query');
   });
 

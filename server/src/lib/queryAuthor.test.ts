@@ -5,10 +5,10 @@ import {
   QueryAuthorError,
   buildQueryAuthorUserPrompt,
   estimateQueryAuthorReserveCredits,
-  generateTqlQuery,
+  generateSqlQuery,
   parseQueryAuthorResponse,
 } from './queryAuthor';
-import { getQueryBoostRequiredSteps, parseQuery, type QueryAssistRequest } from '@common';
+import { getSqlBoostRequiredClauses, inspectSqlQuery, type QueryAssistRequest } from '@common';
 
 const request: QueryAssistRequest = {
   prompt: 'Find warm readings from the lab',
@@ -33,7 +33,7 @@ const response = (
   `From: ${options.from ?? request.from}`,
   `To: ${options.to ?? request.to}`,
   `Mode: ${options.mode ?? 'standard'}`,
-  '```tql',
+  '```sql',
   query,
   '```',
 ].join('\n');
@@ -70,7 +70,7 @@ describe('buildQueryAuthorUserPrompt', () => {
   test('includes server-resolved context and existing query', () => {
     const prompt = buildQueryAuthorUserPrompt({
       ...request,
-      existingQuery: 'findAll()',
+      existingQuery: 'SELECT * FROM readings',
       deviceLabels: [{ serial: 123, name: 'Lab Sensor' }],
     });
 
@@ -79,7 +79,7 @@ describe('buildQueryAuthorUserPrompt', () => {
     expect(prompt).toContain(request.from);
     expect(prompt).toContain('Query mode: standard');
     expect(prompt).toContain('Current editor query');
-    expect(prompt).toContain('findAll()');
+    expect(prompt).toContain('SELECT * FROM readings');
   });
 
   test('includes sampled telemetry as untrusted data', () => {
@@ -146,30 +146,30 @@ describe('buildQueryAuthorUserPrompt', () => {
   });
 
   test('includes correction feedback on retry', () => {
-    const prompt = buildQueryAuthorUserPrompt(request, 'Use braces around the condition.');
-    expect(prompt).toContain('Problem with the previous attempt: Use braces around the condition.');
+    const prompt = buildQueryAuthorUserPrompt(request, 'Use SELECT against readings.');
+    expect(prompt).toContain('Problem with the previous attempt: Use SELECT against readings.');
   });
 });
 
 describe('parseQueryAuthorResponse', () => {
-  test('extracts the explanation, run settings, and fenced TQL query', () => {
-    const parsed = parseQueryAuthorResponse(response('findAll(p -> { p.temperature > 20 })'));
+  test('extracts the explanation, run settings, and fenced SQL query', () => {
+    const parsed = parseQueryAuthorResponse(response('SELECT * FROM readings WHERE temperature > 20'));
 
     expect(parsed?.explanation).toBe('Finds warm readings.');
-    expect(parsed?.query).toBe('findAll(p -> { p.temperature > 20 })');
+    expect(parsed?.query).toBe('SELECT * FROM readings WHERE temperature > 20');
     expect(parsed?.from).toBe(request.from);
     expect(parsed?.to).toBe(request.to);
     expect(parsed?.type).toBe('standard');
   });
 
   test('accepts an unfenced single query with a fallback explanation', () => {
-    const parsed = parseQueryAuthorResponse('findAll(p -> { p.humidity < 40 })');
-    expect(parsed?.query).toBe('findAll(p -> { p.humidity < 40 })');
+    const parsed = parseQueryAuthorResponse('SELECT * FROM readings WHERE humidity < 40');
+    expect(parsed?.query).toBe('SELECT * FROM readings WHERE humidity < 40');
     expect(parsed?.explanation).toBe('Iris wrote a query from your description.');
   });
 
   test('rejects an empty response', () => {
-    expect(parseQueryAuthorResponse('Explanation: nothing\n```tql\n\n```')).toBeNull();
+    expect(parseQueryAuthorResponse('Explanation: nothing\n```sql\n\n```')).toBeNull();
   });
 });
 
@@ -180,25 +180,25 @@ describe('estimateQueryAuthorReserveCredits', () => {
   });
 });
 
-describe('generateTqlQuery', () => {
-  test('returns validated TQL and Iris-selected run settings', async () => {
+describe('generateSqlQuery', () => {
+  test('returns validated SQL and Iris-selected run settings', async () => {
     const { adapter, requests } = adapterWithResponses([
-      response('findAll(p->{p.temperature>20})', {
+      response('select * from readings where temperature > 20', {
         from: '2025-12-31T00:00:00Z',
         to: '2026-01-01T06:00:00Z',
         mode: 'boost',
       }),
     ]);
 
-    const result = await generateTqlQuery(request, { adapter, countPoints });
+    const result = await generateSqlQuery(request, { adapter, countPoints });
 
     expect(result.explanation).toBe('Finds warm readings.');
-    expect(result.query).toContain('findAll');
+    expect(result.query).toContain('SELECT');
     expect(result.from).toBe('2025-12-31T00:00:00.000Z');
     expect(result.to).toBe('2026-01-01T06:00:00.000Z');
     expect(result.type).toBe('boost');
     expect(result.modelId).toBe(QUERY_AUTHOR_MODEL_ID);
-    expect(() => parseValidQuery(result.query)).not.toThrow();
+    expect(() => inspectSqlQuery(result.query)).not.toThrow();
     expect(requests[0]?.mode).toBe('chat');
     expect(requests[0]?.disableTools).toBe(true);
     expect(requests[0]?.usage.usedTokens).toBeGreaterThan(0);
@@ -207,35 +207,35 @@ describe('generateTqlQuery', () => {
   test('passes the abort signal to the provider request', async () => {
     const controller = new AbortController();
     const { adapter, requests } = adapterWithResponses([
-      response('findAll(p -> { p.temperature > 20 })'),
+      response('SELECT * FROM readings WHERE temperature > 20'),
     ]);
 
-    await generateTqlQuery(request, { adapter, signal: controller.signal, countPoints });
+    await generateSqlQuery(request, { adapter, signal: controller.signal, countPoints });
 
     expect(requests[0]?.signal).toBe(controller.signal);
   });
 
   test('accepts advanced queries when Iris switches to Boost', async () => {
     const { adapter } = adapterWithResponses([
-      response("findAll() then window('1h', 'avg', p -> { p.temperature })", { mode: 'boost' }),
+      response('SELECT device, AVG(temperature) FROM readings GROUP BY device', { mode: 'boost' }),
     ]);
 
-    const result = await generateTqlQuery(
+    const result = await generateSqlQuery(
       { ...request, type: 'standard' },
       { adapter, countPoints },
     );
 
     expect(result.type).toBe('boost');
-    expect(getQueryBoostRequiredSteps(result.query).length).toBeGreaterThan(0);
+    expect(getSqlBoostRequiredClauses(result.query).length).toBeGreaterThan(0);
   });
 
-  test('retries when advanced steps conflict with a standard mode', async () => {
+  test('retries when advanced clauses conflict with a standard mode', async () => {
     const { adapter, requests } = adapterWithResponses([
-      response("findAll() then window('1h', 'avg', p -> { p.temperature })", { mode: 'standard' }),
-      response("findAll() then window('1h', 'avg', p -> { p.temperature })", { mode: 'boost' }),
+      response('SELECT device, AVG(temperature) FROM readings GROUP BY device', { mode: 'standard' }),
+      response('SELECT device, AVG(temperature) FROM readings GROUP BY device', { mode: 'boost' }),
     ]);
 
-    const result = await generateTqlQuery(request, { adapter, countPoints });
+    const result = await generateSqlQuery(request, { adapter, countPoints });
 
     expect(requests).toHaveLength(2);
     expect(requests[1]?.messages[1]?.content).toContain('require Boost');
@@ -245,14 +245,14 @@ describe('generateTqlQuery', () => {
   test('retries when the chosen range has no readings', async () => {
     const counts = [0, 120];
     const { adapter, requests } = adapterWithResponses([
-      response('findAll(p -> { p.temperature > 20 })', {
+      response('SELECT * FROM readings WHERE temperature > 20', {
         from: '2020-01-01T00:00:00Z',
         to: '2020-01-02T00:00:00Z',
       }),
-      response('findAll(p -> { p.temperature > 20 })'),
+      response('SELECT * FROM readings WHERE temperature > 20'),
     ]);
 
-    const result = await generateTqlQuery({
+    const result = await generateSqlQuery({
       ...request,
       availableFrom: '2025-01-01T00:00:00.000Z',
       availableTo: '2026-01-02T00:00:00.000Z',
@@ -270,12 +270,12 @@ describe('generateTqlQuery', () => {
 
   test('requires Boost when the chosen range contains too many points', async () => {
     const { adapter, requests } = adapterWithResponses([
-      response('findAll(p -> { p.temperature > 20 })'),
-      response('findAll(p -> { p.temperature > 20 })', { mode: 'boost' }),
+      response('SELECT * FROM readings WHERE temperature > 20'),
+      response('SELECT * FROM readings WHERE temperature > 20', { mode: 'boost' }),
     ]);
     const largeRangeCount = async () => 60_000;
 
-    const result = await generateTqlQuery(request, {
+    const result = await generateSqlQuery(request, {
       adapter,
       countPoints: largeRangeCount,
     });
@@ -287,12 +287,12 @@ describe('generateTqlQuery', () => {
 
   test('rejects a Boost range above the Boost point cap', async () => {
     const { adapter, requests } = adapterWithResponses([
-      response('findAll(p -> { p.temperature > 20 })', { mode: 'boost' }),
-      response('findAll(p -> { p.temperature > 20 })', { mode: 'boost' }),
+      response('SELECT * FROM readings WHERE temperature > 20', { mode: 'boost' }),
+      response('SELECT * FROM readings WHERE temperature > 20', { mode: 'boost' }),
     ]);
 
     await expect(
-      generateTqlQuery(request, { adapter, countPoints: async () => 600_000 }),
+      generateSqlQuery(request, { adapter, countPoints: async () => 600_000 }),
     ).rejects.toBeInstanceOf(QueryAuthorError);
 
     expect(requests).toHaveLength(2);
@@ -301,47 +301,47 @@ describe('generateTqlQuery', () => {
 
   test('retries once when the first query is invalid', async () => {
     const { adapter, requests } = adapterWithResponses([
-      response('SELECT * FROM temperature'),
-      response('findAll(p -> { p.temperature > 20 })'),
+      response('DELETE FROM readings'),
+      response('SELECT * FROM readings WHERE temperature > 20'),
     ]);
 
-    const result = await generateTqlQuery(request, { adapter, countPoints });
+    const result = await generateSqlQuery(request, { adapter, countPoints });
 
     expect(requests).toHaveLength(2);
     expect(requests[1]?.messages[1]?.content).toContain('Problem with the previous attempt');
-    expect(result.query).toContain('findAll');
+    expect(result.query).toContain('SELECT');
   });
 
   test('sums provider usage across retries', async () => {
     const { adapter } = adapterWithDrafts([
       {
-        content: response('SELECT * FROM temperature'),
+        content: response('DELETE FROM readings'),
         usage: { inputTokens: 100, cachedInputTokens: 60, outputTokens: 20 },
       },
       {
-        content: response('findAll(p -> { p.temperature > 20 })'),
+        content: response('SELECT * FROM readings WHERE temperature > 20'),
         usage: { inputTokens: 120, cachedInputTokens: 80, outputTokens: 30 },
       },
     ]);
 
-    const result = await generateTqlQuery(request, { adapter, countPoints });
+    const result = await generateSqlQuery(request, { adapter, countPoints });
 
     expect(result.usage).toEqual({ inputTokens: 220, cachedInputTokens: 140, outputTokens: 50 });
   });
 
   test('throws a user-facing error after repeated empty ranges', async () => {
     const { adapter } = adapterWithResponses([
-      response('findAll(p -> { p.temperature > 20 })', {
+      response('SELECT * FROM readings WHERE temperature > 20', {
         from: '2020-01-01T00:00:00Z',
         to: '2020-01-02T00:00:00Z',
       }),
-      response('findAll(p -> { p.temperature > 20 })', {
+      response('SELECT * FROM readings WHERE temperature > 20', {
         from: '2020-01-02T00:00:00Z',
         to: '2020-01-03T00:00:00Z',
       }),
     ]);
 
-    const error = await generateTqlQuery(request, {
+    const error = await generateSqlQuery(request, {
       adapter,
       countPoints: async () => 0,
     }).catch((cause: unknown) => cause);
@@ -352,11 +352,11 @@ describe('generateTqlQuery', () => {
 
   test('throws a user-facing error after repeated invalid output', async () => {
     const { adapter } = adapterWithResponses([
-      response('not tql at all'),
-      response('SELECT * FROM readings'),
+      response('not sql at all'),
+      response('findAll(p -> { p.temperature > 20 })'),
     ]);
 
-    const error = await generateTqlQuery(request, { adapter, countPoints }).catch((cause: unknown) => cause);
+    const error = await generateSqlQuery(request, { adapter, countPoints }).catch((cause: unknown) => cause);
     expect(error).toBeInstanceOf(QueryAuthorError);
     expect((error as Error).message).toBe('Iris could not write a valid query. Try describing it differently.');
   });
@@ -364,14 +364,9 @@ describe('generateTqlQuery', () => {
   test('rejects invalid request context before calling the model', async () => {
     const { adapter, calls } = adapterWithResponses([]);
 
-    await expect(generateTqlQuery({ ...request, prompt: '  ' }, { adapter, countPoints })).rejects.toThrow(QueryAuthorError);
-    await expect(generateTqlQuery({ ...request, serials: [] }, { adapter, countPoints })).rejects.toThrow(QueryAuthorError);
-    await expect(generateTqlQuery({ ...request, from: 'not a date' }, { adapter, countPoints })).rejects.toThrow(QueryAuthorError);
+    await expect(generateSqlQuery({ ...request, prompt: '  ' }, { adapter, countPoints })).rejects.toThrow(QueryAuthorError);
+    await expect(generateSqlQuery({ ...request, serials: [] }, { adapter, countPoints })).rejects.toThrow(QueryAuthorError);
+    await expect(generateSqlQuery({ ...request, from: 'not a date' }, { adapter, countPoints })).rejects.toThrow(QueryAuthorError);
     expect(calls).toHaveLength(0);
   });
 });
-
-function parseValidQuery(query: string): void {
-  // parseQuery throws on invalid TQL; generateTqlQuery must never return invalid TQL.
-  parseQuery(query);
-}
