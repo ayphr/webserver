@@ -104,6 +104,7 @@ export const AssistantDropdown = ({
               >
                 <span className="assistant-dropdown__item-text">
                   <span className="assistant-dropdown__item-name">{ASSISTANT_DATA[variant].variantLabel}</span>
+                  <span className="assistant-dropdown__model">{ASSISTANT_DATA[variant].modelLabel}</span>
                   <span className="assistant-dropdown__item-description">{ASSISTANT_DATA[variant].description}</span>
                 </span>
                 {locked && <IconLock aria-hidden="true" size={14} strokeWidth={1.75} className="assistant-dropdown__item-lock" />}
