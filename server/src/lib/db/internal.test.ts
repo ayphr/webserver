@@ -88,6 +88,18 @@ describe('default location index', () => {
     expect(calls[1]).toContain('"teamId":{"$type":"string"}');
   });
 
+  test('drops the legacy ownerUuid_1_isDefault_1 index and creates the teamId index', async () => {
+    const { collection, calls } = fakeLocationsCollection([{
+      name: 'ownerUuid_1_isDefault_1',
+      key: { ownerUuid: 1, isDefault: 1 },
+      unique: true,
+      partialFilterExpression: { isDefault: true },
+    }]);
+    await ensureDefaultLocationIndex(collection);
+    expect(calls[0]).toBe('drop:ownerUuid_1_isDefault_1');
+    expect(calls[1]).toContain('"teamId":{"$type":"string"}');
+  });
+
   test('leaves an already scoped index untouched', async () => {
     const { collection, calls } = fakeLocationsCollection([{
       name: 'teamId_1_isDefault_1',

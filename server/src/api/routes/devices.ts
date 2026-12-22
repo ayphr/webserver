@@ -683,9 +683,9 @@ async function executeDeviceQuery(
   const budgets = allocateQueryBudgets(counts, maxPoints);
   const startedAt = performance.now();
   let result: Record<string, unknown>[];
-  let dataPointCount = 0;
-  let totalCount = 0;
-  let truncated = false;
+  let dataPointCount: number;
+  let totalCount: number;
+  let truncated: boolean;
   try {
     const outcome = await deviceQueryQueue.run(type === 'boost' ? 1 : 0, async () => {
       const rows: SqlTelemetryRow[] = [];

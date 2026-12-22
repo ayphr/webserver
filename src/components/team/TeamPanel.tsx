@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../lib/api';
 import { queryKeys } from '../../lib/query';
+import { clearAccountQueryCache } from '../../lib/query/cacheLifecycle';
 import { Button, createTabKeyDownHandler, Input, Modal, Select, ProgressBar, SkeletonCards, SkeletonRows, Tooltip } from '../common';
 import { IconUserPlus, IconEdit, IconCoin, IconDeviceDesktop, IconMapPin, IconDatabase, IconPlus, IconExternalLink, IconCopy, IconArrowsExchange } from '@tabler/icons-react';
 import type { Team, TeamMember, TeamRole, TeamInvite, CreditBalance, SubscriptionTier, SubscriptionPlan, BillingInterval, TeamSubscriptionPayload } from '@common';
@@ -236,6 +237,7 @@ export function TeamPanel({ isManager = false, userUuid, initialTab, onTabChange
     if (!team) return;
     try {
       await api.teams.deleteTeam();
+      await clearAccountQueryCache(queryClient);
       window.location.reload();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to delete team');
@@ -246,6 +248,7 @@ export function TeamPanel({ isManager = false, userUuid, initialTab, onTabChange
     if (!team) return;
     try {
       await api.teams.removeMember(userUuid ?? '');
+      await clearAccountQueryCache(queryClient);
       window.location.reload();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to leave team');
@@ -323,6 +326,7 @@ export function TeamPanel({ isManager = false, userUuid, initialTab, onTabChange
       setActiveTeamId(created.id);
       setIsCreateOpen(false);
       setNewTeamName('');
+      await clearAccountQueryCache(queryClient);
       window.location.reload();
       return true;
     } catch (err) {
@@ -862,11 +866,19 @@ export function TeamPanel({ isManager = false, userUuid, initialTab, onTabChange
       <Modal
         isOpen={isSwitchTeamOpen}
         onClose={() => setIsSwitchTeamOpen(false)}
-        onConfirm={() => {
+        onConfirm={async () => {
           if (!switchTeamId) return false;
-          setActiveTeamId(switchTeamId);
-          void api.teams.switchTeam(switchTeamId).then(() => window.location.reload());
-          return true;
+          setError(null);
+          try {
+            await api.teams.switchTeam(switchTeamId);
+            setActiveTeamId(switchTeamId);
+            await clearAccountQueryCache(queryClient);
+            window.location.reload();
+            return true;
+          } catch (err) {
+            setError(err instanceof Error ? err.message : 'Failed to switch team');
+            return false;
+          }
         }}
         title="Switch team"
         confirmText="Switch"

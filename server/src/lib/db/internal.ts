@@ -376,7 +376,19 @@ async function ensureCreatedAtTtlIndex<T extends Document>(
  */
 export async function ensureDefaultLocationIndex(collection: Collection<Location>): Promise<void> {
   trackMongoOperation('listIndexes', LOCATIONS_COLLECTION);
-  const existing = (await collection.listIndexes().toArray()).find((index) => {
+  const indexes = await collection.listIndexes().toArray();
+
+  // Drop legacy ownerUuid_1_isDefault_1 indexes: locations are now scoped by
+  // teamId, so missing ownerUuid fields index as null and collide across teams.
+  for (const index of indexes) {
+    const key = index.key as Record<string, unknown>;
+    if (Object.keys(key).length === 2 && key.ownerUuid === 1 && key.isDefault === 1) {
+      trackMongoOperation('dropIndex', LOCATIONS_COLLECTION);
+      await collection.dropIndex(index.name);
+    }
+  }
+
+  const existing = indexes.find((index) => {
     const key = index.key as Record<string, unknown>;
     return Object.keys(key).length === 2 && key.teamId === 1 && key.isDefault === 1;
   });
