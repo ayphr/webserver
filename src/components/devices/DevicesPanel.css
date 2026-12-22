@@ -630,11 +630,6 @@
   flex-direction: column;
   gap: 20px;
   width: 100%;
-  transition: opacity var(--motion-fast) var(--ease-out-expo);
-}
-
-.devices__graphs-body.is-updating {
-  opacity: 0.75;
 }
 
 .devices__loading-box {

@@ -367,7 +367,6 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, credits: initial
   }, [isGraphFullscreen]);
   const [dataPoints, setDataPoints] = useState<DataPoint[]>([]);
   const [uptime, setUptime] = useState<DeviceUptime | null>(null);
-  const [hasLoadedInitialData, setHasLoadedInitialData] = useState(false);
   const [isFetchingData, setIsFetchingData] = useState(false);
   const [dataError, setDataError] = useState<string | null>(null);
 
@@ -479,11 +478,6 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, credits: initial
     setSaveSuccess(false);
   }, [selectedSerial, selectedDeviceName, selectedDeviceLocationId]);
 
-  useEffect(() => {
-     
-    setHasLoadedInitialData(false);
-  }, [selectedSerial]);
-
   const hasSelectedDevice = Boolean(selectedDevice);
 
   // Load telemetry data points when a device is selected and tab is 'graphs', and poll automatically while visible.
@@ -500,7 +494,6 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, credits: initial
         const res = await api.devices.getDataPoints(selectedSerial, { period });
         if (!cancelled) {
           setDataPoints(res.dataPoints);
-          setHasLoadedInitialData(true);
         }
       } catch (err) {
         if (!cancelled && initial) {
@@ -1268,8 +1261,8 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, credits: initial
               </div>
             )}
 
-            {/* If initial load has not finished yet, show animated graph loader with stable height */}
-            {!hasLoadedInitialData && isFetchingData ? (
+            {/* Show animated graph loader during initial load and period switches */}
+            {isFetchingData ? (
               <div className="devices__chart-card">
                 <GraphLoader height={340} />
               </div>
@@ -1286,7 +1279,7 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, credits: initial
             ) : (
               <div
                 ref={graphBodyRef}
-                className={`devices__graphs-body ${isFetchingData ? 'is-updating' : ''} ${isGraphFullscreen ? 'is-fullscreen' : ''}`}
+                className={`devices__graphs-body ${isGraphFullscreen ? 'is-fullscreen' : ''}`}
               >
                 {canExportGraphImage && (
                   <div className="devices__export-menu" ref={graphExportMenuRef}>
