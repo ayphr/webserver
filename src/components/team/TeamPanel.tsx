@@ -20,7 +20,7 @@ const ROLE_OPTIONS = [
   { value: 'manager', label: 'Manager' },
 ];
 
-const PAID_TIERS: SubscriptionTier[] = ['plus', 'ultra'];
+const PAID_TIERS: SubscriptionTier[] = ['plus', 'pro', 'ultra'];
 const TEAM_LIMIT = 3;
 
 const INTERVAL_OPTIONS = [
@@ -335,7 +335,7 @@ export function TeamPanel({ isManager = false, userUuid, initialTab, onTabChange
 
   const handleCheckout = async (tier: SubscriptionTier) => {
     const features = getPlanFeatures(tier);
-    if (features.maxUsers < members.length) {
+    if (features.extraUserAddonPriceAud == null && features.maxUsers < members.length) {
       setConfirmation({
         title: 'Reduce team size?',
         message: `This plan allows ${features.maxUsers} member${features.maxUsers === 1 ? '' : 's'}, but this team has ${members.length}. Members over the limit will be removed. Continue?`,
@@ -723,9 +723,13 @@ export function TeamPanel({ isManager = false, userUuid, initialTab, onTabChange
                     </div>
                     <ul className="team-panel__plan-features">
                       <li>
-                        {Number.isFinite(features.maxUsers)
-                          ? `${features.maxUsers} ${features.maxUsers === 1 ? 'member' : 'members'}`
-                          : 'Unlimited members'}
+                        {features.extraUserAddonPriceAud != null
+                          ? plan.interval === 'year' && features.extraUserAddonYearlyPriceAud != null
+                            ? `${features.maxUsers} members (+A$${features.extraUserAddonYearlyPriceAud}/user/yr extra)`
+                            : `${features.maxUsers} members (+A$${features.extraUserAddonPriceAud}/user/mo extra)`
+                          : Number.isFinite(features.maxUsers)
+                            ? `${features.maxUsers} ${features.maxUsers === 1 ? 'member' : 'members'}`
+                            : 'Unlimited members'}
                       </li>
                       <li>{features.maxDevices.toLocaleString()} devices</li>
                       <li>{features.sharedMonthlyCreditsPerUser.toLocaleString()} credits / month</li>
@@ -755,7 +759,7 @@ export function TeamPanel({ isManager = false, userUuid, initialTab, onTabChange
               </button>
               {showFreePlan && (
                 <div className="team-panel__free-content">
-                  <span>1 member · 2 devices · 7 days data retention</span>
+                  <span>1 member · 2 devices · 14 days data retention</span>
                   <Button
                     variant={team.tier === 'free' ? 'secondary' : 'primary'}
                     disabled={team.tier === 'free'}

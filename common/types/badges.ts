@@ -8,6 +8,7 @@ export type IconId = 'plus' | 'star' | 'stars' | '3-stars' | 'staff';
 
 export type BadgeId =
   | 'plus'
+  | 'pro'
   | 'ultra'
   | 'staff';
 
@@ -16,6 +17,11 @@ export const BADGES: Badge[] = [
   {
     id: 'plus',
     name: 'Plus',
+    iconId: 'plus',
+  },
+  {
+    id: 'pro',
+    name: 'Pro',
     iconId: 'star',
   },
   {

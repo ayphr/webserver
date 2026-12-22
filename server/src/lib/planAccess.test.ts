@@ -13,8 +13,9 @@ function teamWithTier(tier: Team['tier']): Team {
 }
 
 describe('teamSupportsAlertsAndWebhooks', () => {
-  it('allows Plus and Ultra', () => {
+  it('allows Plus, Pro, and Ultra', () => {
     expect(teamSupportsAlertsAndWebhooks(teamWithTier('plus'))).toBe(true);
+    expect(teamSupportsAlertsAndWebhooks(teamWithTier('pro'))).toBe(true);
     expect(teamSupportsAlertsAndWebhooks(teamWithTier('ultra'))).toBe(true);
   });
 

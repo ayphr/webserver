@@ -1,14 +1,23 @@
 import Stripe from 'stripe';
-import type { SubscriptionTier } from '@common';
+import type { BillingInterval, SubscriptionTier } from '@common';
 import { STRIPE_TRIAL_DAYS } from '../env';
 import { createLogger } from './logger';
 import { getStripe } from './stripeClient';
 export { getStripe } from './stripeClient';
 export {
-  getPriceIdForTier,
+  getBaseSubscriptionItem,
   getBillingIntervalFromStripeSubscription,
+  getExtraUserAddonPriceId,
+  getPriceIdForTier,
   getSubscriptionPlans,
+  isExtraUserAddonItem,
   resolveTierFromStripeSubscription,
+} from './stripeCatalog';
+import {
+  getBaseSubscriptionItem,
+  getBillingIntervalFromStripeSubscription,
+  getExtraUserAddonPriceId,
+  isExtraUserAddonItem,
 } from './stripeCatalog';
 
 const log = createLogger('stripe');
@@ -120,14 +129,35 @@ export async function changeTeamStripeSubscription(
   subscriptionId: string,
   priceId: string,
   quantity: number,
+  targetTier?: SubscriptionTier,
+  targetInterval?: BillingInterval,
 ): Promise<Stripe.Subscription | null> {
   const stripe = getStripe();
   if (!stripe) return null;
   const current = await stripe.subscriptions.retrieve(subscriptionId);
-  const item = current.items.data[0];
+  const item = getBaseSubscriptionItem(current);
   if (!item) return null;
+
+  const items: Stripe.SubscriptionUpdateParams.Item[] = [
+    { id: item.id, price: priceId, quantity: Math.max(1, quantity) },
+  ];
+
+  // Keep extra-user addon items on the same billing interval (or remove when leaving Ultra)
+  // in the same Stripe update call so Stripe never rejects a mixed-interval subscription.
+  const addonItem = current.items.data.find((subItem) => isExtraUserAddonItem(subItem));
+  if (addonItem) {
+    if (targetTier && targetTier !== 'ultra') {
+      items.push({ id: addonItem.id, deleted: true });
+    } else if (targetInterval) {
+      const addonPriceId = getExtraUserAddonPriceId(targetInterval);
+      if (addonPriceId && addonItem.price?.id !== addonPriceId) {
+        items.push({ id: addonItem.id, price: addonPriceId, quantity: addonItem.quantity ?? 1 });
+      }
+    }
+  }
+
   return stripe.subscriptions.update(subscriptionId, {
-    items: [{ id: item.id, price: priceId, quantity: Math.max(1, quantity) }],
+    items,
     proration_behavior: 'create_prorations',
   });
 }
@@ -162,11 +192,57 @@ export async function updateSubscriptionQuantity(
   if (!stripe) return null;
 
   const subscription = await stripe.subscriptions.retrieve(stripeSubscriptionId);
-  const item = subscription.items.data[0];
+  const item = getBaseSubscriptionItem(subscription);
   if (!item) return null;
 
   return stripe.subscriptions.update(stripeSubscriptionId, {
     items: [{ id: item.id, quantity }],
     proration_behavior: 'none',
+  });
+}
+
+/**
+ * Syncs the Ultra extra-user addon subscription line item to match `extraUsers`.
+ * Removes the addon item when `extraUsers` drops to 0.
+ */
+export async function syncExtraUserAddonQuantity(
+  stripeSubscriptionId: string,
+  extraUsers: number,
+): Promise<Stripe.Subscription | null> {
+  const stripe = getStripe();
+  if (!stripe) return null;
+
+  const desired = Math.max(0, Math.floor(extraUsers));
+  const subscription = await stripe.subscriptions.retrieve(stripeSubscriptionId);
+  const addonItem = subscription.items.data.find((item) => isExtraUserAddonItem(item));
+
+  if (desired === 0) {
+    if (!addonItem) return subscription;
+    return stripe.subscriptions.update(stripeSubscriptionId, {
+      items: [{ id: addonItem.id, deleted: true }],
+      proration_behavior: 'create_prorations',
+    });
+  }
+
+  const interval = getBillingIntervalFromStripeSubscription(subscription) ?? 'month';
+  const addonPriceId = getExtraUserAddonPriceId(interval);
+  if (!addonPriceId) {
+    log.warn({ stripeSubscriptionId, interval, extraUsers: desired }, 'no extra-user addon Stripe price configured for interval');
+    return null;
+  }
+
+  if (addonItem) {
+    if (addonItem.quantity === desired && addonItem.price?.id === addonPriceId) {
+      return subscription;
+    }
+    return stripe.subscriptions.update(stripeSubscriptionId, {
+      items: [{ id: addonItem.id, price: addonPriceId, quantity: desired }],
+      proration_behavior: 'create_prorations',
+    });
+  }
+
+  return stripe.subscriptions.update(stripeSubscriptionId, {
+    items: [{ price: addonPriceId, quantity: desired }],
+    proration_behavior: 'create_prorations',
   });
 }

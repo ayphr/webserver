@@ -82,7 +82,7 @@ export async function createTeamCheckout(
   const quantity = 1;
   if (team.stripeSubscriptionId) {
     try {
-      const updated = await changeTeamStripeSubscription(team.stripeSubscriptionId, priceId, quantity);
+      const updated = await changeTeamStripeSubscription(team.stripeSubscriptionId, priceId, quantity, tier, interval);
       if (updated) {
         await syncTeamStripeSubscription(team.id, updated);
         subscriptionEventsTotal.inc({ event: 'auto_renew_enabled', result: 'success' });

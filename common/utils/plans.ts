@@ -11,9 +11,10 @@ const LEGACY_TIER_MAP: Record<string, PlanTier> = {
   free: 'free',
   lite: 'free',
   plus: 'plus',
+  pro: 'pro',
   ultra: 'ultra',
   'team-lite': 'plus',
-  'team-plus': 'plus',
+  'team-plus': 'pro',
   'team-ultra': 'ultra',
 };
 

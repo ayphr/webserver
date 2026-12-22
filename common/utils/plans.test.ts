@@ -6,43 +6,84 @@ describe('getPlanFeaturesForUser', () => {
   it('returns free plan features for null/undefined user', () => {
     const features = getPlanFeaturesForUser(null);
     expect(features.maxDevices).toBe(2);
-    expect(features.sharedMaxDataPointsPerUser).toBe(500_000);
+    expect(features.maxLocations).toBe(1);
+    expect(features.sharedMaxDataPointsPerUser).toBe(75_000);
     expect(features.dataRetentionDays).toBe(14);
-    expect(features.availableAssistantVariants).toEqual(['lite', 'standard']);
+    expect(features.sharedMonthlyCreditsPerUser).toBe(0);
+    expect(features.sharedMaxAdditionalCredits).toBe(200);
+    expect(features.queryCostCredits).toBe(0);
+    expect(features.boostedQueryCostCredits).toBe(0.5);
+    expect(features.availableAssistantVariants).toEqual(['lite']);
+    expect(features.maxUsers).toBe(1);
+  });
+
+  it('returns plus plan features for plus tier', () => {
+    const features = getPlanFeaturesForUser({
+      subscription: {
+        tier: 'plus',
+        expiresAt: null,
+      },
+    });
+    expect(features.sharedMaxDataPointsPerUser).toBe(500_000);
+    expect(features.dataRetentionDays).toBe(365);
+    expect(features.maxDevices).toBe(2);
+    expect(features.maxLocations).toBe(1);
+    expect(features.sharedMonthlyCreditsPerUser).toBe(0);
+    expect(features.sharedMaxAdditionalCredits).toBe(200);
+    expect(features.queryCostCredits).toBe(0);
+    expect(features.boostedQueryCostCredits).toBe(0.5);
+    expect(features.availableAssistantVariants).toEqual(['lite']);
+    expect(features.maxUsers).toBe(1);
   });
 
   it('does not multiply limits by seats (flat team subscription)', () => {
     const user = {
       subscription: {
-        tier: 'plus' as const,
+        tier: 'pro' as const,
         expiresAt: null,
         seats: 5,
       },
     };
 
     const features = getPlanFeaturesForUser(user);
-    expect(features.sharedMaxDataPointsPerUser).toBe(20_000_000);
-    expect(features.sharedMonthlyCreditsPerUser).toBe(750);
+    expect(features.sharedMaxDataPointsPerUser).toBe(10_000_000);
+    expect(features.dataRetentionDays).toBe(365);
+    expect(features.maxDevices).toBe(15);
+    expect(features.maxLocations).toBe(3);
+    expect(features.sharedMonthlyCreditsPerUser).toBe(500);
+    expect(features.sharedMaxAdditionalCredits).toBe(1000);
+    expect(features.queryCostCredits).toBe(0);
+    expect(features.boostedQueryCostCredits).toBe(0.25);
+    expect(features.availableAssistantVariants).toEqual(['lite', 'standard']);
     expect(features.maxUsers).toBe(5);
   });
 
-  it('returns unlimited users and 3y retention for ultra', () => {
+  it('returns ultra limits, 3y retention, and extra-user addon price', () => {
     const features = getPlanFeaturesForUser('ultra');
-    expect(features.maxUsers).toBe(Number.POSITIVE_INFINITY);
+    expect(features.maxUsers).toBe(15);
+    expect(features.extraUserAddonPriceAud).toBe(5);
+    expect(features.extraUserAddonYearlyPriceAud).toBe(60);
     expect(features.dataRetentionDays).toBe(1095);
-    expect(features.sharedMaxDataPointsPerUser).toBe(150_000_000);
-    expect(features.sharedMonthlyCreditsPerUser).toBe(5000);
+    expect(features.maxDevices).toBe(50);
+    expect(features.maxLocations).toBe(10);
+    expect(features.sharedMaxDataPointsPerUser).toBe(50_000_000);
+    expect(features.sharedMonthlyCreditsPerUser).toBe(2500);
+    expect(features.sharedMaxAdditionalCredits).toBe(5000);
+    expect(features.queryCostCredits).toBe(0);
+    expect(features.boostedQueryCostCredits).toBe(0.15);
+    expect(features.availableAssistantVariants).toEqual(['lite', 'standard', 'ultra']);
   });
 
   it('enables alerts and webhooks only on paid plans', () => {
     expect(PLAN_FEATURES.free.alertsAndWebhooks).toBe(false);
     expect(PLAN_FEATURES.plus.alertsAndWebhooks).toBe(true);
+    expect(PLAN_FEATURES.pro.alertsAndWebhooks).toBe(true);
     expect(PLAN_FEATURES.ultra.alertsAndWebhooks).toBe(true);
   });
 
   it('normalizes legacy and unknown tiers safely', () => {
     expect(getPlanFeaturesForUser({ subscription: { tier: 'team-ultra' as never, expiresAt: null } }).alertsAndWebhooks).toBe(true);
-    expect(getPlanFeaturesForUser({ subscription: { tier: 'team-plus' as never, expiresAt: null } }).alertsAndWebhooks).toBe(true);
+    expect(getPlanFeaturesForUser({ subscription: { tier: 'team-plus' as never, expiresAt: null } }).maxDevices).toBe(15);
     expect(getPlanFeaturesForUser({ subscription: { tier: 'lite' as never, expiresAt: null } }).alertsAndWebhooks).toBe(false);
     expect(getPlanFeaturesForUser('unknown' as never).alertsAndWebhooks).toBe(false);
   });

@@ -12,6 +12,8 @@ export function getStripe(): Stripe | null {
     return null;
   }
 
-  stripeClient = new Stripe(STRIPE_SECRET_KEY);
+  stripeClient = new Stripe(STRIPE_SECRET_KEY, {
+    apiVersion: '2026-12-16.endive',
+  });
   return stripeClient;
 }

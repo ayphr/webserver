@@ -1,6 +1,5 @@
 import type Stripe from 'stripe';
 import type { BillingInterval, PaidSubscriptionStatus, Team } from '@common';
-import { PLAN_FEATURES } from '@common';
 import {
   clearUserTeamMembership,
   getTeamById,
@@ -10,18 +9,20 @@ import { getCollection, trackMongoOperation, TEAMS_COLLECTION } from './db/inter
 import { logTeamAudit } from './teamAuditService';
 import { notifyUser } from './notifications';
 import { createLogger } from './logger';
+import { getExtraUserCount, getTeamSeatLimit } from './teamBillingPolicy';
 
 const log = createLogger('team-billing');
 import {
+  getBaseSubscriptionItem,
   getBillingIntervalFromStripeSubscription,
   resolveTierFromStripeSubscription,
-  updateSubscriptionQuantity,
+  syncExtraUserAddonQuantity,
 } from './stripe';
 
 export async function syncTeamStripeSubscription(teamId: string, subscription: Stripe.Subscription): Promise<void> {
   const teams = await getCollection('teams');
   const tier = resolveTierFromStripeSubscription(subscription);
-  const item = subscription.items.data[0];
+  const item = getBaseSubscriptionItem(subscription);
   const interval: BillingInterval | undefined = getBillingIntervalFromStripeSubscription(subscription);
   trackMongoOperation('updateOne', TEAMS_COLLECTION);
   await teams.updateOne(
@@ -32,7 +33,6 @@ export async function syncTeamStripeSubscription(teamId: string, subscription: S
         subscriptionStatus: subscription.status as PaidSubscriptionStatus,
         stripeCustomerId: typeof subscription.customer === 'string' ? subscription.customer : subscription.customer.id,
         stripeSubscriptionId: subscription.id,
-        seats: item?.quantity ?? 1,
         ...(interval ? { billingInterval: interval } : {}),
         ...(item?.current_period_end ? { currentPeriodEnd: new Date(item.current_period_end * 1000) } : {}),
         updatedAt: new Date(),
@@ -69,15 +69,19 @@ export async function clearTeamStripeSubscription(teamId: string, stripeSubscrip
 export async function syncTeamMemberSubscriptions(team: Team): Promise<void> {
   const members = await getTeamMembers(team.id);
   const seats = Math.max(1, members.length);
-  if (!team.stripeSubscriptionId || team.seats === seats) return;
+  if (!team.stripeSubscriptionId) return;
 
+  const extraUsers = getExtraUserCount(team, seats);
   try {
-    await updateSubscriptionQuantity(team.stripeSubscriptionId, seats);
-    const teams = await getCollection('teams');
-    trackMongoOperation('updateOne', TEAMS_COLLECTION);
-    await teams.updateOne({ id: team.id }, { $set: { seats, updatedAt: new Date() } });
-  } catch {
+    await syncExtraUserAddonQuantity(team.stripeSubscriptionId, extraUsers);
+    if (team.seats !== seats) {
+      const teams = await getCollection('teams');
+      trackMongoOperation('updateOne', TEAMS_COLLECTION);
+      await teams.updateOne({ id: team.id }, { $set: { seats, updatedAt: new Date() } });
+    }
+  } catch (error) {
     // Best effort: billing quantity is reconciled by the next Stripe event.
+    log.warn({ error, teamId: team.id, extraUsers }, 'failed to sync extra-user addon quantity');
   }
 }
 
@@ -111,7 +115,7 @@ export async function enforceTeamMemberLimit(
   const deps = options.deps ?? defaultRemovalDeps;
   const reason = options.reason ?? 'plan seat limit';
   const members = await deps.getMembers(team.id);
-  const limit = PLAN_FEATURES[team.tier]?.maxUsers ?? 1;
+  const limit = getTeamSeatLimit(team, members.length);
   if (members.length <= limit) return;
 
   const removable = members
