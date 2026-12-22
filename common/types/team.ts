@@ -25,6 +25,8 @@ export type Team = {
   seats?: number;
   subscriptionStatus?: PaidSubscriptionStatus;
   currentPeriodEnd?: Date;
+  trialEnd?: Date;
+  trialEndingEmailFor?: Date;
   gifted?: boolean;
 };
 

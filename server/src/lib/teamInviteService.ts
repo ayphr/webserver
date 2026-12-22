@@ -12,6 +12,7 @@ import { getUserFromUuid } from './db/users';
 import { syncTeamMemberSubscriptions } from './teamBillingSync';
 import { logTeamAudit } from './teamAuditService';
 import { notifyUser } from './notifications';
+import { buildNotificationEmail, sendEmail } from './email';
 import { createLogger } from './logger';
 
 const log = createLogger('team-invites');
@@ -277,6 +278,21 @@ export async function acceptTeamInvite(params: {
         message: `${user.username} accepted your invitation and joined ${acceptedTeam.name ?? 'the team'}.`,
         link: '/dashboard/team',
       });
+      const manager = await deps.getUserFromUuid(acceptedTeam.managerUuid);
+      if (manager?.email) {
+        const content = buildNotificationEmail({
+          subject: `${user.username} joined ${acceptedTeam.name ?? 'your team'} on Ayphr`,
+          heading: 'Team invite accepted',
+          intro: `${user.username} accepted your invitation and joined ${acceptedTeam.name ?? 'your team'} as a ${invite.role}.`,
+          lines: [`Email: ${invite.email}`],
+        });
+        await sendEmail({
+          to: manager.email,
+          subject: content.subject,
+          html: content.html,
+          text: content.text,
+        });
+      }
     }
   } catch (error) {
     log.warn({ error, teamId: invite.teamId }, 'failed to record invite acceptance side effects');

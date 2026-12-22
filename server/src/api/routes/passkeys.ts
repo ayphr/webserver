@@ -15,6 +15,8 @@ import { toSelfUser } from '../../lib/user';
 import { getClientIp } from '../../lib/requestContext';
 import { createRateLimiter, tooManyRequests } from '../../lib/rateLimit';
 import { authEventsTotal } from '../../lib/metrics';
+import { buildNotificationEmail, sendEmail } from '../../lib/email';
+import { createLogger } from '../../lib/logger';
 import {
   buildAuthenticationOptions,
   buildRegistrationOptions,
@@ -24,6 +26,8 @@ import {
   verifyAuthentication,
   verifyRegistration,
 } from '../../lib/passkeyService';
+
+const log = createLogger('passkeys');
 import { attachSessionCookies, getExpiryDate, requireAuth, startSession } from '../auth';
 import { deviceFingerprint } from './auth';
 
@@ -134,6 +138,24 @@ const handlePasskeyRegistrationVerify = requireAuth(async (request, user) => {
   try {
     const passkey = await verifyRegistration(user, body);
     authEventsTotal.inc({ event: 'passkey_register', result: 'success' });
+    if (user.email) {
+      try {
+        const content = buildNotificationEmail({
+          subject: 'A new passkey was added to your Ayphr account',
+          heading: 'Passkey added',
+          intro: 'A new passkey was just added to your Ayphr account.',
+          lines: passkey.name ? [`Passkey: ${passkey.name}`] : undefined,
+        });
+        await sendEmail({
+          to: user.email,
+          subject: content.subject,
+          html: content.html,
+          text: content.text,
+        });
+      } catch (emailError) {
+        log.warn({ error: emailError, userUuid: user.uuid }, 'failed to send passkey added email');
+      }
+    }
     return json({ passkey }, 201);
   } catch (error) {
     return passkeyFailure(error, 'passkey_register');
@@ -160,6 +182,23 @@ const handlePasskeyDelete = requireAuth(async (_request, user, params) => {
 
   const deleted = await deletePasskey(id, user.uuid);
   if (!deleted) return json({ error: 'passkey not found' }, 404);
+  if (user.email) {
+    try {
+      const content = buildNotificationEmail({
+        subject: 'A passkey was removed from your Ayphr account',
+        heading: 'Passkey removed',
+        intro: 'A passkey was just removed from your Ayphr account.',
+      });
+      await sendEmail({
+        to: user.email,
+        subject: content.subject,
+        html: content.html,
+        text: content.text,
+      });
+    } catch (emailError) {
+      log.warn({ error: emailError, userUuid: user.uuid }, 'failed to send passkey removed email');
+    }
+  }
   return new Response(null, { status: 204 });
 }, guardOptions);
 

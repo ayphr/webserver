@@ -12,6 +12,8 @@ export type TeamCredits = {
   monthlyUsed: number;
   additional: number;
   onHold: number;
+  lowCreditsNotifiedPeriod?: Date | null;
+  lowCreditsNotifiedLevel?: 80 | 100;
 };
 
 /** A fully resolved credit balance for the team's current plan. */

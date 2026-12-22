@@ -156,3 +156,98 @@ describe('additional credits checkout fulfillment', () => {
     expect(granted).toBe(1);
   });
 });
+
+describe('billing email notifications', () => {
+  test('emails the team manager on invoice.paid and invoice.payment_failed', async () => {
+    const sent: Array<{ to: string; subject: string; text: string }> = [];
+    const syncDeps = deps({
+      getTeamById: async (id) => (id === 'team-1' ? { id: 'team-1', managerUuid: 'mgr-1' } as never : null),
+      getUserFromUuid: async (uuid) => (uuid === 'mgr-1' ? { uuid: 'mgr-1', email: 'owner@example.com' } as never : null),
+      retrieveStripeSubscription: async () => subscription({
+        id: 'sub_1',
+        metadata: { teamId: 'team-1' },
+        items: { data: [{ price: { metadata: { tier: 'pro' }, recurring: { interval: 'month' } } }] },
+      }),
+      sendEmail: async (payload) => {
+        sent.push({ to: payload.to, subject: payload.subject, text: payload.text ?? '' });
+        return { id: 'msg-1' } as never;
+      },
+    });
+
+    await processStripeEvent({
+      id: 'evt_paid',
+      type: 'invoice.paid',
+      data: {
+        object: {
+          id: 'in_1',
+          subscription: 'sub_1',
+          amount_paid: 1499,
+          currency: 'aud',
+          number: 'INV-001',
+          hosted_invoice_url: 'https://invoice.stripe.com/i/1',
+        },
+      },
+    } as unknown as Stripe.Event, syncDeps);
+
+    await processStripeEvent({
+      id: 'evt_failed',
+      type: 'invoice.payment_failed',
+      data: {
+        object: {
+          id: 'in_2',
+          subscription: 'sub_1',
+          amount_due: 1499,
+          currency: 'aud',
+          number: 'INV-002',
+        },
+      },
+    } as unknown as Stripe.Event, syncDeps);
+
+    expect(sent).toHaveLength(2);
+    expect(sent[0]).toMatchObject({
+      to: 'owner@example.com',
+      subject: 'Payment succeeded for Ayphr Pro',
+    });
+    expect(sent[0]?.text).toContain('INV-001');
+    expect(sent[1]).toMatchObject({
+      to: 'owner@example.com',
+      subject: 'Payment failed for Ayphr Pro',
+    });
+    expect(sent[1]?.text).toContain('INV-002');
+  });
+
+  test('emails the team manager on additional credits purchase without failing on email errors', async () => {
+    const sent: string[] = [];
+    const syncDeps = deps({
+      getTeamById: async (id) => (id === 'team-1' ? { id: 'team-1', managerUuid: 'mgr-1' } as never : null),
+      getUserFromUuid: async () => ({ uuid: 'mgr-1', email: 'owner@example.com' } as never),
+      hasCreditTransactionReference: async () => false,
+      grantAdditionalCreditsToTeam: async () => ({ changed: true, credits: {} as never }),
+      sendEmail: async (payload) => {
+        sent.push(payload.subject);
+        throw new Error('resend down');
+      },
+    });
+
+    await processStripeEvent({
+      id: 'evt_credits_email',
+      type: 'checkout.session.completed',
+      data: {
+        object: {
+          id: 'cs_email_1',
+          customer: 'cus_1',
+          payment_status: 'paid',
+          amount_total: 200,
+          currency: 'aud',
+          metadata: {
+            kind: 'additional_credits',
+            teamId: 'team-1',
+            credits: '100',
+          },
+        },
+      },
+    } as unknown as Stripe.Event, syncDeps);
+
+    expect(sent).toEqual(['Ayphr payment received: additional credits added']);
+  });
+});

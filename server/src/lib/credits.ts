@@ -1,8 +1,11 @@
 import type { CreditBalance, User } from '@common';
-import { getCreditPeriodStart, resolveCreditBalance } from '@common';
+import { getCreditPeriodStart, PLAN_NAMES, resolveCreditBalance } from '@common';
 import { getUserFromUuid } from './db';
 import { getTeamById, getTeamForUser, getTeamSharedSeats } from './db/teams';
+import { getCollection, trackMongoOperation, TEAMS_COLLECTION } from './db/internal';
 import { mutateCreditsAtomically } from './db/creditLedger';
+import { buildBillingEmail, sendEmail } from './email';
+import { CLIENT_URL } from '../env';
 import { createLogger } from './logger';
 
 const log = createLogger('credits');
@@ -81,8 +84,79 @@ async function applyCreditMutation(
   if (!outcome.changed || !outcome.team) {
     return { credits: balance, changed: false };
   }
+  const updatedBalance = resolveCreditBalance(tier, outcome.team.credits, now, seats);
+
+  if (kind === 'charge' && updatedBalance.monthlyAllowance > 0) {
+    const usedRatio = updatedBalance.monthlyUsed / updatedBalance.monthlyAllowance;
+    const threshold: 80 | 100 | null = usedRatio >= 1 ? 100 : usedRatio >= 0.8 ? 80 : null;
+    if (threshold !== null) {
+      const periodStart = getCreditPeriodStart(now);
+      const prevPeriod = outcome.team.credits?.lowCreditsNotifiedPeriod
+        ? new Date(outcome.team.credits.lowCreditsNotifiedPeriod).getTime()
+        : null;
+      const prevLevel = prevPeriod === periodStart.getTime()
+        ? (outcome.team.credits?.lowCreditsNotifiedLevel ?? 0)
+        : 0;
+      if (threshold > prevLevel) {
+        try {
+          const teams = await getCollection('teams');
+          trackMongoOperation('findOneAndUpdate', TEAMS_COLLECTION);
+          const claimed = await teams.findOneAndUpdate(
+            {
+              id: team.id,
+              $or: [
+                { 'credits.lowCreditsNotifiedPeriod': { $ne: periodStart } },
+                { 'credits.lowCreditsNotifiedLevel': { $lt: threshold } },
+                { 'credits.lowCreditsNotifiedLevel': { $exists: false } },
+              ],
+            },
+            {
+              $set: {
+                'credits.lowCreditsNotifiedPeriod': periodStart,
+                'credits.lowCreditsNotifiedLevel': threshold,
+                updatedAt: new Date(),
+              },
+            },
+            { returnDocument: 'after' },
+          );
+          if (claimed) {
+            const manager = await getUserFromUuid(team.managerUuid);
+            if (manager?.email) {
+              const planName = PLAN_NAMES[tier] ?? tier;
+              const isExhausted = threshold === 100;
+              const content = buildBillingEmail({
+                subject: isExhausted
+                  ? 'Ayphr monthly credits reached 100%'
+                  : 'Ayphr monthly credits reached 80%',
+                heading: isExhausted ? 'Monthly credits used up' : 'Low monthly credits',
+                intro: isExhausted
+                  ? `${team.name ?? 'Your team'} has used 100% of this month's ${planName} credit allowance.`
+                  : `${team.name ?? 'Your team'} has used at least 80% of this month's ${planName} credit allowance.`,
+                details: [
+                  { label: 'Used this month', value: `${Math.round(updatedBalance.monthlyUsed).toLocaleString()} / ${updatedBalance.monthlyAllowance.toLocaleString()}` },
+                  { label: 'Additional credits', value: Math.round(updatedBalance.additional).toLocaleString() },
+                  { label: 'Resets on', value: updatedBalance.monthlyResetsAt.toUTCString() },
+                ],
+                ctaLabel: 'View credits',
+                ctaUrl: `${CLIENT_URL}/dashboard/credits`,
+              });
+              await sendEmail({
+                to: manager.email,
+                subject: content.subject,
+                html: content.html,
+                text: content.text,
+              });
+            }
+          }
+        } catch (error) {
+          log.warn({ error, teamId: team.id, threshold }, 'failed to send low credits email');
+        }
+      }
+    }
+  }
+
   return {
-    credits: resolveCreditBalance(tier, outcome.team.credits, now, seats),
+    credits: updatedBalance,
     changed: true,
   };
 }

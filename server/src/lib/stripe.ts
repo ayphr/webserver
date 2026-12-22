@@ -246,3 +246,17 @@ export async function syncExtraUserAddonQuantity(
     proration_behavior: 'create_prorations',
   });
 }
+
+export async function refundPaymentIntent(
+  paymentIntentId: string,
+  metadata?: Record<string, string>,
+): Promise<Stripe.Refund | null> {
+  const stripe = getStripe();
+  if (!stripe) return null;
+
+  return stripe.refunds.create({
+    payment_intent: paymentIntentId,
+    reason: 'requested_by_customer',
+    ...(metadata ? { metadata } : {}),
+  });
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { buildNotificationEmail } from './templates';
+import { buildBillingEmail, buildNotificationEmail } from './templates';
 
 describe('notification emails', () => {
   it('renders Markdown summaries in email-friendly HTML and plain text', () => {
@@ -28,5 +28,30 @@ describe('notification emails', () => {
     expect(email.html).not.toContain('<script>');
     expect(email.html).not.toContain('href="javascript:');
     expect(email.html).toContain('&lt;script&gt;');
+  });
+});
+
+describe('billing emails', () => {
+  it('renders details, CTA button, and escaped content', () => {
+    const email = buildBillingEmail({
+      subject: 'Payment succeeded for Ayphr Pro',
+      heading: 'Payment succeeded',
+      intro: 'We received your payment for Ayphr <Pro>.',
+      details: [
+        { label: 'Plan', value: 'Pro' },
+        { label: 'Amount paid', value: 'A$14.99' },
+      ],
+      ctaLabel: 'View invoice',
+      ctaUrl: 'https://invoice.stripe.com/i/test',
+    });
+
+    expect(email.subject).toBe('Payment succeeded for Ayphr Pro');
+    expect(email.html).toContain('Payment succeeded');
+    expect(email.html).toContain('&lt;Pro&gt;');
+    expect(email.html).toContain('A$14.99');
+    expect(email.html).toContain('href="https://invoice.stripe.com/i/test"');
+    expect(email.text).toContain('Plan: Pro');
+    expect(email.text).toContain('Amount paid: A$14.99');
+    expect(email.text).toContain('View invoice: https://invoice.stripe.com/i/test');
   });
 });

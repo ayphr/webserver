@@ -1,16 +1,25 @@
 import type Stripe from 'stripe';
+import { PLAN_NAMES } from '@common';
+import { CLIENT_URL } from '../env';
 import {
   getTeamById,
   getTeamByStripeCustomerId,
   setTeamStripeCustomerId,
 } from './db/teams';
+import { getUserFromUuid } from './db/users';
 import {
   clearTeamStripeSubscription,
   syncTeamStripeSubscription,
 } from './teamBillingSync';
-import { retrieveStripeSubscription } from './stripe';
+import {
+  getBillingIntervalFromStripeSubscription,
+  refundPaymentIntent,
+  resolveTierFromStripeSubscription,
+  retrieveStripeSubscription,
+} from './stripe';
 import { grantAdditionalCreditsToTeam } from './credits';
 import { hasCreditTransactionReference } from './db/creditLedger';
+import { buildBillingEmail, sendEmail, type BillingEmailParams } from './email';
 import { createLogger } from './logger';
 
 const log = createLogger('subscription-sync');
@@ -55,6 +64,9 @@ export type SubscriptionSyncDeps = {
   retrieveStripeSubscription: typeof retrieveStripeSubscription;
   grantAdditionalCreditsToTeam?: typeof grantAdditionalCreditsToTeam;
   hasCreditTransactionReference?: typeof hasCreditTransactionReference;
+  refundPaymentIntent?: typeof refundPaymentIntent;
+  getUserFromUuid?: typeof getUserFromUuid;
+  sendEmail?: typeof sendEmail;
 };
 
 const defaultDeps: SubscriptionSyncDeps = {
@@ -65,6 +77,50 @@ const defaultDeps: SubscriptionSyncDeps = {
   clearTeamStripeSubscription,
   retrieveStripeSubscription,
 };
+
+function formatStripeAmount(amount: number | null | undefined, currency: string | null | undefined): string | null {
+  if (typeof amount !== 'number' || !Number.isFinite(amount)) return null;
+  const code = (currency || 'aud').toUpperCase();
+  try {
+    return new Intl.NumberFormat('en-AU', {
+      style: 'currency',
+      currency: code,
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }).format(amount / 100);
+  } catch {
+    return `${(amount / 100).toFixed(2)} ${code}`;
+  }
+}
+
+function billingSettingsUrl(): string {
+  return `${CLIENT_URL}/dashboard/team?tab=settings`;
+}
+
+async function sendTeamBillingEmail(
+  teamId: string,
+  emailParams: BillingEmailParams,
+  deps: SubscriptionSyncDeps,
+): Promise<void> {
+  try {
+    const team = await deps.getTeamById(teamId);
+    if (!team?.managerUuid) return;
+    const getUser = deps.getUserFromUuid ?? getUserFromUuid;
+    const manager = await getUser(team.managerUuid);
+    if (!manager?.email) return;
+    const content = buildBillingEmail(emailParams);
+    const dispatch = deps.sendEmail ?? sendEmail;
+    await dispatch({
+      to: manager.email,
+      subject: content.subject,
+      html: content.html,
+      text: content.text,
+    });
+  } catch (error) {
+    // Email delivery is best effort and must never fail or retry a Stripe webhook.
+    log.warn({ error, teamId, subject: emailParams.subject }, 'failed to send billing email');
+  }
+}
 
 export async function resolveSubscriptionTeam(
   subscription: Stripe.Subscription,
@@ -91,6 +147,7 @@ export async function resolveSubscriptionTeam(
 async function syncSubscription(
   subscription: Stripe.Subscription,
   deps: SubscriptionSyncDeps,
+  eventType?: Stripe.Event.Type,
 ): Promise<void> {
   const teamId = await resolveSubscriptionTeam(subscription, deps);
   await deps.syncTeamStripeSubscription(teamId, subscription);
@@ -98,6 +155,56 @@ async function syncSubscription(
     { teamId, stripeSubscriptionId: subscription.id, status: subscription.status },
     'synced team Stripe subscription',
   );
+
+  const tier = resolveTierFromStripeSubscription(subscription);
+  const planName = tier ? PLAN_NAMES[tier] : 'Paid';
+  const interval = getBillingIntervalFromStripeSubscription(subscription);
+
+  if (eventType === 'customer.subscription.created') {
+    const details = [{ label: 'Plan', value: planName }];
+    if (interval) details.push({ label: 'Billing', value: interval === 'year' ? 'Yearly' : 'Monthly' });
+    const intro = subscription.status === 'trialing'
+      ? `Your ${planName} trial has started. You can manage your plan and billing details anytime.`
+      : `Your ${planName} subscription is now active. Thank you for supporting Ayphr.`;
+    await sendTeamBillingEmail(
+      teamId,
+      {
+        subject: `Your Ayphr ${planName} subscription has started`,
+        heading: `${planName} plan active`,
+        intro,
+        details,
+        ctaLabel: 'Manage billing',
+        ctaUrl: billingSettingsUrl(),
+      },
+      deps,
+    );
+  } else if (eventType === 'customer.subscription.paused') {
+    await sendTeamBillingEmail(
+      teamId,
+      {
+        subject: `Your Ayphr ${planName} subscription is paused`,
+        heading: 'Subscription paused',
+        intro: `Your ${planName} subscription has been paused.`,
+        details: [{ label: 'Plan', value: planName }],
+        ctaLabel: 'Manage billing',
+        ctaUrl: billingSettingsUrl(),
+      },
+      deps,
+    );
+  } else if (eventType === 'customer.subscription.resumed') {
+    await sendTeamBillingEmail(
+      teamId,
+      {
+        subject: `Your Ayphr ${planName} subscription has resumed`,
+        heading: 'Subscription resumed',
+        intro: `Your ${planName} subscription is active again.`,
+        details: [{ label: 'Plan', value: planName }],
+        ctaLabel: 'Manage billing',
+        ctaUrl: billingSettingsUrl(),
+      },
+      deps,
+    );
+  }
 }
 
 async function removeSubscription(
@@ -107,6 +214,21 @@ async function removeSubscription(
   const teamId = await resolveSubscriptionTeam(subscription, deps);
   await deps.clearTeamStripeSubscription(teamId, subscription.id);
   log.info({ teamId, stripeSubscriptionId: subscription.id }, 'removed team Stripe subscription');
+
+  const tier = resolveTierFromStripeSubscription(subscription);
+  const planName = tier ? PLAN_NAMES[tier] : 'paid';
+  await sendTeamBillingEmail(
+    teamId,
+    {
+      subject: 'Your Ayphr subscription has been canceled',
+      heading: 'Subscription canceled',
+      intro: `Your ${planName} subscription has been canceled and your team has moved to the Free plan.`,
+      details: [{ label: 'Current plan', value: PLAN_NAMES.free }],
+      ctaLabel: 'View plans',
+      ctaUrl: billingSettingsUrl(),
+    },
+    deps,
+  );
 }
 
 async function syncCheckoutSession(
@@ -149,7 +271,73 @@ async function syncCheckoutSession(
     });
     if (!result?.changed) {
       log.warn({ sessionId: session.id, teamId, creditsAmount }, 'additional credits grant was rejected (plan limit or missing team)');
+      const paymentIntentId = typeof session.payment_intent === 'string'
+        ? session.payment_intent
+        : session.payment_intent?.id;
+      let refunded = false;
+      if (paymentIntentId) {
+        try {
+          const refund = deps.refundPaymentIntent ?? refundPaymentIntent;
+          const refundResult = await refund(paymentIntentId, {
+            reason: 'additional_credits_grant_rejected',
+            sessionId: session.id,
+            teamId,
+            credits: String(creditsAmount),
+          });
+          refunded = Boolean(refundResult);
+          if (refunded) {
+            log.info({ sessionId: session.id, teamId, paymentIntentId, refundId: refundResult?.id }, 'refunded rejected additional credits purchase');
+          } else {
+            log.warn({ sessionId: session.id, teamId, paymentIntentId }, 'could not auto-refund rejected additional credits purchase (Stripe unavailable)');
+          }
+        } catch (error) {
+          log.error({ error, sessionId: session.id, teamId, paymentIntentId }, 'failed to auto-refund rejected additional credits purchase');
+        }
+      } else {
+        log.warn({ sessionId: session.id, teamId }, 'rejected additional credits checkout had no payment_intent to refund');
+      }
+
+      const amountFormatted = formatStripeAmount(session.amount_total, session.currency);
+      const details = [
+        { label: 'Credits requested', value: creditsAmount.toLocaleString() },
+        { label: 'Refund status', value: refunded ? 'Refund initiated' : 'Pending manual review' },
+      ];
+      if (amountFormatted) details.push({ label: 'Amount', value: amountFormatted });
+
+      await sendTeamBillingEmail(
+        teamId,
+        {
+          subject: refunded
+            ? 'Ayphr credits purchase refunded'
+            : 'Action needed: Ayphr credits purchase could not be applied',
+          heading: refunded ? 'Purchase refunded' : 'Credits could not be added',
+          intro: refunded
+            ? `We couldn't add ${creditsAmount.toLocaleString()} additional credits to your team (for example, your plan's additional credit limit was reached), so we have automatically issued a refund to your payment method.`
+            : `We received your payment for ${creditsAmount.toLocaleString()} additional credits, but we couldn't apply them to your team (for example, your plan's additional credit limit was reached). Please contact support so we can refund this payment.`,
+          details,
+          ctaLabel: 'View credits',
+          ctaUrl: `${CLIENT_URL}/dashboard/credits`,
+        },
+        deps,
+      );
+      return;
     }
+
+    const amountFormatted = formatStripeAmount(session.amount_total, session.currency);
+    const details = [{ label: 'Credits added', value: creditsAmount.toLocaleString() }];
+    if (amountFormatted) details.push({ label: 'Amount paid', value: amountFormatted });
+    await sendTeamBillingEmail(
+      teamId,
+      {
+        subject: 'Ayphr payment received: additional credits added',
+        heading: 'Payment received',
+        intro: `Thanks for your purchase. ${creditsAmount.toLocaleString()} additional credits have been added to your team.`,
+        details,
+        ctaLabel: 'View credits',
+        ctaUrl: `${CLIENT_URL}/dashboard/credits`,
+      },
+      deps,
+    );
     return;
   }
 
@@ -168,6 +356,7 @@ async function syncCheckoutSession(
 async function syncInvoice(
   invoice: Stripe.Invoice,
   deps: SubscriptionSyncDeps,
+  eventType: 'invoice.paid' | 'invoice.payment_failed',
 ): Promise<void> {
   const invoiceWithSubscription = invoice as Stripe.Invoice & {
     subscription?: string | Stripe.Subscription | null;
@@ -186,7 +375,51 @@ async function syncInvoice(
   if (!subscription) {
     throw new UnknownStripeTeamError(`subscription ${subscriptionId} referenced by invoice ${invoice.id}`);
   }
-  await syncSubscription(subscription, deps);
+  const teamId = await resolveSubscriptionTeam(subscription, deps);
+  await deps.syncTeamStripeSubscription(teamId, subscription);
+  log.info(
+    { teamId, stripeSubscriptionId: subscription.id, status: subscription.status },
+    'synced team Stripe subscription',
+  );
+
+  const tier = resolveTierFromStripeSubscription(subscription);
+  const planName = tier ? PLAN_NAMES[tier] : 'Subscription';
+
+  if (eventType === 'invoice.paid') {
+    const amountPaid = formatStripeAmount(invoice.amount_paid, invoice.currency);
+    const details = [{ label: 'Plan', value: planName }];
+    if (amountPaid) details.push({ label: 'Amount paid', value: amountPaid });
+    if (invoice.number) details.push({ label: 'Invoice', value: invoice.number });
+    await sendTeamBillingEmail(
+      teamId,
+      {
+        subject: `Payment succeeded for Ayphr ${planName}`,
+        heading: 'Payment succeeded',
+        intro: `We received your payment for your Ayphr ${planName} subscription. Thank you!`,
+        details,
+        ctaLabel: invoice.hosted_invoice_url ? 'View invoice' : 'Manage billing',
+        ctaUrl: invoice.hosted_invoice_url || billingSettingsUrl(),
+      },
+      deps,
+    );
+  } else {
+    const amountDue = formatStripeAmount(invoice.amount_due, invoice.currency);
+    const details = [{ label: 'Plan', value: planName }];
+    if (amountDue) details.push({ label: 'Amount due', value: amountDue });
+    if (invoice.number) details.push({ label: 'Invoice', value: invoice.number });
+    await sendTeamBillingEmail(
+      teamId,
+      {
+        subject: `Payment failed for Ayphr ${planName}`,
+        heading: 'Payment failed',
+        intro: `We couldn't process your payment for your Ayphr ${planName} subscription. Please update your payment method to avoid interruption.`,
+        details,
+        ctaLabel: 'Update payment method',
+        ctaUrl: billingSettingsUrl(),
+      },
+      deps,
+    );
+  }
 }
 
 export async function processStripeEvent(
@@ -202,14 +435,14 @@ export async function processStripeEvent(
     case 'customer.subscription.updated':
     case 'customer.subscription.resumed':
     case 'customer.subscription.paused':
-      await syncSubscription(event.data.object as Stripe.Subscription, deps);
+      await syncSubscription(event.data.object as Stripe.Subscription, deps, event.type);
       break;
     case 'customer.subscription.deleted':
       await removeSubscription(event.data.object as Stripe.Subscription, deps);
       break;
     case 'invoice.paid':
     case 'invoice.payment_failed':
-      await syncInvoice(event.data.object as Stripe.Invoice, deps);
+      await syncInvoice(event.data.object as Stripe.Invoice, deps, event.type);
       break;
     default:
       break;

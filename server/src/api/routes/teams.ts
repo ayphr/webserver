@@ -29,8 +29,11 @@ import {
 } from '../../lib/stripe';
 import { CLIENT_URL, STRIPE_TRIAL_DAYS } from '../../env';
 import { sendEmail } from '../../lib/email';
-import { buildTeamInviteEmail } from '../../lib/email/templates';
+import { buildNotificationEmail, buildTeamInviteEmail } from '../../lib/email/templates';
+import { createLogger } from '../../lib/logger';
 import { getCollection } from '../../lib/db/internal';
+
+const log = createLogger('teams');
 import {
   getUserFromUuid,
   getUserFromUsername,
@@ -168,6 +171,24 @@ const handleTeamMemberRoleUpdate = requireAuth(async (request, user: User, param
   }
 
   await updateRole({ team, actor: user, target, role: roleRaw });
+
+  if (target.email) {
+    try {
+      const content = buildNotificationEmail({
+        subject: `Your role in ${team.name ?? 'your team'} was updated`,
+        heading: 'Team role updated',
+        intro: `Your role in ${team.name ?? 'your team'} has been changed to ${roleRaw} by ${user.username}.`,
+      });
+      await sendEmail({
+        to: target.email,
+        subject: content.subject,
+        html: content.html,
+        text: content.text,
+      });
+    } catch (emailError) {
+      log.warn({ error: emailError, teamId: team.id, targetUuid: target.uuid }, 'failed to send role update email');
+    }
+  }
 
   return json({ member: { uuid: target.uuid, username: target.username, role: roleRaw } });
 });
@@ -320,6 +341,7 @@ const handleTeamDelete = requireAuth(async (_request, user: User) => {
   const team = await getTeamForUser(user);
   if (!team) return json({ error: 'No team found' }, 404);
   if (team.managerUuid !== user.uuid) return json({ error: 'Forbidden' }, 403);
+  const members = await getTeamMembers(team.id);
   // Remove team from all members.
   const users = await getCollection('users');
   await users.updateMany({ teamIds: team.id }, { $pull: { teamIds: team.id }, $unset: { [`teamRoles.${team.id}`]: '' } });
@@ -330,6 +352,29 @@ const handleTeamDelete = requireAuth(async (_request, user: User) => {
   const remaining = (user.teamIds ?? []).filter((id) => id !== team.id);
   const nextTeamId = remaining[0];
   if (nextTeamId) await setActiveTeam(user.uuid, nextTeamId);
+
+  const teamLabel = team.name ?? 'Your team';
+  const emailContent = buildNotificationEmail({
+    subject: `${teamLabel} was deleted on Ayphr`,
+    heading: 'Team deleted',
+    intro: `${teamLabel} has been deleted by ${user.username}.`,
+    lines: ['You will no longer have access to devices, locations, or shared credits from this team.'],
+  });
+  await Promise.allSettled(
+    members
+      .filter((member) => Boolean(member.email))
+      .map((member) =>
+        sendEmail({
+          to: member.email!,
+          subject: emailContent.subject,
+          html: emailContent.html,
+          text: emailContent.text,
+        }).catch((error) => {
+          log.warn({ error, teamId: team.id, userUuid: member.uuid }, 'failed to send team deleted email');
+        }),
+      ),
+  );
+
   return json({ deleted: true });
 });
 

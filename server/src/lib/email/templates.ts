@@ -357,3 +357,73 @@ https://ayphr.com`;
 
   return { subject, html, text };
 }
+
+export type BillingEmailDetail = { label: string; value: string };
+
+export type BillingEmailParams = {
+  subject: string;
+  heading: string;
+  intro: string;
+  details?: BillingEmailDetail[];
+  ctaLabel?: string;
+  ctaUrl?: string;
+  footer?: string;
+};
+
+export function buildBillingEmail(params: BillingEmailParams): { subject: string; html: string; text: string } {
+  const details = params.details ?? [];
+  const detailsHtml = details.length > 0
+    ? `
+    <tr>
+      <td style="padding:16px 32px 0;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:${COLORS.elevated};border:1px solid ${COLORS.borderSubtle};border-radius:10px;">
+          ${details
+            .map(
+              (detail, index) => `
+          <tr>
+            <td style="padding:${index === 0 ? '12px' : '6px'} 16px ${index === details.length - 1 ? '12px' : '6px'};font-family:${FONT_BASE};font-size:13px;color:${COLORS.textMuted};text-align:left;">${escapeHtml(detail.label)}</td>
+            <td style="padding:${index === 0 ? '12px' : '6px'} 16px ${index === details.length - 1 ? '12px' : '6px'};font-family:${FONT_BASE};font-size:13px;font-weight:600;color:${COLORS.textPrimary};text-align:right;">${escapeHtml(detail.value)}</td>
+          </tr>`,
+            )
+            .join('')}
+        </table>
+      </td>
+    </tr>`
+    : '';
+
+  const ctaHtml = params.ctaLabel && params.ctaUrl
+    ? `
+    <tr>
+      <td style="padding:20px 32px 0;text-align:center;">
+        <a href="${escapeHtml(params.ctaUrl)}" style="display:inline-block;padding:10px 18px;background-color:${COLORS.textPrimary};color:${COLORS.page};font-family:${FONT_BASE};font-size:14px;font-weight:600;text-decoration:none;border-radius:8px;">${escapeHtml(params.ctaLabel)}</a>
+      </td>
+    </tr>`
+    : '';
+
+  const footerText = params.footer ?? 'You can view or manage your billing settings anytime from your team dashboard.';
+  const bodyHtml = `
+    <tr>
+      <td style="padding:8px 32px 0;text-align:center;">
+        <h1 style="margin:0 0 8px;font-family:${FONT_BASE};font-size:22px;font-weight:700;letter-spacing:-0.01em;color:${COLORS.textPrimary};">${escapeHtml(params.heading)}</h1>
+        <p style="margin:0;font-family:${FONT_BASE};font-size:14px;line-height:1.6;color:${COLORS.textMuted};">${escapeHtml(params.intro)}</p>
+      </td>
+    </tr>
+    ${detailsHtml}
+    ${ctaHtml}
+    <tr>
+      <td style="padding:20px 32px 24px;text-align:center;">
+        <p style="margin:0;font-family:${FONT_BASE};font-size:12px;color:${COLORS.textDim};line-height:1.5;">${escapeHtml(footerText)}</p>
+      </td>
+    </tr>
+  `;
+
+  const html = renderLayout({ heading: params.heading, bodyHtml, preview: params.intro });
+
+  const detailLines = details.map((detail) => `${detail.label}: ${detail.value}`);
+  const textParts = [params.heading, '', params.intro];
+  if (detailLines.length > 0) textParts.push('', ...detailLines);
+  if (params.ctaLabel && params.ctaUrl) textParts.push('', `${params.ctaLabel}: ${params.ctaUrl}`);
+  textParts.push('', footerText, '', 'Ayphr', 'https://ayphr.com');
+
+  return { subject: params.subject, html, text: textParts.join('\n') };
+}

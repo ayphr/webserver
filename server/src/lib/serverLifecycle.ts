@@ -10,6 +10,7 @@ import {
 } from './metrics';
 import { runBackgroundTask, scheduleBackgroundTask } from './backgroundTasks';
 import { runDueAssistantAutomations } from './assistantAutomationRunner';
+import { sendTrialEndingEmails } from './teamBillingSync';
 import { createLogger } from './logger';
 
 const ACTIVE_DEVICE_WINDOW_MS = 24 * 60 * 60 * 1000;
@@ -17,6 +18,7 @@ const ACTIVE_DEVICE_REFRESH_MS = 60_000;
 const ENTITY_COUNT_REFRESH_MS = 60_000;
 const DOMAIN_REVERIFY_REFRESH_MS = 5 * 60 * 1000;
 const PROCESS_METRICS_REFRESH_MS = 60_000;
+const TRIAL_ENDING_EMAIL_REFRESH_MS = 30 * 60 * 1000;
 const log = createLogger('server-lifecycle');
 
 async function refreshActiveDevices(): Promise<void> {
@@ -53,6 +55,9 @@ export function startServerLifecycle(): () => void {
   void runBackgroundTask('process-metrics-refresh', refreshProcessMetrics);
   void runBackgroundTask('domain-reverification', reverifyAllDomains);
   void runBackgroundTask('assistant-automations', runDueAssistantAutomations);
+  void runBackgroundTask('trial-ending-emails', async () => {
+    await sendTrialEndingEmails();
+  });
 
   const timers = [
     scheduleBackgroundTask('active-device-refresh', ACTIVE_DEVICE_REFRESH_MS, refreshActiveDevices),
@@ -60,6 +65,9 @@ export function startServerLifecycle(): () => void {
     scheduleBackgroundTask('process-metrics-refresh', PROCESS_METRICS_REFRESH_MS, refreshProcessMetrics),
     scheduleBackgroundTask('domain-reverification', DOMAIN_REVERIFY_REFRESH_MS, reverifyAllDomains),
     scheduleBackgroundTask('assistant-automations', 60_000, runDueAssistantAutomations),
+    scheduleBackgroundTask('trial-ending-emails', TRIAL_ENDING_EMAIL_REFRESH_MS, async () => {
+      await sendTrialEndingEmails();
+    }),
   ];
 
   return () => {

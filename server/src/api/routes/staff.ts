@@ -13,7 +13,11 @@ import { getPasswordValidationErrors } from '@common/utils/password';
 import { toPublicUser, toPublicUsers } from '../../lib/user';
 import { punishmentsTotal, staffActionsTotal } from '../../lib/metrics';
 import { notifyUser } from '../../lib/notifications';
+import { buildNotificationEmail, sendEmail } from '../../lib/email';
+import { createLogger } from '../../lib/logger';
 import { getTeamMemberRole } from '../../lib/teamAccess';
+
+const log = createLogger('staff');
 
 const MAX_REASON_LENGTH = 500;
 const MAX_DURATION_MINUTES = 5 * 365 * 24 * 60;
@@ -148,6 +152,31 @@ const handleStaffPunishments = requireRole('staff', async (request, staffUser) =
       link: '/dashboard/appeal',
     });
 
+    if (targetUser.email) {
+      try {
+        const content = buildNotificationEmail({
+          subject: 'Your Ayphr account has been suspended',
+          heading: 'Account suspended',
+          intro: 'Your Ayphr account has been suspended by our moderation team.',
+          lines: [
+            `Reason: ${reason}`,
+            punishment.endsAt
+              ? `Ends: ${punishment.endsAt.toUTCString()}`
+              : 'Duration: Permanent',
+            'You can submit an appeal from your dashboard if you believe this was a mistake.',
+          ],
+        });
+        await sendEmail({
+          to: targetUser.email,
+          subject: content.subject,
+          html: content.html,
+          text: content.text,
+        });
+      } catch (emailError) {
+        log.warn({ error: emailError, userUuid: targetUser.uuid }, 'failed to send suspension email');
+      }
+    }
+
     return json({ punishment }, 201);
   }
 
@@ -189,6 +218,25 @@ const handleStaffPunishmentLift = requireRole('staff', async (_request, staffUse
     message: 'Your account suspension has been lifted.',
     link: '/dashboard/overview',
   });
+
+  try {
+    const targetUser = await getUserFromUuid(punishment.userUuid);
+    if (targetUser?.email) {
+      const content = buildNotificationEmail({
+        subject: 'Your Ayphr account suspension was lifted',
+        heading: 'Suspension lifted',
+        intro: 'Your Ayphr account suspension has been lifted. You now have full access again.',
+      });
+      await sendEmail({
+        to: targetUser.email,
+        subject: content.subject,
+        html: content.html,
+        text: content.text,
+      });
+    }
+  } catch (emailError) {
+    log.warn({ error: emailError, userUuid: punishment.userUuid }, 'failed to send suspension lifted email');
+  }
 
   return json({ punishment });
 }, { allowSuspended: true });
@@ -241,6 +289,30 @@ const handleStaffAppealResolve = requireRole('staff', async (request, staffUser,
       : 'Your appeal was reviewed and denied.',
     link: decision === 'lift' ? '/dashboard/overview' : '/dashboard/appeal',
   });
+
+  try {
+    const targetUser = await getUserFromUuid(appeal.userUuid);
+    if (targetUser?.email) {
+      const accepted = decision === 'lift';
+      const content = buildNotificationEmail({
+        subject: accepted
+          ? 'Your Ayphr appeal was accepted'
+          : 'Your Ayphr appeal was denied',
+        heading: accepted ? 'Appeal accepted' : 'Appeal denied',
+        intro: accepted
+          ? 'Your appeal has been reviewed and accepted. Your account suspension has been lifted.'
+          : 'Your appeal has been reviewed and denied. Your suspension remains in effect.',
+      });
+      await sendEmail({
+        to: targetUser.email,
+        subject: content.subject,
+        html: content.html,
+        text: content.text,
+      });
+    }
+  } catch (emailError) {
+    log.warn({ error: emailError, userUuid: appeal.userUuid }, 'failed to send appeal decision email');
+  }
 
   return json({ appeal: resolved });
 }, { allowSuspended: true });
