@@ -56,12 +56,20 @@
   color: var(--text-primary);
 }
 
+.assistant-dropdown__item-heading {
+  display: flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
 .assistant-dropdown__model {
   color: var(--text-muted);
   font-size: 0.65rem;
   line-height: 1.2;
-  margin-left: 0.15rem;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .assistant-dropdown__value {
