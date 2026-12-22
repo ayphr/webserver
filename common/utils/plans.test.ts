@@ -8,7 +8,6 @@ describe('getPlanFeaturesForUser', () => {
     expect(features.maxDevices).toBe(2);
     expect(features.sharedMaxDataPointsPerUser).toBe(500_000);
     expect(features.dataRetentionDays).toBe(14);
-    expect(features.queryComputeUnitLimit).toBe(15);
     expect(features.availableAssistantVariants).toEqual(['lite', 'standard']);
   });
 
@@ -24,7 +23,6 @@ describe('getPlanFeaturesForUser', () => {
     const features = getPlanFeaturesForUser(user);
     expect(features.sharedMaxDataPointsPerUser).toBe(20_000_000);
     expect(features.sharedMonthlyCreditsPerUser).toBe(750);
-    expect(features.sharedQueryBoostLimitMonthlyPerUser).toBe(100);
     expect(features.maxUsers).toBe(5);
   });
 

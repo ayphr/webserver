@@ -380,11 +380,6 @@ export const QueriesPanel = ({ user, credits, onCreditsChange, onNavigate, onSav
   const creditCost = draft.type === 'standard'
     ? 0
     : Math.max(0.1, (computeEstimate?.units ?? 0) * creditRate);
-  const exceedsComputeLimit = Boolean(
-    planFeatures.queryComputeUnitLimit
-    && computeEstimate
-    && computeEstimate.units > planFeatures.queryComputeUnitLimit,
-  );
 
   const tooManyPointsMessage = pointCount !== null && pointCount > MAX_BOOST_QUERY_POINTS
     ? `Range has ${pointCount.toLocaleString()} points. Narrow it to ${MAX_BOOST_QUERY_POINTS.toLocaleString()} or fewer.`
@@ -409,7 +404,6 @@ export const QueriesPanel = ({ user, credits, onCreditsChange, onNavigate, onSav
     if (!selectedSerialsKey && !isDevicesLoading) return 'Select at least one device';
     if (rangeError) return rangeError;
     if (noPointsMessage) return noPointsMessage;
-    if (exceedsComputeLimit) return `Exceeds plan limit of ${planFeatures.queryComputeUnitLimit} CU`;
     if (credits && credits.available < creditCost) return 'Not enough credits';
     if (!validation.valid && trimmedQuery) return validation.error ?? 'Check query syntax';
     return null;
@@ -419,8 +413,6 @@ export const QueriesPanel = ({ user, credits, onCreditsChange, onNavigate, onSav
     isDevicesLoading,
     rangeError,
     noPointsMessage,
-    exceedsComputeLimit,
-    planFeatures.queryComputeUnitLimit,
     credits,
     creditCost,
     validation.valid,
@@ -435,7 +427,6 @@ export const QueriesPanel = ({ user, credits, onCreditsChange, onNavigate, onSav
     && !tooManyPointsMessage
     && !boostRequiredMessage
     && !noPointsMessage
-    && !exceedsComputeLimit
     && (!credits || credits.available >= creditCost)
     && !isRunning;
 

@@ -29,8 +29,8 @@ const handleCreditsTransactions = requireAuth(async (request, user) => {
     ? (kindParam as CreditTransaction['kind'])
     : 'all';
   const q = searchParams.get('q')?.trim().slice(0, 120) || undefined;
-  const page = parsePositiveInt(searchParams.get('page')) ?? 1;
-  const limit = Math.min(100, parsePositiveInt(searchParams.get('limit')) ?? 20);
+  const page = parsePositiveInt(searchParams.get('page'), 1);
+  const limit = Math.min(100, parsePositiveInt(searchParams.get('limit'), 20));
 
   if (!team) {
     return json({

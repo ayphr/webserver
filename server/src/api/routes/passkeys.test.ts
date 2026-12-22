@@ -48,6 +48,7 @@ mock.module('../auth', () => ({
     return async (request: Request, params: { id?: string } = {}) => handler(request, testUser, params);
   },
   startSession,
+  attachSessionCookies: (_user: unknown, _request: Request, _token: string, response: Response) => response,
   getExpiryDate: (date: Date) => new Date(date.getTime() + 48 * 60 * 60 * 1000),
   getBearerToken: () => null,
 }));

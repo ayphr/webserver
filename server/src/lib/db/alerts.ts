@@ -21,12 +21,22 @@ export async function createAlert(alert: DeviceAlert): Promise<DeviceAlert> {
   return normalized;
 }
 
-export async function updateAlert(id: string, updates: Partial<DeviceAlert>): Promise<DeviceAlert | null> {
+export async function updateAlert(
+  id: string,
+  updates: Partial<DeviceAlert>,
+  unset: Array<keyof DeviceAlert> = [],
+): Promise<DeviceAlert | null> {
   const alerts = await getCollection('alerts');
   trackMongoOperation('findOneAndUpdate', ALERTS_COLLECTION);
+  const updateDoc: Record<string, unknown> = {
+    $set: normalizeDateValues({ ...updates, updatedAt: new Date() }),
+  };
+  if (unset.length > 0) {
+    updateDoc.$unset = Object.fromEntries(unset.map((field) => [field, '']));
+  }
   return alerts.findOneAndUpdate(
     { id },
-    { $set: normalizeDateValues({ ...updates, updatedAt: new Date() }) },
+    updateDoc,
     { returnDocument: 'after' },
   );
 }

@@ -276,21 +276,23 @@ const handleUpdateAlert = requireAuth(async (request, user: User, params) => {
   }
 
   let rulesChanged = false;
+  const unsetFields: Array<keyof DeviceAlert> = [];
   if (body?.query !== undefined) {
     const parsedQuery = parseAlertQuery(body.query);
     if (!parsedQuery.ok) return json({ error: parsedQuery.error }, 400);
     updates.query = parsedQuery.query;
+    unsetFields.push('logic', 'conditions');
     rulesChanged = true;
   }
 
-  if (body?.logic !== undefined) {
+  if (body?.query === undefined && body?.logic !== undefined) {
     const logic = parseLogic(body.logic);
     if (!logic) return json({ error: 'invalid logic' }, 400);
     updates.logic = logic;
     rulesChanged = true;
   }
 
-  if (body?.conditions !== undefined) {
+  if (body?.query === undefined && body?.conditions !== undefined) {
     const conditions = parseConditions(body.conditions);
     if (!conditions) return json({ error: 'invalid conditions' }, 400);
     updates.conditions = conditions;
@@ -325,7 +327,7 @@ const handleUpdateAlert = requireAuth(async (request, user: User, params) => {
 
   if (rulesChanged) updates.firing = false;
 
-  const updated = await updateAlert(id, updates);
+  const updated = await updateAlert(id, updates, unsetFields);
   if (!updated) return json({ error: 'not found' }, 404);
 
   const stats = await getDataPointStats([scope.serial]);

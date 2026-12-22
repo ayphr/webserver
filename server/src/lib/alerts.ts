@@ -158,9 +158,12 @@ function buildPayload(
     alert: {
       id: alert.id,
       name: alert.name,
-      ...(alert.query ? { query: alert.query } : {}),
-      ...(alert.logic ? { logic: alert.logic } : {}),
-      ...(alert.conditions ? { conditions: alert.conditions } : {}),
+      ...(alert.query
+        ? { query: alert.query }
+        : {
+          ...(alert.logic ? { logic: alert.logic } : {}),
+          ...(alert.conditions ? { conditions: alert.conditions } : {}),
+        }),
       repeatIntervalMinutes: alert.repeatIntervalMinutes,
     },
     device: {

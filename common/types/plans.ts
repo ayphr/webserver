@@ -21,8 +21,6 @@ export type PlanFeatures = {
   maxAdditionalUsersAccess: UserAccessCount;
   sharedMonthlyCreditsPerUser: number;
   sharedMaxAdditionalCredits: number;
-  sharedQueryBoostLimitMonthlyPerUser: number;
-  queryComputeUnitLimit: number;
   queryCostCredits: number;
   boostedQueryCostCredits: number;
   availableAssistantVariants: AssistantVariant[];
@@ -44,8 +42,6 @@ export const PLAN_FEATURES: Record<PlanTier, PlanFeatures> = {
     maxAdditionalUsersAccess: 0,
     sharedMonthlyCreditsPerUser: 0,
     sharedMaxAdditionalCredits: 200,
-    sharedQueryBoostLimitMonthlyPerUser: 0,
-    queryComputeUnitLimit: 15,
     queryCostCredits: 0,
     boostedQueryCostCredits: 0.5,
     availableAssistantVariants: ['lite', 'standard'],
@@ -65,8 +61,6 @@ export const PLAN_FEATURES: Record<PlanTier, PlanFeatures> = {
     maxAdditionalUsersAccess: 'team',
     sharedMonthlyCreditsPerUser: 750,
     sharedMaxAdditionalCredits: 1000,
-    sharedQueryBoostLimitMonthlyPerUser: 100,
-    queryComputeUnitLimit: 500,
     queryCostCredits: 0,
     boostedQueryCostCredits: 0.2,
     availableAssistantVariants: ['lite', 'standard', 'ultra'],
@@ -86,8 +80,6 @@ export const PLAN_FEATURES: Record<PlanTier, PlanFeatures> = {
     maxAdditionalUsersAccess: 'team',
     sharedMonthlyCreditsPerUser: 5000,
     sharedMaxAdditionalCredits: 7500,
-    sharedQueryBoostLimitMonthlyPerUser: 1000,
-    queryComputeUnitLimit: 1000,
     queryCostCredits: 0,
     boostedQueryCostCredits: 0.15,
     availableAssistantVariants: ['lite', 'standard', 'ultra'],

@@ -10,7 +10,6 @@ function makePoint(timestampMs: number, temperature: number): { time: number; po
       temperature,
       humidity: 50,
       airPressure: 1013,
-      gasResistance: 1000,
     },
   };
 }

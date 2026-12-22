@@ -3,7 +3,6 @@ import { createDeviceQueryPlan } from './deviceQueryService';
 
 describe('device query service', () => {
   const features = {
-    queryComputeUnitLimit: 150,
     queryCostCredits: 0,
     boostedQueryCostCredits: 0.5,
   };

@@ -15,8 +15,8 @@ describe('overviewUtils', () => {
     const olderUpload = '2026-11-09T00:00:00.000Z'; // ~42d before 2026-12-21
     const newerReading = '2026-12-02T00:00:00.000Z'; // ~19d before 2026-12-21
     const device = makeDevice({
-      lastUploadAt: olderUpload,
-      latestDataPoint: { timestamp: newerReading },
+      lastUploadAt: new Date(olderUpload),
+      latestDataPoint: { timestamp: new Date(newerReading), temperature: 20, humidity: 50, airPressure: 1013 },
     });
 
     expect(deviceLastActivity(device)?.toISOString()).toBe(newerReading);
@@ -27,8 +27,8 @@ describe('overviewUtils', () => {
     const olderReading = '2026-11-09T00:00:00.000Z';
     const newerUpload = '2026-12-02T00:00:00.000Z';
     const device = makeDevice({
-      lastUploadAt: newerUpload,
-      latestDataPoint: { timestamp: olderReading },
+      lastUploadAt: new Date(newerUpload),
+      latestDataPoint: { timestamp: new Date(olderReading), temperature: 20, humidity: 50, airPressure: 1013 },
     });
 
     expect(deviceLastActivity(device)?.toISOString()).toBe(newerUpload);

@@ -20,7 +20,7 @@ export type DeviceQueryPlan = {
 export function createDeviceQueryPlan(
   query: string,
   pointCount: number,
-  features: Pick<PlanFeatures, 'queryComputeUnitLimit' | 'queryCostCredits' | 'boostedQueryCostCredits'>,
+  features: Pick<PlanFeatures, 'queryCostCredits' | 'boostedQueryCostCredits'>,
   type: QueryType = 'standard',
 ): DeviceQueryPlan {
   const normalized = query.trim();
@@ -36,9 +36,6 @@ export function createDeviceQueryPlan(
   }
 
   const estimate = estimateSqlComputeUnitsFromInspection(inspection, pointCount);
-  if (estimate.units > features.queryComputeUnitLimit) {
-    throw new Error(`query exceeds your plan's compute unit limit of ${features.queryComputeUnitLimit}`);
-  }
 
   return {
     query: inspection.normalized,
