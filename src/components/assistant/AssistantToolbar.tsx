@@ -2,9 +2,7 @@ import { useRef, useState, type ReactNode } from 'react';
 import {
   IconArrowDown,
   IconBell,
-  IconBellFilled,
   IconBellMinus,
-  IconBellMinusFilled,
   IconBellOff,
   IconClipboardList,
   IconFolder,
@@ -146,13 +144,11 @@ const NOTIFICATION_OPTIONS: readonly ToolbarOption<AssistantNotificationLevel>[]
     value: 'always',
     label: 'Always notify',
     icon: <IconBell size={16} strokeWidth={1.75} aria-hidden="true" />,
-    selectedIcon: <IconBellFilled size={16} strokeWidth={1.75} aria-hidden="true" />,
   },
   {
     value: 'sometimes',
     label: 'Sometimes notify',
     icon: <IconBellMinus size={16} strokeWidth={1.75} aria-hidden="true" />,
-    selectedIcon: <IconBellMinusFilled size={16} strokeWidth={1.75} aria-hidden="true" />,
   },
   {
     value: 'never',
