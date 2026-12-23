@@ -69,11 +69,11 @@ const getSimpleHighlights = (features: PlanFeatures): string[] => [
   features.forecasts ? 'Forecasting included' : formatSeats(features),
 ];
 
-const VARIANT_DETAIL: Record<PlanTier, { labels: string; modelNote: string }> = {
-  free: { labels: 'Lite', modelNote: '(Gemini 3.5 Flash-Lite)' },
-  plus: { labels: 'Lite', modelNote: '(Gemini 3.5 Flash-Lite)' },
-  pro: { labels: 'Lite, Standard', modelNote: '(+ Gemini Helium)' },
-  ultra: { labels: 'Lite, Standard, Ultra', modelNote: '(+ Gemini 4 Neon)' },
+const VARIANT_DETAIL: Record<PlanTier, string> = {
+  free: 'Lite',
+  plus: 'Lite',
+  pro: 'Lite, Standard',
+  ultra: 'Lite, Standard, Ultra',
 };
 
 const BooleanCell = ({ value }: { value: boolean }) =>
@@ -169,15 +169,9 @@ const COMPARISON_ROWS: ComparisonRow[] = [
         </span>
       </>
     ),
-    render: (planTier) => {
-      const detail = VARIANT_DETAIL[planTier];
-      return (
-        <div className="lp-pricing__cell-stack">
-          <span className="lp-pricing__cell-primary">{detail.labels}</span>
-          <span className="lp-pricing__cell-sub">{detail.modelNote}</span>
-        </div>
-      );
-    },
+    render: (planTier) => (
+      <span className="lp-pricing__cell-primary">{VARIANT_DETAIL[planTier]}</span>
+    ),
   },
   {
     key: 'automations',
@@ -436,9 +430,6 @@ export const PricingSection = ({ tier = 'desktop' }: { tier?: ViewportTier }) =>
                 </tbody>
               </table>
             </div>
-            <p className="lp-pricing__footnote">
-              All prices listed in AUD. One additional credit costs $0.02 AUD.
-            </p>
           </div>
         </div>
       </div>
