@@ -1,7 +1,7 @@
 .modelling {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 14px;
   width: 100%;
   min-width: 0;
 }
@@ -12,7 +12,7 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
 }
 
 .modelling__toolbar-left,
@@ -27,16 +27,19 @@
   min-width: 220px;
 }
 
+/* Segmented controls (Single/Compare, Scenario A/B) */
 .modelling__mode-toggle {
   display: inline-flex;
-  padding: 2px;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
   background-color: var(--bg-card);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-control);
 }
 
 .modelling__mode-btn {
-  height: 30px;
+  height: 28px;
   padding: 0 12px;
   border: 0;
   border-radius: var(--radius-sm);
@@ -63,11 +66,11 @@
   flex-direction: column;
   align-items: flex-start;
   gap: 12px;
-  padding: 32px;
+  padding: 28px 32px;
   background-color: var(--bg-card);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
-  max-width: 560px;
+  max-width: 540px;
 }
 
 .modelling__locked-title {
@@ -87,15 +90,16 @@
 /* Main two-column workspace */
 .modelling__workspace {
   display: grid;
-  grid-template-columns: 296px minmax(0, 1fr);
-  gap: 16px;
+  grid-template-columns: 272px minmax(0, 1fr);
+  gap: 14px;
   align-items: start;
 }
 
+/* Control rail */
 .modelling__rail {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 0;
   padding: 16px;
   background-color: var(--bg-card);
   border: 1px solid var(--border-subtle);
@@ -105,25 +109,32 @@
 .modelling__scenario-tabs {
   display: grid;
   grid-template-columns: 1fr 1fr auto;
-  gap: 6px;
+  gap: 4px;
   align-items: center;
+  padding-bottom: 12px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--border-hairline);
 }
 
 .modelling__scenario-tab {
-  height: 32px;
+  height: 30px;
   padding: 0 10px;
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-control);
-  background: var(--bg-surface);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--surface-overlay-subtle);
   color: var(--text-secondary);
   font-size: 12.5px;
   font-weight: 500;
   cursor: pointer;
+  transition: background-color var(--motion-fast) var(--ease-out-expo), color var(--motion-fast) var(--ease-out-expo);
+}
+
+.modelling__scenario-tab:hover {
+  color: var(--text-primary);
 }
 
 .modelling__scenario-tab.is-active {
   background: var(--bg-elevated);
-  border-color: var(--border-active);
   color: var(--text-primary);
 }
 
@@ -131,14 +142,15 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
+  width: 30px;
+  height: 30px;
   padding: 0;
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-control);
+  border: 0;
+  border-radius: var(--radius-sm);
   background: transparent;
   color: var(--text-muted);
   cursor: pointer;
+  transition: background-color var(--motion-fast) var(--ease-out-expo), color var(--motion-fast) var(--ease-out-expo);
 }
 
 .modelling__swap-btn:hover {
@@ -150,13 +162,17 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding-top: 12px;
+  padding: 12px 0;
   border-top: 1px solid var(--border-hairline);
 }
 
 .modelling__section:first-child {
   padding-top: 0;
   border-top: 0;
+}
+
+.modelling__section:last-child {
+  padding-bottom: 0;
 }
 
 .modelling__label-row {
@@ -190,6 +206,7 @@
   color: var(--text-warning);
 }
 
+/* Chips: clean borderless surface pills (no sliced CSS borders) */
 .modelling__chips {
   display: flex;
   flex-wrap: wrap;
@@ -198,10 +215,10 @@
 
 .modelling__chip {
   height: 26px;
-  padding: 0 8px;
-  border: 1px solid var(--border-hairline);
+  padding: 0 9px;
+  border: 0;
   border-radius: var(--radius-sm);
-  background: transparent;
+  background: var(--surface-hover-subtle);
   color: var(--text-muted);
   font-family: var(--font-family-mono);
   font-size: 11.5px;
@@ -211,12 +228,11 @@
 
 .modelling__chip:hover {
   color: var(--text-primary);
-  background: var(--surface-overlay-subtle);
+  background: var(--surface-overlay-strong);
 }
 
 .modelling__chip.is-active {
-  background: var(--bg-elevated);
-  border-color: var(--border-active);
+  background: var(--surface-overlay-heavy);
   color: var(--text-primary);
 }
 
@@ -224,7 +240,7 @@
   font-family: var(--font-family-base);
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
 }
 
 .modelling__swatch {
@@ -232,59 +248,93 @@
   height: 7px;
   border-radius: 50%;
   flex: none;
+  opacity: 0.55;
+  transition: opacity var(--motion-fast) var(--ease-out-expo);
 }
 
+.modelling__chip--metric.is-active .modelling__swatch {
+  opacity: 1;
+}
+
+/* Inputs */
 .modelling__input {
   width: 100%;
   height: 34px;
   padding: 0 10px;
   border: 1px solid var(--border-control);
   border-radius: var(--radius-control);
-  background: var(--bg-input-off);
+  background: var(--bg-input);
   color: var(--text-primary);
   font-family: var(--font-family-mono);
   font-size: 13px;
+  transition: border-color var(--motion-fast) var(--ease-out-expo), background-color var(--motion-fast) var(--ease-out-expo);
+}
+
+.modelling__input:hover {
+  border-color: var(--border-control-hover);
 }
 
 .modelling__input:focus-visible {
   outline: none;
   border-color: var(--border-focus);
+  background: var(--bg-input-hover);
+}
+
+.modelling__input--compact {
+  width: 100px;
+}
+
+.modelling__input--label {
+  width: 170px;
 }
 
 .modelling__slider {
   width: 100%;
+  height: 18px;
   accent-color: var(--text-primary);
   cursor: pointer;
 }
 
+/* Accordions inside control rail */
 .modelling__accordion-btn {
   display: flex;
   align-items: center;
   justify-content: space-between;
   width: 100%;
-  padding: 0;
+  padding: 2px 0;
   border: 0;
   background: transparent;
   color: var(--text-secondary);
   font-size: 12.5px;
   font-weight: 500;
   cursor: pointer;
+  transition: color var(--motion-fast) var(--ease-out-expo);
 }
 
 .modelling__accordion-btn:hover {
   color: var(--text-primary);
 }
 
+.modelling__accordion-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-dim);
+  font-size: 11.5px;
+  font-weight: 400;
+}
+
 .modelling__offsets {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  padding-top: 4px;
 }
 
 .modelling__offset-row {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 2px;
 }
 
 .modelling__reset-link {
@@ -307,7 +357,7 @@
 .modelling__canvas {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
   min-width: 0;
 }
 
@@ -320,11 +370,11 @@
 .modelling__kpi {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: 14px 16px;
+  gap: 3px;
+  padding: 12px 14px;
   background-color: var(--bg-card);
   border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-card);
+  border-radius: var(--radius-lg);
   min-width: 0;
 }
 
@@ -337,9 +387,25 @@
   color: var(--text-muted);
 }
 
+.modelling__info-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  padding: 2px;
+  background: transparent;
+  color: var(--text-dim);
+  cursor: pointer;
+  border-radius: var(--radius-xs);
+}
+
+.modelling__info-btn:hover {
+  color: var(--text-primary);
+}
+
 .modelling__kpi-value {
   font-family: var(--font-family-mono);
-  font-size: 20px;
+  font-size: 19px;
   font-weight: 500;
   color: var(--text-primary);
   font-variant-numeric: tabular-nums;
@@ -364,6 +430,7 @@
   color: var(--text-warning);
 }
 
+/* Main chart card */
 .modelling__chart-card {
   position: relative;
   display: flex;
@@ -374,6 +441,7 @@
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
   min-width: 0;
+  overflow: hidden;
 }
 
 .modelling__progress-rail {
@@ -404,7 +472,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
 }
 
 .modelling__pill {
@@ -413,27 +481,37 @@
   gap: 5px;
   padding: 2px 8px;
   border-radius: var(--radius-sm);
-  border: 1px solid var(--border-subtle);
-  background: var(--bg-surface);
+  background: var(--surface-overlay-subtle);
   color: var(--text-secondary);
   font-size: 11.5px;
 }
 
 .modelling__pill--warn {
-  border-color: rgba(245, 158, 11, 0.35);
+  background: var(--status-warning-soft);
   color: var(--text-warning);
 }
 
 .modelling__pill--accent {
-  border-color: var(--accent-primary-border);
+  background: var(--status-success-soft);
   color: var(--text-success);
+}
+
+.modelling__error-inline {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--status-warning-soft);
+  color: var(--text-warning);
+  font-size: 12.5px;
 }
 
 .modelling__chart-wrap {
   position: relative;
   width: 100%;
-  height: 410px;
-  min-height: 340px;
+  height: 390px;
+  min-height: 320px;
   transition: opacity var(--motion-base) var(--ease-out-expo);
 }
 
@@ -452,19 +530,24 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 10px;
-  height: 320px;
+  gap: 12px;
+  height: 300px;
   text-align: center;
   color: var(--text-muted);
   font-size: 14px;
 }
 
-/* Scenario Delta Summary Table */
+.modelling__empty p {
+  margin: 0;
+}
+
+/* Scenario delta table card */
 .modelling__table-wrap {
   overflow-x: auto;
-  border: 1px solid var(--border-hairline);
-  border-radius: var(--radius-card);
-  background: var(--bg-surface);
+  padding: 4px 12px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--bg-card);
 }
 
 .modelling__table {
@@ -475,10 +558,11 @@
 
 .modelling__table th,
 .modelling__table td {
-  padding: 10px 12px;
+  padding: 9px 10px;
   border-bottom: 1px solid var(--border-hairline);
   text-align: left;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .modelling__table th {
@@ -495,12 +579,12 @@
   font-family: var(--font-family-mono);
 }
 
-/* Bottom Inspector Tray */
+/* Bottom inspector tray — flat hairline rows inside one clean card */
 .modelling__tray {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding: 16px;
+  padding: 14px 16px 16px;
   background-color: var(--bg-card);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
@@ -509,21 +593,22 @@
 .modelling__tray-tabs {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: 2px;
   border-bottom: 1px solid var(--border-hairline);
-  padding-bottom: 10px;
+  padding-bottom: 8px;
 }
 
 .modelling__tray-tab {
   height: 30px;
   padding: 0 12px;
   border: 0;
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-sm);
   background: transparent;
   color: var(--text-muted);
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
+  transition: background-color var(--motion-fast) var(--ease-out-expo), color var(--motion-fast) var(--ease-out-expo);
 }
 
 .modelling__tray-tab:hover {
@@ -536,7 +621,6 @@
   color: var(--text-primary);
 }
 
-/* Alerts & Thresholds */
 .modelling__rule-form {
   display: flex;
   flex-wrap: wrap;
@@ -549,7 +633,6 @@
 .modelling__algo-list {
   display: flex;
   flex-direction: column;
-  gap: 8px;
 }
 
 .modelling__rule-row,
@@ -559,10 +642,14 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 10px 12px;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-hairline);
-  border-radius: var(--radius-card);
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.modelling__rule-row:last-child,
+.modelling__run-row:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
 }
 
 .modelling__rule-main,
@@ -595,16 +682,19 @@
   gap: 6px;
 }
 
-/* Algorithm Explorer */
+/* Algorithm Explorer — flat hairline rows */
 .modelling__algo-row {
   display: grid;
-  grid-template-columns: 44px minmax(160px, 1.4fr) minmax(120px, 1fr) 64px;
+  grid-template-columns: 42px minmax(160px, 1.4fr) minmax(100px, 1fr) 58px;
   align-items: center;
   gap: 12px;
-  padding: 8px 10px;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-hairline);
-  border-radius: var(--radius-control);
+  padding: 9px 0;
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.modelling__algo-row:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
 }
 
 .modelling__algo-id {
@@ -616,7 +706,7 @@
 .modelling__algo-info {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 1px;
   min-width: 0;
 }
 
@@ -632,7 +722,7 @@
 }
 
 .modelling__algo-bar-wrap {
-  height: 6px;
+  height: 5px;
   border-radius: 999px;
   background: var(--surface-overlay-strong);
   overflow: hidden;
@@ -641,7 +731,7 @@
 .modelling__algo-bar {
   height: 100%;
   border-radius: 999px;
-  background: var(--text-primary);
+  background: var(--text-secondary);
 }
 
 .modelling__algo-weight {
@@ -682,9 +772,12 @@
   }
 }
 
-/* Squircle integration */
+/* Uniform squircle geometry matching src/styles/squircle.css */
 @supports (clip-path: shape(from 0% 0%, line to 100% 0%)) {
+  /* Borderless clip-only squircles (chips, tabs, pills, small icon buttons) */
   .modelling__mode-btn,
+  .modelling__scenario-tab,
+  .modelling__swap-btn,
   .modelling__chip,
   .modelling__tray-tab,
   .modelling__pill {
@@ -704,16 +797,15 @@
     );
   }
 
+  /* 1px uniform bordered squircle shells (outer cards & segmented bar only) */
   .modelling__rail,
   .modelling__kpi,
   .modelling__chart-card,
-  .modelling__tray,
   .modelling__table-wrap,
-  .modelling__rule-row,
-  .modelling__run-row,
-  .modelling__algo-row,
-  .modelling__locked {
-    --sq-r: 12px;
+  .modelling__tray,
+  .modelling__locked,
+  .modelling__mode-toggle {
+    --sq-r: 14px;
     --sq-bw: 1px;
     --sq-bg: var(--bg-card);
     --sq-border-color: var(--border-subtle);
@@ -739,15 +831,17 @@
     );
   }
 
+  .modelling__mode-toggle {
+    --sq-r: 10px;
+  }
+
   .modelling__rail::before,
   .modelling__kpi::before,
   .modelling__chart-card::before,
-  .modelling__tray::before,
   .modelling__table-wrap::before,
-  .modelling__rule-row::before,
-  .modelling__run-row::before,
-  .modelling__algo-row::before,
-  .modelling__locked::before {
+  .modelling__tray::before,
+  .modelling__locked::before,
+  .modelling__mode-toggle::before {
     content: '';
     position: absolute;
     inset: var(--sq-bw);
@@ -765,13 +859,5 @@
       line to 0px var(--_ki),
       curve to var(--_ki) 0px with 0px var(--_hi) / var(--_hi) 0px
     );
-  }
-
-  .modelling__table-wrap,
-  .modelling__rule-row,
-  .modelling__run-row,
-  .modelling__algo-row {
-    --sq-bg: var(--bg-surface);
-    --sq-border-color: var(--border-hairline);
   }
 }

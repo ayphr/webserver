@@ -171,6 +171,7 @@ export function ModellingPanel({
 
   const [selectedMetrics, setSelectedMetrics] = useState<MetricKey[]>(['temperature', 'humidity']);
   const [showBands, setShowBands] = useState(true);
+  const [psychrometricsOpen, setPsychrometricsOpen] = useState(false);
   const [offsetsOpen, setOffsetsOpen] = useState(false);
   const [showUncertaintyHelp, setShowUncertaintyHelp] = useState(false);
   const [trayTab, setTrayTab] = useState<TrayTab>('alerts');
@@ -489,7 +490,7 @@ export function ModellingPanel({
 
     for (const key of selectedMetrics) {
       const meta = METRIC_BY_KEY[key];
-      const color = resolveCssColor(meta.color);
+      const color = resolveCssColor(`var(${meta.color})`);
       const isCore = meta.group === 'core';
 
       const histPoints = isCore
@@ -635,7 +636,7 @@ export function ModellingPanel({
           })),
           parsing: false,
           normalized: true,
-          borderColor: resolveCssColor('--text-primary'),
+          borderColor: resolveCssColor('var(--text-primary)'),
           backgroundColor: 'transparent',
           yAxisID: meta.axisId,
           tension: 0.2,
@@ -656,7 +657,7 @@ export function ModellingPanel({
               .filter((pt): pt is { x: number; y: number } => pt !== null),
             parsing: false,
             normalized: true,
-            borderColor: resolveCssColor('--text-success'),
+            borderColor: resolveCssColor('var(--text-success)'),
             backgroundColor: 'transparent',
             yAxisID: meta.axisId,
             tension: 0.15,
@@ -732,28 +733,48 @@ export function ModellingPanel({
       },
     };
 
+    const baseConfig = createLineGraphConfig({
+      showLegend: true,
+      styledLegend: true,
+      animate: false,
+      zoomMinRange: FORECAST_MAX_ZOOM_IN_MS,
+      zoomWindow: axisWindow,
+      enableDecimation: false,
+      tooltipCallbacks: {
+        title: (items) => {
+          const x = items[0]?.parsed?.x;
+          return typeof x === 'number' ? formatShortTime(x) : '';
+        },
+        label: (item) => {
+          const label = chartData.datasets[item.datasetIndex]?.label ?? '';
+          if (label.endsWith('-1σ') || label.endsWith('-2σ')) return '';
+          const val = item.parsed.y;
+          if (val === null || !Number.isFinite(val)) return '';
+          return `${label}: ${val.toFixed(2)}`;
+        },
+      },
+    });
+
     return {
-      ...createLineGraphConfig({
-        showLegend: true,
-        styledLegend: true,
-        animate: false,
-        zoomMinRange: FORECAST_MAX_ZOOM_IN_MS,
-        zoomWindow: axisWindow,
-        enableDecimation: false,
-        tooltipCallbacks: {
-          title: (items) => {
-            const x = items[0]?.parsed?.x;
-            return typeof x === 'number' ? formatShortTime(x) : '';
-          },
-          label: (item) => {
-            const label = chartData.datasets[item.datasetIndex]?.label ?? '';
-            if (label.endsWith('-1σ') || label.endsWith('-2σ')) return '';
-            const val = item.parsed.y;
-            if (val === null || !Number.isFinite(val)) return '';
-            return `${label}: ${val.toFixed(2)}`;
+      ...baseConfig,
+      plugins: {
+        ...baseConfig.plugins,
+        legend: {
+          ...baseConfig.plugins.legend,
+          labels: {
+            ...baseConfig.plugins.legend.labels,
+            filter: (item: { text?: string }) => {
+              const text = item.text ?? '';
+              return (
+                !text.endsWith('-1σ') &&
+                !text.endsWith('±1σ') &&
+                !text.endsWith('-2σ') &&
+                !text.endsWith('±2σ')
+              );
+            },
           },
         },
-      }),
+      },
       scales: scales as LineGraphConfig['scales'],
     };
   }, [selectedMetrics, axisWindow, tempSymbol, chartData.datasets]);
@@ -854,8 +875,7 @@ export function ModellingPanel({
             <>
               <input
                 type="text"
-                className="modelling__input"
-                style={{ width: 180 }}
+                className="modelling__input modelling__input--label"
                 placeholder="Run label…"
                 value={saveLabel}
                 onChange={(e) => setSaveLabel(e.target.value)}
@@ -1036,23 +1056,39 @@ export function ModellingPanel({
                 </button>
               ))}
             </div>
-            <span className="modelling__label" style={{ marginTop: 4 }}>
-              Derived psychrometrics
-            </span>
-            <div className="modelling__chips">
-              {PSYCHROMETRIC_METRICS.map((m) => (
-                <button
-                  key={m.key}
-                  type="button"
-                  title={m.description}
-                  className={`modelling__chip modelling__chip--metric${selectedMetrics.includes(m.key) ? ' is-active' : ''}`}
-                  onClick={() => toggleMetric(m.key)}
-                >
-                  <span className="modelling__swatch" style={{ backgroundColor: `var(${m.color})` }} />
-                  {m.shortLabel}
-                </button>
-              ))}
-            </div>
+          </div>
+
+          {/* Derived psychrometrics (collapsible) */}
+          <div className="modelling__section">
+            <button
+              type="button"
+              className="modelling__accordion-btn"
+              aria-expanded={psychrometricsOpen}
+              onClick={() => setPsychrometricsOpen((v) => !v)}
+            >
+              <span>Derived psychrometrics</span>
+              <span className="modelling__accordion-meta">
+                {PSYCHROMETRIC_METRICS.filter((m) => selectedMetrics.includes(m.key)).length > 0 &&
+                  `${PSYCHROMETRIC_METRICS.filter((m) => selectedMetrics.includes(m.key)).length} active`}
+                {psychrometricsOpen ? <IconChevronUp size={15} /> : <IconChevronDown size={15} />}
+              </span>
+            </button>
+            {psychrometricsOpen && (
+              <div className="modelling__chips">
+                {PSYCHROMETRIC_METRICS.map((m) => (
+                  <button
+                    key={m.key}
+                    type="button"
+                    title={m.description}
+                    className={`modelling__chip modelling__chip--metric${selectedMetrics.includes(m.key) ? ' is-active' : ''}`}
+                    onClick={() => toggleMetric(m.key)}
+                  >
+                    <span className="modelling__swatch" style={{ backgroundColor: `var(${m.color})` }} />
+                    {m.shortLabel}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* What-if offsets */}
@@ -1192,7 +1228,7 @@ export function ModellingPanel({
                 <span>Uncertainty (±1σ / ±2σ)</span>
                 <button
                   type="button"
-                  style={{ border: 0, background: 'transparent', padding: 0, color: 'inherit', cursor: 'pointer' }}
+                  className="modelling__info-btn"
                   aria-label="Explain uncertainty bands"
                   onClick={() => setShowUncertaintyHelp((v) => !v)}
                 >
@@ -1273,7 +1309,7 @@ export function ModellingPanel({
             </div>
 
             {error && (
-              <div className="modelling__hint modelling__hint--warn" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <div className="modelling__error-inline">
                 <IconAlertCircle size={15} />
                 <span>{error}</span>
               </div>
@@ -1382,8 +1418,7 @@ export function ModellingPanel({
                   <input
                     type="number"
                     step="0.5"
-                    className="modelling__input"
-                    style={{ width: 100 }}
+                    className="modelling__input modelling__input--compact"
                     value={newRuleValue}
                     onChange={(e) => setNewRuleValue(e.target.value)}
                     aria-label="Threshold value"
