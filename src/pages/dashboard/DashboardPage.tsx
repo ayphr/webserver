@@ -343,19 +343,20 @@ export const DashboardPage = () => {
   const [inviteRetry, setInviteRetry] = useState(0);
   const [isAcceptingInvite, setIsAcceptingInvite] = useState(false);
   const acceptedInviteRef = useRef<string | null>(null);
+  const { error: assistantError, retry: retryAssistant } = assistant;
   useEffect(() => {
-    if (!assistant.error) {
+    if (!assistantError) {
       dismissServerError('iris-sync-error');
       return;
     }
     reportServerError({
       id: 'iris-sync-error',
       title: 'Iris could not save changes',
-      message: assistant.error,
+      message: assistantError,
       actionLabel: 'Retry',
-      onAction: () => assistant.retry(),
+      onAction: () => retryAssistant(),
     });
-  }, [assistant.error, assistant.retry]);
+  }, [assistantError, retryAssistant]);
   const [punishmentToRemove, setPunishmentToRemove] = useState<{ id: string; label: string } | null>(null);
   const [appealToDelete, setAppealToDelete] = useState<{ id: string; label: string } | null>(null);
 
