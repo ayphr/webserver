@@ -475,7 +475,7 @@ export function StaffUserDetailView({ user, onBack, tab: routeTab, onTabChange }
                 label="Plan tier"
                 value={modalTier}
                 onChange={(e) => setModalTier(e.target.value)}
-                options={SUBSCRIPTION_TIERS.map((t) => ({ value: t, label: PLAN_NAMES[t] }))}
+                options={(['free', ...SUBSCRIPTION_TIERS] as const).map((t) => ({ value: t, label: PLAN_NAMES[t] }))}
                 fullWidth
               />
 

@@ -81,6 +81,7 @@ import {
 import { notifyUser } from '../lib/notifications';
 import { subscribeToNotifications } from '../lib/notificationRealtime';
 import { subscribeToPolicyUpdates } from '../lib/policyRealtime';
+import { subscribeToSystemControlUpdates } from '../lib/systemControlsRealtime';
 import { isGlobalServiceSuspended, isIrisEnabled } from '../lib/systemControls';
 import { getUserFromToken } from './auth';
 import {
@@ -179,6 +180,7 @@ const toolPermissionHandlers: HandlerMap<ToolPermissionHandler> = new Map();
 const toolResponseHandlers: HandlerMap<ToolResponseHandler> = new Map();
 const notificationUnsubscribers = new WeakMap<AssistantWebSocket, () => void>();
 const policyUnsubscribers = new WeakMap<AssistantWebSocket, () => void>();
+const systemControlUnsubscribers = new WeakMap<AssistantWebSocket, () => void>();
 
 const isOneOf = <T extends string>(values: readonly T[], value: unknown): value is T =>
   typeof value === 'string' && values.includes(value as T);
@@ -1879,6 +1881,10 @@ const attachUserSubscriptions = (ws: AssistantWebSocket, userUuid: string) => {
     ws,
     subscribeToPolicyUpdates((event) => send(ws, event)),
   );
+  systemControlUnsubscribers.set(
+    ws,
+    subscribeToSystemControlUpdates((event) => send(ws, event)),
+  );
 };
 
 const handleMessage = async (ws: AssistantWebSocket, raw: string | Buffer<ArrayBuffer>) => {
@@ -2044,5 +2050,7 @@ export const assistantWebSocket: WebSocketHandler<AssistantSocketData> = {
     notificationUnsubscribers.delete(ws);
     policyUnsubscribers.get(ws)?.();
     policyUnsubscribers.delete(ws);
+    systemControlUnsubscribers.get(ws)?.();
+    systemControlUnsubscribers.delete(ws);
   },
 };

@@ -5,6 +5,7 @@ import {
   type HTMLAttributes,
   type InputHTMLAttributes,
   type KeyboardEvent,
+  type MouseEvent,
   type ReactNode,
 } from 'react';
 import './SidebarList.css';
@@ -67,6 +68,7 @@ export type SidebarRowProps = {
   active?: boolean;
   indented?: boolean;
   onClick?: () => void;
+  onContextMenu?: (event: MouseEvent<HTMLDivElement>) => void;
   editing?: boolean;
   editValue?: string;
   onEditChange?: (value: string) => void;
@@ -96,6 +98,7 @@ export const SidebarRow = ({
   active = false,
   indented = false,
   onClick,
+  onContextMenu,
   editing = false,
   editValue = '',
   onEditChange,
@@ -136,6 +139,7 @@ export const SidebarRow = ({
         className,
       ].filter(Boolean).join(' ')}
       style={rowStyle}
+      onContextMenu={onContextMenu}
     >
       <div
         className={block(prefix, 'main')}
@@ -176,9 +180,12 @@ export type SidebarActionProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   prefix: SidebarPrefix;
 };
 
-export const SidebarAction = ({ prefix, className = '', ...props }: SidebarActionProps) => (
-  <button type="button" className={`${block(prefix, 'action')} ${className}`.trim()} {...props} />
+export const SidebarAction = forwardRef<HTMLButtonElement, SidebarActionProps>(
+  ({ prefix, className = '', ...props }, ref) => (
+    <button ref={ref} type="button" className={`${block(prefix, 'action')} ${className}`.trim()} {...props} />
+  ),
 );
+SidebarAction.displayName = 'SidebarAction';
 
 export type SidebarDragHandleProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   prefix: SidebarPrefix;

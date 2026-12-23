@@ -16,6 +16,7 @@ import {
   verifyReauthentication,
 } from '../../lib/passkeyService';
 import { getSystemControls, updateSystemControl } from '../../lib/systemControls';
+import { publishSystemControlsUpdate } from '../../lib/systemControlsRealtime';
 import { requireRole } from '../auth';
 
 const log = createLogger('staff-controls');
@@ -150,6 +151,17 @@ export const handleStaffControlsUpdate = requireRole('staff', async (request, us
     enabled: body.enabled,
     updatedByUuid: user.uuid,
     updatedByUsername: user.username,
+  });
+  publishSystemControlsUpdate({
+    type: 'system_controls.updated',
+    controls: {
+      globalSignUpsEnabled: controls.globalSignUpsEnabled,
+      irisEnabled: controls.irisEnabled,
+      queriesEnabled: controls.queriesEnabled,
+      automationsEnabled: controls.automationsEnabled,
+      globalServiceSuspension: controls.globalServiceSuspension,
+      ...(controls.updatedAt ? { updatedAt: controls.updatedAt } : {}),
+    },
   });
   log.info(
     {

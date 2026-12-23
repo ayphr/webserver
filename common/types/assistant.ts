@@ -6,6 +6,7 @@ import type {
 } from './assistantTools';
 import type { RealtimeNotification } from './notification';
 import type { PolicyPublishedEvent } from './policies';
+import type { SystemControlsUpdatedEvent } from './systemControls';
 
 export const ASSISTANT_VARIANTS: AssistantVariant[] = ['lite', 'standard', 'ultra'];
 export type AssistantVariant = 'lite' | 'standard' | 'ultra';
@@ -154,6 +155,7 @@ export type AssistantStreamServerMessage =
   | { type: 'auth_error'; error: string }
   | { type: 'notification'; notification: RealtimeNotification }
   | PolicyPublishedEvent
+  | SystemControlsUpdatedEvent
   | { type: 'thinking'; requestId: string; step: AssistantThinkingStep }
   | { type: 'tool'; requestId: string; tool: AssistantToolCall }
   | { type: 'tool_permission_request'; requestId: string; tool: AssistantToolCall }

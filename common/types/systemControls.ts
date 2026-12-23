@@ -97,3 +97,8 @@ export type UpdateSystemControlRequest = {
   challengeId?: string;
   response?: unknown;
 };
+
+export type SystemControlsUpdatedEvent = {
+  type: 'system_controls.updated';
+  controls: PublicSystemControls;
+};

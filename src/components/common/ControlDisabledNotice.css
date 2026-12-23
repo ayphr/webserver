@@ -1,22 +1,22 @@
 .control-disabled {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
+  align-items: flex-start;
+  justify-content: flex-start;
+  text-align: left;
   gap: 12px;
-  padding: 40px 24px;
-  margin: 0 auto;
-  max-width: 520px;
+  padding: 8px 0 0;
+  margin: 0;
+  max-width: 560px;
   width: 100%;
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-lg);
-  background: var(--bg-card);
 }
 
 .control-disabled--full {
-  margin-top: 64px;
-  border-color: var(--status-error-border-strong);
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  margin: auto;
+  padding: 40px 24px;
 }
 
 .control-disabled__icon {
@@ -54,8 +54,12 @@
 .control-disabled__actions {
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 10px;
   flex-wrap: wrap;
   margin-top: 6px;
+}
+
+.control-disabled--full .control-disabled__actions {
+  justify-content: center;
 }

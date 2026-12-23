@@ -1,5 +1,5 @@
 import type { Server } from 'bun';
-import { ASSISTANT_STREAM_PATH } from '@common';
+import { REALTIME_STREAM_PATH } from '@common';
 import { resolveRoute } from './router';
 import { getUserFromRequest } from './auth';
 import { assistantWebSocket, type AssistantSocketData } from './websocket';
@@ -165,7 +165,7 @@ export function setupServer(port: number, callback: () => void): Server<Assistan
 
       const url = new URL(normalized.url);
       if (
-        url.pathname === ASSISTANT_STREAM_PATH &&
+        url.pathname === REALTIME_STREAM_PATH &&
         request.headers.get('upgrade')?.toLowerCase() === 'websocket'
       ) {
         if (!isAllowedUpgradeOrigin(request)) {

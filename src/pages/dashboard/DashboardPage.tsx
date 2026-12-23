@@ -2,7 +2,7 @@ import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { IconArrowLeft, IconBell, IconCheck, IconClock, IconDots, IconMenu2, IconX, IconSend, IconChevronDown, IconChevronUp, IconGavel, IconExternalLink, IconPlus } from '@tabler/icons-react';
 import { api } from '../../lib/api';
-import { NotificationStreamClient } from '../../lib/notificationStream';
+import { realtimeStream } from '../../lib/realtimeStream';
 import { getStoredAccounts, removeStoredAccount, updateStoredAccount } from '../../lib/accounts';
 import { formatDisplayDate, toDate } from '../../lib/date';
 import { EXTERNAL_URLS } from '../../lib/externalUrls';
@@ -15,7 +15,7 @@ import {
   type DashboardTarget,
   type TeamSection,
 } from '../../lib/dashboardRoutes';
-import type { Appeal, AssistantVariant, AssistantSendShortcut, RealtimeNotification } from '@common';
+import type { Appeal, AssistantVariant, AssistantSendShortcut, PublicSystemControls, RealtimeNotification } from '@common';
 import { ASSISTANT_VARIANTS, getPlanFeaturesForUser, getPlanTier } from '@common';
 
 import logo from '../../assets/logo.svg';
@@ -209,7 +209,7 @@ export const DashboardPage = () => {
   const [isSubmittingAppeal, setIsSubmittingAppeal] = useState(false);
   const [appealError, setAppealError] = useState<string | null>(null);
   const [staffAppeals, setStaffAppeals] = useState<Appeal[]>([]);
-  const { controls: systemControls } = useSystemControls();
+  const { controls: systemControls, isLoading: isSystemControlsLoading } = useSystemControls();
   const [appealsError, setAppealsError] = useState<string | null>(null);
   const [appealsRetry, setAppealsRetry] = useState(0);
   const [resolvingAppealId, setResolvingAppealId] = useState<string | null>(null);
@@ -412,34 +412,40 @@ export const DashboardPage = () => {
       return;
     }
 
-    const stream = new NotificationStreamClient(
-      (notification) => {
-        setUnreadNotifications((count) => count + 1);
+    const release = realtimeStream.retain();
+    const unsubNotification = realtimeStream.onNotification((notification) => {
+      setUnreadNotifications((count) => count + 1);
+      setNotificationToasts((current) =>
+        [notification, ...current.filter((item) => item.id !== notification.id)].slice(0, 4),
+      );
+    });
+    const unsubPolicy = realtimeStream.onPolicyPublished((event) => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.bootstrap() });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.policies() });
+      const hasMaterial = event.policies.some((p) => p.material);
+      if (!hasMaterial && event.policies.length > 0) {
+        const toast: RealtimeNotification = {
+          id: `policy-${event.publishedAt}`,
+          type: 'system',
+          title: 'Policies updated',
+          message: 'Our Refund & Shipping Policy has been updated.',
+          link: '/policies/refunds',
+          createdAt: event.publishedAt,
+        };
         setNotificationToasts((current) =>
-          [notification, ...current.filter((item) => item.id !== notification.id)].slice(0, 4),
+          [toast, ...current.filter((item) => item.id !== toast.id)].slice(0, 4),
         );
-      },
-      (event) => {
-        void queryClient.invalidateQueries({ queryKey: queryKeys.bootstrap() });
-        void queryClient.invalidateQueries({ queryKey: queryKeys.policies() });
-        const hasMaterial = event.policies.some((p) => p.material);
-        if (!hasMaterial && event.policies.length > 0) {
-          const toast: RealtimeNotification = {
-            id: `policy-${event.publishedAt}`,
-            type: 'system',
-            title: 'Policies updated',
-            message: 'Our Refund & Shipping Policy has been updated.',
-            link: '/policies/refunds',
-            createdAt: event.publishedAt,
-          };
-          setNotificationToasts((current) =>
-            [toast, ...current.filter((item) => item.id !== toast.id)].slice(0, 4),
-          );
-        }
-      },
-    );
-    stream.connect();
-    return () => stream.close();
+      }
+    });
+    const unsubSystemControls = realtimeStream.onSystemControlsUpdated((event) => {
+      queryClient.setQueryData<PublicSystemControls>(queryKeys.systemControls(), event.controls);
+    });
+    return () => {
+      unsubNotification();
+      unsubPolicy();
+      unsubSystemControls();
+      release();
+    };
   }, [unreadPollUserId, setUnreadNotifications, queryClient]);
 
 
@@ -1310,7 +1316,7 @@ export const DashboardPage = () => {
           onCloseMobile={() => setMobileNavOpen(false)}
         />
         <main
-          className={`dashboard-main${!isCustomisingSidebar && activePage === 'assistant' ? ' dashboard-main--assistant' : ''}`}
+          className={`dashboard-main${!isCustomisingSidebar && activePage === 'assistant' && !isSystemControlsLoading && systemControls.irisEnabled ? ' dashboard-main--assistant' : ''}`}
           id="main-content"
           ref={mainRef}
           tabIndex={-1}
@@ -1425,7 +1431,10 @@ export const DashboardPage = () => {
           </DashboardPanel>
         ) : (
           <>
-            {activePage === 'assistant' && !systemControls.irisEnabled && (
+            {activePage === 'assistant' && isSystemControlsLoading && (
+              <DashboardContentSkeleton />
+            )}
+            {activePage === 'assistant' && !isSystemControlsLoading && !systemControls.irisEnabled && (
               <DashboardPanel title="Iris" description="AI assistant for your devices and telemetry" className="dashboard-panel--wide">
                 <ControlDisabledNotice
                   title="Iris is currently disabled"
@@ -1436,7 +1445,7 @@ export const DashboardPage = () => {
                 />
               </DashboardPanel>
             )}
-            {activePage === 'assistant' && systemControls.irisEnabled && (
+            {activePage === 'assistant' && !isSystemControlsLoading && systemControls.irisEnabled && (
               <Suspense fallback={<DashboardContentSkeleton />}>
                 <div className="dashboard-assistant">
                   <div

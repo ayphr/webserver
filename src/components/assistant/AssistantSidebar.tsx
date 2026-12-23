@@ -35,6 +35,7 @@ import { CSS } from '@dnd-kit/utilities';
 import {
   IconBrain,
   IconCheck,
+  IconDotsVertical,
   IconFolder,
   IconFolderOpen,
   IconFolders,
@@ -98,6 +99,7 @@ type ItemKind = 'folder' | 'chat';
 type EditState = { kind: ItemKind; id: string; value: string };
 type DeleteState = { kind: ItemKind; id: string };
 type DragState = { kind: ItemKind; id: string; label: string; icon: ReactNode };
+type MenuState = { kind: ItemKind; id: string; x: number; y: number };
 
 const UNCATEGORISED_KEY = '__uncategorised__';
 const NEW_CHAT_ROW = 'new-chat';
@@ -299,10 +301,13 @@ export const AssistantSidebar = ({
   const [editState, setEditState] = useState<EditState | null>(null);
   const [deleteState, setDeleteState] = useState<DeleteState | null>(null);
   const [dragState, setDragState] = useState<DragState | null>(null);
+  const [menuState, setMenuState] = useState<MenuState | null>(null);
   const [dropTargetKey, setDropTargetKey] = useState<string | null>(null);
   const [focusedRowId, setFocusedRowId] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const sidebarRef = useRef<HTMLElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const menuTriggerRefs = useRef(new Map<string, HTMLButtonElement>());
   const measureCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const rowRefs = useRef(new Map<string, HTMLDivElement>());
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -353,6 +358,37 @@ export const AssistantSidebar = ({
     window.addEventListener('resize', measureSidebarWidth);
     return () => window.removeEventListener('resize', measureSidebarWidth);
   }, [measureSidebarWidth]);
+
+  useEffect(() => {
+    if (!menuState) return;
+    const triggerKey = rowIdForItem(menuState.kind, menuState.id);
+    const handlePointerDown = (event: PointerEvent) => {
+      const target = event.target as Node | null;
+      if (!target) return;
+      if (menuRef.current?.contains(target)) return;
+      if (menuTriggerRefs.current.get(triggerKey)?.contains(target)) return;
+      setMenuState(null);
+    };
+    const handleDismiss = () => setMenuState(null);
+    const sidebarEl = sidebarRef.current;
+    window.addEventListener('pointerdown', handlePointerDown);
+    window.addEventListener('resize', handleDismiss);
+    sidebarEl?.addEventListener('scroll', handleDismiss);
+    return () => {
+      window.removeEventListener('pointerdown', handlePointerDown);
+      window.removeEventListener('resize', handleDismiss);
+      sidebarEl?.removeEventListener('scroll', handleDismiss);
+    };
+  }, [menuState]);
+
+  const openItemMenu = useCallback((kind: ItemKind, id: string, x: number, y: number) => {
+    setDeleteState(null);
+    const menuWidth = 156;
+    const menuHeight = 84;
+    const clampedX = Math.max(8, Math.min(x, window.innerWidth - menuWidth - 8));
+    const clampedY = Math.max(8, Math.min(y, window.innerHeight - menuHeight - 8));
+    setMenuState({ kind, id, x: clampedX, y: clampedY });
+  }, []);
 
   const hasSavedChats = chats.length > 0;
   const normalizedQuery = query.trim().toLocaleLowerCase();
@@ -520,6 +556,13 @@ export const AssistantSidebar = ({
   const handleEscape = useCallback(
     (event: KeyboardEvent<HTMLElement>) => {
       if (event.key !== 'Escape' || event.defaultPrevented) return;
+      if (menuState) {
+        event.preventDefault();
+        const trigger = menuTriggerRefs.current.get(rowIdForItem(menuState.kind, menuState.id));
+        setMenuState(null);
+        trigger?.focus();
+        return;
+      }
       const target = editState ?? deleteState;
       if (!target) return;
       event.preventDefault();
@@ -527,7 +570,7 @@ export const AssistantSidebar = ({
       setDeleteState(null);
       scheduleFocus(rowIdForItem(target.kind, target.id));
     },
-    [deleteState, editState, scheduleFocus],
+    [deleteState, editState, menuState, scheduleFocus],
   );
 
   const clearSearch = () => {
@@ -651,30 +694,30 @@ export const AssistantSidebar = ({
       );
     }
 
+    const triggerKey = rowIdForItem(kind, id);
+    const isMenuOpen = menuState?.kind === kind && menuState.id === id;
     return (
-      <>
-        <SidebarAction
-          prefix={PREFIX}
-          aria-label={`Rename ${name}`}
-          onClick={(event) => {
-            event.stopPropagation();
-            startEditing(kind, id, name);
-          }}
-        >
-          <IconPencil aria-hidden="true" size={14} strokeWidth={1.75} />
-        </SidebarAction>
-        <SidebarAction
-          prefix={PREFIX}
-          aria-label={`Delete ${name}`}
-          onClick={(event) => {
-            event.stopPropagation();
-            setEditState(null);
-            setDeleteState({ kind, id });
-          }}
-        >
-          <IconTrash aria-hidden="true" size={14} strokeWidth={1.75} />
-        </SidebarAction>
-      </>
+      <SidebarAction
+        prefix={PREFIX}
+        aria-label={`More actions for ${name}`}
+        aria-haspopup="menu"
+        aria-expanded={isMenuOpen}
+        ref={(node: HTMLButtonElement | null) => {
+          if (node) menuTriggerRefs.current.set(triggerKey, node);
+          else menuTriggerRefs.current.delete(triggerKey);
+        }}
+        onClick={(event) => {
+          event.stopPropagation();
+          if (isMenuOpen) {
+            setMenuState(null);
+            return;
+          }
+          const rect = event.currentTarget.getBoundingClientRect();
+          openItemMenu(kind, id, rect.right - 156, rect.bottom + 4);
+        }}
+      >
+        <IconDotsVertical aria-hidden="true" size={14} strokeWidth={1.75} />
+      </SidebarAction>
     );
   };
 
@@ -702,13 +745,22 @@ export const AssistantSidebar = ({
         active={isActive}
         indented
         onClick={() => onOpenChat(chat.id)}
+        onContextMenu={(event) => {
+          if (editing) return;
+          event.preventDefault();
+          event.stopPropagation();
+          openItemMenu('chat', chat.id, event.clientX, event.clientY);
+        }}
         editing={editing}
         editValue={editing ? editState.value : ''}
         onEditChange={(value) => setEditState((prev) => (prev ? { ...prev, value } : prev))}
         onEditBlur={() => finishEditing(true)}
         onEditKeyDown={handleEditKeyDown}
         actions={renderActions('chat', chat.id, chat.title)}
-        forceActions={deleteState?.kind === 'chat' && deleteState.id === chat.id}
+        forceActions={
+          (deleteState?.kind === 'chat' && deleteState.id === chat.id) ||
+          (menuState?.kind === 'chat' && menuState.id === chat.id)
+        }
       />
     );
   };
@@ -728,6 +780,7 @@ export const AssistantSidebar = ({
     const id = String(event.active.id);
     setEditState(null);
     setDeleteState(null);
+    setMenuState(null);
     setDropTargetKey(null);
     if (id.startsWith('chat:')) {
       const chat = chats.find((item) => item.id === id.slice('chat:'.length));
@@ -912,6 +965,12 @@ export const AssistantSidebar = ({
                   )
                 }
                 onClick={() => toggleExpanded(folder.id)}
+                onContextMenu={(event) => {
+                  if (editing) return;
+                  event.preventDefault();
+                  event.stopPropagation();
+                  openItemMenu('folder', folder.id, event.clientX, event.clientY);
+                }}
                 editing={editing}
                 editValue={editing ? editState.value : ''}
                 onEditChange={(value) =>
@@ -920,7 +979,10 @@ export const AssistantSidebar = ({
                 onEditBlur={() => finishEditing(true)}
                 onEditKeyDown={handleEditKeyDown}
                 actions={renderActions('folder', folder.id, folder.name)}
-                forceActions={deleteState?.kind === 'folder' && deleteState.id === folder.id}
+                forceActions={
+                  (deleteState?.kind === 'folder' && deleteState.id === folder.id) ||
+                  (menuState?.kind === 'folder' && menuState.id === folder.id)
+                }
                 ariaExpanded={isExpanded}
                 isDropTarget={dragState?.kind === 'chat' && dropTargetKey === folder.id}
               >
@@ -954,6 +1016,53 @@ export const AssistantSidebar = ({
           document.body,
         )}
       </DndContext>
+      {menuState && (() => {
+        const label =
+          menuState.kind === 'chat'
+            ? chats.find((item) => item.id === menuState.id)?.title
+            : folders.find((item) => item.id === menuState.id)?.name;
+        if (label === undefined) return null;
+        return createPortal(
+          <div
+            ref={menuRef}
+            className="assistant-sidebar__menu"
+            role="menu"
+            aria-label={`Actions for ${label}`}
+            style={{ left: menuState.x, top: menuState.y }}
+          >
+            <button
+              type="button"
+              className="assistant-sidebar__menu-item"
+              role="menuitem"
+              onClick={(event) => {
+                event.stopPropagation();
+                const { kind, id } = menuState;
+                setMenuState(null);
+                startEditing(kind, id, label);
+              }}
+            >
+              <IconPencil aria-hidden="true" size={14} strokeWidth={1.75} />
+              <span>Rename</span>
+            </button>
+            <button
+              type="button"
+              className="assistant-sidebar__menu-item assistant-sidebar__menu-item--danger"
+              role="menuitem"
+              onClick={(event) => {
+                event.stopPropagation();
+                const { kind, id } = menuState;
+                setMenuState(null);
+                setEditState(null);
+                setDeleteState({ kind, id });
+              }}
+            >
+              <IconTrash aria-hidden="true" size={14} strokeWidth={1.75} />
+              <span>Delete</span>
+            </button>
+          </div>,
+          document.body,
+        );
+      })()}
     </SidebarShell>
   );
 };
