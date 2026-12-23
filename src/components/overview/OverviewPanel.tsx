@@ -20,8 +20,10 @@ import { useLocationsMine } from '../../lib/query/hooks/useLocations';
 import { useTemperatureUnit } from '../../context';
 import { useSeasonalTouches } from '../../hooks/useSeasonalTouches';
 import { getHolidayOverviewGreeting, getHolidayPhase } from '../../lib/holiday';
+import { CHART_COLORS, createLineGraphConfig, fade, resolveCssColor } from '../../lib/chartTheme';
 import { buildUploadActivity, deviceLastActivity, lastReadingLabel, latestDeviceReading } from './overviewUtils';
-import { GraphLoader } from '../graphs';
+import { GraphLoader, LineGraph } from '../graphs';
+import type { LineGraphConfig, LineGraphData } from '../graphs/types';
 import './OverviewPanel.css';
 
 type Props = {
@@ -34,34 +36,6 @@ const SERIES_COLORS = ['#4ade80', '#60a5fa', '#f59e0b', '#f472b6'];
 
 function deviceLabel(device: DeviceSummary): string {
   return device.name?.trim() || `Device ${device.serial}`;
-}
-
-function buildSmoothPath(points: Array<{ x: number; y: number }>): string {
-  if (points.length === 0) return '';
-  if (points.length === 1) return `M ${points[0].x} ${points[0].y}`;
-  let d = `M ${points[0].x.toFixed(2)} ${points[0].y.toFixed(2)}`;
-  for (let i = 0; i < points.length - 1; i += 1) {
-    const p0 = points[Math.max(0, i - 1)];
-    const p1 = points[i];
-    const p2 = points[i + 1];
-    const p3 = points[Math.min(points.length - 1, i + 2)];
-    const cp1x = p1.x + (p2.x - p0.x) / 6;
-    const cp1y = p1.y + (p2.y - p0.y) / 6;
-    const cp2x = p2.x - (p3.x - p1.x) / 6;
-    const cp2y = p2.y - (p3.y - p1.y) / 6;
-    d += ` C ${cp1x.toFixed(2)} ${cp1y.toFixed(2)}, ${cp2x.toFixed(2)} ${cp2y.toFixed(2)}, ${p2.x.toFixed(2)} ${p2.y.toFixed(2)}`;
-  }
-  return d;
-}
-
-function niceCeil(value: number): number {
-  if (value <= 4) return 4;
-  if (value <= 10) return 10;
-  const magnitude = Math.pow(10, Math.floor(Math.log10(value)));
-  const scaled = value / magnitude;
-  if (scaled <= 2) return 2 * magnitude;
-  if (scaled <= 5) return 5 * magnitude;
-  return 10 * magnitude;
 }
 
 function formatTick(value: number): string {
@@ -130,33 +104,63 @@ export const OverviewPanel = ({ credits, onNavigate, onDeviceNavigate }: Props) 
     ? getHolidayOverviewGreeting(getHolidayPhase(now))
     : null;
 
-  const chartModel = useMemo(() => {
-    const width = 100;
-    const height = 100;
-    const rawMax = Math.max(0, ...uploadActivity.map((d) => d.count));
-    const maxVal = niceCeil(rawMax);
-
-    const points = uploadActivity.map((day, idx) => {
-      const x = uploadActivity.length > 1 ? (idx / (uploadActivity.length - 1)) * width : width / 2;
-      const y = height - (day.count / maxVal) * height;
-      return { x, y, label: day.label, count: day.count };
-    });
-
-    const linePath = buildSmoothPath(points);
-    const areaPath = points.length > 0
-      ? `${linePath} L ${points[points.length - 1].x.toFixed(2)} ${height} L ${points[0].x.toFixed(2)} ${height} Z`
-      : '';
-
-    const ticks = [maxVal, maxVal * 0.75, maxVal * 0.5, maxVal * 0.25, 0].map((v) => Math.round(v));
-
+  const uploadChartData = useMemo<LineGraphData>(() => {
+    const stroke = '#4ade80';
     return {
-      width,
-      height,
-      maxVal,
-      ticks,
-      points,
-      linePath,
-      areaPath,
+      labels: uploadActivity.map((d) => d.label),
+      datasets: [
+        {
+          label: 'Uploads',
+          data: uploadActivity.map((d) => d.count),
+          borderColor: stroke,
+          backgroundColor: fade(stroke, 0.14),
+          fill: true,
+          tension: 0.35,
+          borderWidth: 2,
+          pointRadius: 3,
+          pointHoverRadius: 5,
+          pointBackgroundColor: stroke,
+          pointBorderColor: resolveCssColor('var(--bg-card)'),
+          pointBorderWidth: 1.5,
+        },
+      ],
+    } as unknown as LineGraphData;
+  }, [uploadActivity]);
+
+  const uploadChartConfig = useMemo<LineGraphConfig>(() => {
+    const base = createLineGraphConfig({
+      showLegend: false,
+      animate: false,
+      enableDecimation: false,
+      zoomMinRange: 1,
+      tooltipCallbacks: {
+        title: (items) => {
+          const idx = items[0]?.dataIndex;
+          return idx !== undefined && uploadActivity[idx] ? uploadActivity[idx]!.label : '';
+        },
+        label: (item) => `${Number(item.parsed.y ?? 0).toLocaleString()} uploads`,
+      },
+    });
+    return {
+      ...base,
+      interaction: { mode: 'index', intersect: false },
+      scales: {
+        x: {
+          type: 'category',
+          grid: { display: false },
+          ticks: { color: resolveCssColor(CHART_COLORS.mutedText) },
+        },
+        y: {
+          type: 'linear',
+          beginAtZero: true,
+          grid: { color: resolveCssColor(CHART_COLORS.grid) },
+          ticks: {
+            color: resolveCssColor(CHART_COLORS.mutedText),
+            precision: 0,
+            callback: (value: string | number) => formatTick(Number(value)),
+          },
+        },
+      } as LineGraphConfig['scales'],
     };
   }, [uploadActivity]);
 
@@ -335,54 +339,13 @@ export const OverviewPanel = ({ credits, onNavigate, onDeviceNavigate }: Props) 
             ) : uploadActivityQuery.error ? (
               <div className="ov-chart-empty">Upload activity unavailable</div>
             ) : (
-              <div
-                className="ov-chart-frame"
-                role="img"
-                aria-label={`Uploads over the last 7 days: ${uploadActivity.map((day) => `${day.label} ${day.count}`).join(', ')}`}
-              >
-                <div className="ov-chart-yaxis" aria-hidden="true">
-                  {chartModel.ticks.map((tick, idx) => (
-                    <span key={`${tick}-${idx}`}>{formatTick(tick)}</span>
-                  ))}
-                </div>
-                <div className="ov-chart-plot">
-                  <div className="ov-chart-grid" aria-hidden="true">
-                    {chartModel.ticks.map((_, idx) => (
-                      <span key={idx} className="ov-chart-gridline" />
-                    ))}
-                  </div>
-                  <svg
-                    className="ov-chart"
-                    viewBox={`0 0 ${chartModel.width} ${chartModel.height}`}
-                    preserveAspectRatio="none"
-                    aria-hidden="true"
-                  >
-                    <defs>
-                      <linearGradient id="ov-area-fill" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#4ade80" stopOpacity="0.16" />
-                        <stop offset="100%" stopColor="#4ade80" stopOpacity="0" />
-                      </linearGradient>
-                    </defs>
-                    {chartModel.areaPath && (
-                      <path d={chartModel.areaPath} fill="url(#ov-area-fill)" />
-                    )}
-                    {chartModel.linePath && (
-                      <path
-                        d={chartModel.linePath}
-                        fill="none"
-                        stroke="#4ade80"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        vectorEffect="non-scaling-stroke"
-                      />
-                    )}
-                  </svg>
-                  <div className="ov-chart-xaxis" aria-hidden="true">
-                    {uploadActivity.map((day) => (
-                      <span key={day.key}>{day.label}</span>
-                    ))}
-                  </div>
-                </div>
+              <div className="ov-chart-frame" style={{ height: 220, display: 'block' }}>
+                <LineGraph
+                  data={uploadChartData}
+                  config={uploadChartConfig}
+                  ariaLabel="7-day upload activity"
+                  summary={`Uploads over the last 7 days: ${uploadActivity.map((day) => `${day.label} ${day.count}`).join(', ')}`}
+                />
               </div>
             )}
           </div>

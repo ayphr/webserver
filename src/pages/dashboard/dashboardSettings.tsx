@@ -11,11 +11,12 @@ import { TEMPERATURE_UNIT_OPTIONS, type TemperatureUnit } from '../../lib/temper
 const DEFAULT_TAB_OPTIONS: { value: DashboardTab; label: string }[] = [
   { value: 'overview', label: 'Overview' },
   { value: 'devices', label: 'Devices' },
+  { value: 'modelling', label: 'Modelling' },
+  { value: 'queries', label: 'Queries' },
   { value: 'locations', label: 'Locations' },
+  { value: 'automations', label: 'Automations' },
   { value: 'profile', label: 'Profile' },
   { value: 'credits', label: 'Credits' },
-  { value: 'games', label: 'Games' },
-  { value: 'radio', label: 'Radio' },
   { value: 'team', label: 'Team' },
   { value: 'users', label: 'Users' },
 ];

@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import CodeMirror from '@uiw/react-codemirror';
 import { ayphrCodeTheme } from '../../lib/codeTheme';
@@ -9,7 +9,9 @@ import {
   IconArrowUp,
   IconBell,
   IconBolt,
+  IconBookmark,
   IconBraces,
+  IconClock,
   IconCommand,
   IconCopy,
   IconCopyCheck,
@@ -20,6 +22,7 @@ import {
   IconPlayerPlay,
   IconSearch,
   IconTable,
+  IconTrash,
   IconWand,
 } from '@tabler/icons-react';
 import {
@@ -39,6 +42,7 @@ import {
   type DeviceSummary,
   type QueryDraft,
   type QueryType,
+  type SavedQueryRecord,
   type SelfUser,
 } from '@common';
 import { api } from '../../lib/api';
@@ -48,8 +52,9 @@ import { EXTERNAL_URLS } from '../../lib/externalUrls';
 import { prepareAssistedQuery } from '../../lib/queryAssist';
 import { sqlHover, sqlLanguage, sqlLinter } from '../../lib/sqlEditor';
 import { useDevicesMine } from '../../lib/query/hooks/useDevices';
+import { useToast } from '../../context/ToastContext';
 import { queryKeys } from '../../lib/query';
-import { Button, Input, Pagination, Select, ToggleDropdown, Tooltip } from '../common';
+import { Button, ConfirmDialog, Input, Pagination, Select, ToggleDropdown, Tooltip } from '../common';
 import { createQueryDraft } from './utils';
 import './QueriesPanel.css';
 
@@ -58,6 +63,42 @@ const MAX_JSON_PREVIEW_CHARS = 100_000;
 const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}(?:[T ].*)?$/;
 const IS_MAC = typeof navigator !== 'undefined' && /Mac|iPod|iPhone|iPad/.test(navigator.platform);
 const COPY_FEEDBACK_MS = 1400;
+const RECENT_QUERIES_KEY = 'ayphr:queries:recent:v1';
+const MAX_RECENT_QUERIES = 8;
+
+type RecentQueryItem = {
+  query: string;
+  ranAt: string;
+};
+
+const STARTER_TEMPLATES: ReadonlyArray<{ id: string; label: string; query: string }> = [
+  {
+    id: 'latest-100',
+    label: 'Latest 100 readings',
+    query: 'SELECT timestamp, temperature, humidity, airPressure\nFROM data\nORDER BY timestamp DESC\nLIMIT 100',
+  },
+  {
+    id: 'hourly-avg',
+    label: 'Hourly avg temp',
+    query: "SELECT DATE_TRUNC('hour', timestamp) AS hour, AVG(temperature) AS avg_temp, AVG(humidity) AS avg_humidity\nFROM data\nGROUP BY hour\nORDER BY hour DESC\nLIMIT 48",
+  },
+  {
+    id: 'anomalies',
+    label: 'Anomalies / spikes',
+    query: 'SELECT timestamp, temperature, humidity, airPressure\nFROM data\nWHERE temperature > 30 OR temperature < 5 OR humidity > 85\nORDER BY timestamp DESC\nLIMIT 100',
+  },
+];
+
+function readRecentQueries(): RecentQueryItem[] {
+  try {
+    const raw = localStorage.getItem(RECENT_QUERIES_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.slice(0, MAX_RECENT_QUERIES) : [];
+  } catch {
+    return [];
+  }
+}
 
 type SortState = { column: string; direction: 'asc' | 'desc' } | null;
 type RangePreset = '1h' | '24h' | '7d' | '30d' | 'custom';
@@ -279,6 +320,7 @@ function CopyFeedbackButton({ value, label, className = '' }: CopyFeedbackButton
 }
 
 export const QueriesPanel = ({ user, credits, onCreditsChange, onNavigate, onSaveAsAlert, initialDraftSeed, onConsumeDraftSeed }: QueriesPanelProps) => {
+  const { showToast } = useToast();
   const planFeatures = useMemo(() => getPlanFeaturesForUser(user), [user]);
   const queryClient = useQueryClient();
   const devicesQuery = useDevicesMine();
@@ -302,6 +344,74 @@ export const QueriesPanel = ({ user, credits, onCreditsChange, onNavigate, onSav
   const [assistExplanation, setAssistExplanation] = useState<string | null>(null);
   const [assistError, setAssistError] = useState<string | null>(null);
   const [assistCost, setAssistCost] = useState<number | null>(null);
+
+  const [savedQueries, setSavedQueries] = useState<SavedQueryRecord[]>([]);
+  const [recentQueries, setRecentQueries] = useState<RecentQueryItem[]>(readRecentQueries);
+  const [saveQueryName, setSaveQueryName] = useState('');
+  const [isSavingQuery, setIsSavingQuery] = useState(false);
+  const [isSubmittingSave, setIsSubmittingSave] = useState(false);
+  const [pendingDeleteQuery, setPendingDeleteQuery] = useState<SavedQueryRecord | null>(null);
+  const [isDeletingQuery, setIsDeletingQuery] = useState(false);
+
+  const loadSavedQueries = useCallback(async () => {
+    try {
+      const list = await api.queries.listSaved();
+      setSavedQueries(list);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Failed to load saved queries.', 'error');
+    }
+  }, [showToast]);
+
+  useEffect(() => {
+    void loadSavedQueries();
+  }, [loadSavedQueries]);
+
+  const pushRecentQuery = (queryText: string) => {
+    setRecentQueries((prev) => {
+      const next: RecentQueryItem[] = [
+        { query: queryText, ranAt: new Date().toISOString() },
+        ...prev.filter((item) => item.query !== queryText),
+      ].slice(0, MAX_RECENT_QUERIES);
+      try {
+        localStorage.setItem(RECENT_QUERIES_KEY, JSON.stringify(next));
+      } catch {
+        // Ignore storage quota errors
+      }
+      return next;
+    });
+  };
+
+  const handleSaveCurrentQuery = async () => {
+    if (!trimmedQuery || isSubmittingSave) return;
+    const name = saveQueryName.trim() || trimmedQuery.split('\n')[0]!.slice(0, 40);
+    setIsSubmittingSave(true);
+    try {
+      const created = await api.queries.createSaved({ name, query: trimmedQuery });
+      setSavedQueries((prev) => [created, ...prev]);
+      setSaveQueryName('');
+      setIsSavingQuery(false);
+      showToast(`Saved "${name}" for your team.`, 'success');
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Failed to save query.', 'error');
+    } finally {
+      setIsSubmittingSave(false);
+    }
+  };
+
+  const handleDeleteSavedQuery = async (target: SavedQueryRecord) => {
+    if (isDeletingQuery) return;
+    setIsDeletingQuery(true);
+    try {
+      await api.queries.removeSaved(target.id);
+      setSavedQueries((prev) => prev.filter((item) => item.id !== target.id));
+      showToast(`Deleted "${target.name}".`, 'info');
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Failed to delete saved query.', 'error');
+    } finally {
+      setIsDeletingQuery(false);
+      setPendingDeleteQuery(null);
+    }
+  };
 
   const searchInputId = useId();
   const assistInputId = useId();
@@ -519,7 +629,7 @@ export const QueriesPanel = ({ user, credits, onCreditsChange, onNavigate, onSav
         try {
           onCreditsChange(await api.credits.me());
         } catch {
-          // Ignore credit refresh failures after successful draft.
+          showToast('Query drafted, but could not refresh credit balance.', 'info');
         }
       }
     } catch (err) {
@@ -543,13 +653,14 @@ export const QueriesPanel = ({ user, credits, onCreditsChange, onNavigate, onSav
         type: draft.type,
       });
       setResult(response);
+      pushRecentQuery(trimmedQuery);
       if (onCreditsChange) {
         try {
           const fresh = await api.credits.me();
           onCreditsChange(fresh);
           queryClient.setQueryData(queryKeys.creditsMe(), fresh);
         } catch {
-          // Ignore credit refresh failures; query already succeeded.
+          showToast('Query completed, but could not refresh credit balance.', 'info');
         }
       }
     } catch (err) {
@@ -748,6 +859,85 @@ export const QueriesPanel = ({ user, credits, onCreditsChange, onNavigate, onSav
           </section>
         )}
 
+        <div className="queries-panel__library" aria-label="Query templates, saved queries, and recent history">
+          <div className="queries-panel__library-row">
+            <span className="queries-panel__library-label">Templates</span>
+            <div className="queries-panel__library-chips">
+              {STARTER_TEMPLATES.map((tpl) => (
+                <button
+                  key={tpl.id}
+                  type="button"
+                  className="queries-panel__library-chip"
+                  onClick={() => patchDraft({ query: tpl.query })}
+                >
+                  {tpl.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {savedQueries.length > 0 && (
+            <div className="queries-panel__library-row">
+              <span className="queries-panel__library-label">
+                <IconBookmark size={12} strokeWidth={1.75} aria-hidden="true" />
+                Saved
+              </span>
+              <div className="queries-panel__library-chips">
+                {savedQueries.map((item) => {
+                  const canDelete = item.createdByUuid === user.uuid || user.teamRole === 'manager';
+                  return (
+                    <span key={item.id} className="queries-panel__library-saved">
+                      <button
+                        type="button"
+                        className="queries-panel__library-chip"
+                        title={`${item.query}\n\nSaved by @${item.createdByUsername}`}
+                        onClick={() => patchDraft({ query: item.query })}
+                      >
+                        {item.name}
+                      </button>
+                      {canDelete && (
+                        <button
+                          type="button"
+                          className="queries-panel__library-remove"
+                          aria-label={`Delete saved query ${item.name}`}
+                          onClick={() => setPendingDeleteQuery(item)}
+                        >
+                          <IconTrash size={11} strokeWidth={1.75} aria-hidden="true" />
+                        </button>
+                      )}
+                    </span>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {recentQueries.length > 0 && (
+            <div className="queries-panel__library-row">
+              <span className="queries-panel__library-label">
+                <IconClock size={12} strokeWidth={1.75} aria-hidden="true" />
+                Recent
+              </span>
+              <div className="queries-panel__library-chips">
+                {recentQueries.slice(0, 5).map((item) => {
+                  const preview = item.query.replace(/\s+/g, ' ').trim();
+                  return (
+                    <button
+                      key={item.ranAt}
+                      type="button"
+                      className="queries-panel__library-chip queries-panel__library-chip--mono"
+                      title={item.query}
+                      onClick={() => patchDraft({ query: item.query })}
+                    >
+                      {preview.length > 36 ? `${preview.slice(0, 36)}…` : preview}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </div>
+
         <section className="queries-panel__workbench" aria-label="SQL query workbench">
           <div className="queries-panel__scope-bar">
             <ToggleDropdown
@@ -883,6 +1073,39 @@ export const QueriesPanel = ({ user, credits, onCreditsChange, onNavigate, onSav
             </div>
 
             <div className="queries-panel__run-group">
+              {isSavingQuery ? (
+                <div className="queries-panel__save-inline">
+                  <Input
+                    aria-label="Saved query name"
+                    placeholder="Query name…"
+                    value={saveQueryName}
+                    onChange={(event) => setSaveQueryName(event.target.value)}
+                    disabled={isSubmittingSave}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter') void handleSaveCurrentQuery();
+                      if (event.key === 'Escape') setIsSavingQuery(false);
+                    }}
+                  />
+                  <Button
+                    variant="secondary"
+                    isLoading={isSubmittingSave}
+                    disabled={isSubmittingSave}
+                    onClick={() => void handleSaveCurrentQuery()}
+                  >
+                    Save
+                  </Button>
+                </div>
+              ) : (
+                <Button
+                  variant="secondary"
+                  onClick={() => setIsSavingQuery(true)}
+                  disabled={!trimmedQuery}
+                  title="Save query for your whole team"
+                >
+                  <IconBookmark size={15} strokeWidth={1.5} aria-hidden="true" />
+                  <span>Save</span>
+                </Button>
+              )}
               {onSaveAsAlert && (() => {
                 const canSaveAsAlert = validation.valid
                   && selectedSerials.length > 0
@@ -1105,6 +1328,19 @@ export const QueriesPanel = ({ user, credits, onCreditsChange, onNavigate, onSav
           </section>
         )}
       </div>
+
+      <ConfirmDialog
+        isOpen={pendingDeleteQuery !== null}
+        onCancel={() => setPendingDeleteQuery(null)}
+        onConfirm={() => {
+          if (pendingDeleteQuery) void handleDeleteSavedQuery(pendingDeleteQuery);
+        }}
+        title="Delete saved query?"
+        confirmText="Delete"
+        isDangerous
+      >
+        <p>This will remove <strong>{pendingDeleteQuery?.name}</strong> for everyone on your team.</p>
+      </ConfirmDialog>
     </div>
   );
 };

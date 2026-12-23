@@ -17,6 +17,7 @@ import { pruneOwnerDataPoints } from '../api/routes/deviceRetention';
 import { evaluateAlertsForDevice } from './alerts';
 import { queueDeviceLog } from './deviceLogService';
 import { createLogger } from './logger';
+import { publishDataUpdateToScope } from './dataRealtime';
 
 const log = createLogger('device-upload');
 
@@ -133,6 +134,9 @@ export async function uploadDeviceTelemetry(params: {
       ...(userAgent ? { userAgent } : {}),
     },
   });
+
+  publishDataUpdateToScope(device.teamId, 'devices', device.serial);
+  publishDataUpdateToScope(device.teamId, 'device_data', device.serial);
 
   return {
     kind: 'accepted',

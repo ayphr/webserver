@@ -12,6 +12,7 @@ import {
 import { getPlanFeatures } from '@common';
 import { getTeamContext } from '../../lib/teamContext';
 import { parseName } from '../../lib/deviceValidation';
+import { publishDataUpdateToScope } from '../../lib/dataRealtime';
 import type { Location, User } from '@common';
 
 const handleListMine = requireAuth(async (_request, user: User) => {
@@ -50,6 +51,7 @@ const handleCreate = requireAuth(async (request, user: User) => {
   };
 
   const created = await createLocation(location);
+  publishDataUpdateToScope(scopeUuid, 'locations');
   return json({ location: created }, 201);
 });
 
@@ -85,6 +87,7 @@ const handleUpdate = requireAuth(async (request, user: User, params) => {
   }
 
   const updated = await updateLocation(id, updates);
+  publishDataUpdateToScope(scopeUuid, 'locations');
   return json({ location: updated });
 });
 
@@ -103,6 +106,7 @@ const handleDelete = requireAuth(async (_request, user: User, params) => {
 
   const deleted = await deleteLocation(id, scopeUuid);
   if (!deleted) return json({ error: 'not found' }, 404);
+  publishDataUpdateToScope(scopeUuid, 'locations');
   return json({ deleted: true });
 });
 

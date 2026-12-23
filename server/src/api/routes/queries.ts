@@ -1,10 +1,15 @@
 import { randomUUID } from 'node:crypto';
 import {
+  MAX_SAVED_QUERIES_PER_TEAM,
   QUERY_ASSIST_PROMPT_MAX_LENGTH,
   QUERY_TYPES,
+  SAVED_QUERY_NAME_MAX_LENGTH,
+  SAVED_QUERY_SQL_MAX_LENGTH,
   estimateAssistantUsageCredits,
   type QueryAssistRequest,
   type QueryType,
+  type SavedQueryCreateInput,
+  type SavedQueryRecord,
   type User,
 } from '@common';
 import {
@@ -13,7 +18,16 @@ import {
   releaseCredits,
   settleCreditHold,
 } from '../../lib/credits';
-import { countDataPointsForDevice, getDeviceBySerial } from '../../lib/db';
+import {
+  countDataPointsForDevice,
+  countSavedQueriesForTeamId,
+  createSavedQuery,
+  deleteSavedQuery,
+  getDeviceBySerial,
+  getSavedQueriesForTeamId,
+  getSavedQueryById,
+} from '../../lib/db';
+import { getTeamContext } from '../../lib/teamContext';
 import { getTeamScopeUuid } from '../../lib/db/teams';
 import { parseSerial } from '../../lib/deviceValidation';
 import {
@@ -30,6 +44,7 @@ import { assistantRateLimitedTotal } from '../../lib/metrics';
 import { createRateLimiter, tooManyRequests } from '../../lib/rateLimit';
 import { featureDisabledResponse, isIrisEnabled, isQueriesEnabled } from '../../lib/systemControls';
 import { requireAuth } from '../auth';
+import { publishDataUpdateToScope } from '../../lib/dataRealtime';
 
 const log = createLogger('query-assist');
 const queryAssistLimiter = createRateLimiter(60 * 60 * 1000, 30, 'query-assist');
@@ -257,4 +272,74 @@ export const handleQueryAssist = requireAuth(async (request, user: User) => {
     log.error({ error, userUuid: user.uuid, referenceId }, 'failed to generate a SQL query');
     return json({ error: 'Iris could not write a query. Try again.' }, 500);
   }
+});
+
+export function parseSavedQueryInput(raw: unknown): { ok: true; value: SavedQueryCreateInput } | { ok: false; error: string } {
+  if (!isRecord(raw)) {
+    return { ok: false, error: 'invalid payload' };
+  }
+  const name = typeof raw.name === 'string' ? raw.name.trim() : '';
+  if (!name || name.length > SAVED_QUERY_NAME_MAX_LENGTH) {
+    return { ok: false, error: `Name must be between 1 and ${SAVED_QUERY_NAME_MAX_LENGTH} characters.` };
+  }
+  const query = typeof raw.query === 'string' ? raw.query.trim() : '';
+  if (!query || query.length > SAVED_QUERY_SQL_MAX_LENGTH) {
+    return { ok: false, error: `Query must be between 1 and ${SAVED_QUERY_SQL_MAX_LENGTH} characters.` };
+  }
+  return { ok: true, value: { name, query } };
+}
+
+function canDeleteSavedQuery(createdByUuid: string, userUuid: string, inTeam: boolean, role?: string): boolean {
+  if (createdByUuid === userUuid) return true;
+  if (inTeam && role === 'manager') return true;
+  return false;
+}
+
+export const handleSavedQueriesList = requireAuth(async (_request, user: User) => {
+  const { scopeUuid } = await getTeamContext(user);
+  const queries = await getSavedQueriesForTeamId(scopeUuid, MAX_SAVED_QUERIES_PER_TEAM);
+  return json({ queries });
+});
+
+export const handleSavedQueryCreate = requireAuth(async (request, user: User) => {
+  const body = await readJsonBody<unknown>(request);
+  const parsed = parseSavedQueryInput(body);
+  if (!parsed.ok) return json({ error: parsed.error }, 400);
+
+  const { scopeUuid } = await getTeamContext(user);
+  const count = await countSavedQueriesForTeamId(scopeUuid);
+  if (count >= MAX_SAVED_QUERIES_PER_TEAM) {
+    return json({ error: `Saved query limit reached (${MAX_SAVED_QUERIES_PER_TEAM}).` }, 409);
+  }
+
+  const record: SavedQueryRecord = {
+    id: randomUUID(),
+    teamId: scopeUuid,
+    createdByUuid: user.uuid,
+    createdByUsername: user.username,
+    name: parsed.value.name,
+    query: parsed.value.query,
+    savedAt: new Date(),
+  };
+  const created = await createSavedQuery(record);
+  publishDataUpdateToScope(scopeUuid, 'queries');
+  return json({ query: created }, 201);
+});
+
+export const handleSavedQueryDelete = requireAuth(async (_request, user: User, params) => {
+  const id = typeof params.id === 'string' ? params.id : '';
+  if (!id) return json({ error: 'invalid id' }, 400);
+
+  const { scopeUuid, team, role } = await getTeamContext(user);
+  const existing = await getSavedQueryById(id);
+  if (!existing) return json({ error: 'not found' }, 404);
+  if (existing.teamId !== scopeUuid) return json({ error: 'forbidden' }, 403);
+  if (!canDeleteSavedQuery(existing.createdByUuid, user.uuid, Boolean(team), role)) {
+    return json({ error: 'only the creator or a team manager can delete this query' }, 403);
+  }
+
+  const deleted = await deleteSavedQuery(id, scopeUuid);
+  if (!deleted) return json({ error: 'not found' }, 404);
+  publishDataUpdateToScope(scopeUuid, 'queries');
+  return json({ deleted: true });
 });

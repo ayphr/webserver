@@ -3,7 +3,6 @@ import { createDevicesApi } from './devices';
 import { createAlertsApi } from './alerts';
 import { createLocationsApi } from './locations';
 import { createForecastsApi } from './forecasts';
-import { createGamesApi } from './games';
 import { createRequestClient, type ApiClientConfig, type RequestClient } from './client';
 import { createPunishmentsApi } from './punishments';
 import { createStaffApi } from './staff';
@@ -30,7 +29,6 @@ export type AyphrApiClient = RequestClient & {
   getStatus: () => Promise<string>;
   getSystemControls: () => Promise<import('@common').PublicSystemControlsPayload>;
   auth: ReturnType<typeof createAuthApi>;
-  games: ReturnType<typeof createGamesApi>;
   users: ReturnType<typeof createUsersApi>;
   profile: ReturnType<typeof createProfileApi>;
   punishments: ReturnType<typeof createPunishmentsApi>;
@@ -88,7 +86,6 @@ export function createApiClient(config: ApiClientConfig = {}): AyphrApiClient {
     alerts: createAlertsApi(client),
     locations: createLocationsApi(client),
     forecasts: createForecastsApi(client),
-    games: createGamesApi(client),
     staff: createStaffApi(client),
     sessions: createSessionsApi(client),
     credits: createCreditsApi(client),

@@ -86,7 +86,12 @@ import {
   handleDeviceTokensList,
   handleDeviceTokenRevoke,
 } from './routes/devices';
-import { handleQueryAssist } from './routes/queries';
+import {
+  handleQueryAssist,
+  handleSavedQueriesList,
+  handleSavedQueryCreate,
+  handleSavedQueryDelete,
+} from './routes/queries';
 import { handleLocationsListMine, handleLocationCreate, handleLocationGet, handleLocationUpdate, handleLocationDelete } from './routes/locations';
 import {
   handleSavedForecastsListMine,
@@ -119,7 +124,6 @@ import {
 import { handleAvatarDelete, handleAvatarGet, handleAvatarUpload } from './routes/avatars';
 import { handleUserByUuid, handleMe as handleUsersMe, handleUsernameChange } from './routes/users';
 import { handleCreditsMe, handleCreditsTransactions, handleCreditsCheckout } from './routes/credits';
-import { handleGetBests as handleGamesBestsGet, handleUpdateBest as handleGamesBestsUpdate } from './routes/games';
 import {
   handleAssistantChatCreate,
   handleAssistantChatMove,
@@ -249,8 +253,6 @@ const ROUTES: readonly RouteDefinition[] = [
   { method: 'GET', path: '/api/credits/me', handle: handleCreditsMe },
   { method: 'GET', path: '/api/credits/transactions', handle: handleCreditsTransactions },
   { method: 'POST', path: '/api/credits/checkout', handle: handleCreditsCheckout },
-  { method: 'GET', path: '/api/games/bests', handle: handleGamesBestsGet },
-  { method: 'POST', path: '/api/games/bests', handle: handleGamesBestsUpdate },
   { method: 'GET', path: '/api/assistant', handle: handleAssistantGetState },
   { method: 'PATCH', path: '/api/assistant/preferences', handle: handleAssistantPreferencesUpdate },
   { method: 'PATCH', path: '/api/assistant/selection', handle: handleAssistantSelectionUpdate },
@@ -352,6 +354,9 @@ const ROUTES: readonly RouteDefinition[] = [
   { method: 'GET', path: '/api/devices/activity', handle: handleUploadActivity },
   { method: 'POST', path: '/api/devices/query', handle: handleQueryDevices },
   { method: 'POST', path: '/api/queries/assist', handle: handleQueryAssist },
+  { method: 'GET', path: '/api/queries/saved', handle: handleSavedQueriesList },
+  { method: 'POST', path: '/api/queries/saved', handle: handleSavedQueryCreate },
+  { method: 'DELETE', path: '/api/queries/saved/:id', handle: handleSavedQueryDelete },
   { method: 'GET', path: '/api/devices/:serial/data', handle: handleDeviceGetData },
   { method: 'GET', path: '/api/devices/:serial/data/export', handle: handleExportDeviceData },
   { method: 'POST', path: '/api/devices/:serial/data/fill', handle: handleDeviceDataFill },

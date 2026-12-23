@@ -12,6 +12,7 @@ import { parseName } from '../../lib/deviceValidation';
 import { requireAlertsAndWebhooksPlan } from '../../lib/planAccess';
 import { featureDisabledResponse, isAutomationsEnabled } from '../../lib/systemControls';
 import { getTeamContext } from '../../lib/teamContext';
+import { publishDataUpdateToScope } from '../../lib/dataRealtime';
 import { postToPinnedWebhook, validateWebhookUrl } from '../../lib/webhookUrl';
 import type { Integration, IntegrationProvider, User } from '@common';
 
@@ -70,6 +71,7 @@ const handleCreate = requireAuth(async (request, user: User) => {
   };
 
   const created = await createIntegration(integration);
+  publishDataUpdateToScope(scopeUuid, 'integrations');
   return json({ integration: created }, 201);
 });
 
@@ -129,6 +131,7 @@ const handleUpdate = requireAuth(async (request, user: User, params) => {
 
   const updated = await updateIntegration(id, updates);
   if (!updated) return json({ error: 'not found' }, 404);
+  publishDataUpdateToScope(scopeUuid, 'integrations');
   return json({ integration: updated });
 });
 
@@ -149,6 +152,7 @@ const handleDelete = requireAuth(async (_request, user: User, params) => {
 
   const deleted = await deleteIntegration(id, scopeUuid);
   if (!deleted) return json({ error: 'not found' }, 404);
+  publishDataUpdateToScope(scopeUuid, 'integrations');
   return json({ deleted: true });
 });
 

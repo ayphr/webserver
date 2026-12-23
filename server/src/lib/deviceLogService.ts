@@ -9,6 +9,7 @@ import {
 } from './db/internal';
 import { createLogger } from './logger';
 import { parseIsoTimestamp } from './deviceExportService';
+import { publishDataUpdateToScope } from './dataRealtime';
 
 const log = createLogger('device-logs');
 
@@ -111,6 +112,9 @@ export async function recordDeviceLog(input: DeviceLogInput): Promise<DeviceLog>
   const logs = await getCollection('deviceLogs');
   trackMongoOperation('insertOne', DEVICE_LOGS_COLLECTION);
   await logs.insertOne(normalizeDateValues(entry));
+  if (input.teamId && input.serial !== undefined) {
+    publishDataUpdateToScope(input.teamId, 'device_logs', input.serial);
+  }
   return entry;
 }
 

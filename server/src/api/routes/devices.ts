@@ -77,6 +77,7 @@ import { deviceQueryQueue } from '../../lib/deviceQueryQueue';
 import { executeSqlQuery, type SqlTelemetryRow } from '../../lib/sqlExecutor';
 import { linkDevice } from '../../lib/deviceLinkService';
 import { uploadDeviceTelemetry } from '../../lib/deviceUploadService';
+import { publishDataUpdateToScope } from '../../lib/dataRealtime';
 import { getDeviceUptime } from '../../lib/deviceUptimeService';
 import {
   countDeviceLogs,
@@ -247,6 +248,7 @@ const handleLink = requireAuth(async (request, user: User) => {
   if (result.kind === 'device-limit') return json({ error: 'device limit reached for your plan' }, 409);
 
   deviceClaimsTotal.inc({ event: 'claimed' });
+  publishDataUpdateToScope(result.device.teamId, 'devices', result.device.serial);
 
   return json({ linked: true, device: toPublicDevice(result.device) }, 200);
 });
@@ -803,6 +805,8 @@ const handleDeleteDeviceDataPoints = requireAuth(async (request, user: User, par
 
   const removed = await deleteDataPointsForDevice(serial, timestamps);
   await invalidateDeviceStatsForOwner(scopeUuid);
+  publishDataUpdateToScope(scopeUuid, 'devices', serial);
+  publishDataUpdateToScope(scopeUuid, 'device_data', serial);
   return json({ serial, removed }, 200);
 });
 
@@ -838,6 +842,7 @@ const handleUpdateDevice = requireAuth(async (request, user: User, params) => {
 
   const updated = await updateDevice(serial, scopeUuid, patch);
   if (!updated) return json({ error: 'failed to update device' }, 500);
+  publishDataUpdateToScope(scopeUuid, 'devices', serial);
 
   return json({ device: toPublicDevice(updated) });
 });
@@ -860,6 +865,7 @@ const handleUnlinkDevice = requireAuth(async (_request, user: User, params) => {
 
   const unlinked = await unlinkDevice(serial, scopeUuid);
   if (!unlinked) return json({ error: 'failed to unlink device' }, 500);
+  publishDataUpdateToScope(scopeUuid, 'devices', serial);
 
   return json({ unlinked: true, serial });
 });
@@ -927,6 +933,8 @@ const handleDeviceDataFill = requireAuth(async (request, user: User, params) => 
   }
 
   await invalidateDeviceStatsForOwner(scopeUuid);
+  publishDataUpdateToScope(scopeUuid, 'devices', serial);
+  publishDataUpdateToScope(scopeUuid, 'device_data', serial);
 
   return json({ serial, count: generated });
 });

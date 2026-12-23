@@ -6,13 +6,11 @@ import {
   IconClipboardList,
   IconCoin,
   IconDatabase,
-  IconDeviceGamepad2,
   IconLayoutGrid,
   IconMapPin,
   IconMessage,
   IconPlaceholder,
   IconPlugConnected,
-  IconRadio,
   IconSettings,
   IconShieldLock,
   IconSparkle2,
@@ -33,8 +31,6 @@ export const BASE_SIDEBAR_TABS: SidebarTabItem[] = [
   { id: 'modelling', name: 'Modelling' },
   { id: 'queries', name: 'Queries' },
   { id: 'locations', name: 'Locations' },
-  { id: 'games', name: 'Games' },
-  { id: 'radio', name: 'Radio' },
   { id: 'assistant', name: 'Iris' },
   { id: 'automations', name: 'Automations' },
 ];
@@ -83,10 +79,6 @@ export function sidebarIconFor(id: string) {
       return <IconTerminal2 size={16} strokeWidth={1.5} />;
     case 'locations':
       return <IconMapPin size={16} strokeWidth={1.5} />;
-    case 'games':
-      return <IconDeviceGamepad2 size={16} strokeWidth={1.5} />;
-    case 'radio':
-      return <IconRadio size={16} strokeWidth={1.5} />;
     case 'users':
       return <IconUsers size={16} strokeWidth={1.5} />;
     case 'appeals':

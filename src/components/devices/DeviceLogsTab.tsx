@@ -102,7 +102,6 @@ export function DeviceLogsTab({ serial }: Readonly<DeviceLogsTabProps>) {
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [showDateRange, setShowDateRange] = useState(false);
-  const [isHidden, setIsHidden] = useState(() => document.visibilityState === 'hidden');
   const [isExporting, setIsExporting] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -151,19 +150,6 @@ export function DeviceLogsTab({ serial }: Readonly<DeviceLogsTabProps>) {
       setPage(Math.max(1, logsQuery.data.totalPages));
     }
   }, [logsQuery.data, page]);
-
-  // Auto-refresh pauses entirely while the tab is hidden or a request is in flight.
-  useEffect(() => {
-    const handleVisibility = () => setIsHidden(document.visibilityState === 'hidden');
-    document.addEventListener('visibilitychange', handleVisibility);
-    return () => document.removeEventListener('visibilitychange', handleVisibility);
-  }, []);
-
-  useEffect(() => {
-    if (isHidden || logsQuery.isFetching) return;
-    const timer = window.setInterval(() => { void logsQuery.refetch(); }, 10_000);
-    return () => window.clearInterval(timer);
-  }, [isHidden, logsQuery]);
 
   useEffect(() => () => {
     if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
@@ -233,7 +219,6 @@ export function DeviceLogsTab({ serial }: Readonly<DeviceLogsTabProps>) {
       <div className="device-logs__toolbar">
         <span className="device-logs__summary">
           Recent activity · retained for 30 days · {data.total} entr{data.total === 1 ? 'y' : 'ies'}
-          {isHidden && ' · auto-refresh paused while hidden'}
         </span>
         <div className="device-logs__toolbar-actions">
           <Button

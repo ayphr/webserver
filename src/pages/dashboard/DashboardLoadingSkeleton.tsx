@@ -7,7 +7,7 @@ type DashboardLoadingSkeletonProps = {
 };
 
 const getPanelClassName = (activeTab: string) => {
-  if (activeTab === 'users' || activeTab === 'games' || activeTab === 'radio') {
+  if (activeTab === 'users' || activeTab === 'modelling') {
     return 'dashboard-panel--full';
   }
 

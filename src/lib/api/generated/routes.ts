@@ -165,16 +165,6 @@ export const API_ROUTES = [
   },
   {
     method: 'GET',
-    path: '/api/v1/games/bests',
-    operationId: 'getGamesBests',
-  },
-  {
-    method: 'POST',
-    path: '/api/v1/games/bests',
-    operationId: 'postGamesBests',
-  },
-  {
-    method: 'GET',
     path: '/api/v1/assistant',
     operationId: 'getAssistant',
   },
@@ -640,6 +630,21 @@ export const API_ROUTES = [
   },
   {
     method: 'GET',
+    path: '/api/v1/queries/saved',
+    operationId: 'getQueriesSaved',
+  },
+  {
+    method: 'POST',
+    path: '/api/v1/queries/saved',
+    operationId: 'postQueriesSaved',
+  },
+  {
+    method: 'DELETE',
+    path: '/api/v1/queries/saved/:id',
+    operationId: 'deleteQueriesSavedId',
+  },
+  {
+    method: 'GET',
     path: '/api/v1/devices/:serial/data',
     operationId: 'getDevicesSerialData',
   },
@@ -1059,8 +1064,6 @@ export const API_PATHS = {
   getCreditsMe: '/api/v1/credits/me',
   getCreditsTransactions: '/api/v1/credits/transactions',
   postCreditsCheckout: '/api/v1/credits/checkout',
-  getGamesBests: '/api/v1/games/bests',
-  postGamesBests: '/api/v1/games/bests',
   getAssistant: '/api/v1/assistant',
   patchAssistantPreferences: '/api/v1/assistant/preferences',
   patchAssistantSelection: '/api/v1/assistant/selection',
@@ -1154,6 +1157,9 @@ export const API_PATHS = {
   getDevicesActivity: '/api/v1/devices/activity',
   postDevicesQuery: '/api/v1/devices/query',
   postQueriesAssist: '/api/v1/queries/assist',
+  getQueriesSaved: '/api/v1/queries/saved',
+  postQueriesSaved: '/api/v1/queries/saved',
+  deleteQueriesSavedId: '/api/v1/queries/saved/:id',
   getDevicesSerialData: '/api/v1/devices/:serial/data',
   getDevicesSerialDataExport: '/api/v1/devices/:serial/data/export',
   postDevicesSerialDataFill: '/api/v1/devices/:serial/data/fill',

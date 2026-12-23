@@ -2,6 +2,7 @@ import { json } from '../../lib/http';
 import { getSessionToken, requireAuth } from '../auth';
 import { deleteSession, getSessionById, getSessionsForUserUuid } from '../../lib/db';
 import { hashToken } from '../../lib/tokens';
+import { publishDataUpdateToUser } from '../../lib/dataRealtime';
 import type { SessionInfo } from '@common';
 
 const guardOptions = { allowSuspended: true, allowPolicyPending: true, allowEmailMissing: true };
@@ -38,6 +39,7 @@ const handleRevoke = requireAuth(async (_request, user, params) => {
   }
 
   await deleteSession(session.id);
+  publishDataUpdateToUser(user.uuid, 'session_revoked');
 
   return new Response(null, { status: 204 });
 }, guardOptions);

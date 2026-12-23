@@ -30,7 +30,7 @@ import {
   type AssistantPermissionLevel,
   type AssistantTemperatureUnit,
   type AssistantStreamClientMessage,
-  type AssistantStreamServerMessage,
+  type RealtimeServerMessage,
   type AssistantThinkingStatus,
   type AssistantToolCall,
   type AssistantToolPermission,
@@ -82,6 +82,7 @@ import { notifyUser } from '../lib/notifications';
 import { subscribeToNotifications } from '../lib/notificationRealtime';
 import { subscribeToPolicyUpdates } from '../lib/policyRealtime';
 import { subscribeToSystemControlUpdates } from '../lib/systemControlsRealtime';
+import { subscribeToDataUpdates } from '../lib/dataRealtime';
 import { isGlobalServiceSuspended, isIrisEnabled } from '../lib/systemControls';
 import { getUserFromToken } from './auth';
 import {
@@ -181,6 +182,7 @@ const toolResponseHandlers: HandlerMap<ToolResponseHandler> = new Map();
 const notificationUnsubscribers = new WeakMap<AssistantWebSocket, () => void>();
 const policyUnsubscribers = new WeakMap<AssistantWebSocket, () => void>();
 const systemControlUnsubscribers = new WeakMap<AssistantWebSocket, () => void>();
+const dataUpdateUnsubscribers = new WeakMap<AssistantWebSocket, () => void>();
 
 const isOneOf = <T extends string>(values: readonly T[], value: unknown): value is T =>
   typeof value === 'string' && values.includes(value as T);
@@ -188,7 +190,7 @@ const isOneOf = <T extends string>(values: readonly T[], value: unknown): value 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
-const send = (ws: AssistantWebSocket, message: AssistantStreamServerMessage) => {
+const send = (ws: AssistantWebSocket, message: RealtimeServerMessage) => {
   if (ws.readyState !== 1) return;
   ws.send(JSON.stringify(message));
 };
@@ -1885,6 +1887,17 @@ const attachUserSubscriptions = (ws: AssistantWebSocket, userUuid: string) => {
     ws,
     subscribeToSystemControlUpdates((event) => send(ws, event)),
   );
+  // Subscribe immediately on userUuid, then upgrade to team scope if the user belongs to one.
+  let activeUnsub = subscribeToDataUpdates(userUuid, userUuid, (event) => send(ws, event));
+  dataUpdateUnsubscribers.set(ws, () => activeUnsub());
+  void getUserFromUuid(userUuid)
+    .then((user) => (user ? getTeamForUser(user) : null))
+    .then((team) => {
+      if (!team || ws.readyState !== 1 || !dataUpdateUnsubscribers.has(ws)) return;
+      activeUnsub();
+      activeUnsub = subscribeToDataUpdates(userUuid, team.id, (event) => send(ws, event));
+    })
+    .catch(() => {});
 };
 
 const handleMessage = async (ws: AssistantWebSocket, raw: string | Buffer<ArrayBuffer>) => {
@@ -2052,5 +2065,7 @@ export const assistantWebSocket: WebSocketHandler<AssistantSocketData> = {
     policyUnsubscribers.delete(ws);
     systemControlUnsubscribers.get(ws)?.();
     systemControlUnsubscribers.delete(ws);
+    dataUpdateUnsubscribers.get(ws)?.();
+    dataUpdateUnsubscribers.delete(ws);
   },
 };

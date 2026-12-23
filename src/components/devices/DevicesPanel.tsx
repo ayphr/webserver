@@ -23,6 +23,7 @@ import {
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { formatDuration, getPlanFeaturesForUser, type CreditBalance, type DataPoint, type DeviceSummary, type DeviceUptime } from '@common';
 import { api } from '../../lib/api';
+import { realtimeStream } from '../../lib/realtimeStream';
 import { useTemperatureUnit } from '../../context';
 import { Skeleton, SkeletonRows } from '../common/Skeleton';
 import { useDevicesMine } from '../../lib/query/hooks/useDevices';
@@ -43,7 +44,6 @@ import { buildSeriesDataWithGaps, computeGapThresholdFromSorted } from '../../li
 import type { DashboardTarget, DeviceDetailTab, DeviceRouteState } from '../../lib/dashboardRoutes';
 import { DeviceExportModal } from './DeviceExportModal';
 import { DataFillModal } from './DataFillModal';
-import { ForecastTab } from './ForecastTab';
 import { TokensTab } from './TokensTab';
 import { DeviceLogsTab } from './DeviceLogsTab';
 import '../common/Tabs.css';
@@ -174,7 +174,7 @@ function getStoredGraphMode(): GraphMode {
     return 'combined';
   }
 }
-const DETAIL_TABS: readonly DetailTab[] = ['graphs', 'forecasts', 'tokens', 'logs', 'settings'];
+const DETAIL_TABS: readonly DetailTab[] = ['graphs', 'tokens', 'logs', 'settings'];
 type Props = {
   activeDevice?: DeviceRouteState | null;
   onNavigate?: (target: string | DashboardTarget) => void;
@@ -271,7 +271,6 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, headerActionsEl 
   const [isGraphExportMenuOpen, setIsGraphExportMenuOpen] = useState(false);
   const [isExportingGraph, setIsExportingGraph] = useState(false);
   const graphBodyRef = useRef<HTMLDivElement>(null);
-  const forecastBodyRef = useRef<HTMLDivElement>(null);
   const graphExportMenuRef = useRef<HTMLDivElement>(null);
   useDismiss(graphExportMenuRef, () => setIsGraphExportMenuOpen(false), { enabled: isGraphExportMenuOpen });
   const { enabled: enabledSeries, setEnabled: setEnabledSeries } = useEnabledSeries();
@@ -353,7 +352,7 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, headerActionsEl 
   }, [graphMode]);
 
   const toggleGraphFullscreen = useCallback(async () => {
-    const targetEl = detailTab === 'forecasts' ? forecastBodyRef.current : graphBodyRef.current;
+    const targetEl = graphBodyRef.current;
     if (!isGraphFullscreen) {
       if (targetEl && typeof targetEl.requestFullscreen === 'function') {
         try {
@@ -376,13 +375,13 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, headerActionsEl 
       }
     }
     setIsGraphFullscreen(false);
-  }, [detailTab, isGraphFullscreen]);
+  }, [isGraphFullscreen]);
 
   // Keep fullscreen state synced with browser fullscreen changes and Escape key
   useEffect(() => {
     const handleFullscreenChange = () => {
       const active = document.fullscreenElement;
-      if (!active && (graphBodyRef.current || forecastBodyRef.current)) {
+      if (!active && graphBodyRef.current) {
         setIsGraphFullscreen(false);
       }
     };
@@ -523,7 +522,7 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, headerActionsEl 
 
   const hasSelectedDevice = Boolean(selectedDevice);
 
-  // Load telemetry data points when a device is selected and tab is 'graphs', and poll automatically while visible.
+  // Load telemetry data points when a device is selected and tab is 'graphs', and refresh via socket events.
   useEffect(() => {
     if (!hasSelectedDevice || view !== 'detail' || selectedSerial === null || detailTab !== 'graphs') return;
     let cancelled = false;
@@ -550,15 +549,15 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, headerActionsEl 
     };
 
     void run(true);
-    const timer = window.setInterval(() => {
-      if (document.visibilityState === 'visible') {
+    const unsub = realtimeStream.onDataUpdated((event) => {
+      if ((event.scope === 'device_data' || event.scope === 'devices') && event.serial === selectedSerial) {
         void run(false);
       }
-    }, 30_000);
+    });
 
     return () => {
       cancelled = true;
-      window.clearInterval(timer);
+      unsub();
     };
   }, [hasSelectedDevice, view, selectedSerial, detailTab, period]);
 
@@ -572,12 +571,14 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, headerActionsEl 
         .catch(() => { if (!cancelled) setUptime(null); });
     };
     fetchUptime();
-    const timer = window.setInterval(() => {
-      if (document.visibilityState === 'visible') fetchUptime();
-    }, 30_000);
+    const unsub = realtimeStream.onDataUpdated((event) => {
+      if ((event.scope === 'device_data' || event.scope === 'devices') && event.serial === selectedSerial) {
+        fetchUptime();
+      }
+    });
     return () => {
       cancelled = true;
-      window.clearInterval(timer);
+      unsub();
     };
   }, [selectedDevice, view, selectedSerial]);
 
@@ -1019,8 +1020,7 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, headerActionsEl 
   const online = isDeviceOnline(selectedDevice);
   const latest = selectedDevice.latestDataPoint;
   const canFullscreenGraph =
-    detailTab === 'forecasts' ||
-    (detailTab === 'graphs' && dataPoints.length > 0 && enabledDefs.length > 0 && (graphMode === 'combined' || graphMode === 'separate'));
+    detailTab === 'graphs' && dataPoints.length > 0 && enabledDefs.length > 0 && (graphMode === 'combined' || graphMode === 'separate');
   const canExportGraphImage =
     detailTab === 'graphs' && dataPoints.length > 0 && enabledDefs.length > 0 && (graphMode === 'combined' || graphMode === 'separate');
 
@@ -1070,7 +1070,7 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, headerActionsEl 
               <IconArrowLeft aria-hidden="true" size={16} strokeWidth={1.75} />
               Back
             </Button>
-            {detailTab !== 'forecasts' && detailTab !== 'settings' && detailTab !== 'tokens' && detailTab !== 'logs' && (
+            {detailTab !== 'settings' && detailTab !== 'tokens' && detailTab !== 'logs' && (
               <Button variant="secondary" onClick={() => setIsDataFillOpen(true)}>
                 <IconDatabase aria-hidden="true" size={16} strokeWidth={1.75} />
                 Data fill
@@ -1177,13 +1177,11 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, headerActionsEl 
           >
             {tab === 'graphs'
               ? 'Telemetry & Graphs'
-              : tab === 'forecasts'
-                ? 'Forecasts'
-                : tab === 'tokens'
-                  ? 'Tokens'
-                  : tab === 'logs'
-                    ? 'Logs'
-                    : 'Settings'}
+              : tab === 'tokens'
+                ? 'Tokens'
+                : tab === 'logs'
+                  ? 'Logs'
+                  : 'Settings'}
           </button>
         ))}
       </div>
@@ -1519,40 +1517,6 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, headerActionsEl 
           </div>
         )}
 
-        {/* FORECASTS TAB */}
-        {detailTab === 'forecasts' && selectedDevice && (
-          <div
-            ref={forecastBodyRef}
-            className={`devices__graphs-body ${isGraphFullscreen ? 'is-fullscreen' : ''}`}
-          >
-            <div className="devices__graph-top-actions">
-              <Tooltip content={isGraphFullscreen ? 'Exit fullscreen' : 'View graph fullscreen'}>
-                <button
-                  type="button"
-                  className="devices__fullscreen-btn"
-                  onClick={() => void toggleGraphFullscreen()}
-                  aria-label={isGraphFullscreen ? 'Exit fullscreen' : 'View graph fullscreen'}
-                  aria-pressed={isGraphFullscreen}
-                >
-                  {isGraphFullscreen ? (
-                    <IconMinimize aria-hidden="true" size={16} strokeWidth={1.75} />
-                  ) : (
-                    <IconMaximize aria-hidden="true" size={16} strokeWidth={1.75} />
-                  )}
-                </button>
-              </Tooltip>
-            </div>
-            <div className="devices__forecasts">
-              <ForecastTab
-                serial={selectedDevice.serial}
-                locked={!(planFeatures?.forecasts ?? false)}
-                onNavigate={onNavigate}
-                isFullscreen={isGraphFullscreen}
-              />
-            </div>
-          </div>
-        )}
-
         {/* TOKENS TAB */}
         {detailTab === 'tokens' && selectedDevice && (
           <TokensTab
@@ -1673,8 +1637,8 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, headerActionsEl 
               try {
                 const res = await api.devices.getDataPoints(selectedDevice.serial, { period });
                 setDataPoints(res.dataPoints);
-              } catch {
-                // ignore
+              } catch (err) {
+                setError(err instanceof Error ? err.message : 'Data fill completed, but failed to refresh chart.');
               }
             })();
           }}

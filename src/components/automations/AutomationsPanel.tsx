@@ -115,7 +115,6 @@ export function AutomationsPanel({
     queryKey: ['integrations', 'mine'],
     queryFn: () => api.integrations.listMine(),
     enabled: isTeamMember && canUseAlertsAndWebhooks,
-    refetchInterval: 15_000,
   });
   const integrations = useMemo(() => integrationsQuery.data ?? [], [integrationsQuery.data]);
   const integrationById = useMemo(
@@ -126,7 +125,6 @@ export function AutomationsPanel({
   const irisQuery = useQuery({
     queryKey: ['assistant', 'automations'],
     queryFn: async () => (await api.assistant.getAutomations()).automations,
-    refetchInterval: 15_000,
   });
   const irisAutomations: AssistantAutomation[] = useMemo(() => irisQuery.data ?? [], [irisQuery.data]);
 
@@ -134,7 +132,6 @@ export function AutomationsPanel({
   const alertsQuery = useQuery({
     queryKey: ['alerts', 'all', deviceSerialsKey],
     enabled: isTeamMember && canUseAlertsAndWebhooks && devices.length > 0,
-    refetchInterval: 15_000,
     queryFn: async () => {
       const lists = await Promise.all(
         devices.map((d) => api.alerts.list(d.serial).catch(() => [] as DeviceAlert[])),
@@ -181,13 +178,6 @@ export function AutomationsPanel({
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [inlineNotice, setInlineNotice] = useState<Record<string, { ok: boolean; text: string }>>({});
   const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    const timer = window.setInterval(() => {
-      void queryClient.invalidateQueries({ queryKey: ['assistant', 'automations'] });
-    }, 15_000);
-    return () => window.clearInterval(timer);
-  }, [queryClient]);
 
   const totalRulesCount = alerts.length + irisAutomations.length;
   const firingCount = alerts.filter((a) => a.firing).length;
@@ -789,11 +779,11 @@ export function AutomationsPanel({
         <>
           <div className="automations-panel__toolbar">
             <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-              <div className="rule-builder__logic-toggle" role="group" aria-label="Activity view">
+              <div className="automations-panel__filters" role="group" aria-label="Activity view">
                 <button
                   type="button"
                   aria-pressed={activityView === 'recent'}
-                  className={`rule-builder__logic-btn ${activityView === 'recent' ? 'rule-builder__logic-btn--active' : ''}`}
+                  className={`automations-panel__filter-pill ${activityView === 'recent' ? 'automations-panel__filter-pill--active' : ''}`}
                   onClick={() => setActivityView('recent')}
                 >
                   Recent ({recentActivity.length})
@@ -801,7 +791,7 @@ export function AutomationsPanel({
                 <button
                   type="button"
                   aria-pressed={activityView === 'archived'}
-                  className={`rule-builder__logic-btn ${activityView === 'archived' ? 'rule-builder__logic-btn--active' : ''}`}
+                  className={`automations-panel__filter-pill ${activityView === 'archived' ? 'automations-panel__filter-pill--active' : ''}`}
                   onClick={() => setActivityView('archived')}
                 >
                   Archived ({archivedActivity.length})

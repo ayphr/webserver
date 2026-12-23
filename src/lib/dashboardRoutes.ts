@@ -10,8 +10,6 @@ export const DASHBOARD_TABS = [
   'modelling',
   'queries',
   'locations',
-  'games',
-  'radio',
   'assistant',
   'profile',
   'settings',
@@ -28,7 +26,7 @@ export const DASHBOARD_TABS = [
 
 export type DashboardTab = (typeof DASHBOARD_TABS)[number];
 
-export const DEVICE_DETAIL_TABS = ['graphs', 'forecasts', 'alerts', 'tokens', 'logs', 'settings'] as const;
+export const DEVICE_DETAIL_TABS = ['graphs', 'alerts', 'tokens', 'logs', 'settings'] as const;
 export type DeviceDetailTab = (typeof DEVICE_DETAIL_TABS)[number];
 
 export const TEAM_SECTIONS = ['members', 'usage', 'audit', 'settings'] as const;
@@ -39,9 +37,6 @@ export type AutomationsSection = (typeof AUTOMATIONS_SECTIONS)[number];
 
 export const LOCATION_DETAIL_TABS = ['overview', 'devices', 'settings'] as const;
 export type LocationDetailTab = (typeof LOCATION_DETAIL_TABS)[number];
-
-export const GAMES = ['memory', 'minesweeper'] as const;
-export type GameId = (typeof GAMES)[number];
 
 export const STAFF_USER_TABS = ['overview', 'teams', 'usage', 'actions'] as const;
 export type StaffUserTab = (typeof STAFF_USER_TABS)[number];
@@ -80,8 +75,6 @@ export type DashboardTarget = {
   assistant?: AssistantRouteState;
   /** Whether the profile form is open (only meaningful for the profile tab). */
   profileEdit?: boolean;
-  /** Selected game (only meaningful for the games tab). */
-  game?: GameId;
   /** User inspected by staff (only meaningful for the users tab). */
   staffUser?: StaffUserRouteState;
   /** Settings section id or team section id, depending on `tab`. */
@@ -99,7 +92,6 @@ const DETAIL_TAB_SET: ReadonlySet<string> = new Set(DEVICE_DETAIL_TABS);
 const TEAM_SECTION_SET: ReadonlySet<string> = new Set(TEAM_SECTIONS);
 const AUTOMATIONS_SECTION_SET: ReadonlySet<string> = new Set(AUTOMATIONS_SECTIONS);
 const LOCATION_DETAIL_TAB_SET: ReadonlySet<string> = new Set(LOCATION_DETAIL_TABS);
-const GAME_SET: ReadonlySet<string> = new Set(GAMES);
 const STAFF_USER_TAB_SET: ReadonlySet<string> = new Set(STAFF_USER_TABS);
 
 /** Legacy query-string tabs and internal aliases mapped to canonical sections. */
@@ -151,10 +143,6 @@ export function dashboardPath(target: DashboardTarget): string {
 
   if (target.tab === 'profile' && target.profileEdit) {
     return '/dashboard/profile/edit';
-  }
-
-  if (target.tab === 'games' && target.game) {
-    return `/dashboard/games/${target.game}`;
   }
 
   if (target.tab === 'users' && target.staffUser) {
@@ -300,18 +288,6 @@ function parseProfileParts(parts: string[]): ParsedDashboardRoute {
   return invalid({ tab: 'profile' }, '/dashboard/profile');
 }
 
-function parseGamesParts(parts: string[]): ParsedDashboardRoute {
-  if (parts.length === 1) {
-    return { tab: 'games', canonicalPath: '/dashboard/games', valid: true };
-  }
-  const game = parts[1]!;
-  if (parts.length === 2 && GAME_SET.has(game)) {
-    const target: DashboardTarget = { tab: 'games', game: game as GameId };
-    return { ...target, canonicalPath: dashboardPath(target), valid: true };
-  }
-  return invalid({ tab: 'games' }, '/dashboard/games');
-}
-
 function parseStaffUserParts(parts: string[]): ParsedDashboardRoute {
   const rawUuid = parts[1];
   if (!rawUuid) {
@@ -369,8 +345,6 @@ export function parseDashboardPath(pathname: string, legacyTab?: string | null):
   if (head === 'assistant') return parseAssistantParts(parts);
 
   if (head === 'profile') return parseProfileParts(parts);
-
-  if (head === 'games') return parseGamesParts(parts);
 
   if (head === 'users') return parseStaffUserParts(parts);
 

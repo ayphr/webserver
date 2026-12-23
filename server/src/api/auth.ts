@@ -32,6 +32,7 @@ import {
 } from '../lib/cookies';
 import { isSessionDeviceType, parseUserAgent, resolveLocationFromClient } from '../lib/session';
 import { sessionsTotal } from '../lib/metrics';
+import { publishDataUpdateToUser } from '../lib/dataRealtime';
 import type { RouteParams } from './types';
 
 const scrypt = promisify(scryptCallback) as (
@@ -161,12 +162,14 @@ export async function endCurrentSession(request: Request) {
 
 export async function endAllSessions(user: User) {
   await deleteSessionsForUserUuid(user.uuid);
+  publishDataUpdateToUser(user.uuid, 'session_revoked');
 }
 
 export async function endOtherSessions(user: User, request: Request) {
   const token = getSessionToken(request);
   if (!token) return;
   await deleteOtherSessionsForUserUuid(user.uuid, hashToken(token));
+  publishDataUpdateToUser(user.uuid, 'session_revoked');
 }
 
 export async function createUserRecord(user: User, password: string) {

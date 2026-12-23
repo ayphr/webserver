@@ -3,6 +3,7 @@ import { requireAuth } from '../auth';
 import { getUserFromUuid } from '../../lib/db';
 import { startAssistantAutomationNow } from '../../lib/assistantAutomationRunner';
 import { featureDisabledResponse, isAutomationsEnabled } from '../../lib/systemControls';
+import { publishDataUpdateToUser } from '../../lib/dataRealtime';
 import {
   createAssistantAutomation,
   deleteAssistantAutomation,
@@ -72,7 +73,9 @@ export const handleAssistantAutomationCreate = requireAuth(async (request, user)
   const emailError = await requireEmailDestination(user.uuid, input.delivery);
   if (emailError) return emailError;
   try {
-    return json({ automation: await createAssistantAutomation(user.uuid, input) }, 201);
+    const automation = await createAssistantAutomation(user.uuid, input);
+    publishDataUpdateToUser(user.uuid, 'automations');
+    return json({ automation }, 201);
   } catch (error) {
     return json({ error: error instanceof Error ? error.message : 'Could not create automation.' }, 400);
   }
@@ -93,7 +96,9 @@ export const handleAssistantAutomationUpdate = requireAuth(async (request, user,
   if (emailError) return emailError;
   try {
     const automation = await updateAssistantAutomation(user.uuid, id, input);
-    return automation ? json({ automation }) : json({ error: 'Automation not found.' }, 404);
+    if (!automation) return json({ error: 'Automation not found.' }, 404);
+    publishDataUpdateToUser(user.uuid, 'automations');
+    return json({ automation });
   } catch (error) {
     return json({ error: error instanceof Error ? error.message : 'Could not update automation.' }, 400);
   }
@@ -104,7 +109,9 @@ export const handleAssistantAutomationDelete = requireAuth(async (_request, user
   const id = typeof params.id === 'string' ? params.id : '';
   if (!id) return json({ error: 'Invalid automation id.' }, 400);
   const deleted = await deleteAssistantAutomation(user.uuid, id);
-  return deleted ? json({ deleted: true }) : json({ error: 'Automation not found.' }, 404);
+  if (!deleted) return json({ error: 'Automation not found.' }, 404);
+  publishDataUpdateToUser(user.uuid, 'automations');
+  return json({ deleted: true });
 });
 
 export const handleAssistantAutomationRunNow = requireAuth(async (_request, user, params) => {
@@ -116,5 +123,6 @@ export const handleAssistantAutomationRunNow = requireAuth(async (_request, user
   if (result === 'already_running') {
     return json({ error: 'This automation is already running.' }, 409);
   }
+  publishDataUpdateToUser(user.uuid, 'automations');
   return json({ started: true }, 202);
 });

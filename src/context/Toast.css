@@ -1,0 +1,71 @@
+.ayphr-toast-stack {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: var(--z-tooltip);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+  max-width: min(440px, calc(100vw - 32px));
+}
+
+.ayphr-toast {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-control);
+  background: var(--bg-popover);
+  color: var(--text-primary);
+  font-size: 13px;
+  box-shadow: var(--container-shadow);
+  pointer-events: auto;
+  animation: ayphr-rise-sm var(--motion-fast) var(--ease-out-expo) both;
+}
+
+.ayphr-toast--success .ayphr-toast__icon {
+  color: var(--status-success);
+}
+
+.ayphr-toast--error {
+  border-color: var(--status-error-border-strong);
+}
+
+.ayphr-toast--error .ayphr-toast__icon {
+  color: var(--status-error);
+}
+
+.ayphr-toast--info .ayphr-toast__icon {
+  color: var(--text-info);
+}
+
+.ayphr-toast__icon {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.ayphr-toast__message {
+  line-height: 1.35;
+}
+
+.ayphr-toast__close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  padding: 2px;
+  margin-left: 4px;
+  background: transparent;
+  color: var(--text-dim);
+  cursor: pointer;
+  border-radius: var(--radius-xs);
+}
+
+.ayphr-toast__close:hover {
+  color: var(--text-primary);
+}

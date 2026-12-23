@@ -3,6 +3,7 @@ import {
   ASSISTANT_TOOL_PERMISSIONS,
   ASSISTANT_TOOL_STATUSES,
   ASSISTANT_VARIANTS,
+  DATA_UPDATE_SCOPES,
   NOTIFICATION_TYPES,
   PUBLISHED_POLICY_KEYS,
   REALTIME_STREAM_PATH,
@@ -15,6 +16,7 @@ import {
   type AssistantToolResult,
   type AssistantToolStatus,
   type AssistantUserQuestion,
+  type DataUpdatedEvent,
   type PolicyPublishedEvent,
   type PublicSystemControls,
   type RealtimeClientMessage,
@@ -147,12 +149,20 @@ const isSystemControlsUpdatedEvent = (value: unknown): value is SystemControlsUp
   value.type === 'system_controls.updated' &&
   isPublicSystemControls(value.controls);
 
+const isDataUpdatedEvent = (value: unknown): value is DataUpdatedEvent =>
+  isRecord(value) &&
+  value.type === 'data.updated' &&
+  typeof value.scope === 'string' &&
+  DATA_UPDATE_SCOPES.includes(value.scope as never) &&
+  (value.serial === undefined || (typeof value.serial === 'number' && Number.isFinite(value.serial)));
+
 const isServerMessage = (value: unknown): value is RealtimeServerMessage => {
   if (!isRecord(value)) return false;
   if (value.type === 'auth_error') return typeof value.error === 'string';
   if (value.type === 'notification') return isRealtimeNotification(value.notification);
   if (isPolicyPublishedEvent(value)) return true;
   if (isSystemControlsUpdatedEvent(value)) return true;
+  if (isDataUpdatedEvent(value)) return true;
 
   if (typeof value.requestId !== 'string') return false;
   if (value.type === 'thinking') return isThinkingStep(value.step);
@@ -194,8 +204,11 @@ type MessageHandler = (message: RealtimeServerMessage) => void;
 type NotificationHandler = (notification: RealtimeNotification) => void;
 type PolicyPublishedHandler = (event: PolicyPublishedEvent) => void;
 type SystemControlsUpdatedHandler = (event: SystemControlsUpdatedEvent) => void;
+type DataUpdatedHandler = (event: DataUpdatedEvent) => void;
 type AuthErrorHandler = (error: string) => void;
 type DisconnectHandler = () => void;
+export type RealtimeConnectionStatus = 'connected' | 'connecting' | 'disconnected';
+type ConnectionStatusHandler = (status: RealtimeConnectionStatus) => void;
 
 /**
  * Single global WebSocket connection shared across the entire app for
@@ -210,16 +223,35 @@ export class RealtimeStreamClient {
   private reconnectAttempt = 0;
   private retainCount = 0;
   private authFailed = false;
+  private status: RealtimeConnectionStatus = 'disconnected';
 
   private readonly messageHandlers = new Set<MessageHandler>();
   private readonly notificationHandlers = new Set<NotificationHandler>();
   private readonly policyPublishedHandlers = new Set<PolicyPublishedHandler>();
   private readonly systemControlsUpdatedHandlers = new Set<SystemControlsUpdatedHandler>();
+  private readonly dataUpdatedHandlers = new Set<DataUpdatedHandler>();
   private readonly authErrorHandlers = new Set<AuthErrorHandler>();
   private readonly disconnectHandlers = new Set<DisconnectHandler>();
+  private readonly statusHandlers = new Set<ConnectionStatusHandler>();
 
   constructor(url = `${API_BASE_URL.replace(/^http/, 'ws')}${REALTIME_STREAM_PATH}`) {
     this.url = url;
+  }
+
+  getConnectionStatus(): RealtimeConnectionStatus {
+    return this.status;
+  }
+
+  onConnectionChange(handler: ConnectionStatusHandler): () => void {
+    this.statusHandlers.add(handler);
+    handler(this.status);
+    return () => this.statusHandlers.delete(handler);
+  }
+
+  private setStatus(next: RealtimeConnectionStatus) {
+    if (this.status === next) return;
+    this.status = next;
+    for (const handler of this.statusHandlers) handler(next);
   }
 
   /** Keeps the shared connection open and auto-reconnecting until the returned releaser is called. */
@@ -268,6 +300,11 @@ export class RealtimeStreamClient {
     return () => this.systemControlsUpdatedHandlers.delete(handler);
   }
 
+  onDataUpdated(handler: DataUpdatedHandler): () => void {
+    this.dataUpdatedHandlers.add(handler);
+    return () => this.dataUpdatedHandlers.delete(handler);
+  }
+
   onAuthError(handler: AuthErrorHandler): () => void {
     this.authErrorHandlers.add(handler);
     return () => this.authErrorHandlers.delete(handler);
@@ -289,8 +326,10 @@ export class RealtimeStreamClient {
 
     const socket = new WebSocket(this.url);
     this.socket = socket;
+    this.setStatus('connecting');
 
     socket.onopen = () => {
+      this.setStatus('connected');
       this.connectionStableTimer = setTimeout(() => {
         this.reconnectAttempt = 0;
         this.connectionStableTimer = null;
@@ -323,6 +362,8 @@ export class RealtimeStreamClient {
         for (const handler of this.policyPublishedHandlers) handler(parsed);
       } else if (parsed.type === 'system_controls.updated') {
         for (const handler of this.systemControlsUpdatedHandlers) handler(parsed);
+      } else if (parsed.type === 'data.updated') {
+        for (const handler of this.dataUpdatedHandlers) handler(parsed);
       }
 
       for (const handler of this.messageHandlers) handler(parsed);
@@ -334,6 +375,7 @@ export class RealtimeStreamClient {
       this.pending = [];
       if (this.connectionStableTimer) clearTimeout(this.connectionStableTimer);
       this.connectionStableTimer = null;
+      this.setStatus('disconnected');
       for (const handler of this.disconnectHandlers) handler();
       this.scheduleReconnect();
     };
@@ -359,6 +401,7 @@ export class RealtimeStreamClient {
     this.pending = [];
     const socket = this.socket;
     this.socket = null;
+    this.setStatus('disconnected');
     if (socket) {
       socket.onclose = null;
       socket.close();

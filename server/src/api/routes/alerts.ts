@@ -20,6 +20,7 @@ import { createRateLimiter, tooManyRequests } from '../../lib/rateLimit';
 import { requireAlertsAndWebhooksPlan } from '../../lib/planAccess';
 import { featureDisabledResponse, isAutomationsEnabled } from '../../lib/systemControls';
 import { getTeamContext } from '../../lib/teamContext';
+import { publishDataUpdateToScope } from '../../lib/dataRealtime';
 import {
   ALERT_LOGIC,
   ALERT_MAX_CONDITIONS,
@@ -246,6 +247,7 @@ const handleCreateAlert = requireAuth(async (request, user: User, params) => {
   };
 
   const created = await createAlert(alert);
+  publishDataUpdateToScope(scope.scopeUuid, 'alerts', scope.serial);
   const stats = await getDataPointStats([scope.serial]);
   const latest = stats.get(scope.serial)?.latest ?? null;
   return json({ alert: { ...created, firing: computeFiring(created, scope.device, latest) } }, 201);
@@ -333,6 +335,7 @@ const handleUpdateAlert = requireAuth(async (request, user: User, params) => {
 
   const updated = await updateAlert(id, updates, unsetFields);
   if (!updated) return json({ error: 'not found' }, 404);
+  publishDataUpdateToScope(scope.scopeUuid, 'alerts', scope.serial);
 
   const stats = await getDataPointStats([scope.serial]);
   const latest = stats.get(scope.serial)?.latest ?? null;
@@ -361,6 +364,7 @@ const handleDeleteAlert = requireAuth(async (_request, user: User, params) => {
 
   const deleted = await deleteAlert(id, scope.scopeUuid);
   if (!deleted) return json({ error: 'not found' }, 404);
+  publishDataUpdateToScope(scope.scopeUuid, 'alerts', scope.serial);
   return json({ deleted: true });
 });
 

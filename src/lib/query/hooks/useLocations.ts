@@ -6,6 +6,5 @@ export function useLocationsMine() {
   return useQuery({
     queryKey: queryKeys.locationsMine(),
     queryFn: () => api.locations.listMine(),
-    refetchInterval: 30_000,
   });
 }

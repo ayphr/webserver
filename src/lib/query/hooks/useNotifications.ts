@@ -7,7 +7,5 @@ export function useNotificationsUnreadCount(options?: { enabled?: boolean }) {
     queryKey: queryKeys.notificationsUnread(),
     queryFn: () => api.notifications.unreadCount(),
     enabled: options?.enabled ?? true,
-    refetchInterval: 60_000,
-    refetchIntervalInBackground: false,
   });
 }

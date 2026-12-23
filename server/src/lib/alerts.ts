@@ -16,6 +16,7 @@ import { executeSqlQuery } from './sqlExecutor';
 import { createLogger } from './logger';
 import { postToPinnedWebhook } from './webhookUrl';
 import { isAutomationsEnabled } from './systemControls';
+import { publishDataUpdateToScope } from './dataRealtime';
 
 const log = createLogger('alerts');
 
@@ -259,7 +260,10 @@ export async function evaluateAlertsForDevice(
   await Promise.all(
     alerts.map(async (alert) => {
       if (!alert.enabled) {
-        if (alert.firing) await updateAlert(alert.id, { firing: false });
+        if (alert.firing) {
+          await updateAlert(alert.id, { firing: false });
+          publishDataUpdateToScope(device.teamId, 'alerts', device.serial);
+        }
         return;
       }
 
@@ -295,6 +299,7 @@ export async function evaluateAlertsForDevice(
       // lastNotifiedAt is owned by the claim above, never written by updateAlert.
       if (Object.keys(updates).length > 0) {
         await updateAlert(alert.id, updates);
+        publishDataUpdateToScope(device.teamId, 'alerts', device.serial);
       }
 
       if (!claimed) return;

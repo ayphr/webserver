@@ -1,10 +1,10 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { IconArrowLeft, IconBell, IconCheck, IconClock, IconDots, IconMenu2, IconX, IconSend, IconChevronDown, IconChevronUp, IconGavel, IconExternalLink, IconPlus } from '@tabler/icons-react';
+import { IconArrowLeft, IconBell, IconCheck, IconClock, IconDots, IconMenu2, IconX, IconSend, IconGavel, IconExternalLink, IconPlus } from '@tabler/icons-react';
 import { api } from '../../lib/api';
 import { realtimeStream } from '../../lib/realtimeStream';
 import { getStoredAccounts, removeStoredAccount, updateStoredAccount } from '../../lib/accounts';
-import { formatDisplayDate, toDate } from '../../lib/date';
+import { toDate } from '../../lib/date';
 import { EXTERNAL_URLS } from '../../lib/externalUrls';
 import {
   DASHBOARD_TABS,
@@ -19,26 +19,16 @@ import type { Appeal, AssistantVariant, AssistantSendShortcut, PublicSystemContr
 import { ASSISTANT_VARIANTS, getPlanFeaturesForUser, getPlanTier } from '@common';
 
 import logo from '../../assets/logo.svg';
-import { AppBanner, BulkActionBar, Checkbox, ProfileCard, Button, ConfirmDialog, ControlDisabledNotice, Pagination, ProgressBar, ErrorBoundary, KeyboardShortcutsDialog, useBulkSelection } from '../../components/common';
+import { AppBanner, ProfileCard, Button, ConfirmDialog, ControlDisabledNotice, ErrorBoundary, KeyboardShortcutsDialog, useBulkSelection } from '../../components/common';
 import { useAssistantState } from '../../components/assistant/useAssistantState';
 import { NotificationToastStack } from '../../components/notifications';
 import { AssistantMemoriesLoadingStatus, AssistantMemoriesSkeleton } from '../../components/assistant/AssistantMemoriesSkeleton';
 import type { AssistantChatAction, AssistantRunActivity } from '../../components/assistant/types';
-import {
-  DndContext,
-  DragOverlay,
-  KeyboardSensor,
-  PointerSensor,
-  closestCenter,
-  useSensor,
-  useSensors,
-  type DragEndEvent,
-  type DragStartEvent,
-} from '@dnd-kit/core';
-import { arrayMove, sortableKeyboardCoordinates } from '@dnd-kit/sortable';
+import { DndContext, DragOverlay, closestCenter } from '@dnd-kit/core';
 import { Sidebar } from '../../components/layout';
+import { LiveStatusIndicator } from '../../components/layout/LiveStatusIndicator';
 import { SidebarCustomisePage } from '../../components/layout/SidebarCustomisePage';
-import { loadSidebarPrefs, saveSidebarPrefs, type SidebarPrefs, type SidebarRecentWidgetId } from '../../components/layout/sidebarPrefs';
+import { loadSidebarPrefs, saveSidebarPrefs, type SidebarPrefs } from '../../components/layout/sidebarPrefs';
 import { getAvailableSidebarTabs, sidebarIconFor } from '../../components/layout/sidebarTabs';
 import { SessionsModal, PasskeysModal, ChangePasswordModal, ChangeEmailModal, ChangeUsernameModal } from '../../components/settings';
 import { SettingsPanel } from '../../components/settings';
@@ -48,9 +38,12 @@ import { DashboardContentSkeleton, DashboardLoadingSkeleton } from './DashboardL
 import { useDashboardClock } from './useDashboardClock';
 import { buildSettingsSections } from './dashboardSettings';
 import { useDashboardUser } from './useDashboardUser';
+import { SuspendedView } from './SuspendedView';
+import { StaffAppealsPanel } from './StaffAppealsPanel';
+import { useSidebarDnd } from './useSidebarDnd';
 import { useDevicesMine } from '../../lib/query/hooks/useDevices';
 import { useLocationsMine } from '../../lib/query/hooks/useLocations';
-import { useTemperatureUnit } from '../../context';
+import { useTemperatureUnit, useToast } from '../../context';
 import { useSeasonalTouches } from '../../hooks/useSeasonalTouches';
 import { dismissServerError, reportServerError } from '../../lib/serverErrors';
 import { STORAGE_KEYS, readStorage, writeStorage, removeStorage } from '../../lib/storage';
@@ -78,8 +71,6 @@ const TeamPanel = lazyWithPreload(() => import('../../components/team/TeamPanel'
 const AutomationsPanel = lazyWithPreload(() => import('../../components/automations').then((m) => ({ default: m.AutomationsPanel })));
 const UsersPanel = lazyWithPreload(() => import('../../components/staff').then((m) => ({ default: m.UsersPanel })));
 const ControlsPanel = lazyWithPreload(() => import('../../components/staff').then((m) => ({ default: m.ControlsPanel })));
-const GamesPanel = lazyWithPreload(() => import('../../components/games/GamesPanel').then((m) => ({ default: m.GamesPanel })));
-const RadioPanel = lazyWithPreload(() => import('../../components/radio/RadioPanel').then((m) => ({ default: m.RadioPanel })));
 const AssistantInput = lazyWithPreload(() => import('../../components/assistant/AssistantInput').then((m) => ({ default: m.AssistantInput })));
 const AssistantSidebar = lazyWithPreload(() => import('../../components/assistant/AssistantSidebar').then((m) => ({ default: m.AssistantSidebar })));
 const AssistantMemoriesPanel = lazyWithPreload(() => import('../../components/assistant/AssistantMemoriesPanel').then((m) => ({ default: m.AssistantMemoriesPanel })));
@@ -90,47 +81,6 @@ function MemoriesSuspenseFallback({ onLoading }: { onLoading: (loading: boolean)
     onLoading(true);
   }, [onLoading]);
   return <AssistantMemoriesSkeleton />;
-}
-
-function PunishmentCountdown({ endsAt, isPermanent }: Readonly<{ endsAt: Date | null; isPermanent: boolean }>) {
-  const [timeLeft, setTimeLeft] = useState('');
-
-  useEffect(() => {
-    const update = () => {
-      if (isPermanent) {
-        setTimeLeft('Permanent');
-        return;
-      }
-
-      const now = Date.now();
-      const end = endsAt!.getTime();
-      const diff = end - now;
-
-      if (diff <= 0) {
-        setTimeLeft('Expired');
-        return;
-      }
-
-      const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-      const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
-      const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
-
-      if (days > 0) {
-        setTimeLeft(`${days}d ${hours}h`);
-      } else if (hours > 0) {
-        setTimeLeft(`${hours}h ${minutes}m`);
-      } else {
-        setTimeLeft(`${minutes}m`);
-      }
-    };
-
-    update();
-    const interval = setInterval(update, 60000); // Update every minute
-
-    return () => clearInterval(interval);
-  }, [endsAt, isPermanent]);
-
-  return <span className="dashboard-page__countdown" aria-live="polite" aria-atomic="true">{timeLeft}</span>;
 }
 
 function getStoredDefaultTab(): DashboardTab {
@@ -204,7 +154,7 @@ export const DashboardPage = () => {
     setActiveSuspension,
     setAccounts,
   } = useDashboardUser();
-  const [isSuspensionDetailsOpen, setIsSuspensionDetailsOpen] = useState(false);
+  const { showToast } = useToast();
   const [existingAppeal, setExistingAppeal] = useState<Appeal | null>(null);
   const [appealText, setAppealText] = useState('');
   const [isSubmittingAppeal, setIsSubmittingAppeal] = useState(false);
@@ -232,12 +182,7 @@ export const DashboardPage = () => {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const mobileMenuButtonRef = useRef<HTMLButtonElement>(null);
   const [sidebarPrefs, setSidebarPrefs] = useState<SidebarPrefs>(loadSidebarPrefs);
-  const [activeSidebarDragId, setActiveSidebarDragId] = useState<string | null>(null);
-  const sidebarDndSensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
-  );
-  const emptySensors = useSensors();
+
 
   const updateSidebarPrefs = (next: SidebarPrefs) => {
     setSidebarPrefs(next);
@@ -290,7 +235,6 @@ export const DashboardPage = () => {
   }, [isAssistantMemoriesView]);
 
   const isEditingProfile = dashboardRoute.profileEdit === true;
-  const activeGame = dashboardRoute.game ?? null;
   const staffUserRoute = dashboardRoute.staffUser ?? null;
   const [isLiftingPunishment, setIsLiftingPunishment] = useState(false);
   const [isSessionsOpen, setIsSessionsOpen] = useState(false);
@@ -390,14 +334,12 @@ export const DashboardPage = () => {
       automations: AutomationsPanel,
       users: UsersPanel,
       controls: ControlsPanel,
-      games: GamesPanel,
-      radio: RadioPanel,
     });
   }, []);
 
   useEffect(() => {
     const preload = () => {
-      ['assistant', 'devices', 'locations', 'notifications', 'credits', 'team'].forEach(preloadDashboardTab);
+      ['assistant', 'devices', 'modelling', 'queries', 'automations', 'locations', 'notifications', 'credits', 'team'].forEach(preloadDashboardTab);
     };
     const id = globalThis.requestIdleCallback?.(preload);
     const timeout = globalThis.setTimeout(preload, 1200);
@@ -442,10 +384,60 @@ export const DashboardPage = () => {
     const unsubSystemControls = realtimeStream.onSystemControlsUpdated((event) => {
       queryClient.setQueryData<PublicSystemControls>(queryKeys.systemControls(), event.controls);
     });
+    const unsubDataUpdated = realtimeStream.onDataUpdated((event) => {
+      switch (event.scope) {
+        case 'devices':
+          void queryClient.invalidateQueries({ queryKey: queryKeys.devicesMine() });
+          void queryClient.invalidateQueries({ queryKey: ['devices', 'uploadActivity'] });
+          if (event.serial !== undefined) {
+            void queryClient.invalidateQueries({ queryKey: queryKeys.device(event.serial) });
+          }
+          break;
+        case 'device_data':
+          void queryClient.invalidateQueries({ queryKey: queryKeys.devicesMine() });
+          void queryClient.invalidateQueries({ queryKey: ['devices', 'uploadActivity'] });
+          if (event.serial !== undefined) {
+            void queryClient.invalidateQueries({ queryKey: ['deviceDataPoints', event.serial] });
+          }
+          break;
+        case 'device_logs':
+          if (event.serial !== undefined) {
+            void queryClient.invalidateQueries({ queryKey: queryKeys.deviceLogs(event.serial) });
+          }
+          break;
+        case 'locations':
+          void queryClient.invalidateQueries({ queryKey: queryKeys.locationsMine() });
+          break;
+        case 'credits':
+          void queryClient.invalidateQueries({ queryKey: queryKeys.creditsMe() });
+          void queryClient.invalidateQueries({ queryKey: ['credits', 'transactions'] });
+          break;
+        case 'alerts':
+          void queryClient.invalidateQueries({ queryKey: ['alerts', 'all'] });
+          if (event.serial !== undefined) {
+            void queryClient.invalidateQueries({ queryKey: queryKeys.deviceAlerts(event.serial) });
+          }
+          break;
+        case 'integrations':
+          void queryClient.invalidateQueries({ queryKey: queryKeys.integrationsMine() });
+          break;
+        case 'automations':
+          void queryClient.invalidateQueries({ queryKey: ['assistant', 'automations'] });
+          break;
+        case 'queries':
+          void queryClient.invalidateQueries({ queryKey: ['queries', 'saved'] });
+          break;
+        case 'session_revoked':
+          void queryClient.invalidateQueries({ queryKey: queryKeys.bootstrap() });
+          void queryClient.invalidateQueries({ queryKey: queryKeys.sessions() });
+          break;
+      }
+    });
     return () => {
       unsubNotification();
       unsubPolicy();
       unsubSystemControls();
+      unsubDataUpdated();
       release();
     };
   }, [unreadPollUserId, setUnreadNotifications, queryClient]);
@@ -548,7 +540,6 @@ export const DashboardPage = () => {
   const canUseAlertsAndWebhooks = user ? getPlanFeaturesForUser(user).alertsAndWebhooks : false;
 
   const handleSelfPunishment = async () => {
-    // Refresh user data to get the updated suspension status.
     try {
       const userData = await api.users.me();
       setUser(userData.user);
@@ -556,7 +547,7 @@ export const DashboardPage = () => {
       setActiveSuspension(userData.activeSuspension);
       changeTab('overview');
     } catch (err) {
-      console.error('Failed to refresh user data after punishment:', err);
+      showToast(err instanceof Error ? err.message : 'Failed to refresh account status.', 'error');
     }
   };
 
@@ -567,9 +558,10 @@ export const DashboardPage = () => {
     try {
       await api.staff.punishments.lift(activeSuspension.id);
       setActiveSuspension(null);
+      showToast('Suspension lifted.', 'success');
       changeTab('overview');
     } catch (err) {
-      console.error('Failed to lift suspension:', err);
+      showToast(err instanceof Error ? err.message : 'Failed to lift suspension.', 'error');
     } finally {
       setIsLiftingPunishment(false);
     }
@@ -632,13 +624,6 @@ export const DashboardPage = () => {
       setResolvingAppealId(null);
     }
   };
-
-  const visibleAppeals = staffAppeals.slice(
-    (safeAppealsPage - 1) * APPEALS_PAGE_SIZE,
-    safeAppealsPage * APPEALS_PAGE_SIZE,
-  );
-  const visibleAppealIds = visibleAppeals.map((appeal) => appeal.id);
-  const allVisibleAppealsSelected = visibleAppealIds.length > 0 && visibleAppealIds.every((id) => appealSelection.isSelected(id));
 
   const handleBulkAppealAction = async () => {
     const action = bulkAppealAction;
@@ -1002,6 +987,13 @@ export const DashboardPage = () => {
     [credits, defaultTab, preferredDefaultTab, temperatureUnit, setTemperatureUnitPref, seasonalTouchesEnabled, setSeasonalTouchesPref, effectiveAssistantVariant, setAssistantVariantPref, availableAssistantVariants, assistantSendShortcut, setAssistantSendShortcutPref, chatRetentionDays, setChatRetentionDaysPref, piiRedactionEnabled, setPiiRedactionPref, navigate, isStaff, isTeamMember, user, now],
   );
 
+  const availableSidebarTabs = getAvailableSidebarTabs({
+    isTeamMember,
+    canUseAlertsAndWebhooks,
+    isStaff,
+  });
+  const sidebarDnd = useSidebarDnd(sidebarPrefs, updateSidebarPrefs, availableSidebarTabs);
+
   if (isLoading) {
     return <DashboardLoadingSkeleton activeTab={activePage} />;
   }
@@ -1071,121 +1063,7 @@ export const DashboardPage = () => {
     );
   }
 
-  const availableSidebarTabs = getAvailableSidebarTabs({
-    isTeamMember,
-    canUseAlertsAndWebhooks,
-    isStaff,
-  });
 
-  const handleSidebarDragStart = (event: DragStartEvent) => {
-    setActiveSidebarDragId(String(event.active.id));
-  };
-
-  const handleSidebarDragEnd = (event: DragEndEvent) => {
-    setActiveSidebarDragId(null);
-    const { active, over } = event;
-    if (!over) return;
-
-    const activeId = String(active.id);
-    const overId = String(over.id);
-    if (activeId === overId) return;
-
-    const visibleTabIds = sidebarPrefs.tabOrder.filter(
-      (id) => availableSidebarTabs.some((t) => t.id === id) && !sidebarPrefs.hiddenTabs.includes(id),
-    );
-
-    // 1. Tab dragged from store onto sidebar
-    if (activeId.startsWith('store-tab:')) {
-      const tabId = activeId.slice('store-tab:'.length);
-      if (overId !== 'sidebar-tabs' && !overId.startsWith('sidebar-tab:')) return;
-
-      const nextHidden = sidebarPrefs.hiddenTabs.filter((id) => id !== tabId);
-      let nextOrder = sidebarPrefs.tabOrder.filter((id) => id !== tabId);
-      if (overId.startsWith('sidebar-tab:')) {
-        const targetTabId = overId.slice('sidebar-tab:'.length);
-        const targetIdx = nextOrder.indexOf(targetTabId);
-        if (targetIdx >= 0) {
-          nextOrder = [...nextOrder.slice(0, targetIdx), tabId, ...nextOrder.slice(targetIdx)];
-        } else {
-          nextOrder.push(tabId);
-        }
-      } else {
-        nextOrder.push(tabId);
-      }
-      updateSidebarPrefs({ ...sidebarPrefs, tabOrder: nextOrder, hiddenTabs: nextHidden });
-      return;
-    }
-
-    // 2. Tab dragged on sidebar (reorder or drag off to store)
-    if (activeId.startsWith('sidebar-tab:')) {
-      const tabId = activeId.slice('sidebar-tab:'.length);
-      if (overId === 'widget-store') {
-        if (visibleTabIds.length <= 1) return;
-        if (!sidebarPrefs.hiddenTabs.includes(tabId)) {
-          updateSidebarPrefs({
-            ...sidebarPrefs,
-            hiddenTabs: [...sidebarPrefs.hiddenTabs, tabId],
-          });
-        }
-        return;
-      }
-      if (overId.startsWith('sidebar-tab:')) {
-        const targetTabId = overId.slice('sidebar-tab:'.length);
-        const oldIndex = sidebarPrefs.tabOrder.indexOf(tabId);
-        const newIndex = sidebarPrefs.tabOrder.indexOf(targetTabId);
-        if (oldIndex >= 0 && newIndex >= 0) {
-          updateSidebarPrefs({
-            ...sidebarPrefs,
-            tabOrder: arrayMove(sidebarPrefs.tabOrder, oldIndex, newIndex),
-          });
-        }
-      }
-      return;
-    }
-
-    // 3. Activity widget dragged from store onto sidebar
-    if (activeId.startsWith('store-widget:')) {
-      const widgetId = activeId.slice('store-widget:'.length) as SidebarRecentWidgetId;
-      if (overId !== 'sidebar-widgets' && !overId.startsWith('sidebar-widget:')) return;
-
-      const nextOrder: SidebarRecentWidgetId[] = overId.startsWith('sidebar-widget:')
-        ? [widgetId, ...sidebarPrefs.recentOrder.filter((w) => w !== widgetId)]
-        : sidebarPrefs.recentOrder;
-
-      updateSidebarPrefs({
-        ...sidebarPrefs,
-        showRecentActivity: true,
-        recentOrder: nextOrder,
-        showRecentDevices: widgetId === 'devices' ? true : sidebarPrefs.showRecentDevices,
-        showRecentChats: widgetId === 'chats' ? true : sidebarPrefs.showRecentChats,
-      });
-      return;
-    }
-
-    // 4. Activity widget dragged on sidebar (reorder or drag off to store)
-    if (activeId.startsWith('sidebar-widget:')) {
-      const widgetId = activeId.slice('sidebar-widget:'.length) as SidebarRecentWidgetId;
-      if (overId === 'widget-store') {
-        updateSidebarPrefs({
-          ...sidebarPrefs,
-          showRecentDevices: widgetId === 'devices' ? false : sidebarPrefs.showRecentDevices,
-          showRecentChats: widgetId === 'chats' ? false : sidebarPrefs.showRecentChats,
-        });
-        return;
-      }
-      if (overId.startsWith('sidebar-widget:')) {
-        const targetWidgetId = overId.slice('sidebar-widget:'.length) as SidebarRecentWidgetId;
-        const oldIndex = sidebarPrefs.recentOrder.indexOf(widgetId);
-        const newIndex = sidebarPrefs.recentOrder.indexOf(targetWidgetId);
-        if (oldIndex >= 0 && newIndex >= 0) {
-          updateSidebarPrefs({
-            ...sidebarPrefs,
-            recentOrder: arrayMove(sidebarPrefs.recentOrder, oldIndex, newIndex),
-          });
-        }
-      }
-    }
-  };
 
   const MOBILE_PAGE_LABELS: Record<string, string> = {
     overview: 'Overview',
@@ -1193,8 +1071,6 @@ export const DashboardPage = () => {
     modelling: 'Modelling',
     queries: 'Queries',
     locations: 'Locations',
-    games: 'Games',
-    radio: 'Radio',
     assistant: 'Iris',
     profile: 'Profile',
     settings: 'Settings',
@@ -1231,6 +1107,7 @@ export const DashboardPage = () => {
           <img src={logo} alt="" className="dashboard-mobile-header__logo" />
           <span className="dashboard-mobile-header__title">{mobileHeaderTitle}</span>
         </div>
+        <LiveStatusIndicator compact />
         <button
           type="button"
           className="dashboard-mobile-header__notifBtn sq-pill"
@@ -1260,11 +1137,11 @@ export const DashboardPage = () => {
         />
       )}
       <DndContext
-        sensors={isCustomisingSidebar ? sidebarDndSensors : emptySensors}
+        sensors={isCustomisingSidebar ? sidebarDnd.sensors : sidebarDnd.emptySensors}
         collisionDetection={closestCenter}
-        onDragStart={handleSidebarDragStart}
-        onDragEnd={handleSidebarDragEnd}
-        onDragCancel={() => setActiveSidebarDragId(null)}
+        onDragStart={sidebarDnd.onDragStart}
+        onDragEnd={sidebarDnd.onDragEnd}
+        onDragCancel={sidebarDnd.onDragCancel}
       >
         <Sidebar
           id="dashboard-mobile-sidebar"
@@ -1365,72 +1242,13 @@ export const DashboardPage = () => {
           />
         ) : isSuspended && activePage !== 'profile' && activePage !== 'settings' && activePage !== 'credits' && activePage !== 'appeal' && activePage !== 'notifications' ? (
           <DashboardPanel title="Account Suspended" description="You are currently under a suspension">
-            <div className="dashboard-page__suspension-card">
-              <div className="dashboard-page__suspension-card__header">
-                <span className="dashboard-page__suspension-card__countdown">
-                  <PunishmentCountdown
-                    endsAt={activeSuspension.endsAt}
-                    isPermanent={activeSuspension.endsAt === null}
-                  />
-                </span>
-                <span className="dashboard-page__suspension-card__countdown-label">remaining</span>
-              </div>
-              <div className="dashboard-page__suspension-card__reason">
-                <span className="dashboard-page__suspension-card__label">Reason</span>
-                <p className="dashboard-page__suspension-card__reason-text">{activeSuspension.reason}</p>
-              </div>
-              {suspensionProgress !== null && (
-                <div className="dashboard-page__suspension-card__progress">
-                  <div className="dashboard-page__suspension-card__progress-bar">
-                    <ProgressBar value={suspensionProgress} color="var(--status-error)" />
-                  </div>
-                  <span className="dashboard-page__suspension-card__progress-label">{Math.round(suspensionProgress)}% elapsed</span>
-                </div>
-              )}
-              <button
-                type="button"
-                className="dashboard-page__suspension-card__toggle"
-                onClick={() => setIsSuspensionDetailsOpen((open) => !open)}
-                aria-expanded={isSuspensionDetailsOpen}
-                aria-controls="suspension-details"
-              >
-                {isSuspensionDetailsOpen ? 'Hide details' : 'More info'}
-                {isSuspensionDetailsOpen ? <IconChevronUp size={14} aria-hidden="true" /> : <IconChevronDown size={14} aria-hidden="true" />}
-              </button>
-              <div
-                className={`dashboard-page__suspension-card__meta-collapse${isSuspensionDetailsOpen ? ' is-open' : ''}`}
-                id="suspension-details"
-                aria-hidden={!isSuspensionDetailsOpen}
-              >
-                <div className="dashboard-page__suspension-card__meta">
-                  <div>
-                    <span className="dashboard-page__suspension-card__label">Issued by</span>
-                    <span className="dashboard-page__suspension-card__value">{activeSuspension.issuedByUsername}</span>
-                  </div>
-                  <div>
-                    <span className="dashboard-page__suspension-card__label">Issued</span>
-                    <span className="dashboard-page__suspension-card__value">{formatDisplayDate(activeSuspension.issuedAt)}</span>
-                  </div>
-                  <div>
-                    <span className="dashboard-page__suspension-card__label">Ends</span>
-                    <span className="dashboard-page__suspension-card__value">
-                      {activeSuspension.endsAt ? formatDisplayDate(activeSuspension.endsAt) : 'Permanent'}
-                    </span>
-                  </div>
-                </div>
-              </div>
-            </div>
-            {isStaff && (
-              <Button
-                onClick={() => setPunishmentToRemove({ id: activeSuspension.id, label: 'this suspension' })}
-                isLoading={isLiftingPunishment}
-                disabled={isLiftingPunishment}
-                variant="danger"
-                className="dashboard-page__lift-button"
-              >
-                Lift Suspension
-              </Button>
-            )}
+            <SuspendedView
+              activeSuspension={activeSuspension}
+              suspensionProgress={suspensionProgress}
+              isStaff={isStaff}
+              isLiftingPunishment={isLiftingPunishment}
+              onRequestLift={() => setPunishmentToRemove({ id: activeSuspension.id, label: 'this suspension' })}
+            />
           </DashboardPanel>
         ) : (
           <>
@@ -1785,36 +1603,6 @@ export const DashboardPage = () => {
               </DashboardPanel>
             )}
 
-            {activePage === 'games' && (
-              <DashboardPanel
-                title="Games"
-                description="Take a break with a few small games"
-                className="dashboard-panel--full dashboard-panel--centered"
-              >
-                <Suspense fallback={<DashboardContentSkeleton />}>
-                  <GamesPanel
-                    activeGame={activeGame}
-                    onGameChange={(game) => navigateToDashboard({
-                      tab: 'games',
-                      ...(game ? { game } : {}),
-                    })}
-                  />
-                </Suspense>
-              </DashboardPanel>
-            )}
-
-            {activePage === 'radio' && (
-              <DashboardPanel
-                title="Radio"
-                description="A little quiet company while you work"
-                className="dashboard-panel--full dashboard-panel--centered"
-              >
-                <Suspense fallback={<DashboardContentSkeleton />}>
-                  <RadioPanel />
-                </Suspense>
-              </DashboardPanel>
-            )}
-
             {activePage === 'appeal' && isSuspended && (
               <DashboardPanel title="Appeal suspension" description="You may submit one appeal per suspension" className="dashboard-panel--wide">
                 {existingAppeal ? (
@@ -1871,121 +1659,29 @@ export const DashboardPage = () => {
 
             {activePage === 'appeals' && isStaff && (
               <DashboardPanel title="Appeals" description="User appeals against suspensions" className="dashboard-panel--wide">
-                {appealsError && (
-                  <DashboardBanner
-                    title="Could not load appeals"
-                    message={appealsError}
-                    actionLabel="Retry"
-                    onAction={() => setAppealsRetry((value) => value + 1)}
-                  />
-                )}
-                {isAppealsLoading ? (
-                  <div className="dashboard-page__appeals-list" aria-busy="true" aria-label="Loading appeals">{[0, 1, 2].map((i) => (<div key={i} className="dashboard-page__appeal-item"><div className="dashboard-skeleton__line dashboard-skeleton__line--title" /><div className="dashboard-skeleton__line" /><div className="dashboard-skeleton__line" /></div>))}</div>
-                ) : staffAppeals.length === 0 ? (
-                  !appealsError && <p>No pending appeals.</p>
-                ) : (
-                  <>
-                    <BulkActionBar
-                      selectedCount={appealSelection.count}
-                      totalCount={visibleAppeals.length}
-                      allSelected={allVisibleAppealsSelected}
-                      onToggleAll={() => appealSelection.toggleAll(visibleAppealIds)}
-                      onClear={appealSelection.clear}
-                      disabled={isBulkAppealsWorking || resolvingAppealId !== null}
-                    >
-                      <Button
-                        variant="primary"
-                        onClick={() => setBulkAppealAction('lift')}
-                        disabled={isBulkAppealsWorking}
-                      >
-                        Remove punishments
-                      </Button>
-                      <Button
-                        variant="secondary"
-                        onClick={() => setBulkAppealAction('deny')}
-                        disabled={isBulkAppealsWorking}
-                      >
-                        Deny
-                      </Button>
-                      <Button
-                        variant="danger"
-                        onClick={() => setBulkAppealAction('delete')}
-                        disabled={isBulkAppealsWorking}
-                      >
-                        Delete
-                      </Button>
-                    </BulkActionBar>
-                    <div className="dashboard-page__appeals-list">
-                      {visibleAppeals.map((appeal) => (
-                        <div
-                          key={appeal.id}
-                          className={`dashboard-page__appeal-item${appealSelection.isSelected(appeal.id) ? ' dashboard-page__appeal-item--selected' : ''}`}
-                        >
-                          <div className="dashboard-page__appeal-item__header">
-                            <Checkbox
-                              checked={appealSelection.isSelected(appeal.id)}
-                              onChange={() => appealSelection.toggle(appeal.id)}
-                              aria-label={`Select appeal from ${appeal.userUsername}`}
-                            />
-                            <span className="dashboard-page__appeal-item__user">{appeal.userUsername}</span>
-                          </div>
-                            <p className="dashboard-page__appeal-item__text">{appeal.text}</p>
-                            {appealResolveErrors[appeal.id] && (
-                              <p className="dashboard-page__error" role="alert">{appealResolveErrors[appeal.id]}</p>
-                            )}
-                            <div className="dashboard-page__appeal-item__actions">
-                              <Button
-                                variant="primary"
-                                onClick={() => setPunishmentToRemove({ id: appeal.id, label: appeal.userUsername })}
-                                isLoading={resolvingAppealId === appeal.id}
-                                disabled={resolvingAppealId !== null}
-                              >
-                                Remove punishment
-                              </Button>
-                              <Button
-                                variant="secondary"
-                                onClick={() => void handleResolveStaffAppeal(appeal.id, 'deny')}
-                                disabled={resolvingAppealId !== null}
-                              >
-                                Deny
-                              </Button>
-                              <Button
-                                variant="danger"
-                                onClick={() => setAppealToDelete({ id: appeal.id, label: appeal.userUsername })}
-                                disabled={resolvingAppealId !== null}
-                              >
-                                Delete
-                              </Button>
-                            </div>
-                          </div>
-                        ))}
-                    </div>
-                    <Pagination page={safeAppealsPage} totalPages={appealsTotalPages} onPageChange={setAppealsPage} />
-                    <ConfirmDialog
-                      isOpen={bulkAppealAction !== null}
-                      onCancel={() => setBulkAppealAction(null)}
-                      onConfirm={() => void handleBulkAppealAction()}
-                      title={
-                        bulkAppealAction === 'lift'
-                          ? `Remove punishments for ${appealSelection.count} appeal${appealSelection.count === 1 ? '' : 's'}?`
-                          : bulkAppealAction === 'deny'
-                            ? `Deny ${appealSelection.count} appeal${appealSelection.count === 1 ? '' : 's'}?`
-                            : `Delete ${appealSelection.count} appeal${appealSelection.count === 1 ? '' : 's'}?`
-                      }
-                      confirmText={isBulkAppealsWorking ? 'Processing...' : 'Confirm'}
-                      cancelText="Cancel"
-                      isDangerous={bulkAppealAction === 'delete'}
-                    >
-                      <p>
-                        {bulkAppealAction === 'lift'
-                          ? 'Selected users will have their active suspensions lifted.'
-                          : bulkAppealAction === 'deny'
-                            ? 'Selected appeals will be marked as denied.'
-                            : 'Selected appeals will be permanently deleted.'}
-                      </p>
-                    </ConfirmDialog>
-                  </>
-                )}
+                <StaffAppealsPanel
+                  staffAppeals={staffAppeals}
+                  isLoading={isAppealsLoading}
+                  error={appealsError}
+                  onRetry={() => setAppealsRetry((value) => value + 1)}
+                  resolvingAppealId={resolvingAppealId}
+                  resolveErrors={appealResolveErrors}
+                  page={safeAppealsPage}
+                  onPageChange={setAppealsPage}
+                  selectedIds={appealSelection.selectedIds}
+                  selectedCount={appealSelection.count}
+                  isSelected={appealSelection.isSelected}
+                  onToggle={appealSelection.toggle}
+                  onToggleAll={appealSelection.toggleAll}
+                  onClearSelection={appealSelection.clear}
+                  bulkAction={bulkAppealAction}
+                  onBulkActionChange={setBulkAppealAction}
+                  isBulkWorking={isBulkAppealsWorking}
+                  onConfirmBulkAction={() => void handleBulkAppealAction()}
+                  onRequestRemovePunishment={(id, username) => setPunishmentToRemove({ id, label: username })}
+                  onDenyAppeal={(id) => void handleResolveStaffAppeal(id, 'deny')}
+                  onRequestDeleteAppeal={(id, username) => setAppealToDelete({ id, label: username })}
+                />
               </DashboardPanel>
             )}
 
@@ -2003,7 +1699,8 @@ export const DashboardPage = () => {
         )}
         </main>
         <DragOverlay>
-          {activeSidebarDragId ? (() => {
+          {sidebarDnd.activeSidebarDragId ? (() => {
+            const activeSidebarDragId = sidebarDnd.activeSidebarDragId;
             if (activeSidebarDragId.startsWith('store-tab:') || activeSidebarDragId.startsWith('sidebar-tab:')) {
               const tabId = activeSidebarDragId.split(':')[1];
               const tab = availableSidebarTabs.find((t) => t.id === tabId);

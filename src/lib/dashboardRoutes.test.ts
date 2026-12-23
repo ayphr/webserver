@@ -40,10 +40,9 @@ describe('dashboardPath', () => {
     expect(dashboardPath({ tab: 'automations', section: 'integrations' })).toBe('/dashboard/automations/integrations');
   });
 
-  it('builds profile, game and staff user URLs', () => {
+  it('builds profile and staff user URLs', () => {
     expect(dashboardPath({ tab: 'profile' })).toBe('/dashboard/profile');
     expect(dashboardPath({ tab: 'profile', profileEdit: true })).toBe('/dashboard/profile/edit');
-    expect(dashboardPath({ tab: 'games', game: 'memory' })).toBe('/dashboard/games/memory');
     expect(dashboardPath({ tab: 'users', staffUser: { uuid: 'u1' } })).toBe('/dashboard/users/u1');
     expect(dashboardPath({ tab: 'users', staffUser: { uuid: 'u1', tab: 'overview' } })).toBe('/dashboard/users/u1');
     expect(dashboardPath({ tab: 'users', staffUser: { uuid: 'my user/1', tab: 'actions' } })).toBe('/dashboard/users/my%20user%2F1/actions');
@@ -142,12 +141,6 @@ describe('parseDashboardPath', () => {
       canonicalPath: '/dashboard/profile/edit',
       valid: true,
     });
-    expect(parseDashboardPath('/dashboard/games/memory')).toMatchObject({
-      tab: 'games',
-      game: 'memory',
-      canonicalPath: '/dashboard/games/memory',
-      valid: true,
-    });
     expect(parseDashboardPath('/dashboard/users/my%20user%2F1/actions')).toMatchObject({
       tab: 'users',
       staffUser: { uuid: 'my user/1', tab: 'actions' },
@@ -229,15 +222,10 @@ describe('parseDashboardPath', () => {
     });
   });
 
-  it('rejects invalid profile, game and staff user paths', () => {
+  it('rejects invalid profile and staff user paths', () => {
     expect(parseDashboardPath('/dashboard/profile/unknown')).toMatchObject({
       tab: 'profile',
       canonicalPath: '/dashboard/profile',
-      valid: false,
-    });
-    expect(parseDashboardPath('/dashboard/games/unknown')).toMatchObject({
-      tab: 'games',
-      canonicalPath: '/dashboard/games',
       valid: false,
     });
     expect(parseDashboardPath('/dashboard/users/u1/unknown')).toMatchObject({

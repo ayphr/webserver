@@ -11,8 +11,6 @@ export const DEFAULT_SIDEBAR_TAB_ORDER = [
   'automations',
   'users',
   'appeals',
-  'games',
-  'radio',
 ] as const;
 
 export type SidebarRecentWidgetId = 'devices' | 'chats';

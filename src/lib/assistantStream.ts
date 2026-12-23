@@ -110,7 +110,12 @@ export class AssistantStreamClient {
   }
 
   private readonly handleMessage = (parsed: RealtimeServerMessage) => {
-    if (parsed.type === 'auth_error' || parsed.type === 'policy.published' || parsed.type === 'system_controls.updated') {
+    if (
+      parsed.type === 'auth_error' ||
+      parsed.type === 'policy.published' ||
+      parsed.type === 'system_controls.updated' ||
+      parsed.type === 'data.updated'
+    ) {
       return;
     }
 

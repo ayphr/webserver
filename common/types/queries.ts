@@ -71,3 +71,32 @@ export type QueryAssistResponse = {
   /** Credits settled from the model's actual token usage. */
   creditCost: number;
 };
+
+/** Maximum saved SQL queries retained per team workspace. */
+export const MAX_SAVED_QUERIES_PER_TEAM = 50;
+export const SAVED_QUERY_NAME_MAX_LENGTH = 80;
+export const SAVED_QUERY_SQL_MAX_LENGTH = 10_000;
+
+/** A server-persisted SQL query shared across a team workspace. */
+export type SavedQueryRecord = {
+  id: string;
+  teamId: string;
+  createdByUuid: string;
+  createdByUsername: string;
+  name: string;
+  query: string;
+  savedAt: Date;
+};
+
+export type SavedQueryCreateInput = {
+  name: string;
+  query: string;
+};
+
+export type SavedQueryListPayload = {
+  queries: SavedQueryRecord[];
+};
+
+export type SavedQueryPayload = {
+  query: SavedQueryRecord;
+};

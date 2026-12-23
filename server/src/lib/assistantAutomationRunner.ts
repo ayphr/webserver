@@ -27,6 +27,7 @@ import { buildAssistantSystemPrompt } from './geminiAdapter';
 import { getCreditBalanceFromUuid, holdCredits, settleCreditHold } from './credits';
 import { createLogger } from './logger';
 import { isAutomationsEnabled } from './systemControls';
+import { publishDataUpdateToUser } from './dataRealtime';
 
 const MAX_TOOL_ROUNDS = 4;
 const MAX_TOOL_CALLS_PER_ROUND = 2;
@@ -287,10 +288,12 @@ async function runClaimedAutomation(automation: ClaimedAssistantAutomation): Pro
   try {
     const summary = await runAssistantAutomation(automation);
     await finishAssistantAutomationRun(automation, { status: 'success', summary });
+    publishDataUpdateToUser(automation.userUuid, 'automations');
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Automation run failed.';
     log.warn({ error, automationId: automation.id, userUuid: automation.userUuid }, 'automation run failed');
     await finishAssistantAutomationRun(automation, { status: 'error', error: message });
+    publishDataUpdateToUser(automation.userUuid, 'automations');
   }
 }
 

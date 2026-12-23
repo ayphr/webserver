@@ -7,6 +7,7 @@ import { mutateCreditsAtomically } from './db/creditLedger';
 import { buildBillingEmail, sendEmail } from './email';
 import { CLIENT_URL } from '../env';
 import { createLogger } from './logger';
+import { publishDataUpdateToScope } from './dataRealtime';
 
 const log = createLogger('credits');
 
@@ -85,6 +86,7 @@ async function applyCreditMutation(
     return { credits: balance, changed: false };
   }
   const updatedBalance = resolveCreditBalance(tier, outcome.team.credits, now, seats);
+  publishDataUpdateToScope(team.id, 'credits');
 
   if (kind === 'charge' && updatedBalance.monthlyAllowance > 0) {
     const usedRatio = updatedBalance.monthlyUsed / updatedBalance.monthlyAllowance;
@@ -204,6 +206,7 @@ export async function grantAdditionalCreditsToTeam(
   if (!outcome.changed || !outcome.team) {
     return { credits: balance, changed: false };
   }
+  publishDataUpdateToScope(team.id, 'credits');
   return {
     credits: resolveCreditBalance(tier, outcome.team.credits, now, seats),
     changed: true,

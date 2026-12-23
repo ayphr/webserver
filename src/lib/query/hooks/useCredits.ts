@@ -8,7 +8,6 @@ export function useCreditsMe(initialData?: CreditBalance | null) {
     queryKey: queryKeys.creditsMe(),
     queryFn: () => api.credits.me(),
     initialData: initialData ?? undefined,
-    refetchInterval: 30_000,
   });
 }
 
@@ -17,6 +16,5 @@ export function useCreditTransactions(query: CreditTransactionsQuery = {}, enabl
     queryKey: queryKeys.creditTransactions(query),
     queryFn: () => api.credits.transactions(query),
     enabled,
-    refetchInterval: 30_000,
   });
 }

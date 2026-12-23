@@ -48,35 +48,6 @@ export const PolicyGate = ({
     return () => window.removeEventListener('online', handler);
   }, [queryClient]);
 
-  // Poll the session so this device is signed out shortly after another
-  // device revokes it. A 401 triggers the global unauthorized handler.
-  // Only poll while the tab is visible to avoid background work.
-  useEffect(() => {
-    let interval: ReturnType<typeof setInterval> | null = null;
-    const start = () => {
-      if (interval) return;
-      interval = setInterval(() => {
-        void queryClient.invalidateQueries({ queryKey: queryKeys.bootstrap() });
-      }, 20000);
-    };
-    const stop = () => {
-      if (interval) {
-        clearInterval(interval);
-        interval = null;
-      }
-    };
-    const handleVisibility = () => {
-      if (document.visibilityState === 'visible') start();
-      else stop();
-    };
-    handleVisibility();
-    document.addEventListener('visibilitychange', handleVisibility);
-    return () => {
-      stop();
-      document.removeEventListener('visibilitychange', handleVisibility);
-    };
-  }, [queryClient]);
-
   const handleAccept = async () => {
     setIsAccepting(true);
     setError(null);

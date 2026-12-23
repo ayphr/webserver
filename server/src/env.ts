@@ -55,6 +55,7 @@ export const AVATARS_COLLECTION = 'avatars';
 export const DOMAIN_VERIFICATIONS_COLLECTION = 'domain_verifications';
 export const LOCATIONS_COLLECTION = 'locations';
 export const SAVED_FORECASTS_COLLECTION = 'saved_forecasts';
+export const SAVED_QUERIES_COLLECTION = 'saved_queries';
 export const FORECAST_PRESETS_COLLECTION = 'forecast_presets';
 export const FORECAST_RULES_COLLECTION = 'forecast_threshold_rules';
 export const INTEGRATIONS_COLLECTION = 'integrations';

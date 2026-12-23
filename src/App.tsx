@@ -3,7 +3,7 @@ import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-route
 import { PolicyGate } from './components/policy';
 import { EmailGate } from './components/auth/EmailGate';
 import { AppErrorBanner } from './components/common';
-import { ModalProvider, RadioProvider, TemperatureUnitProvider, TooltipProvider, useTooltip } from './context';
+import { ModalProvider, RadioProvider, TemperatureUnitProvider, ToastProvider, TooltipProvider, useTooltip } from './context';
 import { DashboardLoadingSkeleton } from './pages/dashboard/DashboardLoadingSkeleton';
 import { parseDashboardPath } from './lib/dashboardRoutes';
 
@@ -43,10 +43,9 @@ export function preloadMainRoutes() {
 const DASHBOARD_TITLES: Record<string, string> = {
   overview: 'Overview',
   devices: 'Devices',
+  modelling: 'Modelling',
   queries: 'Queries',
   locations: 'Locations',
-  games: 'Games',
-  radio: 'Radio',
   assistant: 'Iris Assistant',
   profile: 'Profile',
   settings: 'Settings',
@@ -58,6 +57,7 @@ const DASHBOARD_TITLES: Record<string, string> = {
   integrations: 'Integrations',
   appeal: 'Appeal',
   appeals: 'Appeals',
+  controls: 'Controls',
 };
 
 function DocumentTitle() {
@@ -149,6 +149,7 @@ function App() {
   return (
     <TemperatureUnitProvider>
       <TooltipProvider>
+      <ToastProvider>
       <ModalProvider>
         <RadioProvider>
           <BrowserRouter>
@@ -178,6 +179,7 @@ function App() {
           </BrowserRouter>
         </RadioProvider>
       </ModalProvider>
+      </ToastProvider>
       </TooltipProvider>
     </TemperatureUnitProvider>
   );
