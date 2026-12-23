@@ -69,12 +69,20 @@ const RANGE_PRESETS: ReadonlyArray<{ id: Exclude<RangePreset, 'custom'>; label: 
   { id: '30d', label: '30d', ms: 30 * 24 * 60 * 60 * 1000 },
 ];
 
+export type QueryDraftSeed = {
+  serials: number[];
+  query?: string;
+  token: number;
+};
+
 export interface QueriesPanelProps {
   user: SelfUser;
   credits: CreditBalance | null;
   onCreditsChange?: (credits: CreditBalance) => void;
   onNavigate?: (tab: string) => void;
   onSaveAsAlert?: (draft: { serial?: number; name?: string; query: string }) => void;
+  initialDraftSeed?: QueryDraftSeed | null;
+  onConsumeDraftSeed?: () => void;
 }
 
 function resultRows(result: unknown): ExportRow[] {
@@ -270,7 +278,7 @@ function CopyFeedbackButton({ value, label, className = '' }: CopyFeedbackButton
   );
 }
 
-export const QueriesPanel = ({ user, credits, onCreditsChange, onNavigate, onSaveAsAlert }: QueriesPanelProps) => {
+export const QueriesPanel = ({ user, credits, onCreditsChange, onNavigate, onSaveAsAlert, initialDraftSeed, onConsumeDraftSeed }: QueriesPanelProps) => {
   const planFeatures = useMemo(() => getPlanFeaturesForUser(user), [user]);
   const queryClient = useQueryClient();
   const devicesQuery = useDevicesMine();
@@ -309,6 +317,16 @@ export const QueriesPanel = ({ user, credits, onCreditsChange, onNavigate, onSav
     [devices, draft.context.serials],
   );
   const selectedSerialsKey = selectedSerials.join(',');
+
+  useEffect(() => {
+    if (!initialDraftSeed) return;
+    setDraft((current) => ({
+      ...current,
+      context: { serials: initialDraftSeed.serials },
+      ...(initialDraftSeed.query ? { query: initialDraftSeed.query } : {}),
+    }));
+    onConsumeDraftSeed?.();
+  }, [initialDraftSeed, onConsumeDraftSeed]);
 
   useEffect(() => {
     if (devices.length === 0) return;

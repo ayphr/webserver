@@ -325,6 +325,7 @@ export const DashboardPage = () => {
   );
   const chatActionTokenRef = useRef(0);
   const [alertDraft, setAlertDraft] = useState<AlertDraft | null>(null);
+  const [queryDraftSeed, setQueryDraftSeed] = useState<{ serials: number[]; query?: string; token: number } | null>(null);
   const queryClient = useQueryClient();
   const unreadQuery = useNotificationsUnreadCount({ enabled: Boolean(user?.uuid) });
   const unreadNotifications = unreadQuery.data ?? 0;
@@ -1560,6 +1561,8 @@ export const DashboardPage = () => {
                   credits={credits}
                   onCreditsChange={setCredits}
                   onNavigate={changeTab}
+                  initialDraftSeed={queryDraftSeed}
+                  onConsumeDraftSeed={() => setQueryDraftSeed(null)}
                   onSaveAsAlert={(draft) => {
                     setAlertDraft(draft);
                     navigateToDashboard({ tab: 'automations' });
@@ -1603,6 +1606,22 @@ export const DashboardPage = () => {
                   <LocationsPanel
                     onDeviceNavigate={openDevice}
                     onNavigate={navigateToDashboard}
+                    onQueryLocation={(serials, locationName) => {
+                      setQueryDraftSeed({
+                        serials,
+                        query: `-- Location: ${locationName}\nSELECT timestamp, temperature, humidity, airPressure\nFROM data\nORDER BY timestamp DESC\nLIMIT 100`,
+                        token: Date.now(),
+                      });
+                      navigateToDashboard({ tab: 'queries' });
+                    }}
+                    onCreateAlertForLocation={(serials, locationName) => {
+                      setAlertDraft({
+                        serial: serials[0],
+                        name: `${locationName} alert`,
+                        query: 'SELECT * FROM data WHERE temperature > 30 LIMIT 1',
+                      });
+                      navigateToDashboard({ tab: 'automations' });
+                    }}
                     locationRoute={dashboardRoute.location ?? null}
                     createLocationToken={createLocationToken}
                   />
