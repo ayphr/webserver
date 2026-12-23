@@ -55,7 +55,30 @@ export async function constructStripeEvent(payload: string | Buffer, signature: 
   });
 
   return customer.id;
-}export async function createTeamCheckoutSession(params: {
+}
+
+const HOSTED_CHECKOUT_DEFAULTS = {
+  billing_address_collection: 'auto',
+  allow_promotion_codes: true,
+  consent_collection: {
+    terms_of_service: 'required',
+  },
+  custom_text: {
+    terms_of_service_acceptance: {
+      message:
+        "I agree to Ayphr's [Terms of Service](https://ayphr.com/policies/terms) and [Privacy Policy](https://ayphr.com/policies/privacy)",
+    },
+  },
+  submit_type: 'auto',
+  integration_identifier: 'hosted_web_0001',
+  saved_payment_method_options: {
+    payment_method_save: 'enabled',
+  },
+  origin_context: 'web',
+  ui_mode: 'hosted_page',
+} satisfies Partial<Stripe.Checkout.SessionCreateParams>;
+
+export async function createTeamCheckoutSession(params: {
   customerId: string;
   priceId: string;
   tier: SubscriptionTier;
@@ -68,12 +91,13 @@ export async function constructStripeEvent(payload: string | Buffer, signature: 
   if (!stripe) return null;
 
   const session = await stripe.checkout.sessions.create({
+    ...HOSTED_CHECKOUT_DEFAULTS,
     mode: 'subscription',
     customer: params.customerId,
     line_items: [{ price: params.priceId, quantity: Math.max(1, params.quantity ?? 1) }],
+    payment_method_collection: 'always',
     success_url: params.successUrl,
     cancel_url: params.cancelUrl,
-    allow_promotion_codes: true,
     metadata: { teamId: params.teamId, tier: params.tier },
     subscription_data: {
       trial_period_days: STRIPE_TRIAL_DAYS,
@@ -97,6 +121,7 @@ export async function createAdditionalCreditsCheckoutSession(params: {
   if (!stripe) return null;
 
   const session = await stripe.checkout.sessions.create({
+    ...HOSTED_CHECKOUT_DEFAULTS,
     mode: 'payment',
     customer: params.customerId,
     line_items: [{ price: params.priceId, quantity: Math.max(1, Math.floor(params.credits)) }],
