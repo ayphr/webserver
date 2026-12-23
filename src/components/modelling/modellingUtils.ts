@@ -381,36 +381,17 @@ export function evaluateThresholds(
 
 export type SavedForecastRun = {
   id: string;
+  teamId?: string;
+  createdByUuid?: string;
+  createdByUsername?: string;
   label: string;
   deviceSerial: number;
   deviceName: string;
-  savedAt: string;
+  savedAt: string | Date;
   config: ScenarioConfig;
   anchorTimestamp: number;
   output: ForecastOutput;
 };
-
-const STORAGE_KEY = 'ayphr.modelling.runs.v1';
-const MAX_SAVED_RUNS = 20;
-
-export function loadSavedRuns(): SavedForecastRun[] {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw) as unknown;
-    return Array.isArray(parsed) ? (parsed as SavedForecastRun[]).slice(0, MAX_SAVED_RUNS) : [];
-  } catch {
-    return [];
-  }
-}
-
-export function saveSavedRuns(runs: SavedForecastRun[]): void {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(runs.slice(0, MAX_SAVED_RUNS)));
-  } catch {
-    // Ignore quota / privacy errors
-  }
-}
 
 export type AccuracyStats = {
   matchedSamples: number;

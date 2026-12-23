@@ -2,6 +2,7 @@ import { createAuthApi } from './auth';
 import { createDevicesApi } from './devices';
 import { createAlertsApi } from './alerts';
 import { createLocationsApi } from './locations';
+import { createForecastsApi } from './forecasts';
 import { createGamesApi } from './games';
 import { createRequestClient, type ApiClientConfig, type RequestClient } from './client';
 import { createPunishmentsApi } from './punishments';
@@ -36,6 +37,7 @@ export type AyphrApiClient = RequestClient & {
   devices: ReturnType<typeof createDevicesApi>;
   alerts: ReturnType<typeof createAlertsApi>;
   locations: ReturnType<typeof createLocationsApi>;
+  forecasts: ReturnType<typeof createForecastsApi>;
   staff: ReturnType<typeof createStaffApi>;
   sessions: ReturnType<typeof createSessionsApi>;
   credits: ReturnType<typeof createCreditsApi>;
@@ -85,6 +87,7 @@ export function createApiClient(config: ApiClientConfig = {}): AyphrApiClient {
     devices: createDevicesApi(client),
     alerts: createAlertsApi(client),
     locations: createLocationsApi(client),
+    forecasts: createForecastsApi(client),
     games: createGamesApi(client),
     staff: createStaffApi(client),
     sessions: createSessionsApi(client),

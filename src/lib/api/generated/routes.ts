@@ -775,6 +775,21 @@ export const API_ROUTES = [
   },
   {
     method: 'GET',
+    path: '/api/v1/forecasts',
+    operationId: 'getForecasts',
+  },
+  {
+    method: 'POST',
+    path: '/api/v1/forecasts',
+    operationId: 'postForecasts',
+  },
+  {
+    method: 'DELETE',
+    path: '/api/v1/forecasts/:id',
+    operationId: 'deleteForecastsId',
+  },
+  {
+    method: 'GET',
     path: '/api/v1/integrations',
     operationId: 'getIntegrations',
   },
@@ -1126,6 +1141,9 @@ export const API_PATHS = {
   getLocationsId: '/api/v1/locations/:id',
   patchLocationsId: '/api/v1/locations/:id',
   deleteLocationsId: '/api/v1/locations/:id',
+  getForecasts: '/api/v1/forecasts',
+  postForecasts: '/api/v1/forecasts',
+  deleteForecastsId: '/api/v1/forecasts/:id',
   getIntegrations: '/api/v1/integrations',
   postIntegrations: '/api/v1/integrations',
   getIntegrationsId: '/api/v1/integrations/:id',

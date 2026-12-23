@@ -89,6 +89,11 @@ import {
 import { handleQueryAssist } from './routes/queries';
 import { handleLocationsListMine, handleLocationCreate, handleLocationGet, handleLocationUpdate, handleLocationDelete } from './routes/locations';
 import {
+  handleSavedForecastsListMine,
+  handleSavedForecastCreate,
+  handleSavedForecastDelete,
+} from './routes/forecasts';
+import {
   handleAlertsList,
   handleAlertCreate,
   handleAlertUpdate,
@@ -367,6 +372,10 @@ const ROUTES: readonly RouteDefinition[] = [
   { method: 'GET', path: '/api/locations/:id', handle: handleLocationGet },
   { method: 'PATCH', path: '/api/locations/:id', handle: handleLocationUpdate },
   { method: 'DELETE', path: '/api/locations/:id', handle: handleLocationDelete },
+
+  { method: 'GET', path: '/api/forecasts', handle: handleSavedForecastsListMine },
+  { method: 'POST', path: '/api/forecasts', handle: handleSavedForecastCreate },
+  { method: 'DELETE', path: '/api/forecasts/:id', handle: handleSavedForecastDelete },
 
   { method: 'GET', path: '/api/integrations', handle: handleIntegrationsListMine },
   { method: 'POST', path: '/api/integrations', handle: handleIntegrationCreate },

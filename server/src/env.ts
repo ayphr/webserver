@@ -54,6 +54,7 @@ export const STRIPE_EVENTS_COLLECTION = 'stripe_events';
 export const AVATARS_COLLECTION = 'avatars';
 export const DOMAIN_VERIFICATIONS_COLLECTION = 'domain_verifications';
 export const LOCATIONS_COLLECTION = 'locations';
+export const SAVED_FORECASTS_COLLECTION = 'saved_forecasts';
 export const INTEGRATIONS_COLLECTION = 'integrations';
 export const ALERTS_COLLECTION = 'device_alerts';
 export const DEVICE_TOKENS_COLLECTION = 'device_tokens';

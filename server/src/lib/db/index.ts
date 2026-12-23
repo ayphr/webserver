@@ -8,6 +8,7 @@ export * from './appeals';
 export * from './devices';
 export * from './deviceTokens';
 export * from './locations';
+export * from './forecasts';
 export * from './integrations';
 export * from './alerts';
 export * from './sessions';
