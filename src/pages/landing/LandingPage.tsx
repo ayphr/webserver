@@ -17,6 +17,7 @@ import {
   SiteFooter,
   SqlSection,
 } from './LandingSections';
+import { PricingSection } from './PricingSection';
 import './landing-tokens.css';
 import './LandingPage.css';
 
@@ -24,6 +25,7 @@ const NAV_LINKS = [
   { href: '#product', label: 'Product' },
   { href: '#queries', label: 'Queries' },
   { href: '#hardware', label: 'Hardware' },
+  { href: '#pricing', label: 'Pricing' },
   { href: '#faq', label: 'FAQ' },
 ];
 
@@ -275,6 +277,9 @@ export const LandingPage = () => {
         </Reveal>
         <Reveal>
           <Hardware tier={tier} />
+        </Reveal>
+        <Reveal>
+          <PricingSection tier={tier} />
         </Reveal>
         <Reveal>
           <Faq />

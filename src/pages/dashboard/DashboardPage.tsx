@@ -1487,7 +1487,6 @@ export const DashboardPage = () => {
                       username={user.username}
                       userCountry={user.country}
                       defaultVariant={effectiveAssistantVariant}
-                      dataShared={getPlanFeaturesForUser(user).dataShared}
                       sendShortcut={assistantSendShortcut}
                       assistant={assistant}
                       activity={

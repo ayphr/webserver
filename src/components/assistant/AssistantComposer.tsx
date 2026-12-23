@@ -91,7 +91,6 @@ export interface AssistantComposerProps {
   sendShortcut: AssistantSendShortcut;
   isMac: boolean;
   textareaRef: RefObject<HTMLTextAreaElement | null>;
-  dataShared: boolean;
   onSend: () => void;
   onQueue: () => void;
   contextUsage?: AssistantContextUsage;
@@ -147,7 +146,6 @@ export const AssistantComposer = ({
   sendShortcut,
   isMac,
   textareaRef,
-  dataShared,
   onSend,
   onQueue,
   contextUsage,
@@ -595,9 +593,7 @@ export const AssistantComposer = ({
         Iris is AI. By using it, you agree to our{' '}
         <Link to="/policies/terms">Terms</Link> &amp;{' '}
         <Link to="/policies/privacy">Privacy Policy</Link>.{' '}
-        {dataShared
-          ? 'Chats may be reviewed and used to improve our AI models and enforce the Terms.'
-          : 'Chats may be reviewed to enforce the Terms.'}
+        Chats may be reviewed to enforce the Terms.
       </p>
     </>
   );

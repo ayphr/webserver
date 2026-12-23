@@ -50,7 +50,6 @@ export interface AssistantInputProps {
   username?: string;
   userCountry?: string;
   defaultVariant?: AssistantVariant;
-  dataShared?: boolean;
   sendShortcut?: 'enter' | 'shift-enter';
   assistant: AssistantController;
   activity?: AssistantRunActivity;
@@ -184,7 +183,6 @@ export const AssistantInput = ({
   username,
   userCountry,
   defaultVariant,
-  dataShared = true,
   sendShortcut = 'enter',
   assistant,
   activity,
@@ -1583,7 +1581,6 @@ export const AssistantInput = ({
                 sendShortcut={sendShortcut}
                 isMac={isMac}
                 textareaRef={textareaRef}
-                dataShared={dataShared}
                 onSend={handleSend}
                 onQueue={queueCurrentMessage}
                 contextUsage={displayedContextUsage}
@@ -1607,9 +1604,7 @@ export const AssistantInput = ({
             Iris is AI. By using it, you agree to our{' '}
             <Link to="/policies/terms">Terms</Link> &amp;{' '}
             <Link to="/policies/privacy">Privacy Policy</Link>.{' '}
-            {dataShared
-              ? 'Chats may be reviewed and used to improve our AI models and enforce the Terms.'
-              : 'Chats may be reviewed to enforce the Terms.'}
+            Chats may be reviewed to enforce the Terms.
           </p>
         )}
         <ConfirmDialog

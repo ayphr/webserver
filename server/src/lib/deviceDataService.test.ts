@@ -1,6 +1,5 @@
 import { describe, expect, test } from 'bun:test';
 import {
-  calculateDataFillCreditCost,
   calculateQueryCreditCost,
   generateSyntheticDataPointBatches,
   resolveDeviceTimeRange,
@@ -20,7 +19,6 @@ describe('device data service', () => {
     expect(calculateQueryCreditCost(10, { queryCostCredits: 0, boostedQueryCostCredits: 0.5 }, 'standard')).toBe(0);
     expect(calculateQueryCreditCost(0, { queryCostCredits: 0, boostedQueryCostCredits: 0.5 }, 'boost')).toBe(0.1);
     expect(calculateQueryCreditCost(4, { queryCostCredits: 0, boostedQueryCostCredits: 0.5 }, 'boost')).toBe(2);
-    expect(calculateDataFillCreditCost(1000, { dataFillCreditCostPerThousandPoints: 0.75 })).toBe(0.75);
   });
 
   test('generates bounded batches with valid sensor ranges', () => {

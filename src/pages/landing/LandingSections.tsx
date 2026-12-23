@@ -964,6 +964,7 @@ export const SiteFooter = ({ tier = 'desktop' }: { tier?: ViewportTier }) => {
               <a href="#product">Overview</a>
               <a href="#queries">SQL queries</a>
               <a href="#hardware">Hardware</a>
+              <a href="#pricing">Pricing</a>
               <a href={EXTERNAL_URLS.store} target="_blank" rel="noopener noreferrer">
                 Store
               </a>

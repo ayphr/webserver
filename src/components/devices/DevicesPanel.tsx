@@ -235,7 +235,7 @@ function createMetricConfig(
   };
 }
 
-export const DevicesPanel = ({ activeDevice = null, onNavigate, credits: initialCredits = null, onCreditsChange, headerActionsEl = null }: Props) => {
+export const DevicesPanel = ({ activeDevice = null, onNavigate, headerActionsEl = null }: Props) => {
   const queryClient = useQueryClient();
   const devicesQuery = useDevicesMine();
   const locationsQuery = useLocationsMine();
@@ -250,14 +250,12 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, credits: initial
   const [isExportOpen, setIsExportOpen] = useState(false);
   const [isDataFillOpen, setIsDataFillOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [creditsOverride, setCreditsOverride] = useState<CreditBalance | null>(initialCredits);
 
   const devicesData = devicesQuery.data;
   const locationsData = locationsQuery.data;
   const devices = useMemo(() => devicesData ?? [], [devicesData]);
   const locations = useMemo(() => locationsData ?? [], [locationsData]);
   const user = meQuery.data?.user ?? null;
-  const credits = creditsOverride ?? meQuery.data?.credits ?? null;
   const planFeatures = user ? getPlanFeaturesForUser(user) : null;
   const requestedDetailTab: DetailTab = activeDevice?.detailTab ?? 'graphs';
   const detailTab: DetailTab = requestedDetailTab;
@@ -1670,13 +1668,6 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, credits: initial
           serial={selectedDevice.serial}
           deviceName={deviceLabel(selectedDevice)}
           maxPoints={planFeatures?.dataFillMaxPoints ?? 1000}
-          credits={credits}
-          creditCostPerThousandPoints={planFeatures?.dataFillCreditCostPerThousandPoints ?? 1}
-          onCreditsChange={(next) => {
-            setCreditsOverride(next);
-            queryClient.setQueryData(queryKeys.bootstrap(), (old: { credits?: unknown } | undefined) => old ? { ...old, credits: next } : old);
-            onCreditsChange?.(next);
-          }}
           onFilled={() => {
             void (async () => {
               try {

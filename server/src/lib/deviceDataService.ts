@@ -1,4 +1,4 @@
-import type { DataPoint, PlanFeatures, QueryType } from '@common';
+import type { DataPoint, QueryType } from '@common';
 import { parseTimestamp } from './deviceValidation';
 
 export function resolveDeviceTimeRange(
@@ -56,13 +56,6 @@ export function calculateQueryCreditCost(
   const rate = getQueryCreditRate(features, type);
   if (rate <= 0) return 0;
   return Math.max(0.1, computeUnits * rate);
-}
-
-export function calculateDataFillCreditCost(
-  pointCount: number,
-  features: Pick<PlanFeatures, 'dataFillCreditCostPerThousandPoints'>,
-): number {
-  return Math.max(0.1, (pointCount / 1000) * features.dataFillCreditCostPerThousandPoints);
 }
 
 export function* generateSyntheticDataPointBatches(

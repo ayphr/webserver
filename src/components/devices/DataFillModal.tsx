@@ -2,8 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { IconAlertTriangle } from '@tabler/icons-react';
 import { Button, Modal } from '../common';
 import { api } from '../../lib/api';
-import { formatDuration, parseDuration, type CreditBalance } from '@common';
-import { formatCredits } from '../../lib/credits';
+import { formatDuration, parseDuration } from '@common';
 import '../common/ModalForm.css';
 
 export interface DataFillModalProps {
@@ -13,9 +12,6 @@ export interface DataFillModalProps {
   deviceName: string;
   onFilled: () => void;
   maxPoints?: number;
-  credits?: CreditBalance | null;
-  creditCostPerThousandPoints?: number;
-  onCreditsChange?: (credits: CreditBalance) => void;
 }
 
 function toLocalInput(date: Date): string {
@@ -23,7 +19,7 @@ function toLocalInput(date: Date): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
-export const DataFillModal = ({ isOpen, onClose, serial, deviceName, onFilled, maxPoints = 1000, credits = null, creditCostPerThousandPoints = 1, onCreditsChange }: DataFillModalProps) => {
+export const DataFillModal = ({ isOpen, onClose, serial, deviceName, onFilled, maxPoints = 1000 }: DataFillModalProps) => {
   const now = new Date();
   const oneHourAgo = new Date(now.getTime() - 60 * 60 * 1000);
 
@@ -53,23 +49,8 @@ export const DataFillModal = ({ isOpen, onClose, serial, deviceName, onFilled, m
 
   const exceedsLimit = Boolean(preview && preview.count > maxPoints);
 
-  const creditCost = useMemo(() => {
-    if (!preview) return null;
-    return Math.max(0.1, (preview.count / 1000) * creditCostPerThousandPoints);
-  }, [preview, creditCostPerThousandPoints]);
-
-  const hasEnoughCredits = useMemo(() => {
-    if (creditCost === null) return true;
-    if (!credits) return true;
-    return credits.available >= creditCost;
-  }, [creditCost, credits]);
-
   const handleFill = async () => {
     if (!preview || exceedsLimit) return;
-    if (creditCost !== null && credits && credits.available < creditCost) {
-      setError('You do not have enough credits to fill this data.');
-      return;
-    }
     setIsSubmitting(true);
     setError(null);
     try {
@@ -80,14 +61,6 @@ export const DataFillModal = ({ isOpen, onClose, serial, deviceName, onFilled, m
         end: endDate.toISOString(),
         intervalSeconds: preview.intervalSeconds,
       });
-      if (onCreditsChange) {
-        try {
-          const fresh = await api.credits.me();
-          onCreditsChange(fresh);
-        } catch {
-          // ignore
-        }
-      }
       onFilled();
       onClose();
     } catch (err) {
@@ -112,7 +85,7 @@ export const DataFillModal = ({ isOpen, onClose, serial, deviceName, onFilled, m
             variant="primary"
             onClick={() => void handleFill()}
             isLoading={isSubmitting}
-            disabled={!preview || exceedsLimit || !hasEnoughCredits}
+            disabled={!preview || exceedsLimit}
           >
             Fill data
           </Button>
@@ -176,16 +149,6 @@ export const DataFillModal = ({ isOpen, onClose, serial, deviceName, onFilled, m
               {exceedsLimit && (
                 <span className="modal-form__error-text">
                   Exceeds your plan limit of {maxPoints.toLocaleString()} points.
-                </span>
-              )}
-              {creditCost !== null && (
-                <span className="modal-form__meta">
-                  Credit cost: {formatCredits(creditCost)} credits
-                </span>
-              )}
-              {creditCost !== null && !hasEnoughCredits && (
-                <span className="modal-form__error-text">
-                  You do not have enough credits to fill this data.
                 </span>
               )}
             </>

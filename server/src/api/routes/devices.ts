@@ -67,7 +67,6 @@ import {
 import { parseDataPoints, parseName, parseSerial, parseTimestamp, getDeviceToken } from '../../lib/deviceValidation';
 import { pruneOwnerDataPoints } from './deviceRetention';
 import {
-  calculateDataFillCreditCost,
   generateSyntheticDataPointBatches,
   resolveDeviceTimeRange,
 } from '../../lib/deviceDataService';
@@ -916,14 +915,6 @@ const handleDeviceDataFill = requireAuth(async (request, user: User, params) => 
     return json({ error: `requested range produces too many points for your plan (max ${features.sharedMaxDataPointsPerUser.toLocaleString()})` }, 400);
   }
 
-  const creditCost = calculateDataFillCreditCost(count, features);
-  if (creditCost > 0) {
-    const balance = await getCreditBalance(user);
-    if (balance.available < creditCost) {
-      return json({ error: 'insufficient credits' }, 402);
-    }
-  }
-
   // Replace existing data for this device in the requested range only.
   await deleteDataPointsForDeviceInRange(serial, new Date(startMs), new Date(endMs));
 
@@ -936,10 +927,6 @@ const handleDeviceDataFill = requireAuth(async (request, user: User, params) => 
   }
 
   await invalidateDeviceStatsForOwner(scopeUuid);
-
-  if (creditCost > 0) {
-    await consumeCredits(user.uuid, creditCost);
-  }
 
   return json({ serial, count: generated });
 });
