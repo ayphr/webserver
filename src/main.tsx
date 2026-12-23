@@ -7,8 +7,10 @@ import { registerServiceWorker } from './lib/push'
 import { clearLegacyAuthStorage } from './lib/accounts'
 import { queryClient, queryPersister } from './lib/query'
 import { shouldPersistQuery } from './lib/query/persist'
+import { initFluidMotion } from './lib/fluidMotion'
 
 clearLegacyAuthStorage()
+initFluidMotion()
 
 // Registering the worker never prompts for notification permission.
 void registerServiceWorker()

@@ -1040,7 +1040,7 @@
   cursor: pointer;
   text-decoration: none;
   text-underline-offset: 3px;
-  transition: color var(--motion-fast) var(--ease-out-expo, var(--ease-out-expo));
+  transition: color var(--motion-fast) var(--ease-out-expo);
 }
 
 .devices__inline-link:hover,

@@ -404,7 +404,7 @@
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
   transform-origin: top right;
-  animation: assistant-menu-in var(--motion-fast) ease both;
+  animation: ayphr-menu-in var(--motion-snappy) var(--ease-out-expo) both;
   z-index: var(--z-raised);
 }
 
@@ -1174,17 +1174,6 @@
 
 .assistant-chat__tool-permission-actions .assistant-chat__tool-permission-deny:hover:not(:disabled) {
   color: var(--status-error, var(--text-primary));
-}
-
-@keyframes assistant-menu-in {
-  from {
-    opacity: 0;
-    transform: scale(0.98) translateY(-3px);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1) translateY(0);
-  }
 }
 
 .assistant-chat__empty-state {

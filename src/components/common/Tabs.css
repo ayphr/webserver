@@ -20,10 +20,10 @@
   border-radius: var(--radius-md);
   cursor: pointer;
   transition:
-    color 160ms var(--ease-out-expo, var(--ease-out-expo)),
-    background-color 180ms var(--ease-out-expo, var(--ease-out-expo)),
-    border-color 180ms var(--ease-out-expo, var(--ease-out-expo)),
-    transform 140ms var(--ease-out-expo, var(--ease-out-expo));
+    color var(--motion-fast) var(--ease-out-expo),
+    background-color var(--motion-snappy) var(--ease-out-expo),
+    border-color var(--motion-snappy) var(--ease-out-expo),
+    transform var(--motion-press) var(--ease-out-expo);
   white-space: nowrap;
 }
 
@@ -53,7 +53,7 @@
   flex-direction: column;
   gap: 0.85rem;
   padding: 0.25rem 0;
-  animation: ayphr-view-in var(--motion-base) var(--ease-out-expo, var(--ease-out-expo)) both;
+  animation: ayphr-view-in var(--motion-base) var(--ease-out-expo) both;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -3,7 +3,7 @@
   flex-direction: column;
   gap: 24px;
   width: 100%;
-  animation: ayphr-view-in var(--motion-base) var(--ease-out-expo, var(--ease-out-expo)) both;
+  animation: ayphr-view-in var(--motion-base) var(--ease-out-expo) both;
 }
 
 .ov-overview__breadcrumb {
@@ -541,8 +541,8 @@
   text-decoration: underline;
   text-decoration-color: var(--border-focus);
   text-underline-offset: 3px;
-  transition: color var(--motion-fast) var(--ease-out-expo, var(--ease-out-expo)),
-    text-decoration-color 150ms var(--ease-out-expo, var(--ease-out-expo));
+  transition: color var(--motion-fast) var(--ease-out-expo),
+    text-decoration-color 150ms var(--ease-out-expo);
 }
 
 .ov-overview__alert-device:hover {

@@ -421,9 +421,9 @@
   font: inherit;
   color: inherit;
   transition:
-    background-color 150ms var(--ease-out-expo, var(--ease-out-expo)),
-    border-color 150ms var(--ease-out-expo, var(--ease-out-expo)),
-    transform 140ms var(--ease-out-expo, var(--ease-out-expo));
+    background-color 150ms var(--ease-out-expo),
+    border-color 150ms var(--ease-out-expo),
+    transform 140ms var(--ease-out-expo);
 }
 
 .locations__stat--interactive:hover {

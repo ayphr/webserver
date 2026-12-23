@@ -97,7 +97,7 @@
   justify-content: center;
   flex-shrink: 0;
   color: var(--text-dim);
-  transition: transform var(--motion-fast) var(--ease-out-expo, var(--ease-out-expo));
+  transition: transform var(--motion-fast) var(--ease-out-expo);
 }
 
 .select__chevron--open {

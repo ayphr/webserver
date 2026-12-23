@@ -3,6 +3,7 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { IconArrowLeft, IconBell, IconCheck, IconClock, IconDots, IconMenu2, IconX, IconSend, IconGavel, IconExternalLink, IconPlus } from '@tabler/icons-react';
 import { api } from '../../lib/api';
 import { realtimeStream } from '../../lib/realtimeStream';
+import { flashLiveScope, withViewTransition } from '../../lib/fluidMotion';
 import { getStoredAccounts, removeStoredAccount, updateStoredAccount } from '../../lib/accounts';
 import { toDate } from '../../lib/date';
 import { EXTERNAL_URLS } from '../../lib/externalUrls';
@@ -385,6 +386,7 @@ export const DashboardPage = () => {
       queryClient.setQueryData<PublicSystemControls>(queryKeys.systemControls(), event.controls);
     });
     const unsubDataUpdated = realtimeStream.onDataUpdated((event) => {
+      flashLiveScope(event.scope);
       switch (event.scope) {
         case 'devices':
           void queryClient.invalidateQueries({ queryKey: queryKeys.devicesMine() });
@@ -740,8 +742,15 @@ export const DashboardPage = () => {
     const params = new URLSearchParams(searchParams);
     params.delete('tab');
     const query = params.toString();
-    navigate(`${targetPath}${query ? `?${query}` : ''}`, { replace: options?.replace ?? false });
-  }, [navigate, searchParams]);
+    const nextUrl = `${targetPath}${query ? `?${query}` : ''}`;
+    if (nextUrl === `${location.pathname}${location.search}`) {
+      navigate(nextUrl, { replace: options?.replace ?? false });
+      return;
+    }
+    withViewTransition(() => {
+      navigate(nextUrl, { replace: options?.replace ?? false });
+    });
+  }, [location.pathname, location.search, navigate, searchParams]);
 
   const changeTab = navigateToDashboard;
 

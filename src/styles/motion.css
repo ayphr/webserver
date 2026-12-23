@@ -1,27 +1,57 @@
 /* Global fluid motion system for Ayphr.
- * Refined, restrained easing without bouncy overshoot or hard layout snaps.
+ * Refined, restrained easing with smooth sliding indicators, staggered
+ * entrances, view transitions, and subtle live-update feedback.
  */
 
 :root {
   --ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-out-soft: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-fluid: cubic-bezier(0.2, 0.8, 0.2, 1);
   --motion-press: 140ms;
-  --motion-fast: 150ms;
-  --motion-snappy: 180ms;
-  --motion-base: 240ms;
-  --motion-slow: 360ms;
-  --motion-emphasis: 450ms;
+  --motion-fast: 160ms;
+  --motion-snappy: 190ms;
+  --motion-base: 260ms;
+  --motion-slow: 380ms;
+  --motion-emphasis: 460ms;
+  interpolate-size: allow-keywords;
 }
 
-/* Native cross-document View Transitions & progressive keyword height interpolation */
+/* Native View Transitions for route & state changes */
 @view-transition {
   navigation: auto;
 }
 
-:root {
-  interpolate-size: allow-keywords;
+@keyframes ayphr-vt-out {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.996);
+  }
 }
 
+@keyframes ayphr-vt-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.996);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+::view-transition-old(root) {
+  animation: ayphr-vt-out 170ms var(--ease-fluid) both;
+}
+
+::view-transition-new(root) {
+  animation: ayphr-vt-in 260ms var(--ease-out-expo) both;
+}
+
+/* Core keyframes */
 @keyframes ayphr-view-in {
   from {
     opacity: 0;
@@ -89,6 +119,18 @@
   }
 }
 
+@keyframes ayphr-live-flash {
+  0% {
+    box-shadow: 0 0 0 0 rgba(96, 165, 250, 0.0);
+  }
+  28% {
+    box-shadow: 0 0 0 1px rgba(96, 165, 250, 0.34), 0 0 18px rgba(96, 165, 250, 0.08);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(96, 165, 250, 0);
+  }
+}
+
 @keyframes ayphr-spin {
   to {
     transform: rotate(360deg);
@@ -125,6 +167,59 @@
   }
 }
 
+@keyframes ayphr-bar-grow {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes ayphr-modal-fade-in {
+  from {
+    opacity: 0;
+    backdrop-filter: blur(0px);
+  }
+  to {
+    opacity: 1;
+    backdrop-filter: blur(4px);
+  }
+}
+
+@keyframes ayphr-modal-fade-out {
+  from {
+    opacity: 1;
+    backdrop-filter: blur(4px);
+  }
+  to {
+    opacity: 0;
+    backdrop-filter: blur(0px);
+  }
+}
+
+@keyframes ayphr-modal-slide-up {
+  from {
+    transform: translateY(16px) scale(0.985);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes ayphr-modal-slide-down {
+  from {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+  to {
+    transform: translateY(10px) scale(0.985);
+    opacity: 0;
+  }
+}
+
 @keyframes ayphr-rise-md {
   from {
     opacity: 0;
@@ -143,7 +238,8 @@ a {
     opacity var(--motion-fast) var(--ease-out-expo),
     background-color var(--motion-fast) var(--ease-out-expo),
     border-color var(--motion-fast) var(--ease-out-expo),
-    text-decoration-color var(--motion-fast) var(--ease-out-expo);
+    text-decoration-color var(--motion-fast) var(--ease-out-expo),
+    transform var(--motion-press) var(--ease-out-expo);
 }
 
 button,
@@ -158,14 +254,80 @@ textarea {
     color var(--motion-fast) var(--ease-out-expo),
     opacity var(--motion-fast) var(--ease-out-expo),
     box-shadow var(--motion-base) var(--ease-out-expo),
-    transform 140ms var(--ease-out-expo);
+    transform var(--motion-press) var(--ease-out-expo);
 }
 
 /* Subtle tactile press feedback on clickable controls */
 button:not(:disabled):active,
 a:active,
 [role='tab']:active {
-  transform: scale(0.985);
+  transform: scale(0.98);
+}
+
+/* Global sliding pill indicator for tabs & filter pill groups */
+.ayphr-has-sliding-pill {
+  position: relative;
+}
+
+.ayphr-has-sliding-pill > :not(.ayphr-sliding-pill) {
+  position: relative;
+  z-index: 1;
+}
+
+.ayphr-sliding-pill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  pointer-events: none;
+  border-radius: var(--radius-md);
+  background: var(--surface-overlay);
+  border: 1px solid var(--surface-overlay-muted);
+  transform: translate3d(0, 0, 0);
+  transition:
+    transform var(--motion-base) var(--ease-out-expo),
+    width var(--motion-base) var(--ease-out-expo),
+    height var(--motion-base) var(--ease-out-expo),
+    opacity var(--motion-fast) var(--ease-out-expo);
+  will-change: transform, width, height;
+}
+
+.automations-panel__filters > .ayphr-sliding-pill {
+  border-radius: var(--radius-control);
+  border-color: var(--border-hairline);
+}
+
+.credits__segmented > .ayphr-sliding-pill,
+.queries-panel__segmented > .ayphr-sliding-pill {
+  border-radius: var(--radius-control);
+  border-color: var(--border-hairline);
+  background: var(--surface-overlay-strong);
+}
+
+.ayphr-has-sliding-pill .ui-tab--active,
+.ayphr-has-sliding-pill .ui-tab.is-active,
+.ayphr-has-sliding-pill .ui-tab[aria-selected='true'],
+.ayphr-has-sliding-pill .automations-panel__filter-pill--active,
+.ayphr-has-sliding-pill .credits__segmented-btn.is-active,
+.ayphr-has-sliding-pill .queries-panel__segmented-btn.is-active {
+  background: transparent;
+  border-color: transparent;
+}
+
+/* Live WebSocket update pulse */
+.ayphr-live-updated {
+  animation: ayphr-live-flash 680ms var(--ease-out-expo) both;
+  border-radius: var(--radius-card);
+}
+
+/* Badge & counter bump */
+.automations-panel__tab-count,
+.dashboard-mobile-header__notifBadge,
+.n-sidebar__badge {
+  transition:
+    transform var(--motion-fast) var(--ease-out-expo),
+    background-color var(--motion-fast) var(--ease-out-expo),
+    color var(--motion-fast) var(--ease-out-expo);
 }
 
 /* Smooth width/geometry transitions for dashboard containers */
@@ -183,13 +345,16 @@ a:active,
   animation: ayphr-view-in var(--motion-base) var(--ease-out-expo) both;
 }
 
-/* Smooth entrance for every tab panel and inner view switch */
+/* Smooth entrance for every panel, tab view, and dynamic state swap */
 .ui-tab-panel,
 .devices,
 .devices__panel-body,
 .devices__graphs,
 .devices__settings,
 .devices__empty,
+.devices__table-wrap,
+.devices__metrics-summary,
+.devices__separate-charts,
 .locations,
 .locations__overview,
 .locations__devices,
@@ -201,12 +366,236 @@ a:active,
 .notifications,
 .notifications-panel__list,
 .dashboard-queries,
+.automations-panel,
+.automations-panel__list,
+.automations-panel__activity-list,
+.automations-panel__empty,
+.modelling,
+.modelling__workspace,
+.modelling__stack,
+.modelling__panel,
+.modelling__locked,
+.modelling__compare-grid,
+.modelling__chart-card,
+.modelling__scenario-card,
+.modelling__metrics-card,
+.modelling__table-wrap,
+.modelling__empty,
 .integrations,
 .staff-users,
 .device-logs,
+.device-logs__empty,
 .assistant-memories,
-.assistant-automations {
+.assistant-automations,
+.rule-details,
+.rule-builder {
   animation: ayphr-view-in var(--motion-base) var(--ease-out-expo) both;
+}
+
+/* Popovers, dropdowns, menus, banners & inline feedback */
+[role='menu'],
+[role='listbox'],
+.devices__export-popover,
+.automations-panel__inline-msg,
+.automations-panel__error,
+.devices__error,
+.device-logs__error,
+.dashboard-page__error,
+.modelling__error-inline,
+.modelling__pill {
+  animation: ayphr-menu-in var(--motion-snappy) var(--ease-out-expo) both;
+}
+
+.modelling__offsets,
+.modelling__presets,
+.modelling__edit-fields {
+  animation: ayphr-disclosure-in var(--motion-base) var(--ease-out-expo) both;
+}
+
+.devices__save-success {
+  animation: ayphr-badge-bump var(--motion-base) var(--ease-out-expo) both;
+}
+
+/* Staggered cascade for list rows and grid cards */
+.devices__card,
+.locations__location-card,
+.automations-panel__card,
+.automations-panel__activity-row,
+.automations-panel__int-row,
+.ov-stat,
+.ov-card,
+.ov-device-row,
+.device-logs__item,
+.notifications-panel__item,
+.queries__saved-item,
+.queries__recent-item,
+.dashboard-page__appeal-item,
+.modelling__kpi,
+.modelling__list-row,
+.modelling__algo-row,
+.modelling__preset-row,
+.modelling__table tbody tr {
+  animation: ayphr-rise-md var(--motion-base) var(--ease-out-expo) both;
+  transition:
+    background-color var(--motion-fast) var(--ease-out-expo),
+    border-color var(--motion-fast) var(--ease-out-expo),
+    box-shadow var(--motion-base) var(--ease-out-expo),
+    transform var(--motion-fast) var(--ease-out-expo),
+    opacity var(--motion-base) var(--ease-out-expo);
+}
+
+:is(
+  .devices__card,
+  .locations__location-card,
+  .automations-panel__card,
+  .automations-panel__activity-row,
+  .automations-panel__int-row,
+  .ov-stat,
+  .ov-device-row,
+  .device-logs__item,
+  .notifications-panel__item,
+  .queries__saved-item,
+  .queries__recent-item,
+  .modelling__kpi,
+  .modelling__list-row,
+  .modelling__algo-row,
+  .modelling__preset-row,
+  .modelling__table tbody tr
+):nth-child(1) { animation-delay: 0ms; }
+:is(
+  .devices__card,
+  .locations__location-card,
+  .automations-panel__card,
+  .automations-panel__activity-row,
+  .automations-panel__int-row,
+  .ov-stat,
+  .ov-device-row,
+  .device-logs__item,
+  .notifications-panel__item,
+  .queries__saved-item,
+  .queries__recent-item,
+  .modelling__kpi,
+  .modelling__list-row,
+  .modelling__algo-row,
+  .modelling__preset-row,
+  .modelling__table tbody tr
+):nth-child(2) { animation-delay: 28ms; }
+:is(
+  .devices__card,
+  .locations__location-card,
+  .automations-panel__card,
+  .automations-panel__activity-row,
+  .automations-panel__int-row,
+  .ov-stat,
+  .ov-device-row,
+  .device-logs__item,
+  .notifications-panel__item,
+  .queries__saved-item,
+  .queries__recent-item,
+  .modelling__kpi,
+  .modelling__list-row,
+  .modelling__algo-row,
+  .modelling__preset-row,
+  .modelling__table tbody tr
+):nth-child(3) { animation-delay: 56ms; }
+:is(
+  .devices__card,
+  .locations__location-card,
+  .automations-panel__card,
+  .automations-panel__activity-row,
+  .automations-panel__int-row,
+  .ov-stat,
+  .ov-device-row,
+  .device-logs__item,
+  .notifications-panel__item,
+  .queries__saved-item,
+  .queries__recent-item,
+  .modelling__kpi,
+  .modelling__list-row,
+  .modelling__algo-row,
+  .modelling__preset-row,
+  .modelling__table tbody tr
+):nth-child(4) { animation-delay: 84ms; }
+:is(
+  .devices__card,
+  .locations__location-card,
+  .automations-panel__card,
+  .automations-panel__activity-row,
+  .automations-panel__int-row,
+  .ov-stat,
+  .ov-device-row,
+  .device-logs__item,
+  .notifications-panel__item,
+  .queries__saved-item,
+  .queries__recent-item,
+  .modelling__kpi,
+  .modelling__list-row,
+  .modelling__algo-row,
+  .modelling__preset-row,
+  .modelling__table tbody tr
+):nth-child(5) { animation-delay: 112ms; }
+:is(
+  .devices__card,
+  .locations__location-card,
+  .automations-panel__card,
+  .automations-panel__activity-row,
+  .automations-panel__int-row,
+  .ov-stat,
+  .ov-device-row,
+  .device-logs__item,
+  .notifications-panel__item,
+  .queries__saved-item,
+  .queries__recent-item,
+  .modelling__kpi,
+  .modelling__list-row,
+  .modelling__algo-row,
+  .modelling__preset-row,
+  .modelling__table tbody tr
+):nth-child(6) { animation-delay: 140ms; }
+:is(
+  .devices__card,
+  .locations__location-card,
+  .automations-panel__card,
+  .automations-panel__activity-row,
+  .automations-panel__int-row,
+  .ov-stat,
+  .ov-device-row,
+  .device-logs__item,
+  .notifications-panel__item,
+  .queries__saved-item,
+  .queries__recent-item,
+  .modelling__kpi,
+  .modelling__list-row,
+  .modelling__algo-row,
+  .modelling__preset-row,
+  .modelling__table tbody tr
+):nth-child(7) { animation-delay: 168ms; }
+:is(
+  .devices__card,
+  .locations__location-card,
+  .automations-panel__card,
+  .automations-panel__activity-row,
+  .automations-panel__int-row,
+  .ov-stat,
+  .ov-device-row,
+  .device-logs__item,
+  .notifications-panel__item,
+  .queries__saved-item,
+  .queries__recent-item,
+  .modelling__kpi,
+  .modelling__list-row,
+  .modelling__algo-row,
+  .modelling__preset-row,
+  .modelling__table tbody tr
+):nth-child(n + 8) { animation-delay: 196ms; }
+
+/* Subtle hover lift on interactive cards */
+.devices__card:hover,
+.locations__location-card:hover,
+.automations-panel__card:hover,
+.automations-panel__int-row:hover,
+.modelling__kpi:hover {
+  transform: translateY(-1px);
 }
 
 /* Smooth native <details> expand/collapse (progressive enhancement) */
@@ -233,29 +622,32 @@ details > summary svg {
   transition: transform var(--motion-fast) var(--ease-out-expo);
 }
 
-/* Smooth card & list-item updates */
-.ov-stat,
-.ov-card,
-.ov-device-row,
-.devices__card,
-.devices__chart-card,
-.locations__location-card,
-.locations__device-item,
-.device-logs__item,
-.assistant-automations__item,
-.dashboard-page__appeal-item,
-.notifications-panel__item {
+details[open] > summary svg {
+  transform: rotate(90deg);
+}
+
+/* Smooth mobile drawer backdrop & sidebar slide */
+.dashboard-mobile-backdrop {
+  animation: ayphr-fade-in var(--motion-snappy) var(--ease-out-expo) both;
+}
+
+/* Live status dot smoothness */
+.devices__connection-icon,
+.automations-panel__activity-dot {
   transition:
-    background-color var(--motion-fast) var(--ease-out-expo),
-    border-color var(--motion-fast) var(--ease-out-expo),
-    box-shadow var(--motion-base) var(--ease-out-expo),
-    transform var(--motion-fast) var(--ease-out-expo),
-    opacity var(--motion-base) var(--ease-out-expo);
+    background-color var(--motion-base) var(--ease-out-expo),
+    color var(--motion-base) var(--ease-out-expo),
+    transform var(--motion-snappy) var(--ease-out-expo);
 }
 
 @media (prefers-reduced-motion: reduce) {
   @view-transition {
     navigation: none;
+  }
+
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none !important;
   }
 
   *,
@@ -265,5 +657,9 @@ details > summary svg {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+
+  .ayphr-sliding-pill {
+    transition: none !important;
   }
 }

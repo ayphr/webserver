@@ -10,36 +10,12 @@
   justify-content: center;
   z-index: var(--z-modal-backdrop);
   backdrop-filter: blur(4px);
-  animation: fadeIn var(--motion-base) var(--ease-out-expo) both;
+  animation: ayphr-modal-fade-in var(--motion-base) var(--ease-out-expo) both;
 }
 
 .modal-backdrop--closing {
-  animation: fadeOut var(--motion-snappy) var(--ease-out-expo) both;
+  animation: ayphr-modal-fade-out var(--motion-snappy) var(--ease-out-expo) both;
   pointer-events: none;
-}
-
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-    backdrop-filter: blur(0px);
-  }
-
-  to {
-    opacity: 1;
-    backdrop-filter: blur(4px);
-  }
-}
-
-@keyframes fadeOut {
-  from {
-    opacity: 1;
-    backdrop-filter: blur(4px);
-  }
-
-  to {
-    opacity: 0;
-    backdrop-filter: blur(0px);
-  }
 }
 
 .modal {
@@ -51,12 +27,12 @@
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  animation: slideUp var(--motion-base) var(--ease-out-soft) both;
+  animation: ayphr-modal-slide-up var(--motion-base) var(--ease-out-soft) both;
   z-index: var(--z-modal);
 }
 
 .modal--closing {
-  animation: slideDown var(--motion-snappy) var(--ease-out-expo) both;
+  animation: ayphr-modal-slide-down var(--motion-snappy) var(--ease-out-expo) both;
 }
 
 .modal--sm {
@@ -72,30 +48,6 @@
 .modal--lg {
   width: 90%;
   max-width: 900px;
-}
-
-@keyframes slideUp {
-  from {
-    transform: translateY(16px) scale(0.985);
-    opacity: 0;
-  }
-
-  to {
-    transform: translateY(0) scale(1);
-    opacity: 1;
-  }
-}
-
-@keyframes slideDown {
-  from {
-    transform: translateY(0) scale(1);
-    opacity: 1;
-  }
-
-  to {
-    transform: translateY(10px) scale(0.985);
-    opacity: 0;
-  }
 }
 
 .modal__header {

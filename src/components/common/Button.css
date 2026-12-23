@@ -8,11 +8,11 @@
   font-weight: 500;
   cursor: pointer;
   transition:
-    background-color 150ms var(--ease-out-expo),
-    border-color 150ms var(--ease-out-expo),
-    color 150ms var(--ease-out-expo),
-    opacity 150ms var(--ease-out-expo),
-    transform 120ms var(--ease-out-expo);
+    background-color var(--motion-fast) var(--ease-out-expo),
+    border-color var(--motion-fast) var(--ease-out-expo),
+    color var(--motion-fast) var(--ease-out-expo),
+    opacity var(--motion-fast) var(--ease-out-expo),
+    transform var(--motion-press) var(--ease-out-expo);
   white-space: nowrap;
   font-family: var(--font-family-base);
   font-size: 14px;

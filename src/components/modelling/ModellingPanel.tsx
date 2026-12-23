@@ -1575,7 +1575,7 @@ export function ModellingPanel({
                 type="button"
                 role="tab"
                 aria-selected={view === tab.id}
-                className={`ui-tab${view === tab.id ? ' is-active' : ''}`}
+                className={`ui-tab${view === tab.id ? ' ui-tab--active' : ''}`}
                 onClick={() => setView(tab.id)}
               >
                 {tab.label}

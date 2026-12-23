@@ -47,7 +47,7 @@
   display: flex;
   flex-direction: column;
   gap: 20px;
-  animation: ayphr-rise-md var(--motion-base) var(--ease-out-expo, var(--ease-out-expo)) both;
+  animation: ayphr-rise-md var(--motion-base) var(--ease-out-expo) both;
 }
 
 .auth-steps {

@@ -107,7 +107,6 @@
   --z-editor-tooltip: 10000;
   --z-skip-link: 11000;
 
-  --ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);
 
   --container-shadow: 0 2px 0.75rem rgba(0, 0, 0, 0.4);
   --modal-shadow: 0 18px 48px rgba(0, 0, 0, 0.6);

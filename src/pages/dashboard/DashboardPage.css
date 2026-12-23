@@ -771,7 +771,7 @@
     inset: 0;
     z-index: var(--z-modal-backdrop, 1000);
     background: var(--backdrop-scrim, rgba(0, 0, 0, 0.72));
-    animation: ayphr-fade-in var(--motion-snappy) var(--ease-out-expo, var(--ease-out-expo)) both;
+    animation: ayphr-fade-in var(--motion-snappy) var(--ease-out-expo) both;
   }
 
   .dashboard-main {

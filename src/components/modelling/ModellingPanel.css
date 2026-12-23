@@ -172,7 +172,14 @@
   font-family: var(--font-family-mono);
   font-size: 11.5px;
   cursor: pointer;
-  transition: background-color var(--motion-fast) var(--ease-out-expo), color var(--motion-fast) var(--ease-out-expo);
+  transition:
+    background-color var(--motion-fast) var(--ease-out-expo),
+    color var(--motion-fast) var(--ease-out-expo),
+    transform var(--motion-press) var(--ease-out-expo);
+}
+
+.modelling__chip:active {
+  transform: scale(0.96);
 }
 
 .modelling__chip:hover {
@@ -195,11 +202,14 @@
   border-radius: 50%;
   flex: none;
   opacity: 0.5;
-  transition: opacity var(--motion-fast) var(--ease-out-expo);
+  transition:
+    opacity var(--motion-fast) var(--ease-out-expo),
+    transform var(--motion-fast) var(--ease-out-expo);
 }
 
 .modelling__chip--metric.is-active .modelling__swatch {
   opacity: 1;
+  transform: scale(1.18);
 }
 
 /* Inputs */
@@ -253,6 +263,10 @@
 
 .modelling__accordion-btn:hover {
   color: var(--text-primary);
+}
+
+.modelling__accordion-btn svg {
+  transition: transform var(--motion-fast) var(--ease-out-expo);
 }
 
 .modelling__accordion-meta {
@@ -316,6 +330,10 @@
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
   min-width: 0;
+}
+
+.modelling__kpi:hover {
+  border-color: var(--border-control-hover);
 }
 
 .modelling__kpi-head {
@@ -491,11 +509,14 @@
   width: 100%;
   height: 410px;
   min-height: 320px;
-  transition: opacity var(--motion-base) var(--ease-out-expo);
+  transition:
+    opacity var(--motion-base) var(--ease-out-expo),
+    transform var(--motion-base) var(--ease-out-expo);
 }
 
 .modelling__chart-wrap.is-dimmed {
   opacity: 0.45;
+  transform: scale(0.996);
 }
 
 .modelling__chart-wrap .line-graph,
@@ -549,6 +570,14 @@
   font-weight: 500;
   color: var(--text-muted);
   font-size: 11.5px;
+}
+
+.modelling__table tbody tr {
+  transition: background-color var(--motion-fast) var(--ease-out-expo);
+}
+
+.modelling__table tbody tr:hover {
+  background: var(--surface-hover-subtle);
 }
 
 .modelling__table tr:last-child td {
@@ -722,8 +751,15 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 11px 0;
+  padding: 11px 6px;
+  margin: 0 -6px;
+  border-radius: var(--radius-sm);
   border-bottom: 1px solid var(--border-hairline);
+}
+
+.modelling__list-row:hover,
+.modelling__algo-row:hover {
+  background: var(--surface-hover-subtle);
 }
 
 .modelling__list-row:last-child {
@@ -763,7 +799,9 @@
   grid-template-columns: 44px minmax(180px, 1.5fr) minmax(120px, 1fr) 60px;
   align-items: center;
   gap: 12px;
-  padding: 10px 0;
+  padding: 10px 6px;
+  margin: 0 -6px;
+  border-radius: var(--radius-sm);
   border-bottom: 1px solid var(--border-hairline);
 }
 
@@ -807,6 +845,9 @@
   height: 100%;
   border-radius: 999px;
   background: var(--text-secondary);
+  transform-origin: left center;
+  animation: ayphr-bar-grow var(--motion-slow) var(--ease-out-expo) both;
+  transition: width var(--motion-slow) var(--ease-out-expo);
 }
 
 .modelling__algo-weight {
