@@ -514,3 +514,144 @@ export function exportForecastCsv(
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
 }
+
+export function exportComparisonCsv(
+  outputA: ForecastOutput,
+  configA: ScenarioConfig,
+  outputB: ForecastOutput,
+  configB: ScenarioConfig,
+  deviceLabel: string,
+  tempUnit: TemperatureUnit,
+  selectedMetrics: MetricKey[],
+): void {
+  const lines: string[] = [
+    `# Ayphr Modelling Comparison Export`,
+    `# Device: ${deviceLabel}`,
+    `# Generated: ${new Date().toISOString()}`,
+    `# Scenario A: ${configA.label} (${formatHorizon(configA.horizonMinutes)}, ${configA.historyDays}d, ${configA.offsetMode})`,
+    `# Scenario B: ${configB.label} (${formatHorizon(configB.horizonMinutes)}, ${configB.historyDays}d, ${configB.offsetMode})`,
+  ];
+
+  const headers = ['horizon_seconds', 'timestamp_a'];
+  for (const key of selectedMetrics) {
+    const unit = formatMetricUnit(key, tempUnit);
+    headers.push(`${key}_A (${unit})`, `${key}_B (${unit})`, `${key}_delta_B_minus_A (${unit})`);
+  }
+  lines.push(headers.join(','));
+
+  const len = Math.max(outputA.horizons.length, outputB.horizons.length);
+  for (let i = 0; i < len; i += 1) {
+    const hA = outputA.horizons[i];
+    const hB = outputB.horizons[i];
+    const horizonSec = hA?.horizonSeconds ?? hB?.horizonSeconds ?? 0;
+    const ts = hA ? new Date(hA.targetTimestamp).toISOString() : '';
+    const row = [String(horizonSec), ts];
+    for (const key of selectedMetrics) {
+      const m = METRIC_BY_KEY[key];
+      const vA = hA ? convertMetricValue(key, hA.point[key], tempUnit) : Number.NaN;
+      const vB = hB ? convertMetricValue(key, hB.point[key], tempUnit) : Number.NaN;
+      const d = Number.isFinite(vA) && Number.isFinite(vB) ? vB - vA : Number.NaN;
+      row.push(
+        Number.isFinite(vA) ? vA.toFixed(m.decimals) : '',
+        Number.isFinite(vB) ? vB.toFixed(m.decimals) : '',
+        Number.isFinite(d) ? d.toFixed(m.decimals) : '',
+      );
+    }
+    lines.push(row.join(','));
+  }
+
+  const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  const safeName = deviceLabel.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'device';
+  a.download = `ayphr-compare-${safeName}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+let workerSeq = 0;
+
+/**
+ * Runs forecastFromHistory in a dedicated Web Worker when supported, with
+ * cancellation via AbortSignal. Falls back to the main thread if unavailable.
+ */
+export async function runForecastAsync(
+  points: DataPoint[],
+  horizons: number[],
+  options: { onProgress?: (pct: number) => void; signal?: AbortSignal } = {},
+): Promise<ForecastOutput | null> {
+  const { forecastFromHistory } = await import('@common');
+  if (typeof Worker === 'undefined') {
+    return forecastFromHistory(points, { horizons, onProgress: options.onProgress });
+  }
+
+  return new Promise<ForecastOutput | null>((resolve, reject) => {
+    const id = ++workerSeq;
+    let worker: Worker;
+    try {
+      worker = new Worker(new URL('./forecastWorker.ts', import.meta.url), { type: 'module' });
+    } catch {
+      void forecastFromHistory(points, { horizons, onProgress: options.onProgress })
+        .then(resolve)
+        .catch(reject);
+      return;
+    }
+
+    const cleanup = () => {
+      options.signal?.removeEventListener('abort', onAbort);
+      worker.terminate();
+    };
+
+    const onAbort = () => {
+      cleanup();
+      reject(new DOMException('Forecast cancelled', 'AbortError'));
+    };
+
+    if (options.signal?.aborted) {
+      onAbort();
+      return;
+    }
+    options.signal?.addEventListener('abort', onAbort, { once: true });
+
+    worker.onmessage = (
+      event: MessageEvent<{
+        id: number;
+        type: 'progress' | 'done' | 'error';
+        progress?: number;
+        output?: ForecastOutput | null;
+        message?: string;
+      }>,
+    ) => {
+      const msg = event.data;
+      if (msg.id !== id) return;
+      if (msg.type === 'progress') {
+        options.onProgress?.(msg.progress ?? 0);
+      } else if (msg.type === 'done') {
+        cleanup();
+        resolve(msg.output ?? null);
+      } else if (msg.type === 'error') {
+        cleanup();
+        reject(new Error(msg.message ?? 'Forecast worker failed.'));
+      }
+    };
+
+    worker.onerror = (err) => {
+      cleanup();
+      reject(new Error(err.message || 'Forecast worker error.'));
+    };
+
+    worker.postMessage({
+      id,
+      points: points.map((p) => ({
+        timestamp: p.timestamp instanceof Date ? p.timestamp.getTime() : new Date(p.timestamp).getTime(),
+        temperature: p.temperature,
+        humidity: p.humidity,
+        airPressure: p.airPressure,
+      })),
+      horizons,
+    });
+  });
+}

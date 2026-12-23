@@ -284,7 +284,11 @@
 .modelling__slider::-webkit-slider-runnable-track {
   height: 4px;
   border-radius: 999px;
-  background: var(--surface-overlay-strong);
+  background: linear-gradient(
+    to right,
+    var(--text-secondary) var(--slider-pct, 0%),
+    var(--surface-overlay-strong) var(--slider-pct, 0%)
+  );
   transition: background-color var(--motion-fast) var(--ease-out-expo);
 }
 
@@ -317,7 +321,11 @@
   height: 4px;
   border: 0;
   border-radius: 999px;
-  background: var(--surface-overlay-strong);
+  background: linear-gradient(
+    to right,
+    var(--text-secondary) var(--slider-pct, 0%),
+    var(--surface-overlay-strong) var(--slider-pct, 0%)
+  );
 }
 
 .modelling__slider:hover::-moz-range-track {
@@ -534,6 +542,21 @@
   gap: 6px;
 }
 
+.modelling__action-group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.modelling__toolbar-divider {
+  width: 1px;
+  height: 18px;
+  background: var(--border-hairline);
+  margin: 0 2px;
+  flex: none;
+}
+
 .modelling__pill {
   display: inline-flex;
   align-items: center;
@@ -681,6 +704,119 @@
   font-size: 15px;
   font-weight: 500;
   color: var(--text-primary);
+}
+
+.modelling__panel-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.modelling__filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.modelling__search-wrap {
+  position: relative;
+  flex: 1 1 200px;
+  min-width: 180px;
+}
+
+.modelling__search-icon {
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-dim);
+  pointer-events: none;
+}
+
+.modelling__input--search {
+  padding-left: 30px;
+  font-family: var(--font-family-base);
+}
+
+.modelling__input--preset {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 30px;
+  font-family: var(--font-family-base);
+}
+
+.modelling__input--edit {
+  flex: 1 1 180px;
+  min-width: 140px;
+  height: 30px;
+  font-family: var(--font-family-base);
+}
+
+.modelling__presets {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.modelling__preset-save {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.modelling__preset-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.modelling__preset-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.modelling__preset-apply {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex: 1;
+  min-width: 0;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--motion-fast) var(--ease-out-expo), color var(--motion-fast) var(--ease-out-expo);
+}
+
+.modelling__preset-apply:hover {
+  background: var(--surface-hover-subtle);
+  color: var(--text-primary);
+}
+
+.modelling__preset-meta {
+  font-family: var(--font-family-mono);
+  font-size: 11px;
+  color: var(--text-dim);
+}
+
+.modelling__edit-fields {
+  display: flex;
+  flex-wrap: wrap;
+  width: 100%;
+  gap: 8px;
+}
+
+.modelling__list-notes {
+  font-size: 12px;
+  color: var(--text-tertiary);
 }
 
 .modelling__rule-form {
@@ -831,7 +967,8 @@
 @supports (clip-path: shape(from 0% 0%, line to 100% 0%)) {
   .modelling__tab,
   .modelling__chip,
-  .modelling__pill {
+  .modelling__pill,
+  .modelling__preset-apply {
     --sq-r: 6px;
     --_k: calc(var(--sq-r) * 1.5);
     --_h: calc(var(--sq-r) * 0.45);

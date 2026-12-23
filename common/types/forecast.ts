@@ -15,6 +15,12 @@ export const FORECAST_STEP_SECONDS = 5 * 60;
 /** Maximum saved modelling runs retained per team workspace. */
 export const MAX_SAVED_FORECASTS_PER_TEAM = 50;
 
+/** Maximum saved config presets retained per team workspace. */
+export const MAX_FORECAST_PRESETS_PER_TEAM = 30;
+
+/** Maximum saved threshold rules retained per team workspace. */
+export const MAX_FORECAST_RULES_PER_TEAM = 50;
+
 /** A single point of a device forecast, including ensemble uncertainty. */
 export type ForecastSample = {
   timestamp: Date;
@@ -70,16 +76,26 @@ export type SavedForecastRecord = {
   createdByUuid: string;
   createdByUsername: string;
   label: string;
+  notes?: string;
   deviceSerial: number;
   deviceName: string;
   savedAt: Date;
   config: SavedForecastConfig;
   anchorTimestamp: number;
+  horizonCount?: number;
+  topAlgorithm?: string;
   output: ForecastOutput;
+};
+
+/** Lightweight summary returned by GET /api/forecasts (omits full horizons). */
+export type SavedForecastSummary = Omit<SavedForecastRecord, 'output'> & {
+  horizonCount: number;
+  topAlgorithm?: string;
 };
 
 export type SavedForecastCreateInput = {
   label: string;
+  notes?: string;
   deviceSerial: number;
   deviceName: string;
   config: SavedForecastConfig;
@@ -87,10 +103,74 @@ export type SavedForecastCreateInput = {
   output: ForecastOutput;
 };
 
+export type SavedForecastUpdateInput = {
+  label?: string;
+  notes?: string;
+};
+
 export type SavedForecastListPayload = {
-  forecasts: SavedForecastRecord[];
+  forecasts: SavedForecastSummary[];
 };
 
 export type SavedForecastPayload = {
   forecast: SavedForecastRecord;
+};
+
+export type SavedForecastSummaryPayload = {
+  forecast: SavedForecastSummary;
+};
+
+/** Reusable team-shared modelling configuration preset. */
+export type ForecastPresetRecord = {
+  id: string;
+  teamId: string;
+  createdByUuid: string;
+  createdByUsername: string;
+  name: string;
+  config: SavedForecastConfig;
+  metrics: string[];
+  showBands: boolean;
+  createdAt: Date;
+};
+
+export type ForecastPresetCreateInput = {
+  name: string;
+  config: SavedForecastConfig;
+  metrics: string[];
+  showBands: boolean;
+};
+
+export type ForecastPresetListPayload = {
+  presets: ForecastPresetRecord[];
+};
+
+export type ForecastPresetPayload = {
+  preset: ForecastPresetRecord;
+};
+
+/** Persisted team-shared threshold rule for the Modelling Alerts view. */
+export type ForecastThresholdRuleRecord = {
+  id: string;
+  teamId: string;
+  createdByUuid: string;
+  createdByUsername: string;
+  metric: string;
+  operator: '>' | '<';
+  /** Stored in canonical metric unit (°C for temperatures). */
+  threshold: number;
+  createdAt: Date;
+};
+
+export type ForecastThresholdRuleCreateInput = {
+  metric: string;
+  operator: '>' | '<';
+  threshold: number;
+};
+
+export type ForecastThresholdRuleListPayload = {
+  rules: ForecastThresholdRuleRecord[];
+};
+
+export type ForecastThresholdRulePayload = {
+  rule: ForecastThresholdRuleRecord;
 };

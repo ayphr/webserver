@@ -90,8 +90,16 @@ import { handleQueryAssist } from './routes/queries';
 import { handleLocationsListMine, handleLocationCreate, handleLocationGet, handleLocationUpdate, handleLocationDelete } from './routes/locations';
 import {
   handleSavedForecastsListMine,
+  handleSavedForecastGet,
   handleSavedForecastCreate,
+  handleSavedForecastUpdate,
   handleSavedForecastDelete,
+  handleForecastPresetsList,
+  handleForecastPresetCreate,
+  handleForecastPresetDelete,
+  handleForecastRulesList,
+  handleForecastRuleCreate,
+  handleForecastRuleDelete,
 } from './routes/forecasts';
 import {
   handleAlertsList,
@@ -375,6 +383,14 @@ const ROUTES: readonly RouteDefinition[] = [
 
   { method: 'GET', path: '/api/forecasts', handle: handleSavedForecastsListMine },
   { method: 'POST', path: '/api/forecasts', handle: handleSavedForecastCreate },
+  { method: 'GET', path: '/api/forecasts/presets', handle: handleForecastPresetsList },
+  { method: 'POST', path: '/api/forecasts/presets', handle: handleForecastPresetCreate },
+  { method: 'DELETE', path: '/api/forecasts/presets/:id', handle: handleForecastPresetDelete },
+  { method: 'GET', path: '/api/forecasts/rules', handle: handleForecastRulesList },
+  { method: 'POST', path: '/api/forecasts/rules', handle: handleForecastRuleCreate },
+  { method: 'DELETE', path: '/api/forecasts/rules/:id', handle: handleForecastRuleDelete },
+  { method: 'GET', path: '/api/forecasts/:id', handle: handleSavedForecastGet },
+  { method: 'PATCH', path: '/api/forecasts/:id', handle: handleSavedForecastUpdate },
   { method: 'DELETE', path: '/api/forecasts/:id', handle: handleSavedForecastDelete },
 
   { method: 'GET', path: '/api/integrations', handle: handleIntegrationsListMine },

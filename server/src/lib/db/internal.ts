@@ -2,7 +2,7 @@ import { Collection, Db, type Document } from 'mongodb';
 import { createLogger } from '../logger';
 export * from '../../env';
 import { recordMongoOperation } from '../metrics';
-import { type DataPoint, type Device, type DeviceLog, type Location, type SavedForecastRecord, type Punishment, type Session, type User, type Team, type TeamAuditLog, type TeamInvite, type Appeal, type UserNotification, type Integration, type DeviceAlert, type DeviceUploadToken, type AssistantMessage, type AssistantMode, type AssistantState, type NotificationPreferences, type PushSubscriptionInput, type CreditTransaction, type PublishedPolicyKey } from '@common';
+import { type DataPoint, type Device, type DeviceLog, type Location, type SavedForecastRecord, type ForecastPresetRecord, type ForecastThresholdRuleRecord, type Punishment, type Session, type User, type Team, type TeamAuditLog, type TeamInvite, type Appeal, type UserNotification, type Integration, type DeviceAlert, type DeviceUploadToken, type AssistantMessage, type AssistantMode, type AssistantState, type NotificationPreferences, type PushSubscriptionInput, type CreditTransaction, type PublishedPolicyKey } from '@common';
 
 import {
   DATA_POINTS_COLLECTION,
@@ -17,6 +17,8 @@ import {
   DOMAIN_VERIFICATIONS_COLLECTION,
   LOCATIONS_COLLECTION,
   SAVED_FORECASTS_COLLECTION,
+  FORECAST_PRESETS_COLLECTION,
+  FORECAST_RULES_COLLECTION,
   INTEGRATIONS_COLLECTION,
   ALERTS_COLLECTION,
   DEVICE_TOKENS_COLLECTION,
@@ -158,6 +160,8 @@ export interface Collections {
   domainVerifications: Collection<DomainVerification>;
   locations: Collection<Location>;
   savedForecasts: Collection<SavedForecastRecord>;
+  forecastPresets: Collection<ForecastPresetRecord>;
+  forecastRules: Collection<ForecastThresholdRuleRecord>;
   integrations: Collection<Integration>;
   alerts: Collection<DeviceAlert>;
   deviceTokens: Collection<DeviceUploadToken>;
@@ -459,6 +463,8 @@ export async function setupCollections(db: Db): Promise<Collections> {
     domainVerifications: db.collection<DomainVerification>(DOMAIN_VERIFICATIONS_COLLECTION),
     locations: db.collection<Location>(LOCATIONS_COLLECTION),
     savedForecasts: db.collection<SavedForecastRecord>(SAVED_FORECASTS_COLLECTION),
+    forecastPresets: db.collection<ForecastPresetRecord>(FORECAST_PRESETS_COLLECTION),
+    forecastRules: db.collection<ForecastThresholdRuleRecord>(FORECAST_RULES_COLLECTION),
     integrations: db.collection<Integration>(INTEGRATIONS_COLLECTION),
     alerts: db.collection<DeviceAlert>(ALERTS_COLLECTION),
     deviceTokens: db.collection<DeviceUploadToken>(DEVICE_TOKENS_COLLECTION),
@@ -518,6 +524,10 @@ export async function setupCollections(db: Db): Promise<Collections> {
     [LOCATIONS_COLLECTION, () => ensureDefaultLocationIndex(cols.locations)],
     [SAVED_FORECASTS_COLLECTION, () => cols.savedForecasts.createIndex({ id: 1 }, { unique: true })],
     [SAVED_FORECASTS_COLLECTION, () => cols.savedForecasts.createIndex({ teamId: 1, savedAt: -1 })],
+    [FORECAST_PRESETS_COLLECTION, () => cols.forecastPresets.createIndex({ id: 1 }, { unique: true })],
+    [FORECAST_PRESETS_COLLECTION, () => cols.forecastPresets.createIndex({ teamId: 1, createdAt: -1 })],
+    [FORECAST_RULES_COLLECTION, () => cols.forecastRules.createIndex({ id: 1 }, { unique: true })],
+    [FORECAST_RULES_COLLECTION, () => cols.forecastRules.createIndex({ teamId: 1, createdAt: 1 })],
     [STRIPE_EVENTS_COLLECTION, () => cols.stripeEvents.createIndex({ id: 1 }, { unique: true })],
     [STRIPE_EVENTS_COLLECTION, () => ensureCreatedAtTtlIndex(db, STRIPE_EVENTS_COLLECTION, cols.stripeEvents, 60 * 60 * 24 * 30)],
     [NOTIFICATIONS_COLLECTION, () => cols.notifications.createIndex({ id: 1 }, { unique: true })],

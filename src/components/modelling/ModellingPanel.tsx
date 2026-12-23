@@ -1,24 +1,32 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   IconAlertCircle,
   IconArrowsExchange,
   IconBookmark,
+  IconCheck,
   IconChevronDown,
   IconChevronUp,
   IconDownload,
+  IconEdit,
   IconInfoCircle,
   IconPlayerPlay,
   IconPlus,
   IconRefresh,
+  IconSearch,
   IconTrash,
   IconUsers,
   IconX,
 } from '@tabler/icons-react';
 import type { ScriptableLineSegmentContext } from 'chart.js';
-import type { DataPoint, ForecastOutput } from '@common';
+import type {
+  DataPoint,
+  ForecastOutput,
+  ForecastPresetRecord,
+  SavedForecastRecord,
+  SavedForecastSummary,
+} from '@common';
 import {
   FORECAST_STEP_SECONDS,
-  forecastFromHistory,
   forecastHorizons,
 } from '@common';
 import { api } from '../../lib/api';
@@ -43,11 +51,13 @@ import {
   convertMetricDelta,
   convertMetricValue,
   evaluateThresholds,
+  exportComparisonCsv,
   exportForecastCsv,
   formatHorizon,
   formatMetricUnit,
   isTempMetric,
   parseHorizonInput,
+  runForecastAsync,
   type MetricKey,
   type OffsetMode,
   type SavedForecastRun,
@@ -64,7 +74,9 @@ export type ModellingPanelProps = {
 };
 
 type ViewTab = 'forecast' | 'compare' | 'runs' | 'alerts' | 'models';
+type AccuracyMetric = 'temperature' | 'humidity' | 'pressure';
 
+const VALID_VIEWS = new Set<ViewTab>(['forecast', 'compare', 'runs', 'alerts', 'models']);
 const QUICK_HORIZONS = [
   { label: '1h', minutes: 60 },
   { label: '6h', minutes: 360 },
@@ -149,6 +161,28 @@ function hasActiveOffsets(cfg: ScenarioConfig): boolean {
   );
 }
 
+function readInitialUrlState() {
+  if (typeof window === 'undefined') {
+    return { view: 'forecast' as ViewTab, serial: null as number | null, horizon: null as number | null, history: null as number | null, metrics: null as MetricKey[] | null };
+  }
+  const params = new URLSearchParams(window.location.search);
+  const rawView = params.get('mview') as ViewTab | null;
+  const view: ViewTab = rawView && VALID_VIEWS.has(rawView) ? rawView : 'forecast';
+  const rawSerial = Number(params.get('mdev'));
+  const serial = Number.isInteger(rawSerial) && rawSerial > 0 ? rawSerial : null;
+  const rawHorizon = params.get('mhor');
+  const horizon = rawHorizon ? parseHorizonInput(rawHorizon) : null;
+  const rawHist = Number(params.get('mhist'));
+  const history = Number.isInteger(rawHist) && rawHist >= 1 ? rawHist : null;
+  const rawMetrics = params.get('mmet');
+  const metrics = rawMetrics
+    ? rawMetrics
+        .split(',')
+        .filter((k): k is MetricKey => k in METRIC_BY_KEY)
+    : null;
+  return { view, serial, horizon, history, metrics: metrics && metrics.length > 0 ? metrics : null };
+}
+
 export function ModellingPanel({
   locked,
   maxRetentionDays,
@@ -161,24 +195,34 @@ export function ModellingPanel({
   const devices = useMemo(() => devicesQuery.data ?? [], [devicesQuery.data]);
   const safeMaxDays = Math.max(1, Math.round(maxRetentionDays || 30));
 
-  const [selectedSerial, setSelectedSerial] = useState<number | null>(null);
-  const [view, setView] = useState<ViewTab>('forecast');
+  const initUrl = useMemo(() => readInitialUrlState(), []);
 
-  const [scenarioA, setScenarioA] = useState<ScenarioConfig>(() =>
-    makeDefaultScenario('Baseline A', safeMaxDays, 720),
-  );
+  const [selectedSerial, setSelectedSerial] = useState<number | null>(initUrl.serial);
+  const [view, setView] = useState<ViewTab>(initUrl.view);
+
+  const [scenarioA, setScenarioA] = useState<ScenarioConfig>(() => {
+    const base = makeDefaultScenario('Baseline A', safeMaxDays, initUrl.horizon ?? 720);
+    if (initUrl.history !== null) base.historyDays = Math.min(initUrl.history, safeMaxDays);
+    return base;
+  });
   const [scenarioB, setScenarioB] = useState<ScenarioConfig>(() =>
     makeDefaultScenario('Variant B', safeMaxDays, 1440),
   );
-  const [horizonDraftA, setHorizonDraftA] = useState(() => formatHorizon(720));
+  const [horizonDraftA, setHorizonDraftA] = useState(() => formatHorizon(initUrl.horizon ?? 720));
   const [horizonDraftB, setHorizonDraftB] = useState(() => formatHorizon(1440));
   const [horizonError, setHorizonError] = useState<string | null>(null);
 
-  const [selectedMetrics, setSelectedMetrics] = useState<MetricKey[]>(['temperature', 'humidity']);
+  const [selectedMetrics, setSelectedMetrics] = useState<MetricKey[]>(
+    () => initUrl.metrics ?? ['temperature', 'humidity'],
+  );
   const [showBands, setShowBands] = useState(true);
+  const [showBandsB, setShowBandsB] = useState(false);
+  const [showDiffChart, setShowDiffChart] = useState(false);
+  const [showMarkers, setShowMarkers] = useState(true);
   const [psychrometricsOpen, setPsychrometricsOpen] = useState(false);
   const [offsetsOpenA, setOffsetsOpenA] = useState(false);
   const [offsetsOpenB, setOffsetsOpenB] = useState(false);
+  const [presetsOpen, setPresetsOpen] = useState(false);
   const [showUncertaintyHelp, setShowUncertaintyHelp] = useState(false);
 
   const [historyA, setHistoryA] = useState<DataPoint[]>([]);
@@ -192,25 +236,58 @@ export function ModellingPanel({
   const [loading, setLoading] = useState(false);
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
 
-  // Threshold rules
-  const [thresholdRules, setThresholdRules] = useState<ThresholdRule[]>([
-    { id: 'default-temp-high', metric: 'temperature', operator: '>', threshold: 30 },
-  ]);
+  // Persisted threshold rules
+  const [thresholdRules, setThresholdRules] = useState<ThresholdRule[]>([]);
+  const [rulesLoading, setRulesLoading] = useState(false);
+  const [rulesError, setRulesError] = useState<string | null>(null);
   const [newRuleMetric, setNewRuleMetric] = useState<MetricKey>('temperature');
   const [newRuleOp, setNewRuleOp] = useState<'>' | '<'>('>');
   const [newRuleValue, setNewRuleValue] = useState('28');
 
-  // Server-side team-shared saved runs
-  const [savedRuns, setSavedRuns] = useState<SavedForecastRun[]>([]);
+  // Reusable config presets
+  const [presets, setPresets] = useState<ForecastPresetRecord[]>([]);
+  const [presetName, setPresetName] = useState('');
+  const [presetSaving, setPresetSaving] = useState(false);
+
+  // Server-side team-shared saved runs (lightweight summaries + lazy-loaded full cache)
+  const [savedSummaries, setSavedSummaries] = useState<SavedForecastSummary[]>([]);
+  const [fullRunCache, setFullRunCache] = useState<Record<string, SavedForecastRecord>>({});
   const [runsLoading, setRunsLoading] = useState(false);
   const [runsError, setRunsError] = useState<string | null>(null);
   const [savingRun, setSavingRun] = useState(false);
-  const [deletingRunId, setDeletingRunId] = useState<string | null>(null);
+  const [busyRunId, setBusyRunId] = useState<string | null>(null);
   const [saveLabel, setSaveLabel] = useState('');
-  const [showSaveInput, setShowSaveInput] = useState(false);
+  const [saveTarget, setSaveTarget] = useState<'A' | 'B' | null>(null);
+
+  // Rename / notes inline editing
+  const [editingRunId, setEditingRunId] = useState<string | null>(null);
+  const [editLabelDraft, setEditLabelDraft] = useState('');
+  const [editNotesDraft, setEditNotesDraft] = useState('');
+
+  // Filtering in Saved runs
+  const [runSearch, setRunSearch] = useState('');
+  const [runDeviceFilter, setRunDeviceFilter] = useState<string>('all');
+  const [runCreatorFilter, setRunCreatorFilter] = useState<string>('all');
+
+  // Accuracy overlay + multi-metric selector
   const [overlayRunId, setOverlayRunId] = useState<string | null>(null);
   const [overlayActuals, setOverlayActuals] = useState<DataPoint[]>([]);
+  const [accuracyMetric, setAccuracyMetric] = useState<AccuracyMetric>('temperature');
+
+  // Sync shareable URL state silently
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    params.set('mview', view);
+    if (selectedSerial !== null) params.set('mdev', String(selectedSerial));
+    params.set('mhor', formatHorizon(scenarioA.horizonMinutes));
+    params.set('mhist', String(scenarioA.historyDays));
+    params.set('mmet', selectedMetrics.join(','));
+    const nextUrl = `${window.location.pathname}?${params.toString()}${window.location.hash}`;
+    window.history.replaceState(null, '', nextUrl);
+  }, [view, selectedSerial, scenarioA.horizonMinutes, scenarioA.historyDays, selectedMetrics]);
 
   // Default to the first available device.
   useEffect(() => {
@@ -219,13 +296,20 @@ export function ModellingPanel({
     }
   }, [devices, selectedSerial]);
 
+  // Clean up any in-flight worker on unmount.
+  useEffect(() => {
+    return () => {
+      abortRef.current?.abort();
+    };
+  }, []);
+
   const loadSavedRunsFromServer = useCallback(async () => {
     if (locked) return;
     setRunsLoading(true);
     setRunsError(null);
     try {
       const list = await api.forecasts.listMine();
-      setSavedRuns(list);
+      setSavedSummaries(list);
     } catch (err) {
       setRunsError(err instanceof Error ? err.message : 'Failed to load team saved runs.');
     } finally {
@@ -233,9 +317,53 @@ export function ModellingPanel({
     }
   }, [locked]);
 
+  const loadPresetsFromServer = useCallback(async () => {
+    if (locked) return;
+    try {
+      const list = await api.forecasts.listPresets();
+      setPresets(list);
+    } catch {
+      // Non-blocking
+    }
+  }, [locked]);
+
+  const loadRulesFromServer = useCallback(async () => {
+    if (locked) return;
+    setRulesLoading(true);
+    setRulesError(null);
+    try {
+      const list = await api.forecasts.listRules();
+      setThresholdRules(
+        list.map((r) => ({
+          id: r.id,
+          metric: (r.metric in METRIC_BY_KEY ? r.metric : 'temperature') as MetricKey,
+          operator: r.operator,
+          threshold: r.threshold,
+        })),
+      );
+    } catch (err) {
+      setRulesError(err instanceof Error ? err.message : 'Failed to load threshold rules.');
+    } finally {
+      setRulesLoading(false);
+    }
+  }, [locked]);
+
   useEffect(() => {
     void loadSavedRunsFromServer();
-  }, [loadSavedRunsFromServer]);
+    void loadPresetsFromServer();
+    void loadRulesFromServer();
+  }, [loadSavedRunsFromServer, loadPresetsFromServer, loadRulesFromServer]);
+
+  const fetchFullRun = useCallback(
+    async (id: string): Promise<SavedForecastRecord | null> => {
+      const cached = fullRunCache[id];
+      if (cached) return cached;
+      const full = await api.forecasts.get(id);
+      setFullRunCache((prev) => ({ ...prev, [id]: full }));
+      return full;
+    },
+    [fullRunCache],
+  );
 
   const activeDevice = useMemo(
     () => devices.find((d) => d.serial === selectedSerial) ?? null,
@@ -262,16 +390,15 @@ export function ModellingPanel({
     async (
       serial: number,
       config: ScenarioConfig,
+      signal: AbortSignal,
       onPct: (pct: number) => void,
     ): Promise<{ history: DataPoint[]; output: ForecastOutput } | null> => {
       const rawHistory = await fetchWindowHistory(serial, config.historyDays);
+      if (signal.aborted) throw new DOMException('Forecast cancelled', 'AbortError');
       if (rawHistory.length === 0) return null;
       const adjusted = applyOffsetsToHistory(rawHistory, config.offsets, config.offsetMode);
       const horizons = forecastHorizons(config.horizonMinutes * 60, FORECAST_STEP_SECONDS);
-      const output = await forecastFromHistory(adjusted, {
-        horizons,
-        onProgress: onPct,
-      });
+      const output = await runForecastAsync(adjusted, horizons, { onProgress: onPct, signal });
       if (!output) return null;
       return { history: adjusted, output };
     },
@@ -281,12 +408,16 @@ export function ModellingPanel({
   const handleRun = useCallback(
     async (runBoth: boolean) => {
       if (locked || selectedSerial === null) return;
+      abortRef.current?.abort();
+      const controller = new AbortController();
+      abortRef.current = controller;
+
       setLoading(true);
       setError(null);
       setProgress(0);
       try {
         if (!runBoth) {
-          const res = await runScenario(selectedSerial, scenarioA, (p) =>
+          const res = await runScenario(selectedSerial, scenarioA, controller.signal, (p) =>
             setProgress(Math.round(p * 100)),
           );
           if (!res) {
@@ -298,10 +429,10 @@ export function ModellingPanel({
           setRanSigA(`${selectedSerial}:${scenarioFingerprint(scenarioA)}`);
           setProgress(100);
         } else {
-          const resA = await runScenario(selectedSerial, scenarioA, (p) =>
+          const resA = await runScenario(selectedSerial, scenarioA, controller.signal, (p) =>
             setProgress(Math.round(p * 50)),
           );
-          const resB = await runScenario(selectedSerial, scenarioB, (p) =>
+          const resB = await runScenario(selectedSerial, scenarioB, controller.signal, (p) =>
             setProgress(50 + Math.round(p * 50)),
           );
           if (!resA && !resB) {
@@ -321,13 +452,27 @@ export function ModellingPanel({
           setProgress(100);
         }
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Failed to calculate forecast.');
+        if (err instanceof DOMException && err.name === 'AbortError') {
+          setError(null);
+        } else {
+          setError(err instanceof Error ? err.message : 'Failed to calculate forecast.');
+        }
       } finally {
-        setLoading(false);
+        if (abortRef.current === controller) {
+          abortRef.current = null;
+          setLoading(false);
+        }
       }
     },
     [locked, selectedSerial, scenarioA, scenarioB, runScenario],
   );
+
+  const handleCancelRun = useCallback(() => {
+    abortRef.current?.abort();
+    abortRef.current = null;
+    setLoading(false);
+    setProgress(0);
+  }, []);
 
   const handleSwapScenarios = useCallback(() => {
     setScenarioA(scenarioB);
@@ -342,24 +487,21 @@ export function ModellingPanel({
     setRanSigB(ranSigA);
   }, [scenarioA, scenarioB, horizonDraftA, horizonDraftB, historyA, historyB, outputA, outputB, ranSigA, ranSigB]);
 
-  const commitHorizon = useCallback(
-    (which: 'A' | 'B', raw: string) => {
-      const parsed = parseHorizonInput(raw);
-      if (parsed === null) {
-        setHorizonError(`Enter ${formatHorizon(MIN_HORIZON_MINUTES)}–${formatHorizon(MAX_HORIZON_MINUTES)} (e.g. 48h, 3d, 90m).`);
-        return;
-      }
-      setHorizonError(null);
-      if (which === 'A') {
-        setScenarioA((prev) => ({ ...prev, horizonMinutes: parsed }));
-        setHorizonDraftA(formatHorizon(parsed));
-      } else {
-        setScenarioB((prev) => ({ ...prev, horizonMinutes: parsed }));
-        setHorizonDraftB(formatHorizon(parsed));
-      }
-    },
-    [],
-  );
+  const commitHorizon = useCallback((which: 'A' | 'B', raw: string) => {
+    const parsed = parseHorizonInput(raw);
+    if (parsed === null) {
+      setHorizonError(`Enter ${formatHorizon(MIN_HORIZON_MINUTES)}–${formatHorizon(MAX_HORIZON_MINUTES)} (e.g. 48h, 3d, 90m).`);
+      return;
+    }
+    setHorizonError(null);
+    if (which === 'A') {
+      setScenarioA((prev) => ({ ...prev, horizonMinutes: parsed }));
+      setHorizonDraftA(formatHorizon(parsed));
+    } else {
+      setScenarioB((prev) => ({ ...prev, horizonMinutes: parsed }));
+      setHorizonDraftB(formatHorizon(parsed));
+    }
+  }, []);
 
   const toggleMetric = useCallback((key: MetricKey) => {
     setSelectedMetrics((prev) => {
@@ -371,43 +513,88 @@ export function ModellingPanel({
   }, []);
 
   const handleSaveRun = useCallback(async () => {
-    if (!outputA || selectedSerial === null || savingRun) return;
-    const label = saveLabel.trim() || `${scenarioA.label} · ${formatHorizon(scenarioA.horizonMinutes)}`;
+    const target = saveTarget ?? 'A';
+    const targetOutput = target === 'A' ? outputA : outputB;
+    const targetCfg = target === 'A' ? scenarioA : scenarioB;
+    if (!targetOutput || selectedSerial === null || savingRun) return;
+
+    const label = saveLabel.trim() || `${targetCfg.label} · ${formatHorizon(targetCfg.horizonMinutes)}`;
     setSavingRun(true);
     setRunsError(null);
     try {
-      const created = await api.forecasts.create({
+      const res = await api.forecasts.create({
         label,
         deviceSerial: selectedSerial,
         deviceName: deviceLabel,
         config: {
-          label: scenarioA.label,
-          horizonMinutes: scenarioA.horizonMinutes,
-          historyDays: scenarioA.historyDays,
-          offsetMode: scenarioA.offsetMode,
-          offsets: scenarioA.offsets,
+          label: targetCfg.label,
+          horizonMinutes: targetCfg.horizonMinutes,
+          historyDays: targetCfg.historyDays,
+          offsetMode: targetCfg.offsetMode,
+          offsets: targetCfg.offsets,
         },
-        anchorTimestamp: outputA.anchorTimestamp,
-        output: outputA,
+        anchorTimestamp: targetOutput.anchorTimestamp,
+        output: targetOutput,
       });
-      setSavedRuns((prev) => [created, ...prev]);
+      const summary: SavedForecastSummary = res.summary ?? {
+        id: res.forecast.id,
+        teamId: res.forecast.teamId,
+        createdByUuid: res.forecast.createdByUuid,
+        createdByUsername: res.forecast.createdByUsername,
+        label: res.forecast.label,
+        notes: res.forecast.notes,
+        deviceSerial: res.forecast.deviceSerial,
+        deviceName: res.forecast.deviceName,
+        savedAt: res.forecast.savedAt,
+        config: res.forecast.config,
+        anchorTimestamp: res.forecast.anchorTimestamp,
+        horizonCount: res.forecast.output.horizons.length,
+        topAlgorithm: res.forecast.output.activeRegime.topAlgorithms[0],
+      };
+      setSavedSummaries((prev) => [summary, ...prev]);
+      setFullRunCache((prev) => ({ ...prev, [res.forecast.id]: res.forecast }));
       setSaveLabel('');
-      setShowSaveInput(false);
+      setSaveTarget(null);
       setView('runs');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to save forecast run.');
     } finally {
       setSavingRun(false);
     }
-  }, [outputA, selectedSerial, savingRun, saveLabel, scenarioA, deviceLabel]);
+  }, [saveTarget, outputA, outputB, scenarioA, scenarioB, selectedSerial, savingRun, saveLabel, deviceLabel]);
+
+  const handleSaveEditRun = useCallback(async () => {
+    if (!editingRunId) return;
+    const label = editLabelDraft.trim();
+    if (!label) return;
+    setBusyRunId(editingRunId);
+    setRunsError(null);
+    try {
+      const updated = await api.forecasts.update(editingRunId, {
+        label,
+        notes: editNotesDraft.trim(),
+      });
+      setSavedSummaries((prev) => prev.map((r) => (r.id === updated.id ? updated : r)));
+      setEditingRunId(null);
+    } catch (err) {
+      setRunsError(err instanceof Error ? err.message : 'Failed to update saved run.');
+    } finally {
+      setBusyRunId(null);
+    }
+  }, [editingRunId, editLabelDraft, editNotesDraft]);
 
   const handleDeleteRun = useCallback(
     async (id: string) => {
-      setDeletingRunId(id);
+      setBusyRunId(id);
       setRunsError(null);
       try {
         await api.forecasts.remove(id);
-        setSavedRuns((prev) => prev.filter((r) => r.id !== id));
+        setSavedSummaries((prev) => prev.filter((r) => r.id !== id));
+        setFullRunCache((prev) => {
+          const next = { ...prev };
+          delete next[id];
+          return next;
+        });
         if (overlayRunId === id) {
           setOverlayRunId(null);
           setOverlayActuals([]);
@@ -415,48 +602,102 @@ export function ModellingPanel({
       } catch (err) {
         setRunsError(err instanceof Error ? err.message : 'Failed to delete saved run.');
       } finally {
-        setDeletingRunId(null);
+        setBusyRunId(null);
       }
     },
     [overlayRunId],
   );
 
   const handleToggleOverlayRun = useCallback(
-    async (run: SavedForecastRun) => {
-      if (overlayRunId === run.id) {
+    async (summary: SavedForecastSummary) => {
+      if (overlayRunId === summary.id) {
         setOverlayRunId(null);
         setOverlayActuals([]);
         return;
       }
-      setOverlayRunId(run.id);
-      setOverlayActuals([]);
-      setView('forecast');
+      setBusyRunId(summary.id);
+      setRunsError(null);
       try {
-        const lastHorizon = run.output.horizons[run.output.horizons.length - 1];
-        const from = new Date(run.anchorTimestamp);
-        const to = new Date(lastHorizon ? lastHorizon.targetTimestamp : run.anchorTimestamp + 3600_000);
-        const res = await api.devices.getDataPoints(run.deviceSerial, {
+        const full = await fetchFullRun(summary.id);
+        if (!full) return;
+        setOverlayRunId(summary.id);
+        const lastHorizon = full.output.horizons[full.output.horizons.length - 1];
+        const from = new Date(full.anchorTimestamp);
+        const to = new Date(lastHorizon ? lastHorizon.targetTimestamp : full.anchorTimestamp + 3600_000);
+        const res = await api.devices.getDataPoints(full.deviceSerial, {
           from: from.toISOString(),
           to: to.toISOString(),
         });
         setOverlayActuals(res.dataPoints ?? []);
-      } catch {
-        setOverlayActuals([]);
+      } catch (err) {
+        setRunsError(err instanceof Error ? err.message : 'Failed to load run overlay.');
+      } finally {
+        setBusyRunId(null);
       }
     },
-    [overlayRunId],
+    [overlayRunId, fetchFullRun],
   );
 
-  const handleLoadRunConfig = useCallback((run: SavedForecastRun) => {
-    setSelectedSerial(run.deviceSerial);
-    setScenarioA(run.config);
-    setHorizonDraftA(formatHorizon(run.config.horizonMinutes));
-    setOutputA(run.output);
-    setRanSigA(`${run.deviceSerial}:${scenarioFingerprint(run.config)}`);
-    setView('forecast');
+  const handleLoadRunConfig = useCallback(
+    async (summary: SavedForecastSummary) => {
+      setBusyRunId(summary.id);
+      setRunsError(null);
+      try {
+        const full = await fetchFullRun(summary.id);
+        if (!full) return;
+        setSelectedSerial(full.deviceSerial);
+        setScenarioA(full.config);
+        setHorizonDraftA(formatHorizon(full.config.horizonMinutes));
+        setOutputA(full.output);
+        setRanSigA(`${full.deviceSerial}:${scenarioFingerprint(full.config)}`);
+        setView('forecast');
+      } catch (err) {
+        setRunsError(err instanceof Error ? err.message : 'Failed to load saved run.');
+      } finally {
+        setBusyRunId(null);
+      }
+    },
+    [fetchFullRun],
+  );
+
+  const handleSavePreset = useCallback(async () => {
+    const name = presetName.trim();
+    if (!name || presetSaving) return;
+    setPresetSaving(true);
+    try {
+      const created = await api.forecasts.createPreset({
+        name,
+        config: scenarioA,
+        metrics: selectedMetrics,
+        showBands,
+      });
+      setPresets((prev) => [created, ...prev]);
+      setPresetName('');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to save preset.');
+    } finally {
+      setPresetSaving(false);
+    }
+  }, [presetName, presetSaving, scenarioA, selectedMetrics, showBands]);
+
+  const handleApplyPreset = useCallback((preset: ForecastPresetRecord) => {
+    setScenarioA(preset.config);
+    setHorizonDraftA(formatHorizon(preset.config.horizonMinutes));
+    const validMetrics = preset.metrics.filter((m): m is MetricKey => m in METRIC_BY_KEY);
+    if (validMetrics.length > 0) setSelectedMetrics(validMetrics);
+    setShowBands(preset.showBands);
   }, []);
 
-  const handleAddRule = useCallback(() => {
+  const handleDeletePreset = useCallback(async (id: string) => {
+    try {
+      await api.forecasts.removePreset(id);
+      setPresets((prev) => prev.filter((p) => p.id !== id));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to delete preset.');
+    }
+  }, []);
+
+  const handleAddRule = useCallback(async () => {
     const parsed = Number(newRuleValue);
     if (!Number.isFinite(parsed)) return;
     let canonical = parsed;
@@ -464,16 +705,36 @@ export function ModellingPanel({
       if (tempUnit === 'fahrenheit') canonical = ((parsed - 32) * 5) / 9;
       else if (tempUnit === 'kelvin') canonical = parsed - 273.15;
     }
-    setThresholdRules((prev) => [
-      ...prev,
-      {
-        id: `rule-${Date.now()}`,
+    setRulesError(null);
+    try {
+      const created = await api.forecasts.createRule({
         metric: newRuleMetric,
         operator: newRuleOp,
         threshold: canonical,
-      },
-    ]);
+      });
+      setThresholdRules((prev) => [
+        ...prev,
+        {
+          id: created.id,
+          metric: (created.metric in METRIC_BY_KEY ? created.metric : 'temperature') as MetricKey,
+          operator: created.operator,
+          threshold: created.threshold,
+        },
+      ]);
+    } catch (err) {
+      setRulesError(err instanceof Error ? err.message : 'Failed to save rule.');
+    }
   }, [newRuleMetric, newRuleOp, newRuleValue, tempUnit]);
+
+  const handleDeleteRule = useCallback(async (id: string) => {
+    setRulesError(null);
+    try {
+      await api.forecasts.removeRule(id);
+      setThresholdRules((prev) => prev.filter((r) => r.id !== id));
+    } catch (err) {
+      setRulesError(err instanceof Error ? err.message : 'Failed to delete rule.');
+    }
+  }, []);
 
   const handleCreateAlertFromRule = useCallback(
     (rule: ThresholdRule) => {
@@ -497,10 +758,7 @@ export function ModellingPanel({
     [outputA, thresholdRules],
   );
 
-  const overlayRun = useMemo(
-    () => savedRuns.find((r) => r.id === overlayRunId) ?? null,
-    [savedRuns, overlayRunId],
-  );
+  const overlayRun: SavedForecastRun | null = overlayRunId ? fullRunCache[overlayRunId] ?? null : null;
 
   const primaryMetric: MetricKey = selectedMetrics[0] ?? 'temperature';
   const quality = useMemo(
@@ -530,10 +788,68 @@ export function ModellingPanel({
     return [...evaluations].sort((a, b) => b.peakProbability - a.peakProbability)[0] ?? null;
   }, [evaluations]);
 
+  // Filtered saved runs
+  const uniqueRunDevices = useMemo(
+    () => [...new Set(savedSummaries.map((r) => r.deviceName))].sort(),
+    [savedSummaries],
+  );
+  const uniqueRunCreators = useMemo(
+    () => [...new Set(savedSummaries.map((r) => r.createdByUsername))].sort(),
+    [savedSummaries],
+  );
+  const filteredRuns = useMemo(() => {
+    const q = runSearch.trim().toLowerCase();
+    return savedSummaries.filter((r) => {
+      if (runDeviceFilter !== 'all' && r.deviceName !== runDeviceFilter) return false;
+      if (runCreatorFilter !== 'all' && r.createdByUsername !== runCreatorFilter) return false;
+      if (q && !r.label.toLowerCase().includes(q) && !(r.notes ?? '').toLowerCase().includes(q)) {
+        return false;
+      }
+      return true;
+    });
+  }, [savedSummaries, runSearch, runDeviceFilter, runCreatorFilter]);
+
+  // Combined chart data (with Difference mode, optional B ±1σ bands, anchor & threshold reference lines)
   const chartData = useMemo<LineGraphData>(() => {
     if (!outputA || outputA.horizons.length === 0) return { datasets: [] };
     const datasets: LineGraphData['datasets'] = [];
     const pointRadius = historyA.length > 80 ? 0 : 2;
+
+    if (isCompare && showDiffChart && outputB && outputB.horizons.length > 0) {
+      const len = Math.min(outputA.horizons.length, outputB.horizons.length);
+      for (const key of selectedMetrics) {
+        const meta = METRIC_BY_KEY[key];
+        const color = resolveCssColor(`var(${meta.color})`);
+        const diffPts = [];
+        for (let i = 0; i < len; i += 1) {
+          const hA = outputA.horizons[i]!;
+          const hB = outputB.horizons[i]!;
+          diffPts.push({
+            x: hA.targetTimestamp,
+            y:
+              convertMetricValue(key, hB.point[key], tempUnit) -
+              convertMetricValue(key, hA.point[key], tempUnit),
+          });
+        }
+        datasets.push({
+          label: `${meta.shortLabel} (B − A)`,
+          data: diffPts,
+          parsing: false,
+          normalized: true,
+          borderColor: color,
+          backgroundColor: fade(color, 0.12),
+          yAxisID: meta.axisId,
+          tension: 0.2,
+          fill: 'origin',
+          borderWidth: 2,
+          pointRadius: 0,
+        });
+      }
+      return { datasets } as LineGraphData;
+    }
+
+    const xMinHist = historyA.length > 0 ? toDate(historyA[0]!.timestamp).getTime() : outputA.anchorTimestamp;
+    const xMaxForecast = outputA.horizons[outputA.horizons.length - 1]!.targetTimestamp;
 
     for (const key of selectedMetrics) {
       const meta = METRIC_BY_KEY[key];
@@ -650,7 +966,38 @@ export function ModellingPanel({
         },
       });
 
+      // Scenario B overlay & optional ±1σ band in Compare mode
       if (isCompare && outputB && outputB.horizons.length > 0) {
+        if (showBandsB) {
+          datasets.push({
+            label: `${meta.shortLabel} B -1σ`,
+            data: outputB.horizons.map((h) => ({
+              x: h.targetTimestamp,
+              y: convertMetricValue(key, h.point[key] - h.uncertainty[key], tempUnit),
+            })),
+            parsing: false,
+            normalized: true,
+            borderColor: 'transparent',
+            backgroundColor: 'transparent',
+            yAxisID: meta.axisId,
+            pointRadius: 0,
+            fill: false,
+          });
+          datasets.push({
+            label: `${meta.shortLabel} B ±1σ`,
+            data: outputB.horizons.map((h) => ({
+              x: h.targetTimestamp,
+              y: convertMetricValue(key, h.point[key] + h.uncertainty[key], tempUnit),
+            })),
+            parsing: false,
+            normalized: true,
+            borderColor: 'transparent',
+            backgroundColor: fade(color, 0.08),
+            yAxisID: meta.axisId,
+            pointRadius: 0,
+            fill: '-1',
+          });
+        }
         datasets.push({
           label: `${meta.shortLabel} (B)`,
           data: outputB.horizons.map((h) => ({
@@ -659,7 +1006,7 @@ export function ModellingPanel({
           })),
           parsing: false,
           normalized: true,
-          borderColor: fade(color, 0.6),
+          borderColor: fade(color, 0.65),
           backgroundColor: 'transparent',
           yAxisID: meta.axisId,
           tension: 0.22,
@@ -669,6 +1016,31 @@ export function ModellingPanel({
           pointRadius: 0,
           pointHoverRadius: 3,
         });
+      }
+
+      // Horizontal threshold reference lines for matching metrics
+      if (showMarkers) {
+        const matchingRules = thresholdRules.filter((r) => r.metric === key);
+        for (const rule of matchingRules) {
+          const yVal = convertMetricValue(key, rule.threshold, tempUnit);
+          datasets.push({
+            label: `${meta.shortLabel} ${rule.operator} ${yVal.toFixed(meta.decimals)}`,
+            data: [
+              { x: xMinHist, y: yVal },
+              { x: xMaxForecast, y: yVal },
+            ],
+            parsing: false,
+            normalized: true,
+            borderColor: fade(resolveCssColor('var(--text-warning)'), 0.7),
+            backgroundColor: 'transparent',
+            yAxisID: meta.axisId,
+            borderWidth: 1.25,
+            borderDash: [4, 4],
+            pointRadius: 0,
+            pointHoverRadius: 0,
+            fill: false,
+          });
+        }
       }
 
       if (overlayRun && key === primaryMetric) {
@@ -713,8 +1085,61 @@ export function ModellingPanel({
       }
     }
 
+    // Subtle vertical "Now" anchor line on primary axis
+    if (showMarkers && outputA.anchorTimestamp) {
+      const pMeta = METRIC_BY_KEY[primaryMetric];
+      const ys: number[] = [];
+      for (const h of outputA.horizons) {
+        ys.push(convertMetricValue(primaryMetric, h.point[primaryMetric], tempUnit));
+      }
+      if (pMeta.group === 'core') {
+        for (const p of historyA) {
+          const raw = deriveHistoryMetric(p, primaryMetric);
+          if (raw !== null && Number.isFinite(raw)) {
+            ys.push(convertMetricValue(primaryMetric, raw, tempUnit));
+          }
+        }
+      }
+      if (ys.length > 0) {
+        const minY = Math.min(...ys);
+        const maxY = Math.max(...ys);
+        datasets.push({
+          label: 'Now (anchor)',
+          data: [
+            { x: outputA.anchorTimestamp, y: minY },
+            { x: outputA.anchorTimestamp, y: maxY },
+          ],
+          parsing: false,
+          normalized: true,
+          borderColor: fade(resolveCssColor('var(--text-muted)'), 0.55),
+          backgroundColor: 'transparent',
+          yAxisID: pMeta.axisId,
+          borderWidth: 1.25,
+          borderDash: [3, 3],
+          pointRadius: 0,
+          pointHoverRadius: 0,
+          fill: false,
+        });
+      }
+    }
+
     return { datasets } as LineGraphData;
-  }, [outputA, outputB, historyA, selectedMetrics, showBands, isCompare, tempUnit, overlayRun, overlayActuals, primaryMetric]);
+  }, [
+    outputA,
+    outputB,
+    historyA,
+    selectedMetrics,
+    showBands,
+    showBandsB,
+    showDiffChart,
+    showMarkers,
+    thresholdRules,
+    isCompare,
+    tempUnit,
+    overlayRun,
+    overlayActuals,
+    primaryMetric,
+  ]);
 
   const axisWindow = useMemo(() => {
     const timestamps: number[] = [];
@@ -791,7 +1216,7 @@ export function ModellingPanel({
         },
         label: (item) => {
           const label = chartData.datasets[item.datasetIndex]?.label ?? '';
-          if (label.endsWith('-1σ') || label.endsWith('-2σ')) return '';
+          if (label.endsWith('-1σ') || label.endsWith('-2σ') || label === 'Now (anchor)') return '';
           const val = item.parsed.y;
           if (val === null || !Number.isFinite(val)) return '';
           return `${label}: ${val.toFixed(2)}`;
@@ -813,7 +1238,8 @@ export function ModellingPanel({
                 !text.endsWith('-1σ') &&
                 !text.endsWith('±1σ') &&
                 !text.endsWith('-2σ') &&
-                !text.endsWith('±2σ')
+                !text.endsWith('±2σ') &&
+                text !== 'Now (anchor)'
               );
             },
           },
@@ -863,7 +1289,7 @@ export function ModellingPanel({
       <div className="modelling__locked">
         <h2 className="modelling__locked-title">Modelling requires Pro or Ultra</h2>
         <p className="modelling__locked-desc">
-          Run custom-horizon forecasts, compare what-if scenarios, save team-shared runs,
+          Run custom-horizon forecasts, compare what-if scenarios, save team-shared runs and presets,
           inspect arbitrator model weights, and analyze derived psychrometric metrics.
         </p>
         <Button variant="primary" onClick={() => onNavigate?.('credits')}>
@@ -951,6 +1377,9 @@ export function ModellingPanel({
             max={safeMaxDays}
             step={1}
             value={Math.min(cfg.historyDays, safeMaxDays)}
+            style={{
+              '--slider-pct': `${safeMaxDays > 1 ? ((Math.min(cfg.historyDays, safeMaxDays) - 1) / (safeMaxDays - 1)) * 100 : 100}%`,
+            } as React.CSSProperties}
             onChange={(e) => setCfg((prev) => ({ ...prev, historyDays: Number(e.target.value) }))}
           />
           <div className="modelling__chips">
@@ -1013,6 +1442,9 @@ export function ModellingPanel({
                   max={10}
                   step={0.5}
                   value={cfg.offsets.temperatureC}
+                  style={{
+                    '--slider-pct': `${((cfg.offsets.temperatureC + 10) / 20) * 100}%`,
+                  } as React.CSSProperties}
                   onChange={(e) =>
                     setCfg((prev) => ({
                       ...prev,
@@ -1037,6 +1469,9 @@ export function ModellingPanel({
                   max={40}
                   step={1}
                   value={cfg.offsets.humidityPct}
+                  style={{
+                    '--slider-pct': `${((cfg.offsets.humidityPct + 40) / 80) * 100}%`,
+                  } as React.CSSProperties}
                   onChange={(e) =>
                     setCfg((prev) => ({
                       ...prev,
@@ -1061,6 +1496,9 @@ export function ModellingPanel({
                   max={30}
                   step={1}
                   value={cfg.offsets.pressureHpa}
+                  style={{
+                    '--slider-pct': `${((cfg.offsets.pressureHpa + 30) / 60) * 100}%`,
+                  } as React.CSSProperties}
                   onChange={(e) =>
                     setCfg((prev) => ({
                       ...prev,
@@ -1097,7 +1535,7 @@ export function ModellingPanel({
         <div className="modelling__chart-head">
           <div className="modelling__chart-title-wrap">
             <h2 className="modelling__chart-title">
-              {deviceLabel} · {isCompare ? 'Scenario A vs B' : scenarioA.label}
+              {deviceLabel} · {isCompare ? (showDiffChart ? 'Difference (B − A)' : 'Scenario A vs B') : scenarioA.label}
             </h2>
             <div className="modelling__chart-meta">
               {(isStaleA || (isCompare && isStaleB)) && (
@@ -1126,42 +1564,90 @@ export function ModellingPanel({
           </div>
 
           <div className="modelling__chart-actions">
-            {showSaveInput ? (
-              <>
-                <input
-                  type="text"
-                  className="modelling__input modelling__input--label"
-                  placeholder="Run label…"
-                  value={saveLabel}
-                  onChange={(e) => setSaveLabel(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') void handleSaveRun();
-                    if (e.key === 'Escape') setShowSaveInput(false);
-                  }}
-                />
-                <Button variant="secondary" isLoading={savingRun} onClick={() => void handleSaveRun()}>
-                  Save
-                </Button>
-                <Button variant="secondary" onClick={() => setShowSaveInput(false)} aria-label="Cancel save">
-                  <IconX size={15} />
-                </Button>
-              </>
-            ) : (
-              <Button variant="secondary" disabled={!outputA} onClick={() => setShowSaveInput(true)}>
-                <IconBookmark size={14} aria-hidden="true" />
-                Save run
+            <div className="modelling__action-group">
+              {isCompare && (
+                <>
+                  <button
+                    type="button"
+                    className={`modelling__chip${showDiffChart ? ' is-active' : ''}`}
+                    onClick={() => setShowDiffChart((v) => !v)}
+                  >
+                    B − A
+                  </button>
+                  {!showDiffChart && (
+                    <button
+                      type="button"
+                      className={`modelling__chip${showBandsB ? ' is-active' : ''}`}
+                      onClick={() => setShowBandsB((v) => !v)}
+                    >
+                      B ±1σ
+                    </button>
+                  )}
+                </>
+              )}
+              <button
+                type="button"
+                className={`modelling__chip${showMarkers ? ' is-active' : ''}`}
+                onClick={() => setShowMarkers((v) => !v)}
+                title="Toggle anchor & threshold reference lines"
+              >
+                Markers
+              </button>
+            </div>
+
+            <span className="modelling__toolbar-divider" aria-hidden="true" />
+
+            <div className="modelling__action-group">
+              {saveTarget !== null ? (
+                <>
+                  <input
+                    type="text"
+                    className="modelling__input modelling__input--label"
+                    placeholder={`Label for ${saveTarget}…`}
+                    value={saveLabel}
+                    onChange={(e) => setSaveLabel(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') void handleSaveRun();
+                      if (e.key === 'Escape') setSaveTarget(null);
+                    }}
+                  />
+                  <Button variant="secondary" isLoading={savingRun} onClick={() => void handleSaveRun()}>
+                    Save {saveTarget}
+                  </Button>
+                  <Button variant="secondary" onClick={() => setSaveTarget(null)} aria-label="Cancel save">
+                    <IconX size={15} />
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <Button variant="secondary" disabled={!outputA} onClick={() => setSaveTarget('A')}>
+                    <IconBookmark size={14} aria-hidden="true" />
+                    {isCompare ? 'Save A' : 'Save run'}
+                  </Button>
+                  {isCompare && (
+                    <Button variant="secondary" disabled={!outputB} onClick={() => setSaveTarget('B')}>
+                      <IconBookmark size={14} aria-hidden="true" />
+                      Save B
+                    </Button>
+                  )}
+                </>
+              )}
+              <Button
+                variant="secondary"
+                disabled={!outputA}
+                onClick={() => {
+                  if (!outputA) return;
+                  if (isCompare && outputB) {
+                    exportComparisonCsv(outputA, scenarioA, outputB, scenarioB, deviceLabel, tempUnit, selectedMetrics);
+                  } else {
+                    exportForecastCsv(outputA, scenarioA, deviceLabel, tempUnit, selectedMetrics);
+                  }
+                }}
+              >
+                <IconDownload size={14} aria-hidden="true" />
+                CSV
               </Button>
-            )}
-            <Button
-              variant="secondary"
-              disabled={!outputA}
-              onClick={() =>
-                outputA && exportForecastCsv(outputA, scenarioA, deviceLabel, tempUnit, selectedMetrics)
-              }
-            >
-              <IconDownload size={14} aria-hidden="true" />
-              CSV
-            </Button>
+            </div>
           </div>
         </div>
 
@@ -1216,8 +1702,8 @@ export function ModellingPanel({
             {([
               { id: 'forecast', label: 'Forecast' },
               { id: 'compare', label: 'Compare' },
-              { id: 'runs', label: `Saved runs (${savedRuns.length})` },
-              { id: 'alerts', label: 'Alerts' },
+              { id: 'runs', label: `Saved runs (${savedSummaries.length})` },
+              { id: 'alerts', label: `Alerts (${thresholdRules.length})` },
               { id: 'models', label: 'Models' },
             ] as const).map((tab) => (
               <button
@@ -1235,15 +1721,21 @@ export function ModellingPanel({
         </div>
 
         <div className="modelling__toolbar-right">
-          <Button
-            variant="primary"
-            disabled={selectedSerial === null}
-            isLoading={loading}
-            onClick={() => void handleRun(isCompare)}
-          >
-            <IconPlayerPlay size={15} aria-hidden="true" />
-            {isCompare ? 'Run both' : 'Run forecast'}
-          </Button>
+          {loading ? (
+            <Button variant="secondary" onClick={handleCancelRun}>
+              <IconX size={15} aria-hidden="true" />
+              Cancel ({progress}%)
+            </Button>
+          ) : (
+            <Button
+              variant="primary"
+              disabled={selectedSerial === null}
+              onClick={() => void handleRun(isCompare)}
+            >
+              <IconPlayerPlay size={15} aria-hidden="true" />
+              {isCompare ? 'Run both' : 'Run forecast'}
+            </Button>
+          )}
         </div>
       </header>
 
@@ -1322,6 +1814,72 @@ export function ModellingPanel({
                         {m.shortLabel}
                       </button>
                     ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Reusable team-shared config presets */}
+              <div className="modelling__field modelling__field--divider">
+                <button
+                  type="button"
+                  className="modelling__accordion-btn"
+                  aria-expanded={presetsOpen}
+                  onClick={() => setPresetsOpen((v) => !v)}
+                >
+                  <span>Presets ({presets.length})</span>
+                  {presetsOpen ? <IconChevronUp size={15} /> : <IconChevronDown size={15} />}
+                </button>
+                {presetsOpen && (
+                  <div className="modelling__presets">
+                    <div className="modelling__preset-save">
+                      <input
+                        type="text"
+                        className="modelling__input modelling__input--preset"
+                        placeholder="Preset name…"
+                        value={presetName}
+                        onChange={(e) => setPresetName(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') void handleSavePreset();
+                        }}
+                      />
+                      <Button
+                        variant="secondary"
+                        disabled={!presetName.trim()}
+                        isLoading={presetSaving}
+                        onClick={() => void handleSavePreset()}
+                      >
+                        Save
+                      </Button>
+                    </div>
+                    {presets.length === 0 ? (
+                      <p className="modelling__hint">Save your current settings as a reusable team preset.</p>
+                    ) : (
+                      <div className="modelling__preset-list">
+                        {presets.map((p) => (
+                          <div key={p.id} className="modelling__preset-row">
+                            <button
+                              type="button"
+                              className="modelling__preset-apply"
+                              onClick={() => handleApplyPreset(p)}
+                              title={`Apply ${formatHorizon(p.config.horizonMinutes)} / ${p.config.historyDays}d`}
+                            >
+                              {p.name}
+                              <span className="modelling__preset-meta">
+                                {formatHorizon(p.config.horizonMinutes)} · {p.config.historyDays}d
+                              </span>
+                            </button>
+                            <button
+                              type="button"
+                              className="modelling__info-btn"
+                              aria-label={`Delete preset ${p.name}`}
+                              onClick={() => void handleDeletePreset(p.id)}
+                            >
+                              <IconTrash size={13} />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
@@ -1456,7 +2014,7 @@ export function ModellingPanel({
         </div>
       )}
 
-      {/* VIEW: Saved runs (server-side, team-shared) */}
+      {/* VIEW: Saved runs (server-side, team-shared, lazy-loaded) */}
       {view === 'runs' && (
         <section className="modelling__card modelling__panel" aria-label="Team saved forecasts">
           <div className="modelling__panel-head">
@@ -1467,15 +2025,60 @@ export function ModellingPanel({
                 Shared with team
               </span>
             </div>
-            <Button
-              variant="secondary"
-              disabled={runsLoading}
-              onClick={() => void loadSavedRunsFromServer()}
-            >
-              <IconRefresh size={14} aria-hidden="true" />
-              Refresh
-            </Button>
+            <div className="modelling__panel-controls">
+              <Select
+                aria-label="Accuracy metric"
+                value={accuracyMetric}
+                onChange={(e) => setAccuracyMetric(e.target.value as AccuracyMetric)}
+                options={[
+                  { value: 'temperature', label: 'Score: Temp' },
+                  { value: 'humidity', label: 'Score: RH' },
+                  { value: 'pressure', label: 'Score: Pressure' },
+                ]}
+              />
+              <Button
+                variant="secondary"
+                disabled={runsLoading}
+                onClick={() => void loadSavedRunsFromServer()}
+              >
+                <IconRefresh size={14} aria-hidden="true" />
+                Refresh
+              </Button>
+            </div>
           </div>
+
+          {savedSummaries.length > 0 && (
+            <div className="modelling__filters">
+              <div className="modelling__search-wrap">
+                <IconSearch size={14} className="modelling__search-icon" aria-hidden="true" />
+                <input
+                  type="text"
+                  className="modelling__input modelling__input--search"
+                  placeholder="Filter by label or notes…"
+                  value={runSearch}
+                  onChange={(e) => setRunSearch(e.target.value)}
+                />
+              </div>
+              <Select
+                aria-label="Filter by device"
+                value={runDeviceFilter}
+                onChange={(e) => setRunDeviceFilter(e.target.value)}
+                options={[
+                  { value: 'all', label: 'All devices' },
+                  ...uniqueRunDevices.map((d) => ({ value: d, label: d })),
+                ]}
+              />
+              <Select
+                aria-label="Filter by creator"
+                value={runCreatorFilter}
+                onChange={(e) => setRunCreatorFilter(e.target.value)}
+                options={[
+                  { value: 'all', label: 'All creators' },
+                  ...uniqueRunCreators.map((u) => ({ value: u, label: `@${u}` })),
+                ]}
+              />
+            </div>
+          )}
 
           {runsError && (
             <div className="modelling__error-inline">
@@ -1484,51 +2087,124 @@ export function ModellingPanel({
             </div>
           )}
 
-          {runsLoading && savedRuns.length === 0 ? (
+          {runsLoading && savedSummaries.length === 0 ? (
             <p className="modelling__hint">Loading saved runs…</p>
-          ) : savedRuns.length === 0 ? (
+          ) : filteredRuns.length === 0 ? (
             <div className="modelling__empty modelling__empty--compact">
-              <p>No saved runs yet. Run a forecast and click &quot;Save run&quot; to share it with your team.</p>
-              <Button variant="secondary" onClick={() => setView('forecast')}>
-                Go to Forecast
-              </Button>
+              <p>
+                {savedSummaries.length === 0
+                  ? 'No saved runs yet. Run a forecast and click "Save run" to share it with your team.'
+                  : 'No saved runs match your filters.'}
+              </p>
+              {savedSummaries.length === 0 && (
+                <Button variant="secondary" onClick={() => setView('forecast')}>
+                  Go to Forecast
+                </Button>
+              )}
             </div>
           ) : (
             <div className="modelling__list">
-              {savedRuns.map((run) => {
+              {filteredRuns.map((run) => {
                 const isOverlay = overlayRunId === run.id;
+                const cachedFull = fullRunCache[run.id];
                 const stats =
-                  isOverlay && overlayActuals.length > 0
-                    ? computeAccuracyStats(run, overlayActuals, 'temperature')
+                  isOverlay && cachedFull && overlayActuals.length > 0
+                    ? computeAccuracyStats(cachedFull, overlayActuals, accuracyMetric)
                     : null;
                 const savedAtTs = new Date(run.savedAt).getTime();
+                const isEditing = editingRunId === run.id;
+                const unit = formatMetricUnit(accuracyMetric, tempUnit);
+                const decimals = METRIC_BY_KEY[accuracyMetric].decimals;
+                const dispMae = stats ? convertMetricDelta(accuracyMetric, stats.mae, tempUnit) : 0;
+                const dispRmse = stats ? convertMetricDelta(accuracyMetric, stats.rmse, tempUnit) : 0;
+                const dispBias = stats ? convertMetricDelta(accuracyMetric, stats.bias, tempUnit) : 0;
+
                 return (
                   <div key={run.id} className="modelling__list-row">
                     <div className="modelling__list-main">
-                      <span className="modelling__list-title">{run.label}</span>
-                      <span className="modelling__list-meta">
-                        {run.deviceName} · {formatHorizon(run.config.horizonMinutes)} / {run.config.historyDays}d · {formatShortTime(savedAtTs)}
-                        {run.createdByUsername ? ` · by @${run.createdByUsername}` : ''}
-                        {stats
-                          ? ` · MAE ${stats.mae.toFixed(2)}°C · RMSE ${stats.rmse.toFixed(2)}°C · Bias ${stats.bias >= 0 ? '+' : ''}${stats.bias.toFixed(2)}°C · ${stats.withinOneSigmaPct.toFixed(0)}% in ±1σ`
-                          : ''}
-                      </span>
+                      {isEditing ? (
+                        <div className="modelling__edit-fields">
+                          <input
+                            type="text"
+                            className="modelling__input modelling__input--edit"
+                            value={editLabelDraft}
+                            onChange={(e) => setEditLabelDraft(e.target.value)}
+                            placeholder="Label"
+                          />
+                          <input
+                            type="text"
+                            className="modelling__input modelling__input--edit"
+                            value={editNotesDraft}
+                            onChange={(e) => setEditNotesDraft(e.target.value)}
+                            placeholder="Notes (optional)"
+                          />
+                        </div>
+                      ) : (
+                        <>
+                          <span className="modelling__list-title">{run.label}</span>
+                          {run.notes && <span className="modelling__list-notes">{run.notes}</span>}
+                          <span className="modelling__list-meta">
+                            {run.deviceName} · {formatHorizon(run.config.horizonMinutes)} / {run.config.historyDays}d · {formatShortTime(savedAtTs)}
+                            {run.createdByUsername ? ` · by @${run.createdByUsername}` : ''}
+                            {run.topAlgorithm ? ` · ${run.topAlgorithm}` : ''}
+                            {stats
+                              ? ` · MAE ${dispMae.toFixed(decimals)}${unit} · RMSE ${dispRmse.toFixed(decimals)}${unit} · Bias ${dispBias >= 0 ? '+' : ''}${dispBias.toFixed(decimals)}${unit} · ${stats.withinOneSigmaPct.toFixed(0)}% in ±1σ`
+                              : ''}
+                          </span>
+                        </>
+                      )}
                     </div>
                     <div className="modelling__list-actions">
-                      <Button variant="secondary" onClick={() => void handleToggleOverlayRun(run)}>
-                        {isOverlay ? 'Hide overlay' : 'Overlay'}
-                      </Button>
-                      <Button variant="secondary" onClick={() => handleLoadRunConfig(run)}>
-                        Load
-                      </Button>
-                      <Button
-                        variant="secondary"
-                        disabled={deletingRunId === run.id}
-                        aria-label={`Delete run ${run.label}`}
-                        onClick={() => void handleDeleteRun(run.id)}
-                      >
-                        <IconTrash size={14} />
-                      </Button>
+                      {isEditing ? (
+                        <>
+                          <Button
+                            variant="secondary"
+                            isLoading={busyRunId === run.id}
+                            onClick={() => void handleSaveEditRun()}
+                          >
+                            <IconCheck size={14} />
+                          </Button>
+                          <Button variant="secondary" onClick={() => setEditingRunId(null)}>
+                            <IconX size={14} />
+                          </Button>
+                        </>
+                      ) : (
+                        <>
+                          <Button
+                            variant="secondary"
+                            disabled={busyRunId === run.id}
+                            onClick={() => void handleToggleOverlayRun(run)}
+                          >
+                            {isOverlay ? 'Hide overlay' : 'Overlay'}
+                          </Button>
+                          <Button
+                            variant="secondary"
+                            disabled={busyRunId === run.id}
+                            onClick={() => void handleLoadRunConfig(run)}
+                          >
+                            Load
+                          </Button>
+                          <Button
+                            variant="secondary"
+                            aria-label={`Edit run ${run.label}`}
+                            onClick={() => {
+                              setEditingRunId(run.id);
+                              setEditLabelDraft(run.label);
+                              setEditNotesDraft(run.notes ?? '');
+                            }}
+                          >
+                            <IconEdit size={14} />
+                          </Button>
+                          <Button
+                            variant="secondary"
+                            disabled={busyRunId === run.id}
+                            aria-label={`Delete run ${run.label}`}
+                            onClick={() => void handleDeleteRun(run.id)}
+                          >
+                            <IconTrash size={14} />
+                          </Button>
+                        </>
+                      )}
                     </div>
                   </div>
                 );
@@ -1538,13 +2214,28 @@ export function ModellingPanel({
         </section>
       )}
 
-      {/* VIEW: Alerts */}
+      {/* VIEW: Alerts (persisted team-shared threshold rules) */}
       {view === 'alerts' && (
         <section className="modelling__card modelling__panel" aria-label="Threshold alerts">
           <div className="modelling__panel-head">
-            <h2 className="modelling__panel-title">Threshold probabilities</h2>
-            <span className="modelling__hint">Normal-CDF crossing odds from the current Forecast run</span>
+            <div className="modelling__panel-title-wrap">
+              <h2 className="modelling__panel-title">Threshold probabilities</h2>
+              <span className="modelling__pill">
+                <IconUsers size={12} aria-hidden="true" />
+                Saved with team
+              </span>
+            </div>
+            <span className="modelling__hint">
+              Normal-CDF crossing odds from Forecast run · plotted when Markers is on
+            </span>
           </div>
+
+          {rulesError && (
+            <div className="modelling__error-inline">
+              <IconAlertCircle size={15} />
+              <span>{rulesError}</span>
+            </div>
+          )}
 
           <div className="modelling__rule-form">
             <Select
@@ -1570,50 +2261,56 @@ export function ModellingPanel({
               onChange={(e) => setNewRuleValue(e.target.value)}
               aria-label="Threshold value"
             />
-            <Button variant="secondary" onClick={handleAddRule}>
+            <Button variant="secondary" onClick={() => void handleAddRule()}>
               <IconPlus size={14} aria-hidden="true" />
               Add rule
             </Button>
           </div>
 
-          <div className="modelling__list">
-            {thresholdRules.map((rule) => {
-              const meta = METRIC_BY_KEY[rule.metric];
-              const ev = evaluations.find((e) => e.ruleId === rule.id);
-              const dispVal = convertMetricValue(rule.metric, rule.threshold, tempUnit).toFixed(
-                meta.decimals,
-              );
-              const unit = formatMetricUnit(rule.metric, tempUnit);
-              return (
-                <div key={rule.id} className="modelling__list-row">
-                  <div className="modelling__list-main">
-                    <span className="modelling__list-title">
-                      {meta.label} {rule.operator} {dispVal} {unit}
-                    </span>
-                    <span className="modelling__list-meta">
-                      {ev
-                        ? `Crossing probability: ${(ev.peakProbability * 100).toFixed(1)}%${ev.etaTimestamp ? ` · ETA ${formatShortTime(ev.etaTimestamp)}` : ''}`
-                        : 'Run a forecast to evaluate probability'}
-                    </span>
-                  </div>
-                  <div className="modelling__list-actions">
-                    {onCreateAlert && (
-                      <Button variant="secondary" onClick={() => handleCreateAlertFromRule(rule)}>
-                        Create alert
+          {rulesLoading && thresholdRules.length === 0 ? (
+            <p className="modelling__hint">Loading threshold rules…</p>
+          ) : thresholdRules.length === 0 ? (
+            <p className="modelling__hint">No saved threshold rules yet. Add one above to track crossing odds.</p>
+          ) : (
+            <div className="modelling__list">
+              {thresholdRules.map((rule) => {
+                const meta = METRIC_BY_KEY[rule.metric];
+                const ev = evaluations.find((e) => e.ruleId === rule.id);
+                const dispVal = convertMetricValue(rule.metric, rule.threshold, tempUnit).toFixed(
+                  meta.decimals,
+                );
+                const unit = formatMetricUnit(rule.metric, tempUnit);
+                return (
+                  <div key={rule.id} className="modelling__list-row">
+                    <div className="modelling__list-main">
+                      <span className="modelling__list-title">
+                        {meta.label} {rule.operator} {dispVal} {unit}
+                      </span>
+                      <span className="modelling__list-meta">
+                        {ev
+                          ? `Crossing probability: ${(ev.peakProbability * 100).toFixed(1)}%${ev.etaTimestamp ? ` · ETA ${formatShortTime(ev.etaTimestamp)}` : ''}`
+                          : 'Run a forecast to evaluate probability'}
+                      </span>
+                    </div>
+                    <div className="modelling__list-actions">
+                      {onCreateAlert && (
+                        <Button variant="secondary" onClick={() => handleCreateAlertFromRule(rule)}>
+                          Create alert
+                        </Button>
+                      )}
+                      <Button
+                        variant="secondary"
+                        aria-label="Remove threshold rule"
+                        onClick={() => void handleDeleteRule(rule.id)}
+                      >
+                        <IconTrash size={14} />
                       </Button>
-                    )}
-                    <Button
-                      variant="secondary"
-                      aria-label="Remove threshold rule"
-                      onClick={() => setThresholdRules((prev) => prev.filter((r) => r.id !== rule.id))}
-                    >
-                      <IconTrash size={14} />
-                    </Button>
+                    </div>
                   </div>
-                </div>
-              );
-            })}
-          </div>
+                );
+              })}
+            </div>
+          )}
         </section>
       )}
 
