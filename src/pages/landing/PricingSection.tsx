@@ -240,49 +240,50 @@ export const PricingSection = ({ tier = 'desktop' }: { tier?: ViewportTier }) =>
       id="pricing"
       aria-labelledby={`${baseId}-title`}
     >
-      <div className="lp-pricing__top">
-        <header className="lp-section__head lp-pricing__head">
+      <header className="lp-section__head lp-pricing__head">
+        <div className="lp-pricing__title-row">
           <h2 id={`${baseId}-title`} className="lp-section__title">
             Plans for every fleet
           </h2>
-          <p className="lp-section__lede">
-            Start free and upgrade when you need longer retention, alerts, or team access.
-          </p>
-        </header>
 
-        <div
-          className={`lp-pricing__toggle ${isSimple ? 'is-simple' : 'is-detailed'}`}
-          role="tablist"
-          aria-label="Pricing view"
-          onKeyDown={handleToggleKeyDown}
-        >
-          <span className="lp-pricing__toggle-thumb" aria-hidden="true" />
-          <button
-            type="button"
-            role="tab"
-            id={`${baseId}-tab-simple`}
-            aria-selected={isSimple}
-            aria-controls={`${baseId}-panel-simple`}
-            tabIndex={isSimple ? 0 : -1}
-            className={`lp-pricing__toggle-btn ${isSimple ? 'is-active' : ''}`}
-            onClick={() => setView('simple')}
+          <div
+            className={`lp-pricing__toggle ${isSimple ? 'is-simple' : 'is-detailed'}`}
+            role="tablist"
+            aria-label="Pricing view"
+            onKeyDown={handleToggleKeyDown}
           >
-            Simple
-          </button>
-          <button
-            type="button"
-            role="tab"
-            id={`${baseId}-tab-detailed`}
-            aria-selected={!isSimple}
-            aria-controls={`${baseId}-panel-detailed`}
-            tabIndex={!isSimple ? 0 : -1}
-            className={`lp-pricing__toggle-btn ${!isSimple ? 'is-active' : ''}`}
-            onClick={() => setView('detailed')}
-          >
-            Detailed
-          </button>
+            <span className="lp-pricing__toggle-thumb" aria-hidden="true" />
+            <button
+              type="button"
+              role="tab"
+              id={`${baseId}-tab-simple`}
+              aria-selected={isSimple}
+              aria-controls={`${baseId}-panel-simple`}
+              tabIndex={isSimple ? 0 : -1}
+              className={`lp-pricing__toggle-btn ${isSimple ? 'is-active' : ''}`}
+              onClick={() => setView('simple')}
+            >
+              Simple
+            </button>
+            <button
+              type="button"
+              role="tab"
+              id={`${baseId}-tab-detailed`}
+              aria-selected={!isSimple}
+              aria-controls={`${baseId}-panel-detailed`}
+              tabIndex={!isSimple ? 0 : -1}
+              className={`lp-pricing__toggle-btn ${!isSimple ? 'is-active' : ''}`}
+              onClick={() => setView('detailed')}
+            >
+              Detailed
+            </button>
+          </div>
         </div>
-      </div>
+
+        <p className="lp-section__lede lp-pricing__lede">
+          Start free and upgrade when you need longer retention, alerts, or team access.
+        </p>
+      </header>
 
       <div className="lp-pricing__stage">
         <div

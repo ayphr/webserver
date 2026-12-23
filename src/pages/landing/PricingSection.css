@@ -1,18 +1,20 @@
 /* Landing page Pricing section with animated Simple / Detailed comparison transition */
 
-.lp-pricing__top {
-  display: flex;
-  flex-wrap: nowrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 24px;
+.lp-pricing__head {
+  max-width: none;
   margin-bottom: 40px;
 }
 
-.lp-pricing__head {
-  flex: 1 1 auto;
-  min-width: 0;
-  margin-bottom: 0;
+.lp-pricing__title-row {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.lp-pricing__lede {
+  max-width: 560px;
 }
 
 /* Borderless segmented toggle on the base background */
@@ -457,14 +459,20 @@
 }
 
 @media (max-width: 640px) {
-  .lp-pricing__top {
-    flex-direction: column;
-    align-items: stretch;
+  .lp-pricing__head {
     margin-bottom: 24px;
   }
 
+  .lp-pricing__title-row {
+    gap: 12px;
+  }
+
   .lp-pricing__toggle {
-    width: 100%;
+    width: 156px;
+  }
+
+  .lp-pricing__toggle-btn {
+    padding: 0 10px;
   }
 
   .lp-pricing__grid {

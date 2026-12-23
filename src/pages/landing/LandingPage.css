@@ -1720,6 +1720,9 @@
   .landing-page .lp-window__devices-card,
   .landing-page .lp-window__alert,
   .landing-page .lp-cap-card,
+  .landing-page .lp-pricing__toggle,
+  .landing-page .lp-pricing__toggle-thumb,
+  .landing-page .lp-pricing-card,
   .landing-page .lp-sql__tab,
   .landing-page .lp-sql__panel,
   .landing-page .lp-hardware__grid,
@@ -1742,7 +1745,8 @@
 
   /* Corner radius scale (pure px = consistent on narrow, wide, and square boxes) */
   .landing-page .lp-window__segmented button,
-  .landing-page .lp-window__phone-tabs button {
+  .landing-page .lp-window__phone-tabs button,
+  .landing-page .lp-pricing__toggle-thumb {
     --sq-r: 6px;
   }
 
@@ -1755,6 +1759,7 @@
   .landing-page .lp-window__filter,
   .landing-page .lp-window__phone-tabs,
   .landing-page .lp-window__alert,
+  .landing-page .lp-pricing__toggle,
   .landing-page .lp-sql__tab {
     --sq-r: 8px;
   }
@@ -1763,6 +1768,7 @@
   .landing-page .lp-window__chart-card,
   .landing-page .lp-window__devices-card,
   .landing-page .lp-cap-card,
+  .landing-page .lp-pricing-card,
   .landing-page .lp-sql__panel {
     --sq-r: 12px;
   }
@@ -1843,6 +1849,8 @@
   .landing-page .lp-window__devices-card,
   .landing-page .lp-window__alert,
   .landing-page .lp-cap-card,
+  .landing-page .lp-pricing-card,
+  .landing-page .lp-pricing__toggle-thumb,
   .landing-page .lp-sql__tab,
   .landing-page .lp-hardware__grid,
   .landing-page .lp-final__card,
@@ -1851,6 +1859,10 @@
     isolation: isolate;
     border: 0;
     box-shadow: none;
+  }
+
+  .landing-page .lp-pricing__toggle-thumb {
+    position: absolute;
   }
 
   .landing-page .button.lp-btn--secondary::before,
@@ -1864,6 +1876,8 @@
   .landing-page .lp-window__devices-card::before,
   .landing-page .lp-window__alert::before,
   .landing-page .lp-cap-card::before,
+  .landing-page .lp-pricing-card::before,
+  .landing-page .lp-pricing__toggle-thumb::before,
   .landing-page .lp-sql__tab::before,
   .landing-page .lp-hardware__grid::before,
   .landing-page .lp-final__card::before,
@@ -1899,6 +1913,7 @@
   .landing-page .lp-window__filter,
   .landing-page .lp-window__phone-tabs,
   .landing-page .lp-cap-card,
+  .landing-page .lp-pricing-card,
   .landing-page .lp-hardware__grid,
   .landing-page .lp-final__card {
     background-color: var(--lp-hairline);
@@ -1912,9 +1927,30 @@
   .landing-page .lp-window__filter::before,
   .landing-page .lp-window__phone-tabs::before,
   .landing-page .lp-cap-card::before,
+  .landing-page .lp-pricing-card::before,
   .landing-page .lp-hardware__grid::before,
   .landing-page .lp-final__card::before {
     background-color: var(--lp-surface);
+  }
+
+  .landing-page .lp-pricing-card:hover {
+    background-color: var(--lp-hairline-strong);
+  }
+
+  .landing-page .lp-pricing-card.is-featured {
+    background-color: var(--lp-accent-border);
+  }
+
+  .landing-page .lp-pricing-card.is-featured::before {
+    background-color: var(--lp-surface-raised);
+  }
+
+  .landing-page .lp-pricing__toggle-thumb {
+    background-color: var(--lp-hairline-strong);
+  }
+
+  .landing-page .lp-pricing__toggle-thumb::before {
+    background-color: var(--lp-surface-raised);
   }
 
   .landing-page .lp-window--phone::before {

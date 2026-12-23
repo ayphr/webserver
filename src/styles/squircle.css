@@ -165,6 +165,406 @@
     --sq-bg: #191b1f;
     --sq-border-color: rgba(237, 237, 237, 0.16);
   }
+
+  /* ── Site-wide clip-only squircles (safe for borderless rows, buttons, menus & fixed/absolute panels) ── */
+  .sidebar-list__action,
+  .sidebar-list__drag-handle,
+  .assistant-sidebar__menu-item,
+  .assistant-dropdown__toggle,
+  .assistant-input__suggestion-tab,
+  .assistant-input__queue-hint,
+  .assistant-input__error-dismiss,
+  .input__reveal,
+  .ui-skeleton,
+  .auth-accounts__remove,
+  .date-time-chip,
+  .select-menu__option,
+  .bulk-action-bar__btn,
+  .bulk-action-bar__icon-btn,
+  .automations-panel__icon-btn,
+  .integrations-panel__icon-btn,
+  .sidebar-list__row,
+  .ui-tab,
+  .assistant-dropdown__menu .assistant-dropdown__item,
+  .toggle-dropdown__item,
+  .assistant-input__send,
+  .modal__close {
+    --sq-r: 10px;
+    --_k: calc(var(--sq-r) * 1.5);
+    --_h: calc(var(--sq-r) * 0.45);
+    clip-path: shape(
+      from var(--_k) 0px,
+      line to calc(100% - var(--_k)) 0px,
+      curve to 100% var(--_k) with calc(100% - var(--_h)) 0px / 100% var(--_h),
+      line to 100% calc(100% - var(--_k)),
+      curve to calc(100% - var(--_k)) 100% with 100% calc(100% - var(--_h)) / calc(100% - var(--_h)) 100%,
+      line to var(--_k) 100%,
+      curve to 0px calc(100% - var(--_k)) with var(--_h) 100% / 0px calc(100% - var(--_h)),
+      line to 0px var(--_k),
+      curve to var(--_k) 0px with 0px var(--_h) / var(--_h) 0px
+    );
+  }
+
+  .sidebar-list__action,
+  .sidebar-list__drag-handle,
+  .assistant-sidebar__menu-item,
+  .assistant-dropdown__toggle,
+  .assistant-input__suggestion-tab,
+  .assistant-input__queue-hint,
+  .assistant-input__error-dismiss,
+  .input__reveal,
+  .ui-skeleton,
+  .auth-accounts__remove,
+  .date-time-chip {
+    --sq-r: 6px;
+  }
+
+  .select-menu__option,
+  .bulk-action-bar__btn,
+  .bulk-action-bar__icon-btn,
+  .automations-panel__icon-btn,
+  .integrations-panel__icon-btn {
+    --sq-r: 8px;
+  }
+
+  /* ── Site-wide 1px bordered squircle shells (cards, modals, panels, banners & controls) ── */
+  .card,
+  .modal,
+  .select,
+  .toggle-dropdown__toggle,
+  .control-disabled__icon,
+  .assistant-input__box,
+  .devices__empty,
+  .devices__card,
+  .devices__table-scroll,
+  .devices__summary-col,
+  .devices__chart-card,
+  .devices__danger-zone,
+  .device-logs__empty,
+  .tokens-tab__item,
+  .locations__empty,
+  .locations__stat,
+  .locations__device-item,
+  .locations__location-card,
+  .locations__history-graph,
+  .locations__extreme-card,
+  .locations__rollups,
+  .queries-panel__assist,
+  .queries-panel__workbench,
+  .queries-panel__table-wrap,
+  .queries-panel__json,
+  .queries-panel__empty,
+  .credits__banner,
+  .credits__hero,
+  .credits__stat,
+  .credits__surface,
+  .team-panel__section,
+  .team-panel__list-item,
+  .team-panel__audit-list,
+  .team-panel__plan,
+  .team-panel__free-plan,
+  .settings__options,
+  .settings__empty,
+  .notifications-panel__empty,
+  .notifications-panel__item,
+  .notification-toast,
+  .integrations-panel__empty,
+  .integrations-panel__card,
+  .automations-panel__card,
+  .automations-panel__empty,
+  .automations-panel__int-row,
+  .automations-panel__activity-list,
+  .users-panel__item,
+  .staff-user-detail__stat,
+  .staff-user-detail__empty,
+  .credits__error,
+  .devices__error,
+  .notifications-panel__error,
+  .team-panel__error,
+  .settings__error,
+  .users-panel__error {
+    --sq-r: 12px;
+    --sq-bw: 1px;
+    --sq-bg: var(--bg-card);
+    --sq-border-color: var(--border-subtle);
+    --_k: calc(var(--sq-r) * 1.5);
+    --_h: calc(var(--sq-r) * 0.45);
+    --_ri: max(0px, calc(var(--sq-r) - var(--sq-bw)));
+    --_ki: calc(var(--_ri) * 1.5);
+    --_hi: calc(var(--_ri) * 0.45);
+    position: relative;
+    isolation: isolate;
+    border: 0 !important;
+    background-color: var(--sq-border-color) !important;
+    clip-path: shape(
+      from var(--_k) 0px,
+      line to calc(100% - var(--_k)) 0px,
+      curve to 100% var(--_k) with calc(100% - var(--_h)) 0px / 100% var(--_h),
+      line to 100% calc(100% - var(--_k)),
+      curve to calc(100% - var(--_k)) 100% with 100% calc(100% - var(--_h)) / calc(100% - var(--_h)) 100%,
+      line to var(--_k) 100%,
+      curve to 0px calc(100% - var(--_k)) with var(--_h) 100% / 0px calc(100% - var(--_h)),
+      line to 0px var(--_k),
+      curve to var(--_k) 0px with 0px var(--_h) / var(--_h) 0px
+    );
+  }
+
+  .card::before,
+  .modal::before,
+  .select::before,
+  .toggle-dropdown__toggle::before,
+  .control-disabled__icon::before,
+  .assistant-input__box::before,
+  .devices__empty::before,
+  .devices__card::before,
+  .devices__table-scroll::before,
+  .devices__summary-col::before,
+  .devices__chart-card::before,
+  .devices__danger-zone::before,
+  .device-logs__empty::before,
+  .tokens-tab__item::before,
+  .locations__empty::before,
+  .locations__stat::before,
+  .locations__device-item::before,
+  .locations__location-card::before,
+  .locations__history-graph::before,
+  .locations__extreme-card::before,
+  .locations__rollups::before,
+  .queries-panel__assist::before,
+  .queries-panel__workbench::before,
+  .queries-panel__table-wrap::before,
+  .queries-panel__json::before,
+  .queries-panel__empty::before,
+  .credits__banner::before,
+  .credits__hero::before,
+  .credits__stat::before,
+  .credits__surface::before,
+  .team-panel__section::before,
+  .team-panel__list-item::before,
+  .team-panel__audit-list::before,
+  .team-panel__plan::before,
+  .team-panel__free-plan::before,
+  .settings__options::before,
+  .settings__empty::before,
+  .notifications-panel__empty::before,
+  .notifications-panel__item::before,
+  .notification-toast::before,
+  .integrations-panel__empty::before,
+  .integrations-panel__card::before,
+  .automations-panel__card::before,
+  .automations-panel__empty::before,
+  .automations-panel__int-row::before,
+  .automations-panel__activity-list::before,
+  .users-panel__item::before,
+  .staff-user-detail__stat::before,
+  .staff-user-detail__empty::before,
+  .credits__error::before,
+  .devices__error::before,
+  .notifications-panel__error::before,
+  .team-panel__error::before,
+  .settings__error::before,
+  .users-panel__error::before {
+    content: '';
+    position: absolute;
+    inset: var(--sq-bw);
+    z-index: -1;
+    pointer-events: none;
+    background-color: var(--sq-bg);
+    clip-path: shape(
+      from var(--_ki) 0px,
+      line to calc(100% - var(--_ki)) 0px,
+      curve to 100% var(--_ki) with calc(100% - var(--_hi)) 0px / 100% var(--_hi),
+      line to 100% calc(100% - var(--_ki)),
+      curve to calc(100% - var(--_ki)) 100% with 100% calc(100% - var(--_hi)) / calc(100% - var(--_hi)) 100%,
+      line to var(--_ki) 100%,
+      curve to 0px calc(100% - var(--_ki)) with var(--_hi) 100% / 0px calc(100% - var(--_hi)),
+      line to 0px var(--_ki),
+      curve to var(--_ki) 0px with 0px var(--_hi) / var(--_hi) 0px
+    );
+    transition: background-color var(--motion-fast) var(--ease-out-expo);
+  }
+
+  /* Corner radii & surface token overrides for bordered squircles */
+  .modal {
+    --sq-r: 14px;
+    --sq-bg: var(--bg-base);
+    --sq-border-color: var(--border-strong);
+  }
+
+  .assistant-input__box {
+    --sq-r: 18px;
+    --sq-bg: var(--bg-surface);
+    --sq-border-color: var(--border-subtle);
+  }
+
+  .assistant-input__box:focus-within {
+    --sq-border-color: var(--border-focus);
+  }
+
+  .select,
+  .toggle-dropdown__toggle,
+  .control-disabled__icon {
+    --sq-r: 10px;
+    --sq-bg: var(--bg-input-off);
+    --sq-border-color: var(--border-control);
+  }
+
+  .select:hover:not(:disabled),
+  .toggle-dropdown__toggle:hover {
+    --sq-border-color: var(--border-control-hover);
+  }
+
+  .select--open,
+  .select:focus-visible,
+  .toggle-dropdown__toggle:focus-visible {
+    --sq-bg: var(--bg-input-hover);
+    --sq-border-color: var(--border-focus);
+  }
+
+  .select:disabled {
+    --sq-bg: var(--bg-base);
+    --sq-border-color: var(--border-hairline);
+  }
+
+  .select--error {
+    --sq-border-color: var(--status-error-border);
+  }
+
+  .control-disabled__icon {
+    --sq-bg: var(--status-error-soft);
+    --sq-border-color: var(--status-error-border-strong);
+  }
+
+  .devices__empty,
+  .devices__chart-card,
+  .device-logs__empty,
+  .tokens-tab__item,
+  .locations__empty,
+  .locations__history-graph,
+  .queries-panel__assist,
+  .queries-panel__workbench,
+  .queries-panel__table-wrap,
+  .queries-panel__json,
+  .queries-panel__empty,
+  .credits__hero,
+  .credits__stat,
+  .credits__surface,
+  .team-panel__section,
+  .settings__options,
+  .settings__empty,
+  .notifications-panel__empty,
+  .notification-toast,
+  .integrations-panel__empty {
+    --sq-r: 14px;
+  }
+
+  .device-logs__empty,
+  .tokens-tab__item,
+  .queries-panel__assist,
+  .queries-panel__table-wrap,
+  .queries-panel__empty,
+  .team-panel__audit-list,
+  .notification-toast {
+    --sq-bg: var(--bg-surface);
+  }
+
+  .queries-panel__workbench {
+    --sq-bg: var(--bg-sidebar);
+  }
+
+  .queries-panel__json {
+    --sq-bg: var(--code-bg);
+    --sq-border-color: var(--code-border);
+  }
+
+  .team-panel__list-item,
+  .team-panel__plan--current {
+    --sq-bg: var(--bg-card-hover);
+  }
+
+  .team-panel__plan,
+  .team-panel__free-plan {
+    --sq-bg: var(--bg-base);
+  }
+
+  .devices__danger-zone {
+    --sq-r: 14px;
+    --sq-bg: var(--bg-card);
+    --sq-border-color: var(--status-error-border);
+  }
+
+  .credits__error,
+  .devices__error,
+  .notifications-panel__error,
+  .team-panel__error,
+  .settings__error,
+  .users-panel__error {
+    --sq-bg: var(--bg-card);
+    --sq-border-color: var(--status-error-border-strong);
+  }
+
+  /* ── Positioned floating menus (preserve position: fixed / position: absolute!) ── */
+  .assistant-sidebar__menu,
+  .select-menu,
+  .assistant-dropdown__menu,
+  .toggle-dropdown__menu {
+    --sq-r: 10px;
+    --sq-bw: 1px;
+    --sq-bg: var(--bg-surface);
+    --sq-border-color: var(--border-strong);
+    --_k: calc(var(--sq-r) * 1.5);
+    --_h: calc(var(--sq-r) * 0.45);
+    --_ri: max(0px, calc(var(--sq-r) - var(--sq-bw)));
+    --_ki: calc(var(--_ri) * 1.5);
+    --_hi: calc(var(--_ri) * 0.45);
+    isolation: isolate;
+    border: 0 !important;
+    background-color: var(--sq-border-color) !important;
+    clip-path: shape(
+      from var(--_k) 0px,
+      line to calc(100% - var(--_k)) 0px,
+      curve to 100% var(--_k) with calc(100% - var(--_h)) 0px / 100% var(--_h),
+      line to 100% calc(100% - var(--_k)),
+      curve to calc(100% - var(--_k)) 100% with 100% calc(100% - var(--_h)) / calc(100% - var(--_h)) 100%,
+      line to var(--_k) 100%,
+      curve to 0px calc(100% - var(--_k)) with var(--_h) 100% / 0px calc(100% - var(--_h)),
+      line to 0px var(--_k),
+      curve to var(--_k) 0px with 0px var(--_h) / var(--_h) 0px
+    );
+  }
+
+  .assistant-dropdown__menu {
+    --sq-r: 14px;
+    --sq-border-color: var(--border-subtle);
+  }
+
+  .assistant-sidebar__menu,
+  .toggle-dropdown__menu {
+    --sq-border-color: var(--border-subtle);
+  }
+
+  .assistant-sidebar__menu::before,
+  .select-menu::before,
+  .assistant-dropdown__menu::before,
+  .toggle-dropdown__menu::before {
+    content: '';
+    position: absolute;
+    inset: var(--sq-bw);
+    z-index: -1;
+    pointer-events: none;
+    background-color: var(--sq-bg);
+    clip-path: shape(
+      from var(--_ki) 0px,
+      line to calc(100% - var(--_ki)) 0px,
+      curve to 100% var(--_ki) with calc(100% - var(--_hi)) 0px / 100% var(--_hi),
+      line to 100% calc(100% - var(--_ki)),
+      curve to calc(100% - var(--_ki)) 100% with 100% calc(100% - var(--_hi)) / calc(100% - var(--_hi)) 100%,
+      line to var(--_ki) 100%,
+      curve to 0px calc(100% - var(--_ki)) with var(--_hi) 100% / 0px calc(100% - var(--_hi)),
+      line to 0px var(--_ki),
+      curve to var(--_ki) 0px with 0px var(--_hi) / var(--_hi) 0px
+    );
+  }
 }
 
 /* Consistent dark graphite surfaces across all dashboard panels & tabs */
