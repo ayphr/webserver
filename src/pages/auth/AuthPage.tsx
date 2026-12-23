@@ -719,9 +719,9 @@ export const AuthPage = ({ initialMode }: AuthPageProps = {}) => {
                 label={
                   <>
                     I agree to the{' '}
-                    <a href="/policies/terms" target="_blank" rel="noreferrer">Terms of Service</a>
+                    <a href="/policies/terms" target="_blank" rel="noopener noreferrer">Terms of Service</a>
                     {' '}and{' '}
-                    <a href="/policies/privacy" target="_blank" rel="noreferrer">Privacy Policy</a>
+                    <a href="/policies/privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</a>
                   </>
                 }
               />

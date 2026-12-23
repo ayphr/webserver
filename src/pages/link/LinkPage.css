@@ -28,7 +28,7 @@
 
 .link-page__slot {
   --sq-r: 10px;
-  --sq-bg: #16171a;
+  --sq-bg: var(--bg-surface);
   --sq-border-color: rgba(237, 237, 237, 0.12);
   height: 52px;
   display: flex;
@@ -37,8 +37,8 @@
 }
 
 .link-page__slot:focus-within {
-  --sq-bg: #1c1e22;
-  --sq-border-color: #ededed;
+  --sq-bg: var(--bg-popover);
+  --sq-border-color: var(--text-primary);
 }
 
 .link-page__slot.is-filled:not(:focus-within) {
@@ -65,7 +65,7 @@
 
 .link-page__summary {
   --sq-r: 12px;
-  --sq-bg: #16171a;
+  --sq-bg: var(--bg-surface);
   --sq-border-color: rgba(237, 237, 237, 0.1);
   display: flex;
   flex-direction: column;

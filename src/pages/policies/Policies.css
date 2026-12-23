@@ -238,13 +238,13 @@
 }
 
 .policy-viewer__link:hover {
-  --sq-bg: #16171a;
+  --sq-bg: var(--bg-surface);
   --sq-border-color: rgba(237, 237, 237, 0.24);
   color: var(--text-primary);
 }
 
 .policy-viewer__link--active {
-  --sq-bg: #22242a;
+  --sq-bg: var(--bg-control-hover);
   --sq-border-color: rgba(237, 237, 237, 0.28);
   color: var(--text-primary);
 }

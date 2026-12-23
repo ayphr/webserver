@@ -536,6 +536,7 @@ export const Sidebar: React.FC<Props> = ({
       </div>
 
       <div
+        role="search"
         className="n-sidebar__search sq-border"
         onClick={() => {
           if (!pinned) onRequestExpand?.();

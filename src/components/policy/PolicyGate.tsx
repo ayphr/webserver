@@ -155,7 +155,7 @@ export const PolicyGate = ({
             <ul className="policy-gate__list">
               {policyStatus.pending.map((key) => (
                 <li key={key} className="policy-gate__item">
-                  <a href={POLICY_META[key].to} target="_blank" rel="noreferrer">
+                  <a href={POLICY_META[key].to} target="_blank" rel="noopener noreferrer">
                     {POLICY_META[key].title}
                   </a>
                   <span className="policy-gate__version">Updated {policyStatus.updatedDates[key] ?? `v${policyStatus.current[key]}`}</span>

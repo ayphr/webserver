@@ -27,8 +27,8 @@
 }
 
 .controls__switch--checked {
-  background: var(--accent-primary, #2563eb);
-  border-color: var(--accent-primary, #2563eb);
+  background: var(--accent-primary);
+  border-color: var(--accent-primary);
 }
 
 .controls__switch--danger {
@@ -46,12 +46,12 @@
 }
 
 .controls__switch--checked .controls__switch-thumb {
-  background: #ffffff;
+  background: var(--text-white);
   transform: translateX(20px);
 }
 
 .controls__switch--danger .controls__switch-thumb {
-  background: var(--text-danger, #ef4444);
+  background: var(--text-danger);
 }
 
 .controls__meta {

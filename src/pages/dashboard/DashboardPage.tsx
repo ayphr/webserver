@@ -1003,6 +1003,14 @@ export const DashboardPage = () => {
   });
   const sidebarDnd = useSidebarDnd(sidebarPrefs, updateSidebarPrefs, availableSidebarTabs);
 
+  const mobileBackdrop = mobileNavOpen ? (
+    <div
+      className="dashboard-mobile-backdrop"
+      aria-hidden="true"
+      onClick={() => setMobileNavOpen(false)}
+    />
+  ) : null;
+
   if (isLoading) {
     return <DashboardLoadingSkeleton activeTab={activePage} />;
   }
@@ -1028,13 +1036,7 @@ export const DashboardPage = () => {
             <span className="dashboard-mobile-header__title">Dashboard</span>
           </div>
         </header>
-        {mobileNavOpen && (
-          <div
-            className="dashboard-mobile-backdrop"
-            aria-hidden="true"
-            onClick={() => setMobileNavOpen(false)}
-          />
-        )}
+        {mobileBackdrop}
         <Sidebar
           id="dashboard-mobile-sidebar"
           activeTab={activePage}
@@ -1138,13 +1140,7 @@ export const DashboardPage = () => {
           )}
         </button>
       </header>
-      {mobileNavOpen && (
-        <div
-          className="dashboard-mobile-backdrop"
-          aria-hidden="true"
-          onClick={() => setMobileNavOpen(false)}
-        />
-      )}
+      {mobileBackdrop}
       <DndContext
         sensors={isCustomisingSidebar ? sidebarDnd.sensors : sidebarDnd.emptySensors}
         collisionDetection={closestCenter}

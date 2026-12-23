@@ -365,7 +365,7 @@ export const ProfileCard: React.FC<ProfileCardProps> = ({
                           className="profile-card__social-iconLink"
                           href={href}
                           target="_blank"
-                          rel="noreferrer"
+                          rel="noopener noreferrer"
                           aria-label={label}
                         >
                           <span className="profile-card__social-icon">{SOCIAL_LINK_ICONS[key].icon}</span>

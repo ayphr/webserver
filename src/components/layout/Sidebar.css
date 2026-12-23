@@ -2,7 +2,7 @@
   --sidebar-width-expanded: 264px;
   --sidebar-width-collapsed: 72px;
   --sidebar-width: var(--sidebar-width-expanded);
-  --sidebar-ease: var(--ease-out-expo, cubic-bezier(0.22, 1, 0.36, 1));
+  --sidebar-ease: var(--ease-out-expo);
   --sidebar-dur: 0.22s;
 
   width: var(--sidebar-width);
@@ -147,7 +147,7 @@
 /* Live inline search input — icon stays pinned at x=20px in the 40px collapsed slot */
 .n-sidebar__search {
   --sq-r: 9px;
-  --sq-bg: #151619;
+  --sq-bg: var(--bg-card);
   --sq-border-color: rgba(237, 237, 237, 0.08);
   display: flex;
   align-items: center;
@@ -164,12 +164,12 @@
 }
 
 .n-sidebar__search:hover {
-  --sq-bg: #1a1c20;
+  --sq-bg: var(--bg-card-hover);
   --sq-border-color: rgba(237, 237, 237, 0.14);
 }
 
 .n-sidebar__search:focus-within {
-  --sq-bg: #1a1c20;
+  --sq-bg: var(--bg-card-hover);
   --sq-border-color: rgba(237, 237, 237, 0.28);
   color: var(--text-primary);
 }
@@ -487,7 +487,7 @@
 
 .n-sidebar__tab.active {
   --sq-r: 9px;
-  --sq-bg: #22242a;
+  --sq-bg: var(--bg-control-hover);
   --sq-border-color: rgba(255, 255, 255, 0.12);
   color: var(--text-primary);
   font-weight: 500;
@@ -626,7 +626,7 @@
 
 .n-sidebar__unread-indicator {
   --sq-r: 8px;
-  --sq-bg: #17181c;
+  --sq-bg: var(--bg-surface);
   --sq-border-color: rgba(237, 237, 237, 0.1);
   display: flex;
   align-items: center;
@@ -651,7 +651,7 @@
 }
 
 .n-sidebar__unread-indicator:hover {
-  --sq-bg: #1f2126;
+  --sq-bg: var(--bg-elevated);
   --sq-border-color: rgba(237, 237, 237, 0.16);
 }
 
@@ -800,7 +800,7 @@
 
 .n-sidebar__accountDisplay .n-sidebar__accountMenu {
   --sq-r: 12px;
-  --sq-bg: #16171a;
+  --sq-bg: var(--bg-surface);
   --sq-border-color: rgba(237, 237, 237, 0.12);
   position: absolute;
   bottom: calc(100% + 8px);
@@ -911,7 +911,7 @@
 
 .n-sidebar__accountMenu .n-sidebar__accountSubmenu--floating {
   --sq-r: 10px;
-  --sq-bg: #1b1d21;
+  --sq-bg: var(--bg-input);
   --sq-border-color: rgba(237, 237, 237, 0.12);
   position: absolute;
   left: 100%;
