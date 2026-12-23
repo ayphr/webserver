@@ -302,11 +302,11 @@
   min-width: 260px;
   padding-left: 0;
   text-align: left;
-  background-color: var(--lp-bg);
+  background-color: var(--lp-bg-deep);
 }
 
 .lp-pricing__table thead .lp-pricing__col-feature {
-  background-color: var(--lp-bg);
+  background-color: var(--lp-bg-deep);
 }
 
 .lp-pricing__feature-cell {
