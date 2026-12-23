@@ -82,6 +82,14 @@ export type ForecastHorizon = {
   upper: Record<keyof ReconstructedForecast, number>;
 };
 
+export type AlgorithmWeightEntry = {
+  id: string;
+  temperature: number;
+  mixingRatio: number;
+  pressure: number;
+  mean: number;
+};
+
 export type ForecastOutput = {
   generatedAt: number;
   anchorTimestamp: number;
@@ -89,6 +97,7 @@ export type ForecastOutput = {
     dominantPeriods: number[];
     changepoint: boolean;
     topAlgorithms: string[];
+    algorithmWeights?: AlgorithmWeightEntry[];
   };
   horizons: ForecastHorizon[];
 };

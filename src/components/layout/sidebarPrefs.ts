@@ -3,6 +3,7 @@ import { STORAGE_KEYS, readJson, writeJson } from '../../lib/storage';
 export const DEFAULT_SIDEBAR_TAB_ORDER = [
   'overview',
   'devices',
+  'modelling',
   'queries',
   'locations',
   'assistant',

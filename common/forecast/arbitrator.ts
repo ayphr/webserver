@@ -267,4 +267,30 @@ export class Arbitrator {
     scores.sort((a, b) => b.score - a.score);
     return scores.slice(0, count).map((entry) => entry.id);
   }
+
+  /** Full horizon-smoothed weight breakdown per algorithm, sorted by mean weight. */
+  algorithmWeights(horizonIndex: number): {
+    id: string;
+    temperature: number;
+    mixingRatio: number;
+    pressure: number;
+    mean: number;
+  }[] {
+    const safeIdx = Math.max(0, Math.min(this.horizons.length - 1, horizonIndex));
+    const smoothed = [0, 1, 2].map((v) => this.smoothedWeights(v, safeIdx));
+    return this.algorithmIds
+      .map((id, a) => {
+        const temperature = smoothed[0]![a] ?? 0;
+        const mixingRatio = smoothed[1]![a] ?? 0;
+        const pressure = smoothed[2]![a] ?? 0;
+        return {
+          id,
+          temperature,
+          mixingRatio,
+          pressure,
+          mean: (temperature + mixingRatio + pressure) / 3,
+        };
+      })
+      .sort((a, b) => b.mean - a.mean);
+  }
 }

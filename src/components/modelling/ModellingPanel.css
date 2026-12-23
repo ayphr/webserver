@@ -1,0 +1,777 @@
+.modelling {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  min-width: 0;
+}
+
+/* Header toolbar */
+.modelling__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.modelling__toolbar-left,
+.modelling__toolbar-right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.modelling__device-select {
+  min-width: 220px;
+}
+
+.modelling__mode-toggle {
+  display: inline-flex;
+  padding: 2px;
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-control);
+}
+
+.modelling__mode-btn {
+  height: 30px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color var(--motion-fast) var(--ease-out-expo), color var(--motion-fast) var(--ease-out-expo);
+}
+
+.modelling__mode-btn:hover {
+  color: var(--text-primary);
+}
+
+.modelling__mode-btn.is-active {
+  background-color: var(--bg-elevated);
+  color: var(--text-primary);
+}
+
+/* Locked state */
+.modelling__locked {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 32px;
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  max-width: 560px;
+}
+
+.modelling__locked-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.modelling__locked-desc {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text-tertiary);
+}
+
+/* Main two-column workspace */
+.modelling__workspace {
+  display: grid;
+  grid-template-columns: 296px minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.modelling__rail {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+}
+
+.modelling__scenario-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 6px;
+  align-items: center;
+}
+
+.modelling__scenario-tab {
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-control);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.modelling__scenario-tab.is-active {
+  background: var(--bg-elevated);
+  border-color: var(--border-active);
+  color: var(--text-primary);
+}
+
+.modelling__swap-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.modelling__swap-btn:hover {
+  color: var(--text-primary);
+  background: var(--surface-overlay-subtle);
+}
+
+.modelling__section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-hairline);
+}
+
+.modelling__section:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.modelling__label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.modelling__label {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.modelling__mono-value {
+  font-family: var(--font-family-mono);
+  font-size: 12px;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.modelling__hint {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--text-dim);
+}
+
+.modelling__hint--warn {
+  color: var(--text-warning);
+}
+
+.modelling__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.modelling__chip {
+  height: 26px;
+  padding: 0 8px;
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-muted);
+  font-family: var(--font-family-mono);
+  font-size: 11.5px;
+  cursor: pointer;
+  transition: background-color var(--motion-fast) var(--ease-out-expo), color var(--motion-fast) var(--ease-out-expo);
+}
+
+.modelling__chip:hover {
+  color: var(--text-primary);
+  background: var(--surface-overlay-subtle);
+}
+
+.modelling__chip.is-active {
+  background: var(--bg-elevated);
+  border-color: var(--border-active);
+  color: var(--text-primary);
+}
+
+.modelling__chip--metric {
+  font-family: var(--font-family-base);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.modelling__swatch {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex: none;
+}
+
+.modelling__input {
+  width: 100%;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-control);
+  background: var(--bg-input-off);
+  color: var(--text-primary);
+  font-family: var(--font-family-mono);
+  font-size: 13px;
+}
+
+.modelling__input:focus-visible {
+  outline: none;
+  border-color: var(--border-focus);
+}
+
+.modelling__slider {
+  width: 100%;
+  accent-color: var(--text-primary);
+  cursor: pointer;
+}
+
+.modelling__accordion-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.modelling__accordion-btn:hover {
+  color: var(--text-primary);
+}
+
+.modelling__offsets {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.modelling__offset-row {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.modelling__reset-link {
+  align-self: flex-start;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 12px;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.modelling__reset-link:hover {
+  color: var(--text-primary);
+}
+
+/* Right primary canvas */
+.modelling__canvas {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.modelling__kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.modelling__kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 16px;
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  min-width: 0;
+}
+
+.modelling__kpi-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.modelling__kpi-value {
+  font-family: var(--font-family-mono);
+  font-size: 20px;
+  font-weight: 500;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.modelling__kpi-sub {
+  font-size: 11.5px;
+  color: var(--text-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.modelling__kpi-sub--good {
+  color: var(--text-success);
+}
+
+.modelling__kpi-sub--warn {
+  color: var(--text-warning);
+}
+
+.modelling__chart-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  min-width: 0;
+}
+
+.modelling__progress-rail {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  overflow: hidden;
+}
+
+.modelling__chart-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.modelling__chart-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.modelling__chart-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.modelling__pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font-size: 11.5px;
+}
+
+.modelling__pill--warn {
+  border-color: rgba(245, 158, 11, 0.35);
+  color: var(--text-warning);
+}
+
+.modelling__pill--accent {
+  border-color: var(--accent-primary-border);
+  color: var(--text-success);
+}
+
+.modelling__chart-wrap {
+  position: relative;
+  width: 100%;
+  height: 410px;
+  min-height: 340px;
+  transition: opacity var(--motion-base) var(--ease-out-expo);
+}
+
+.modelling__chart-wrap.is-dimmed {
+  opacity: 0.45;
+}
+
+.modelling__chart-wrap .line-graph,
+.modelling__chart-wrap canvas {
+  width: 100% !important;
+  height: 100% !important;
+}
+
+.modelling__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 320px;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+/* Scenario Delta Summary Table */
+.modelling__table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-card);
+  background: var(--bg-surface);
+}
+
+.modelling__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+
+.modelling__table th,
+.modelling__table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border-hairline);
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+
+.modelling__table th {
+  font-weight: 500;
+  color: var(--text-muted);
+  font-size: 11.5px;
+}
+
+.modelling__table tr:last-child td {
+  border-bottom: 0;
+}
+
+.modelling__table td.is-mono {
+  font-family: var(--font-family-mono);
+}
+
+/* Bottom Inspector Tray */
+.modelling__tray {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+}
+
+.modelling__tray-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  border-bottom: 1px solid var(--border-hairline);
+  padding-bottom: 10px;
+}
+
+.modelling__tray-tab {
+  height: 30px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.modelling__tray-tab:hover {
+  color: var(--text-primary);
+  background: var(--surface-hover-subtle);
+}
+
+.modelling__tray-tab.is-active {
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+}
+
+/* Alerts & Thresholds */
+.modelling__rule-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.modelling__rule-list,
+.modelling__run-list,
+.modelling__algo-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.modelling__rule-row,
+.modelling__run-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-card);
+}
+
+.modelling__rule-main,
+.modelling__run-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.modelling__rule-title,
+.modelling__run-title {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.modelling__rule-meta,
+.modelling__run-meta {
+  font-size: 12px;
+  color: var(--text-muted);
+  font-family: var(--font-family-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.modelling__rule-actions,
+.modelling__run-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Algorithm Explorer */
+.modelling__algo-row {
+  display: grid;
+  grid-template-columns: 44px minmax(160px, 1.4fr) minmax(120px, 1fr) 64px;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-control);
+}
+
+.modelling__algo-id {
+  font-family: var(--font-family-mono);
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.modelling__algo-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.modelling__algo-name {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.modelling__algo-desc {
+  font-size: 11.5px;
+  color: var(--text-dim);
+}
+
+.modelling__algo-bar-wrap {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--surface-overlay-strong);
+  overflow: hidden;
+}
+
+.modelling__algo-bar {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--text-primary);
+}
+
+.modelling__algo-weight {
+  font-family: var(--font-family-mono);
+  font-size: 12px;
+  color: var(--text-primary);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Responsive */
+@media (max-width: 1100px) {
+  .modelling__workspace {
+    grid-template-columns: 1fr;
+  }
+
+  .modelling__kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .modelling__kpis {
+    grid-template-columns: 1fr;
+  }
+
+  .modelling__algo-row {
+    grid-template-columns: 40px 1fr 56px;
+  }
+
+  .modelling__algo-bar-wrap {
+    display: none;
+  }
+
+  .modelling__chart-wrap {
+    height: 300px;
+    min-height: 260px;
+  }
+}
+
+/* Squircle integration */
+@supports (clip-path: shape(from 0% 0%, line to 100% 0%)) {
+  .modelling__mode-btn,
+  .modelling__chip,
+  .modelling__tray-tab,
+  .modelling__pill {
+    --sq-r: 6px;
+    --_k: calc(var(--sq-r) * 1.5);
+    --_h: calc(var(--sq-r) * 0.45);
+    clip-path: shape(
+      from var(--_k) 0px,
+      line to calc(100% - var(--_k)) 0px,
+      curve to 100% var(--_k) with calc(100% - var(--_h)) 0px / 100% var(--_h),
+      line to 100% calc(100% - var(--_k)),
+      curve to calc(100% - var(--_k)) 100% with 100% calc(100% - var(--_h)) / calc(100% - var(--_h)) 100%,
+      line to var(--_k) 100%,
+      curve to 0px calc(100% - var(--_k)) with var(--_h) 100% / 0px calc(100% - var(--_h)),
+      line to 0px var(--_k),
+      curve to var(--_k) 0px with 0px var(--_h) / var(--_h) 0px
+    );
+  }
+
+  .modelling__rail,
+  .modelling__kpi,
+  .modelling__chart-card,
+  .modelling__tray,
+  .modelling__table-wrap,
+  .modelling__rule-row,
+  .modelling__run-row,
+  .modelling__algo-row,
+  .modelling__locked {
+    --sq-r: 12px;
+    --sq-bw: 1px;
+    --sq-bg: var(--bg-card);
+    --sq-border-color: var(--border-subtle);
+    --_k: calc(var(--sq-r) * 1.5);
+    --_h: calc(var(--sq-r) * 0.45);
+    --_ri: max(0px, calc(var(--sq-r) - var(--sq-bw)));
+    --_ki: calc(var(--_ri) * 1.5);
+    --_hi: calc(var(--_ri) * 0.45);
+    position: relative;
+    isolation: isolate;
+    border: 0 !important;
+    background-color: var(--sq-border-color) !important;
+    clip-path: shape(
+      from var(--_k) 0px,
+      line to calc(100% - var(--_k)) 0px,
+      curve to 100% var(--_k) with calc(100% - var(--_h)) 0px / 100% var(--_h),
+      line to 100% calc(100% - var(--_k)),
+      curve to calc(100% - var(--_k)) 100% with 100% calc(100% - var(--_h)) / calc(100% - var(--_h)) 100%,
+      line to var(--_k) 100%,
+      curve to 0px calc(100% - var(--_k)) with var(--_h) 100% / 0px calc(100% - var(--_h)),
+      line to 0px var(--_k),
+      curve to var(--_k) 0px with 0px var(--_h) / var(--_h) 0px
+    );
+  }
+
+  .modelling__rail::before,
+  .modelling__kpi::before,
+  .modelling__chart-card::before,
+  .modelling__tray::before,
+  .modelling__table-wrap::before,
+  .modelling__rule-row::before,
+  .modelling__run-row::before,
+  .modelling__algo-row::before,
+  .modelling__locked::before {
+    content: '';
+    position: absolute;
+    inset: var(--sq-bw);
+    z-index: -1;
+    pointer-events: none;
+    background-color: var(--sq-bg);
+    clip-path: shape(
+      from var(--_ki) 0px,
+      line to calc(100% - var(--_ki)) 0px,
+      curve to 100% var(--_ki) with calc(100% - var(--_hi)) 0px / 100% var(--_hi),
+      line to 100% calc(100% - var(--_ki)),
+      curve to calc(100% - var(--_ki)) 100% with 100% calc(100% - var(--_hi)) / calc(100% - var(--_hi)) 100%,
+      line to var(--_ki) 100%,
+      curve to 0px calc(100% - var(--_ki)) with var(--_hi) 100% / 0px calc(100% - var(--_hi)),
+      line to 0px var(--_ki),
+      curve to var(--_ki) 0px with 0px var(--_hi) / var(--_hi) 0px
+    );
+  }
+
+  .modelling__table-wrap,
+  .modelling__rule-row,
+  .modelling__run-row,
+  .modelling__algo-row {
+    --sq-bg: var(--bg-surface);
+    --sq-border-color: var(--border-hairline);
+  }
+}

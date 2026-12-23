@@ -2,6 +2,7 @@ import {
   IconBan,
   IconBell,
   IconBolt,
+  IconChartDots3,
   IconClipboardList,
   IconCoin,
   IconDatabase,
@@ -29,6 +30,7 @@ export type SidebarTabItem = {
 export const BASE_SIDEBAR_TABS: SidebarTabItem[] = [
   { id: 'overview', name: 'Overview' },
   { id: 'devices', name: 'Devices' },
+  { id: 'modelling', name: 'Modelling' },
   { id: 'queries', name: 'Queries' },
   { id: 'locations', name: 'Locations' },
   { id: 'games', name: 'Games' },
@@ -75,6 +77,8 @@ export function sidebarIconFor(id: string) {
       return <IconLayoutGrid size={16} strokeWidth={1.5} />;
     case 'devices':
       return <IconDatabase size={16} strokeWidth={1.5} />;
+    case 'modelling':
+      return <IconChartDots3 size={16} strokeWidth={1.5} />;
     case 'queries':
       return <IconTerminal2 size={16} strokeWidth={1.5} />;
     case 'locations':

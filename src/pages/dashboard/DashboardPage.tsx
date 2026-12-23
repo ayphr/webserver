@@ -69,6 +69,7 @@ function lazyWithPreload<T extends React.ComponentType<any>>(factory: () => Prom
 }
 
 const DevicesPanel = lazyWithPreload(() => import('../../components/devices').then((m) => ({ default: m.DevicesPanel })));
+const ModellingPanel = lazyWithPreload(() => import('../../components/modelling').then((m) => ({ default: m.ModellingPanel })));
 const QueriesPanel = lazyWithPreload(() => import('../../components/queries').then((m) => ({ default: m.QueriesPanel })));
 const LocationsPanel = lazyWithPreload(() => import('../../components/locations').then((m) => ({ default: m.LocationsPanel })));
 const NotificationsPanel = lazyWithPreload(() => import('../../components/notifications').then((m) => ({ default: m.NotificationsPanel })));
@@ -380,6 +381,7 @@ export const DashboardPage = () => {
     registerDashboardPanelPreloads({
       assistant: AssistantInput,
       devices: DevicesPanel,
+      modelling: ModellingPanel,
       queries: QueriesPanel,
       locations: LocationsPanel,
       notifications: NotificationsPanel,
@@ -1188,6 +1190,7 @@ export const DashboardPage = () => {
   const MOBILE_PAGE_LABELS: Record<string, string> = {
     overview: 'Overview',
     devices: 'Devices',
+    modelling: 'Modelling',
     queries: 'Queries',
     locations: 'Locations',
     games: 'Games',
@@ -1547,6 +1550,26 @@ export const DashboardPage = () => {
                     credits={credits}
                     onCreditsChange={setCredits}
                     headerActionsEl={devicesHeaderActionsEl}
+                  />
+                </Suspense>
+              </DashboardPanel>
+            )}
+
+            {activePage === 'modelling' && (
+              <DashboardPanel
+                title="Modelling"
+                description="Run forecasts, compare what-if scenarios, inspect model weights, and evaluate psychrometric metrics"
+                className="dashboard-panel--full"
+              >
+                <Suspense fallback={<DashboardContentSkeleton />}>
+                  <ModellingPanel
+                    locked={!(planFeatures?.forecasts ?? false)}
+                    maxRetentionDays={planFeatures?.dataRetentionDays ?? 30}
+                    onNavigate={changeTab}
+                    onCreateAlert={(draft) => {
+                      setAlertDraft(draft);
+                      navigateToDashboard({ tab: 'automations' });
+                    }}
                   />
                 </Suspense>
               </DashboardPanel>

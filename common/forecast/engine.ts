@@ -344,6 +344,7 @@ export class ForecastEngine {
         dominantPeriods: this.periods,
         changepoint: frame.isChangepoint,
         topAlgorithms: this.arbitrator.topAlgorithms(this.horizons.length - 1, 3),
+        algorithmWeights: this.arbitrator.algorithmWeights(this.horizons.length - 1),
       },
       horizons,
     };

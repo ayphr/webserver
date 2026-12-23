@@ -1,0 +1,1529 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  IconAlertCircle,
+  IconArrowsExchange,
+  IconBookmark,
+  IconChevronDown,
+  IconChevronUp,
+  IconDownload,
+  IconInfoCircle,
+  IconPlayerPlay,
+  IconPlus,
+  IconTrash,
+  IconX,
+} from '@tabler/icons-react';
+import type { ScriptableLineSegmentContext } from 'chart.js';
+import type { DataPoint, ForecastOutput } from '@common';
+import {
+  FORECAST_STEP_SECONDS,
+  forecastFromHistory,
+  forecastHorizons,
+} from '@common';
+import { api } from '../../lib/api';
+import { toDate } from '../../lib/date';
+import { useDevicesMine } from '../../lib/query/hooks/useDevices';
+import { useTemperatureUnit } from '../../context/TemperatureUnitContext';
+import { CHART_COLORS, createLineGraphConfig, fade, resolveCssColor } from '../../lib/chartTheme';
+import { temperatureUnitSymbol } from '../../lib/temperature';
+import { Button, ProgressBar, Select } from '../common';
+import type { AlertDraft } from '../automations';
+import { LineGraph } from '../graphs';
+import type { LineGraphConfig, LineGraphData } from '../graphs/types';
+import {
+  ALGORITHM_CATALOG,
+  MAX_HORIZON_MINUTES,
+  METRIC_BY_KEY,
+  MIN_HORIZON_MINUTES,
+  MODELLING_METRICS,
+  ZERO_OFFSETS,
+  applyOffsetsToHistory,
+  computeAccuracyStats,
+  convertMetricDelta,
+  convertMetricValue,
+  evaluateThresholds,
+  exportForecastCsv,
+  formatHorizon,
+  formatMetricUnit,
+  isTempMetric,
+  loadSavedRuns,
+  parseHorizonInput,
+  saveSavedRuns,
+  type MetricKey,
+  type OffsetMode,
+  type SavedForecastRun,
+  type ScenarioConfig,
+  type ThresholdRule,
+} from './modellingUtils';
+import './ModellingPanel.css';
+
+export type ModellingPanelProps = {
+  locked: boolean;
+  maxRetentionDays: number;
+  onNavigate?: (tab: string) => void;
+  onCreateAlert?: (draft: AlertDraft) => void;
+};
+
+type Mode = 'single' | 'compare';
+type ScenarioId = 'A' | 'B';
+type TrayTab = 'alerts' | 'runs' | 'models';
+
+const QUICK_HORIZONS = [
+  { label: '1h', minutes: 60 },
+  { label: '6h', minutes: 360 },
+  { label: '24h', minutes: 1440 },
+  { label: '48h', minutes: 2880 },
+  { label: '3d', minutes: 4320 },
+  { label: '7d', minutes: 10080 },
+];
+
+const HISTORY_SNAP_DAYS = [3, 7, 14, 30, 60];
+const FORECAST_MAX_ZOOM_IN_MS = 60 * 1000;
+const ZOOM_PAD_RATIO = 0.02;
+
+const CORE_METRICS = MODELLING_METRICS.filter((m) => m.group === 'core');
+const PSYCHROMETRIC_METRICS = MODELLING_METRICS.filter((m) => m.group === 'psychrometric');
+
+function makeDefaultScenario(label: string, maxRetentionDays: number, horizonMinutes = 720): ScenarioConfig {
+  return {
+    label,
+    horizonMinutes,
+    historyDays: Math.min(7, Math.max(1, maxRetentionDays)),
+    offsetMode: 'psychrometric',
+    offsets: { ...ZERO_OFFSETS },
+  };
+}
+
+function scenarioFingerprint(cfg: ScenarioConfig): string {
+  return JSON.stringify([
+    cfg.horizonMinutes,
+    cfg.historyDays,
+    cfg.offsetMode,
+    cfg.offsets.temperatureC,
+    cfg.offsets.humidityPct,
+    cfg.offsets.pressureHpa,
+  ]);
+}
+
+function formatShortTime(ts: number): string {
+  return new Date(ts).toLocaleString('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
+function computeHistoryQuality(points: DataPoint[], horizonMinutes: number, historyDays: number) {
+  if (points.length === 0) {
+    return {
+      count: 0,
+      maxGapMinutes: 0,
+      hasGapWarning: false,
+      hasHorizonRatioWarning: horizonMinutes > historyDays * 1440 * 0.5,
+    };
+  }
+  let maxGapMs = 0;
+  for (let i = 1; i < points.length; i += 1) {
+    const gap = toDate(points[i]!.timestamp).getTime() - toDate(points[i - 1]!.timestamp).getTime();
+    if (gap > maxGapMs) maxGapMs = gap;
+  }
+  const maxGapMinutes = Math.round(maxGapMs / 60000);
+  return {
+    count: points.length,
+    maxGapMinutes,
+    hasGapWarning: maxGapMinutes > 60,
+    hasHorizonRatioWarning: horizonMinutes > historyDays * 1440 * 0.5,
+  };
+}
+
+function deriveHistoryMetric(p: DataPoint, key: MetricKey): number | null {
+  if (key === 'temperature') return p.temperature;
+  if (key === 'humidity') return p.humidity;
+  if (key === 'pressure') return p.airPressure;
+  return null;
+}
+
+export function ModellingPanel({
+  locked,
+  maxRetentionDays,
+  onNavigate,
+  onCreateAlert,
+}: ModellingPanelProps) {
+  const { unit: tempUnit } = useTemperatureUnit();
+  const tempSymbol = temperatureUnitSymbol(tempUnit);
+  const devicesQuery = useDevicesMine();
+  const devices = useMemo(() => devicesQuery.data ?? [], [devicesQuery.data]);
+  const safeMaxDays = Math.max(1, Math.round(maxRetentionDays || 30));
+
+  const [selectedSerial, setSelectedSerial] = useState<number | null>(null);
+  const [mode, setMode] = useState<Mode>('single');
+  const [activeScenario, setActiveScenario] = useState<ScenarioId>('A');
+  const [scenarioA, setScenarioA] = useState<ScenarioConfig>(() =>
+    makeDefaultScenario('Baseline A', safeMaxDays, 720),
+  );
+  const [scenarioB, setScenarioB] = useState<ScenarioConfig>(() =>
+    makeDefaultScenario('Variant B', safeMaxDays, 1440),
+  );
+
+  const [horizonDraftA, setHorizonDraftA] = useState(() => formatHorizon(720));
+  const [horizonDraftB, setHorizonDraftB] = useState(() => formatHorizon(1440));
+  const [horizonError, setHorizonError] = useState<string | null>(null);
+
+  const [selectedMetrics, setSelectedMetrics] = useState<MetricKey[]>(['temperature', 'humidity']);
+  const [showBands, setShowBands] = useState(true);
+  const [offsetsOpen, setOffsetsOpen] = useState(false);
+  const [showUncertaintyHelp, setShowUncertaintyHelp] = useState(false);
+  const [trayTab, setTrayTab] = useState<TrayTab>('alerts');
+
+  const [historyA, setHistoryA] = useState<DataPoint[]>([]);
+  const [outputA, setOutputA] = useState<ForecastOutput | null>(null);
+  const [ranSigA, setRanSigA] = useState<string | null>(null);
+
+  const [historyB, setHistoryB] = useState<DataPoint[]>([]);
+  const [outputB, setOutputB] = useState<ForecastOutput | null>(null);
+  const [ranSigB, setRanSigB] = useState<string | null>(null);
+
+  const [loading, setLoading] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [error, setError] = useState<string | null>(null);
+
+  const [thresholdRules, setThresholdRules] = useState<ThresholdRule[]>([
+    { id: 'default-temp-high', metric: 'temperature', operator: '>', threshold: 30 },
+  ]);
+  const [newRuleMetric, setNewRuleMetric] = useState<MetricKey>('temperature');
+  const [newRuleOp, setNewRuleOp] = useState<'>' | '<'>('>');
+  const [newRuleValue, setNewRuleValue] = useState('28');
+
+  const [savedRuns, setSavedRuns] = useState<SavedForecastRun[]>(() => loadSavedRuns());
+  const [saveLabel, setSaveLabel] = useState('');
+  const [showSaveInput, setShowSaveInput] = useState(false);
+  const [overlayRunId, setOverlayRunId] = useState<string | null>(null);
+  const [overlayActuals, setOverlayActuals] = useState<DataPoint[]>([]);
+
+  // Default to the first available device.
+  useEffect(() => {
+    if (selectedSerial === null && devices.length > 0) {
+      setSelectedSerial(devices[0]!.serial);
+    }
+  }, [devices, selectedSerial]);
+
+  const activeConfig = activeScenario === 'A' ? scenarioA : scenarioB;
+  const activeHorizonDraft = activeScenario === 'A' ? horizonDraftA : horizonDraftB;
+  const setActiveConfig = activeScenario === 'A' ? setScenarioA : setScenarioB;
+  const setActiveHorizonDraft = activeScenario === 'A' ? setHorizonDraftA : setHorizonDraftB;
+
+  const activeDevice = useMemo(
+    () => devices.find((d) => d.serial === selectedSerial) ?? null,
+    [devices, selectedSerial],
+  );
+  const deviceLabel = activeDevice ? `${activeDevice.name || `Device ${activeDevice.serial}`}` : 'Device';
+
+  const activeOutput = activeScenario === 'A' ? outputA : outputB;
+
+  const isStaleA = outputA !== null && ranSigA !== `${selectedSerial}:${scenarioFingerprint(scenarioA)}`;
+  const isStaleB = outputB !== null && ranSigB !== `${selectedSerial}:${scenarioFingerprint(scenarioB)}`;
+  const isChartDimmed = isStaleA || (mode === 'compare' && isStaleB) || loading;
+
+  const fetchWindowHistory = useCallback(async (serial: number, days: number): Promise<DataPoint[]> => {
+    const to = new Date();
+    const from = new Date(to.getTime() - days * 24 * 60 * 60 * 1000);
+    const res = await api.devices.getDataPoints(serial, {
+      from: from.toISOString(),
+      to: to.toISOString(),
+    });
+    return res.dataPoints ?? [];
+  }, []);
+
+  const runScenario = useCallback(
+    async (
+      serial: number,
+      config: ScenarioConfig,
+      onPct: (pct: number) => void,
+    ): Promise<{ history: DataPoint[]; output: ForecastOutput } | null> => {
+      const rawHistory = await fetchWindowHistory(serial, config.historyDays);
+      if (rawHistory.length === 0) return null;
+      const adjusted = applyOffsetsToHistory(rawHistory, config.offsets, config.offsetMode);
+      const horizons = forecastHorizons(config.horizonMinutes * 60, FORECAST_STEP_SECONDS);
+      const output = await forecastFromHistory(adjusted, {
+        horizons,
+        onProgress: onPct,
+      });
+      if (!output) return null;
+      return { history: adjusted, output };
+    },
+    [fetchWindowHistory],
+  );
+
+  const handleRun = useCallback(async () => {
+    if (locked || selectedSerial === null) return;
+    setLoading(true);
+    setError(null);
+    setProgress(0);
+    try {
+      if (mode === 'single') {
+        const res = await runScenario(selectedSerial, scenarioA, (p) =>
+          setProgress(Math.round(p * 100)),
+        );
+        if (!res) {
+          setError('Not enough telemetry history in this window to produce a forecast.');
+          return;
+        }
+        setHistoryA(res.history);
+        setOutputA(res.output);
+        setRanSigA(`${selectedSerial}:${scenarioFingerprint(scenarioA)}`);
+        setProgress(100);
+      } else {
+        const resA = await runScenario(selectedSerial, scenarioA, (p) =>
+          setProgress(Math.round(p * 50)),
+        );
+        const resB = await runScenario(selectedSerial, scenarioB, (p) =>
+          setProgress(50 + Math.round(p * 50)),
+        );
+        if (!resA && !resB) {
+          setError('Not enough telemetry history to produce forecasts.');
+          return;
+        }
+        if (resA) {
+          setHistoryA(resA.history);
+          setOutputA(resA.output);
+          setRanSigA(`${selectedSerial}:${scenarioFingerprint(scenarioA)}`);
+        }
+        if (resB) {
+          setHistoryB(resB.history);
+          setOutputB(resB.output);
+          setRanSigB(`${selectedSerial}:${scenarioFingerprint(scenarioB)}`);
+        }
+        setProgress(100);
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to calculate forecast.');
+    } finally {
+      setLoading(false);
+    }
+  }, [locked, selectedSerial, mode, scenarioA, scenarioB, runScenario]);
+
+  const handleSwapScenarios = useCallback(() => {
+    setScenarioA(scenarioB);
+    setScenarioB(scenarioA);
+    setHorizonDraftA(horizonDraftB);
+    setHorizonDraftB(horizonDraftA);
+    setHistoryA(historyB);
+    setHistoryB(historyA);
+    setOutputA(outputB);
+    setOutputB(outputA);
+    setRanSigA(ranSigB);
+    setRanSigB(ranSigA);
+  }, [scenarioA, scenarioB, horizonDraftA, horizonDraftB, historyA, historyB, outputA, outputB, ranSigA, ranSigB]);
+
+  const commitHorizon = useCallback(
+    (raw: string) => {
+      const parsed = parseHorizonInput(raw);
+      if (parsed === null) {
+        setHorizonError(`Enter ${formatHorizon(MIN_HORIZON_MINUTES)}–${formatHorizon(MAX_HORIZON_MINUTES)} (e.g. 48h, 3d, 90m).`);
+        return;
+      }
+      setHorizonError(null);
+      setActiveConfig((prev) => ({ ...prev, horizonMinutes: parsed }));
+      setActiveHorizonDraft(formatHorizon(parsed));
+    },
+    [setActiveConfig, setActiveHorizonDraft],
+  );
+
+  const toggleMetric = useCallback((key: MetricKey) => {
+    setSelectedMetrics((prev) => {
+      if (prev.includes(key)) {
+        return prev.length > 1 ? prev.filter((k) => k !== key) : prev;
+      }
+      return [...prev, key];
+    });
+  }, []);
+
+  const handleSaveRun = useCallback(() => {
+    if (!outputA || selectedSerial === null) return;
+    const label = saveLabel.trim() || `${scenarioA.label} · ${formatHorizon(scenarioA.horizonMinutes)}`;
+    const nextRun: SavedForecastRun = {
+      id: `run-${Date.now()}`,
+      label,
+      deviceSerial: selectedSerial,
+      deviceName: deviceLabel,
+      savedAt: new Date().toISOString(),
+      config: scenarioA,
+      anchorTimestamp: outputA.anchorTimestamp,
+      output: outputA,
+    };
+    const next = [nextRun, ...savedRuns];
+    setSavedRuns(next);
+    saveSavedRuns(next);
+    setSaveLabel('');
+    setShowSaveInput(false);
+    setTrayTab('runs');
+  }, [outputA, selectedSerial, saveLabel, scenarioA, deviceLabel, savedRuns]);
+
+  const handleDeleteRun = useCallback(
+    (id: string) => {
+      const next = savedRuns.filter((r) => r.id !== id);
+      setSavedRuns(next);
+      saveSavedRuns(next);
+      if (overlayRunId === id) {
+        setOverlayRunId(null);
+        setOverlayActuals([]);
+      }
+    },
+    [savedRuns, overlayRunId],
+  );
+
+  const handleToggleOverlayRun = useCallback(
+    async (run: SavedForecastRun) => {
+      if (overlayRunId === run.id) {
+        setOverlayRunId(null);
+        setOverlayActuals([]);
+        return;
+      }
+      setOverlayRunId(run.id);
+      setOverlayActuals([]);
+      try {
+        const lastHorizon = run.output.horizons[run.output.horizons.length - 1];
+        const from = new Date(run.anchorTimestamp);
+        const to = new Date(lastHorizon ? lastHorizon.targetTimestamp : run.anchorTimestamp + 3600_000);
+        const res = await api.devices.getDataPoints(run.deviceSerial, {
+          from: from.toISOString(),
+          to: to.toISOString(),
+        });
+        setOverlayActuals(res.dataPoints ?? []);
+      } catch {
+        setOverlayActuals([]);
+      }
+    },
+    [overlayRunId],
+  );
+
+  const handleLoadRunConfig = useCallback((run: SavedForecastRun) => {
+    setSelectedSerial(run.deviceSerial);
+    setScenarioA(run.config);
+    setHorizonDraftA(formatHorizon(run.config.horizonMinutes));
+    setOutputA(run.output);
+    setRanSigA(`${run.deviceSerial}:${scenarioFingerprint(run.config)}`);
+    setActiveScenario('A');
+  }, []);
+
+  const handleAddRule = useCallback(() => {
+    const parsed = Number(newRuleValue);
+    if (!Number.isFinite(parsed)) return;
+    let canonical = parsed;
+    if (isTempMetric(newRuleMetric)) {
+      if (tempUnit === 'fahrenheit') canonical = ((parsed - 32) * 5) / 9;
+      else if (tempUnit === 'kelvin') canonical = parsed - 273.15;
+    }
+    setThresholdRules((prev) => [
+      ...prev,
+      {
+        id: `rule-${Date.now()}`,
+        metric: newRuleMetric,
+        operator: newRuleOp,
+        threshold: canonical,
+      },
+    ]);
+  }, [newRuleMetric, newRuleOp, newRuleValue, tempUnit]);
+
+  const handleCreateAlertFromRule = useCallback(
+    (rule: ThresholdRule) => {
+      if (!onCreateAlert || selectedSerial === null) return;
+      const column = rule.metric === 'pressure' ? 'airPressure' : rule.metric;
+      const displayVal = convertMetricValue(rule.metric, rule.threshold, tempUnit).toFixed(
+        METRIC_BY_KEY[rule.metric].decimals,
+      );
+      const unit = formatMetricUnit(rule.metric, tempUnit);
+      onCreateAlert({
+        serial: selectedSerial,
+        name: `${METRIC_BY_KEY[rule.metric].shortLabel} ${rule.operator} ${displayVal}${unit}`,
+        query: `SELECT * FROM data WHERE ${column} ${rule.operator} ${rule.threshold.toFixed(2)} LIMIT 1`,
+      });
+    },
+    [onCreateAlert, selectedSerial, tempUnit],
+  );
+
+  const evaluations = useMemo(
+    () => (outputA ? evaluateThresholds(outputA, thresholdRules) : []),
+    [outputA, thresholdRules],
+  );
+
+  const overlayRun = useMemo(
+    () => savedRuns.find((r) => r.id === overlayRunId) ?? null,
+    [savedRuns, overlayRunId],
+  );
+
+  const primaryMetric: MetricKey = selectedMetrics[0] ?? 'temperature';
+  const quality = useMemo(
+    () => computeHistoryQuality(historyA, scenarioA.horizonMinutes, scenarioA.historyDays),
+    [historyA, scenarioA.horizonMinutes, scenarioA.historyDays],
+  );
+
+  // KPI values
+  const primaryKpi = useMemo(() => {
+    if (!outputA || outputA.horizons.length === 0) return null;
+    const lastA = outputA.horizons[outputA.horizons.length - 1]!;
+    const endA = convertMetricValue(primaryMetric, lastA.point[primaryMetric], tempUnit);
+    const stdA = convertMetricDelta(primaryMetric, lastA.uncertainty[primaryMetric], tempUnit);
+    const unit = formatMetricUnit(primaryMetric, tempUnit);
+    const decimals = METRIC_BY_KEY[primaryMetric].decimals;
+    let sub = `±${stdA.toFixed(decimals)} ${unit} (1σ at end)`;
+    if (mode === 'compare' && outputB && outputB.horizons.length > 0) {
+      const lastB = outputB.horizons[outputB.horizons.length - 1]!;
+      const endB = convertMetricValue(primaryMetric, lastB.point[primaryMetric], tempUnit);
+      const delta = endB - endA;
+      sub = `B − A: ${delta >= 0 ? '+' : ''}${delta.toFixed(decimals)} ${unit}`;
+    }
+    return { value: `${endA.toFixed(decimals)} ${unit}`, sub };
+  }, [outputA, outputB, mode, primaryMetric, tempUnit]);
+
+  const topThresholdEval = useMemo(() => {
+    if (evaluations.length === 0) return null;
+    return [...evaluations].sort((a, b) => b.peakProbability - a.peakProbability)[0] ?? null;
+  }, [evaluations]);
+
+  // Combined chart data
+  const chartData = useMemo<LineGraphData>(() => {
+    if (!outputA || outputA.horizons.length === 0) return { datasets: [] };
+    const datasets: LineGraphData['datasets'] = [];
+    const pointRadius = historyA.length > 80 ? 0 : 2;
+
+    for (const key of selectedMetrics) {
+      const meta = METRIC_BY_KEY[key];
+      const color = resolveCssColor(meta.color);
+      const isCore = meta.group === 'core';
+
+      const histPoints = isCore
+        ? historyA
+            .map((p) => {
+              const raw = deriveHistoryMetric(p, key);
+              if (raw === null || !Number.isFinite(raw)) return null;
+              return { x: toDate(p.timestamp).getTime(), y: convertMetricValue(key, raw, tempUnit) };
+            })
+            .filter((pt): pt is { x: number; y: number } => pt !== null)
+        : [];
+
+      const forecastPoints = outputA.horizons.map((h) => ({
+        x: h.targetTimestamp,
+        y: convertMetricValue(key, h.point[key], tempUnit),
+      }));
+
+      // Shaded uncertainty bands (±2σ outer, ±1σ inner)
+      if (showBands) {
+        const lower2 = outputA.horizons.map((h) => ({
+          x: h.targetTimestamp,
+          y: convertMetricValue(key, h.point[key] - 2 * h.uncertainty[key], tempUnit),
+        }));
+        const upper2 = outputA.horizons.map((h) => ({
+          x: h.targetTimestamp,
+          y: convertMetricValue(key, h.point[key] + 2 * h.uncertainty[key], tempUnit),
+        }));
+        const lower1 = outputA.horizons.map((h) => ({
+          x: h.targetTimestamp,
+          y: convertMetricValue(key, h.point[key] - h.uncertainty[key], tempUnit),
+        }));
+        const upper1 = outputA.horizons.map((h) => ({
+          x: h.targetTimestamp,
+          y: convertMetricValue(key, h.point[key] + h.uncertainty[key], tempUnit),
+        }));
+
+        datasets.push({
+          label: `${meta.shortLabel} -2σ`,
+          data: lower2,
+          parsing: false,
+          normalized: true,
+          borderColor: 'transparent',
+          backgroundColor: 'transparent',
+          yAxisID: meta.axisId,
+          pointRadius: 0,
+          pointHoverRadius: 0,
+          fill: false,
+        });
+        datasets.push({
+          label: `${meta.shortLabel} ±2σ`,
+          data: upper2,
+          parsing: false,
+          normalized: true,
+          borderColor: 'transparent',
+          backgroundColor: fade(color, 0.09),
+          yAxisID: meta.axisId,
+          pointRadius: 0,
+          pointHoverRadius: 0,
+          fill: '-1',
+        });
+        datasets.push({
+          label: `${meta.shortLabel} -1σ`,
+          data: lower1,
+          parsing: false,
+          normalized: true,
+          borderColor: 'transparent',
+          backgroundColor: 'transparent',
+          yAxisID: meta.axisId,
+          pointRadius: 0,
+          pointHoverRadius: 0,
+          fill: false,
+        });
+        datasets.push({
+          label: `${meta.shortLabel} ±1σ`,
+          data: upper1,
+          parsing: false,
+          normalized: true,
+          borderColor: 'transparent',
+          backgroundColor: fade(color, 0.16),
+          yAxisID: meta.axisId,
+          pointRadius: 0,
+          pointHoverRadius: 0,
+          fill: '-1',
+        });
+      }
+
+      const boundary = histPoints.length;
+      const combined = [...histPoints, ...forecastPoints];
+      const isForecastSeg = (ctx: ScriptableLineSegmentContext) =>
+        boundary === 0 || ctx.p0DataIndex >= boundary - 1;
+
+      datasets.push({
+        label: mode === 'compare' ? `${meta.shortLabel} (A)` : meta.shortLabel,
+        data: combined,
+        parsing: false,
+        normalized: true,
+        borderColor: color,
+        backgroundColor: 'transparent',
+        yAxisID: meta.axisId,
+        tension: combined.length > 250 ? 0 : 0.22,
+        fill: false,
+        borderWidth: 2,
+        borderDash: boundary === 0 ? [6, 4] : [],
+        pointRadius,
+        pointHoverRadius: 4,
+        segment: {
+          borderColor: (ctx: ScriptableLineSegmentContext) =>
+            isForecastSeg(ctx) ? fade(color, 0.85) : color,
+          borderDash: (ctx: ScriptableLineSegmentContext) =>
+            isForecastSeg(ctx) ? [6, 4] : [],
+        },
+      });
+
+      // Scenario B overlay in Compare mode
+      if (mode === 'compare' && outputB && outputB.horizons.length > 0) {
+        datasets.push({
+          label: `${meta.shortLabel} (B)`,
+          data: outputB.horizons.map((h) => ({
+            x: h.targetTimestamp,
+            y: convertMetricValue(key, h.point[key], tempUnit),
+          })),
+          parsing: false,
+          normalized: true,
+          borderColor: fade(color, 0.6),
+          backgroundColor: 'transparent',
+          yAxisID: meta.axisId,
+          tension: 0.22,
+          fill: false,
+          borderWidth: 1.75,
+          borderDash: [2, 3],
+          pointRadius: 0,
+          pointHoverRadius: 3,
+        });
+      }
+
+      // Saved run + realized actual overlay
+      if (overlayRun && key === primaryMetric) {
+        datasets.push({
+          label: `${meta.shortLabel} (Saved: ${overlayRun.label})`,
+          data: overlayRun.output.horizons.map((h) => ({
+            x: h.targetTimestamp,
+            y: convertMetricValue(key, h.point[key], tempUnit),
+          })),
+          parsing: false,
+          normalized: true,
+          borderColor: resolveCssColor('--text-primary'),
+          backgroundColor: 'transparent',
+          yAxisID: meta.axisId,
+          tension: 0.2,
+          fill: false,
+          borderWidth: 1.5,
+          borderDash: [8, 3, 2, 3],
+          pointRadius: 0,
+        });
+        if (isCore && overlayActuals.length > 0) {
+          datasets.push({
+            label: `${meta.shortLabel} (Realized actual)`,
+            data: overlayActuals
+              .map((p) => {
+                const raw = deriveHistoryMetric(p, key);
+                if (raw === null || !Number.isFinite(raw)) return null;
+                return { x: toDate(p.timestamp).getTime(), y: convertMetricValue(key, raw, tempUnit) };
+              })
+              .filter((pt): pt is { x: number; y: number } => pt !== null),
+            parsing: false,
+            normalized: true,
+            borderColor: resolveCssColor('--text-success'),
+            backgroundColor: 'transparent',
+            yAxisID: meta.axisId,
+            tension: 0.15,
+            fill: false,
+            borderWidth: 1.75,
+            pointRadius: 0,
+          });
+        }
+      }
+    }
+
+    return { datasets } as LineGraphData;
+  }, [outputA, outputB, historyA, selectedMetrics, showBands, mode, tempUnit, overlayRun, overlayActuals, primaryMetric]);
+
+  const axisWindow = useMemo(() => {
+    const timestamps: number[] = [];
+    for (const p of historyA) timestamps.push(toDate(p.timestamp).getTime());
+    if (outputA) for (const h of outputA.horizons) timestamps.push(h.targetTimestamp);
+    if (mode === 'compare' && outputB) for (const h of outputB.horizons) timestamps.push(h.targetTimestamp);
+    if (timestamps.length === 0) return null;
+    let min = timestamps[0]!;
+    let max = timestamps[0]!;
+    for (const t of timestamps) {
+      if (t < min) min = t;
+      if (t > max) max = t;
+    }
+    const pad = Math.max(FORECAST_MAX_ZOOM_IN_MS, (max - min) * ZOOM_PAD_RATIO);
+    return { initialMin: min - pad, initialMax: max + pad, limitMin: min - pad, limitMax: max + pad };
+  }, [historyA, outputA, outputB, mode]);
+
+  const chartConfig = useMemo<LineGraphConfig>(() => {
+    const usedAxes = new Set(selectedMetrics.map((k) => METRIC_BY_KEY[k].axisId));
+    const scales: Record<string, unknown> = {
+      x: {
+        type: 'linear',
+        ...(axisWindow ? { min: axisWindow.initialMin, max: axisWindow.initialMax } : {}),
+        grid: { color: resolveCssColor(CHART_COLORS.grid) },
+        ticks: {
+          color: resolveCssColor(CHART_COLORS.mutedText),
+          maxTicksLimit: 8,
+          callback: (value: string | number) =>
+            new Date(Number(value)).toLocaleString('en-GB', {
+              day: 'numeric',
+              month: 'short',
+              hour: '2-digit',
+              minute: '2-digit',
+            }),
+        },
+      },
+      y: {
+        type: 'linear',
+        display: usedAxes.has('y'),
+        position: 'left',
+        title: { display: true, text: tempSymbol, color: resolveCssColor(CHART_COLORS.mutedText) },
+        grid: { color: resolveCssColor(CHART_COLORS.grid) },
+        ticks: { color: resolveCssColor(CHART_COLORS.mutedText) },
+      },
+      y1: {
+        type: 'linear',
+        display: usedAxes.has('y1'),
+        position: 'right',
+        title: { display: true, text: 'RH / Ratio / VPD', color: resolveCssColor(CHART_COLORS.mutedText) },
+        grid: { drawOnChartArea: false },
+        ticks: { color: resolveCssColor(CHART_COLORS.mutedText) },
+      },
+      y2: {
+        type: 'linear',
+        display: usedAxes.has('y2'),
+        position: 'right',
+        title: { display: true, text: 'hPa / kJ/kg / kg/m³', color: resolveCssColor(CHART_COLORS.mutedText) },
+        grid: { drawOnChartArea: false },
+        ticks: { color: resolveCssColor(CHART_COLORS.mutedText) },
+      },
+    };
+
+    return {
+      ...createLineGraphConfig({
+        showLegend: true,
+        styledLegend: true,
+        animate: false,
+        zoomMinRange: FORECAST_MAX_ZOOM_IN_MS,
+        zoomWindow: axisWindow,
+        enableDecimation: false,
+        tooltipCallbacks: {
+          title: (items) => {
+            const x = items[0]?.parsed?.x;
+            return typeof x === 'number' ? formatShortTime(x) : '';
+          },
+          label: (item) => {
+            const label = chartData.datasets[item.datasetIndex]?.label ?? '';
+            if (label.endsWith('-1σ') || label.endsWith('-2σ')) return '';
+            const val = item.parsed.y;
+            if (val === null || !Number.isFinite(val)) return '';
+            return `${label}: ${val.toFixed(2)}`;
+          },
+        },
+      }),
+      scales: scales as LineGraphConfig['scales'],
+    };
+  }, [selectedMetrics, axisWindow, tempSymbol, chartData.datasets]);
+
+  const compareRows = useMemo(() => {
+    if (mode !== 'compare' || !outputA || !outputB || outputA.horizons.length === 0 || outputB.horizons.length === 0) {
+      return [];
+    }
+    return selectedMetrics.map((key) => {
+      const meta = METRIC_BY_KEY[key];
+      const unit = formatMetricUnit(key, tempUnit);
+      const lastA = outputA.horizons[outputA.horizons.length - 1]!;
+      const lastB = outputB.horizons[outputB.horizons.length - 1]!;
+      const endA = convertMetricValue(key, lastA.point[key], tempUnit);
+      const endB = convertMetricValue(key, lastB.point[key], tempUnit);
+      const meanA =
+        outputA.horizons.reduce((s, h) => s + convertMetricValue(key, h.point[key], tempUnit), 0) /
+        outputA.horizons.length;
+      const meanB =
+        outputB.horizons.reduce((s, h) => s + convertMetricValue(key, h.point[key], tempUnit), 0) /
+        outputB.horizons.length;
+      const stdA = convertMetricDelta(key, lastA.uncertainty[key], tempUnit);
+      return {
+        key,
+        label: meta.label,
+        unit,
+        decimals: meta.decimals,
+        endA,
+        endB,
+        deltaEnd: endB - endA,
+        meanA,
+        meanB,
+        stdA,
+      };
+    });
+  }, [mode, outputA, outputB, selectedMetrics, tempUnit]);
+
+  const algorithmWeights = activeOutput?.activeRegime.algorithmWeights ?? [];
+
+  if (locked) {
+    return (
+      <div className="modelling__locked">
+        <h2 className="modelling__locked-title">Modelling requires Pro or Ultra</h2>
+        <p className="modelling__locked-desc">
+          Run custom-horizon forecasts, compare what-if scenarios, inspect arbitrator model weights,
+          overlay realized accuracy, and analyze derived psychrometric metrics across your devices.
+        </p>
+        <Button variant="primary" onClick={() => onNavigate?.('credits')}>
+          View plans
+        </Button>
+      </div>
+    );
+  }
+
+  const hasOffsets =
+    activeConfig.offsets.temperatureC !== 0 ||
+    activeConfig.offsets.humidityPct !== 0 ||
+    activeConfig.offsets.pressureHpa !== 0;
+
+  return (
+    <div className="modelling">
+      {/* Toolbar */}
+      <div className="modelling__toolbar">
+        <div className="modelling__toolbar-left">
+          <div className="modelling__device-select">
+            <Select
+              aria-label="Select device"
+              value={selectedSerial !== null ? String(selectedSerial) : ''}
+              onChange={(e) => setSelectedSerial(Number(e.target.value))}
+              options={devices.map((d) => ({
+                value: String(d.serial),
+                label: `${d.name || `Device ${d.serial}`} (#${d.serial})`,
+              }))}
+              placeholder={devicesQuery.isLoading ? 'Loading devices…' : 'Select device'}
+              fullWidth
+            />
+          </div>
+          <div className="modelling__mode-toggle" role="group" aria-label="Modelling mode">
+            <button
+              type="button"
+              className={`modelling__mode-btn${mode === 'single' ? ' is-active' : ''}`}
+              onClick={() => setMode('single')}
+            >
+              Single
+            </button>
+            <button
+              type="button"
+              className={`modelling__mode-btn${mode === 'compare' ? ' is-active' : ''}`}
+              onClick={() => setMode('compare')}
+            >
+              Compare
+            </button>
+          </div>
+        </div>
+
+        <div className="modelling__toolbar-right">
+          {showSaveInput ? (
+            <>
+              <input
+                type="text"
+                className="modelling__input"
+                style={{ width: 180 }}
+                placeholder="Run label…"
+                value={saveLabel}
+                onChange={(e) => setSaveLabel(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') handleSaveRun();
+                  if (e.key === 'Escape') setShowSaveInput(false);
+                }}
+              />
+              <Button variant="secondary" onClick={handleSaveRun}>
+                Save
+              </Button>
+              <Button variant="secondary" onClick={() => setShowSaveInput(false)} aria-label="Cancel save">
+                <IconX size={15} />
+              </Button>
+            </>
+          ) : (
+            <Button
+              variant="secondary"
+              disabled={!outputA}
+              onClick={() => setShowSaveInput(true)}
+            >
+              <IconBookmark size={15} aria-hidden="true" />
+              Save run
+            </Button>
+          )}
+          <Button
+            variant="secondary"
+            disabled={!outputA}
+            onClick={() =>
+              outputA &&
+              exportForecastCsv(outputA, scenarioA, deviceLabel, tempUnit, selectedMetrics)
+            }
+          >
+            <IconDownload size={15} aria-hidden="true" />
+            Export CSV
+          </Button>
+          <Button
+            variant="primary"
+            disabled={selectedSerial === null}
+            isLoading={loading}
+            onClick={() => void handleRun()}
+          >
+            <IconPlayerPlay size={15} aria-hidden="true" />
+            {mode === 'compare' ? 'Run both' : 'Run forecast'}
+          </Button>
+        </div>
+      </div>
+
+      {/* Main workspace */}
+      <div className="modelling__workspace">
+        {/* Control Rail */}
+        <aside className="modelling__rail" aria-label="Model controls">
+          {mode === 'compare' && (
+            <div className="modelling__scenario-tabs">
+              <button
+                type="button"
+                className={`modelling__scenario-tab${activeScenario === 'A' ? ' is-active' : ''}`}
+                onClick={() => setActiveScenario('A')}
+              >
+                Scenario A
+              </button>
+              <button
+                type="button"
+                className={`modelling__scenario-tab${activeScenario === 'B' ? ' is-active' : ''}`}
+                onClick={() => setActiveScenario('B')}
+              >
+                Scenario B
+              </button>
+              <button
+                type="button"
+                className="modelling__swap-btn"
+                title="Swap Scenario A and B"
+                aria-label="Swap Scenario A and B"
+                onClick={handleSwapScenarios}
+              >
+                <IconArrowsExchange size={15} />
+              </button>
+            </div>
+          )}
+
+          {/* Horizon */}
+          <div className="modelling__section">
+            <div className="modelling__label-row">
+              <label className="modelling__label" htmlFor="modelling-horizon">
+                Forecast horizon
+              </label>
+              <span className="modelling__mono-value">{formatHorizon(activeConfig.horizonMinutes)}</span>
+            </div>
+            <input
+              id="modelling-horizon"
+              type="text"
+              className="modelling__input"
+              value={activeHorizonDraft}
+              onChange={(e) => setActiveHorizonDraft(e.target.value)}
+              onBlur={() => commitHorizon(activeHorizonDraft)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') commitHorizon(activeHorizonDraft);
+              }}
+              placeholder="e.g. 48h, 3d, 90m"
+            />
+            {horizonError && <p className="modelling__hint modelling__hint--warn">{horizonError}</p>}
+            <div className="modelling__chips">
+              {QUICK_HORIZONS.map((h) => (
+                <button
+                  key={h.label}
+                  type="button"
+                  className={`modelling__chip${activeConfig.horizonMinutes === h.minutes ? ' is-active' : ''}`}
+                  onClick={() => {
+                    setHorizonError(null);
+                    setActiveConfig((prev) => ({ ...prev, horizonMinutes: h.minutes }));
+                    setActiveHorizonDraft(h.label);
+                  }}
+                >
+                  {h.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Continuous history period */}
+          <div className="modelling__section">
+            <div className="modelling__label-row">
+              <label className="modelling__label" htmlFor="modelling-history">
+                History window
+              </label>
+              <span className="modelling__mono-value">{activeConfig.historyDays}d</span>
+            </div>
+            <input
+              id="modelling-history"
+              type="range"
+              className="modelling__slider"
+              min={1}
+              max={safeMaxDays}
+              step={1}
+              value={Math.min(activeConfig.historyDays, safeMaxDays)}
+              onChange={(e) =>
+                setActiveConfig((prev) => ({ ...prev, historyDays: Number(e.target.value) }))
+              }
+            />
+            <div className="modelling__chips">
+              {HISTORY_SNAP_DAYS.filter((d) => d <= safeMaxDays).map((days) => (
+                <button
+                  key={days}
+                  type="button"
+                  className={`modelling__chip${activeConfig.historyDays === days ? ' is-active' : ''}`}
+                  onClick={() => setActiveConfig((prev) => ({ ...prev, historyDays: days }))}
+                >
+                  {days}d
+                </button>
+              ))}
+            </div>
+            <p className="modelling__hint">Max retention on your plan: {safeMaxDays} days.</p>
+          </div>
+
+          {/* Core & Psychrometric metrics */}
+          <div className="modelling__section">
+            <div className="modelling__label-row">
+              <span className="modelling__label">Core metrics</span>
+              <button
+                type="button"
+                className={`modelling__chip${showBands ? ' is-active' : ''}`}
+                onClick={() => setShowBands((v) => !v)}
+              >
+                ±1σ/2σ
+              </button>
+            </div>
+            <div className="modelling__chips">
+              {CORE_METRICS.map((m) => (
+                <button
+                  key={m.key}
+                  type="button"
+                  title={m.description}
+                  className={`modelling__chip modelling__chip--metric${selectedMetrics.includes(m.key) ? ' is-active' : ''}`}
+                  onClick={() => toggleMetric(m.key)}
+                >
+                  <span className="modelling__swatch" style={{ backgroundColor: `var(${m.color})` }} />
+                  {m.shortLabel}
+                </button>
+              ))}
+            </div>
+            <span className="modelling__label" style={{ marginTop: 4 }}>
+              Derived psychrometrics
+            </span>
+            <div className="modelling__chips">
+              {PSYCHROMETRIC_METRICS.map((m) => (
+                <button
+                  key={m.key}
+                  type="button"
+                  title={m.description}
+                  className={`modelling__chip modelling__chip--metric${selectedMetrics.includes(m.key) ? ' is-active' : ''}`}
+                  onClick={() => toggleMetric(m.key)}
+                >
+                  <span className="modelling__swatch" style={{ backgroundColor: `var(${m.color})` }} />
+                  {m.shortLabel}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* What-if offsets */}
+          <div className="modelling__section">
+            <button
+              type="button"
+              className="modelling__accordion-btn"
+              aria-expanded={offsetsOpen}
+              onClick={() => setOffsetsOpen((v) => !v)}
+            >
+              <span>What-if offsets{hasOffsets ? ' (active)' : ''}</span>
+              {offsetsOpen ? <IconChevronUp size={15} /> : <IconChevronDown size={15} />}
+            </button>
+            {offsetsOpen && (
+              <div className="modelling__offsets">
+                <div className="modelling__chips" role="group" aria-label="Offset mode">
+                  {(['psychrometric', 'bias'] as OffsetMode[]).map((m) => (
+                    <button
+                      key={m}
+                      type="button"
+                      className={`modelling__chip${activeConfig.offsetMode === m ? ' is-active' : ''}`}
+                      onClick={() => setActiveConfig((prev) => ({ ...prev, offsetMode: m }))}
+                    >
+                      {m === 'psychrometric' ? 'Coupled' : 'Sensor bias'}
+                    </button>
+                  ))}
+                </div>
+                <p className="modelling__hint">
+                  {activeConfig.offsetMode === 'psychrometric'
+                    ? 'Preserves moisture content (mixing ratio) when shifting temperature.'
+                    : 'Applies flat additive offsets independently to each reading.'}
+                </p>
+
+                <div className="modelling__offset-row">
+                  <div className="modelling__label-row">
+                    <span className="modelling__label">Temp</span>
+                    <span className="modelling__mono-value">
+                      {activeConfig.offsets.temperatureC >= 0 ? '+' : ''}
+                      {convertMetricDelta('temperature', activeConfig.offsets.temperatureC, tempUnit).toFixed(1)}
+                      {formatMetricUnit('temperature', tempUnit)}
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    className="modelling__slider"
+                    min={-10}
+                    max={10}
+                    step={0.5}
+                    value={activeConfig.offsets.temperatureC}
+                    onChange={(e) =>
+                      setActiveConfig((prev) => ({
+                        ...prev,
+                        offsets: { ...prev.offsets, temperatureC: Number(e.target.value) },
+                      }))
+                    }
+                  />
+                </div>
+
+                <div className="modelling__offset-row">
+                  <div className="modelling__label-row">
+                    <span className="modelling__label">Humidity</span>
+                    <span className="modelling__mono-value">
+                      {activeConfig.offsets.humidityPct >= 0 ? '+' : ''}
+                      {activeConfig.offsets.humidityPct}%
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    className="modelling__slider"
+                    min={-40}
+                    max={40}
+                    step={1}
+                    value={activeConfig.offsets.humidityPct}
+                    onChange={(e) =>
+                      setActiveConfig((prev) => ({
+                        ...prev,
+                        offsets: { ...prev.offsets, humidityPct: Number(e.target.value) },
+                      }))
+                    }
+                  />
+                </div>
+
+                <div className="modelling__offset-row">
+                  <div className="modelling__label-row">
+                    <span className="modelling__label">Pressure</span>
+                    <span className="modelling__mono-value">
+                      {activeConfig.offsets.pressureHpa >= 0 ? '+' : ''}
+                      {activeConfig.offsets.pressureHpa} hPa
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    className="modelling__slider"
+                    min={-30}
+                    max={30}
+                    step={1}
+                    value={activeConfig.offsets.pressureHpa}
+                    onChange={(e) =>
+                      setActiveConfig((prev) => ({
+                        ...prev,
+                        offsets: { ...prev.offsets, pressureHpa: Number(e.target.value) },
+                      }))
+                    }
+                  />
+                </div>
+
+                {hasOffsets && (
+                  <button
+                    type="button"
+                    className="modelling__reset-link"
+                    onClick={() =>
+                      setActiveConfig((prev) => ({ ...prev, offsets: { ...ZERO_OFFSETS } }))
+                    }
+                  >
+                    Reset offsets
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+        </aside>
+
+        {/* Primary Canvas */}
+        <div className="modelling__canvas">
+          {/* KPI Strip */}
+          <div className="modelling__kpis">
+            <div className="modelling__kpi">
+              <div className="modelling__kpi-head">
+                <span>{METRIC_BY_KEY[primaryMetric].shortLabel} at horizon</span>
+              </div>
+              <div className="modelling__kpi-value">{primaryKpi ? primaryKpi.value : '—'}</div>
+              <div className="modelling__kpi-sub">{primaryKpi ? primaryKpi.sub : 'Run forecast to populate'}</div>
+            </div>
+
+            <div className="modelling__kpi">
+              <div className="modelling__kpi-head">
+                <span>Uncertainty (±1σ / ±2σ)</span>
+                <button
+                  type="button"
+                  style={{ border: 0, background: 'transparent', padding: 0, color: 'inherit', cursor: 'pointer' }}
+                  aria-label="Explain uncertainty bands"
+                  onClick={() => setShowUncertaintyHelp((v) => !v)}
+                >
+                  <IconInfoCircle size={14} />
+                </button>
+              </div>
+              <div className="modelling__kpi-value">
+                {outputA ? `${outputA.activeRegime.topAlgorithms[0] ?? 'Ensemble'}` : '—'}
+              </div>
+              <div className="modelling__kpi-sub">
+                {showUncertaintyHelp
+                  ? '±1σ ≈ 68% interval, ±2σ ≈ 95% interval around forecast mean.'
+                  : outputA
+                    ? `${algorithmWeights.length || outputA.activeRegime.topAlgorithms.length} active models weighted`
+                    : 'Click info icon for band guide'}
+              </div>
+            </div>
+
+            <div className="modelling__kpi">
+              <div className="modelling__kpi-head">
+                <span>Next threshold</span>
+              </div>
+              <div className="modelling__kpi-value">
+                {topThresholdEval ? `${(topThresholdEval.peakProbability * 100).toFixed(0)}%` : '—'}
+              </div>
+              <div className="modelling__kpi-sub">
+                {topThresholdEval?.etaTimestamp
+                  ? `Peak/cross ${formatShortTime(topThresholdEval.etaTimestamp)}`
+                  : 'Add rules in Alerts tray'}
+              </div>
+            </div>
+
+            <div className="modelling__kpi">
+              <div className="modelling__kpi-head">
+                <span>Data quality</span>
+              </div>
+              <div className="modelling__kpi-value">{quality.count > 0 ? `${quality.count} pts` : '—'}</div>
+              <div
+                className={`modelling__kpi-sub${quality.hasGapWarning || quality.hasHorizonRatioWarning ? ' modelling__kpi-sub--warn' : quality.count > 0 ? ' modelling__kpi-sub--good' : ''}`}
+              >
+                {quality.count === 0
+                  ? 'Loaded on run'
+                  : quality.hasGapWarning
+                    ? `Max gap ${quality.maxGapMinutes}m`
+                    : quality.hasHorizonRatioWarning
+                      ? 'Long horizon vs history'
+                      : 'Continuous window'}
+              </div>
+            </div>
+          </div>
+
+          {/* Chart Card */}
+          <div className="modelling__chart-card">
+            {loading && (
+              <div className="modelling__progress-rail">
+                <ProgressBar value={progress} />
+              </div>
+            )}
+            <div className="modelling__chart-head">
+              <h2 className="modelling__chart-title">
+                {deviceLabel} · {mode === 'compare' ? 'Scenario A vs B' : scenarioA.label}
+              </h2>
+              <div className="modelling__chart-meta">
+                {(isStaleA || (mode === 'compare' && isStaleB)) && (
+                  <span className="modelling__pill modelling__pill--warn">Out of date — re-run</span>
+                )}
+                {quality.hasHorizonRatioWarning && (
+                  <span className="modelling__pill modelling__pill--warn">
+                    Horizon &gt; 50% of history
+                  </span>
+                )}
+                {overlayRun && (
+                  <span className="modelling__pill modelling__pill--accent">
+                    Overlay: {overlayRun.label}
+                  </span>
+                )}
+              </div>
+            </div>
+
+            {error && (
+              <div className="modelling__hint modelling__hint--warn" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                <IconAlertCircle size={15} />
+                <span>{error}</span>
+              </div>
+            )}
+
+            {!outputA ? (
+              <div className="modelling__empty">
+                <p>Configure a horizon and history window, then run your forecast.</p>
+                <Button variant="primary" disabled={selectedSerial === null} onClick={() => void handleRun()}>
+                  <IconPlayerPlay size={15} aria-hidden="true" />
+                  Run forecast
+                </Button>
+              </div>
+            ) : (
+              <div className={`modelling__chart-wrap${isChartDimmed ? ' is-dimmed' : ''}`}>
+                <LineGraph data={chartData} config={chartConfig} />
+              </div>
+            )}
+          </div>
+
+          {/* Scenario Comparison Δ Table */}
+          {mode === 'compare' && compareRows.length > 0 && (
+            <div className="modelling__table-wrap">
+              <table className="modelling__table">
+                <thead>
+                  <tr>
+                    <th>Metric</th>
+                    <th>Scenario A (end)</th>
+                    <th>Scenario B (end)</th>
+                    <th>Δ (B − A)</th>
+                    <th>Mean A / B</th>
+                    <th>±1σ (A)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {compareRows.map((row) => (
+                    <tr key={row.key}>
+                      <td>{row.label}</td>
+                      <td className="is-mono">{row.endA.toFixed(row.decimals)} {row.unit}</td>
+                      <td className="is-mono">{row.endB.toFixed(row.decimals)} {row.unit}</td>
+                      <td className="is-mono">
+                        {row.deltaEnd >= 0 ? '+' : ''}
+                        {row.deltaEnd.toFixed(row.decimals)} {row.unit}
+                      </td>
+                      <td className="is-mono">
+                        {row.meanA.toFixed(row.decimals)} / {row.meanB.toFixed(row.decimals)}
+                      </td>
+                      <td className="is-mono">±{row.stdA.toFixed(row.decimals)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          {/* Bottom Inspector Tray */}
+          <section className="modelling__tray" aria-label="Modelling inspector">
+            <div className="modelling__tray-tabs" role="tablist">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={trayTab === 'alerts'}
+                className={`modelling__tray-tab${trayTab === 'alerts' ? ' is-active' : ''}`}
+                onClick={() => setTrayTab('alerts')}
+              >
+                Alerts &amp; thresholds
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={trayTab === 'runs'}
+                className={`modelling__tray-tab${trayTab === 'runs' ? ' is-active' : ''}`}
+                onClick={() => setTrayTab('runs')}
+              >
+                Saved runs &amp; accuracy ({savedRuns.length})
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={trayTab === 'models'}
+                className={`modelling__tray-tab${trayTab === 'models' ? ' is-active' : ''}`}
+                onClick={() => setTrayTab('models')}
+              >
+                Model details
+              </button>
+            </div>
+
+            {trayTab === 'alerts' && (
+              <>
+                <div className="modelling__rule-form">
+                  <Select
+                    aria-label="Threshold metric"
+                    value={newRuleMetric}
+                    onChange={(e) => setNewRuleMetric(e.target.value as MetricKey)}
+                    options={MODELLING_METRICS.map((m) => ({ value: m.key, label: m.label }))}
+                  />
+                  <Select
+                    aria-label="Comparison operator"
+                    value={newRuleOp}
+                    onChange={(e) => setNewRuleOp(e.target.value as '>' | '<')}
+                    options={[
+                      { value: '>', label: 'Above (>)' },
+                      { value: '<', label: 'Below (<)' },
+                    ]}
+                  />
+                  <input
+                    type="number"
+                    step="0.5"
+                    className="modelling__input"
+                    style={{ width: 100 }}
+                    value={newRuleValue}
+                    onChange={(e) => setNewRuleValue(e.target.value)}
+                    aria-label="Threshold value"
+                  />
+                  <Button variant="secondary" onClick={handleAddRule}>
+                    <IconPlus size={14} aria-hidden="true" />
+                    Add rule
+                  </Button>
+                </div>
+
+                <div className="modelling__rule-list">
+                  {thresholdRules.map((rule) => {
+                    const meta = METRIC_BY_KEY[rule.metric];
+                    const ev = evaluations.find((e) => e.ruleId === rule.id);
+                    const dispVal = convertMetricValue(rule.metric, rule.threshold, tempUnit).toFixed(
+                      meta.decimals,
+                    );
+                    const unit = formatMetricUnit(rule.metric, tempUnit);
+                    return (
+                      <div key={rule.id} className="modelling__rule-row">
+                        <div className="modelling__rule-main">
+                          <span className="modelling__rule-title">
+                            {meta.label} {rule.operator} {dispVal} {unit}
+                          </span>
+                          <span className="modelling__rule-meta">
+                            {ev
+                              ? `Crossing prob: ${(ev.peakProbability * 100).toFixed(1)}%${ev.etaTimestamp ? ` · ETA ${formatShortTime(ev.etaTimestamp)}` : ''}`
+                              : 'Run forecast to evaluate probability'}
+                          </span>
+                        </div>
+                        <div className="modelling__rule-actions">
+                          {onCreateAlert && (
+                            <Button
+                              variant="secondary"
+                              onClick={() => handleCreateAlertFromRule(rule)}
+                            >
+                              Create alert
+                            </Button>
+                          )}
+                          <Button
+                            variant="secondary"
+                            aria-label="Remove threshold rule"
+                            onClick={() =>
+                              setThresholdRules((prev) => prev.filter((r) => r.id !== rule.id))
+                            }
+                          >
+                            <IconTrash size={14} />
+                          </Button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </>
+            )}
+
+            {trayTab === 'runs' && (
+              <div className="modelling__run-list">
+                {savedRuns.length === 0 ? (
+                  <p className="modelling__hint">
+                    No saved runs yet. Click &quot;Save run&quot; after running a forecast to track accuracy over time.
+                  </p>
+                ) : (
+                  savedRuns.map((run) => {
+                    const isOverlay = overlayRunId === run.id;
+                    const stats =
+                      isOverlay && overlayActuals.length > 0
+                        ? computeAccuracyStats(run, overlayActuals, 'temperature')
+                        : null;
+                    return (
+                      <div key={run.id} className="modelling__run-row">
+                        <div className="modelling__run-main">
+                          <span className="modelling__run-title">{run.label}</span>
+                          <span className="modelling__run-meta">
+                            {run.deviceName} · {formatHorizon(run.config.horizonMinutes)} / {run.config.historyDays}d · {formatShortTime(new Date(run.savedAt).getTime())}
+                            {stats
+                              ? ` · MAE ${stats.mae.toFixed(2)}°C · RMSE ${stats.rmse.toFixed(2)}°C · Bias ${stats.bias >= 0 ? '+' : ''}${stats.bias.toFixed(2)}°C · ${stats.withinOneSigmaPct.toFixed(0)}% in ±1σ`
+                              : ''}
+                          </span>
+                        </div>
+                        <div className="modelling__run-actions">
+                          <Button variant="secondary" onClick={() => void handleToggleOverlayRun(run)}>
+                            {isOverlay ? 'Hide overlay' : 'Overlay'}
+                          </Button>
+                          <Button variant="secondary" onClick={() => handleLoadRunConfig(run)}>
+                            Load
+                          </Button>
+                          <Button
+                            variant="secondary"
+                            aria-label={`Delete run ${run.label}`}
+                            onClick={() => handleDeleteRun(run.id)}
+                          >
+                            <IconTrash size={14} />
+                          </Button>
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            )}
+
+            {trayTab === 'models' && (
+              <div className="modelling__algo-list">
+                {algorithmWeights.length === 0 ? (
+                  <p className="modelling__hint">
+                    Run a forecast to inspect arbitrator model weights across M00–M20.
+                  </p>
+                ) : (
+                  algorithmWeights.map((entry) => {
+                    const meta = ALGORITHM_CATALOG[entry.id] ?? {
+                      name: entry.id,
+                      family: 'Model',
+                      description: 'Ensemble forecasting algorithm.',
+                    };
+                    const pct = Math.max(0, Math.min(100, entry.mean * 100));
+                    return (
+                      <div key={entry.id} className="modelling__algo-row">
+                        <span className="modelling__algo-id">{entry.id}</span>
+                        <div className="modelling__algo-info">
+                          <span className="modelling__algo-name">
+                            {meta.name} · {meta.family}
+                          </span>
+                          <span className="modelling__algo-desc">{meta.description}</span>
+                        </div>
+                        <div className="modelling__algo-bar-wrap">
+                          <div className="modelling__algo-bar" style={{ width: `${pct}%` }} />
+                        </div>
+                        <span className="modelling__algo-weight">{pct.toFixed(1)}%</span>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            )}
+          </section>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default ModellingPanel;
