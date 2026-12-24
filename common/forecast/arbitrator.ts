@@ -23,6 +23,18 @@ const MISSING_LOSS = 1;
 const SCALE_FLOOR = [0.02, 1e-5, 0.02];
 /** Weight of the newest round in the adaptive per-horizon error scale. */
 const ERROR_SCALE_ADAPT = 0.15;
+/** Weight of the newest round in the online ensemble residual-bias EWMA. */
+const BIAS_ADAPT = 0.05;
+/** Maximum fraction of the estimated bias to apply so oscillating regimes don't lag. */
+const BIAS_DAMPING = 0.3;
+/** Converts mean absolute error (MAE) of a zero-mean Gaussian to 1σ: sqrt(π/2). */
+const MAE_TO_STD = Math.sqrt(Math.PI / 2);
+/** Number of scored rounds before empirical residual std reaches full weight. */
+const CALIBRATION_WARMUP_ROUNDS = 6;
+/** Number of scored rounds before online bias correction reaches full weight. */
+const BIAS_WARMUP_ROUNDS = 12;
+/** Minimum |bias| / MAE ratio before bias correction turns on (prevents phase lag on oscillating waves). */
+const BIAS_SNR_THRESHOLD = 0.55;
 /**
  * Quantile of the cross-expert absolute residuals used as the error scale. A
  * low quantile tracks the accuracy of the *good* experts rather than the median
@@ -79,7 +91,11 @@ export class Arbitrator {
    * proportional to how much worse an expert really is.
    */
   private readonly errorScales: number[][];
-  /** Number of scored rounds per variable and horizon, used to weight empirical uncertainty. */
+  /** EWMA of (actual - ensemblePrediction) per variable and horizon for online bias correction. */
+  private readonly ensembleBias: number[][];
+  /** EWMA of |biasCorrectedEnsemblePrediction - actual| per variable and horizon for 1σ calibration. */
+  private readonly ensembleAbsError: number[][];
+  /** Number of scored rounds per variable and horizon, used to weight empirical uncertainty & bias. */
   private readonly roundCounts: number[][];
   readonly algorithmIds: string[];
   readonly horizons: number[];
@@ -103,6 +119,8 @@ export class Arbitrator {
       horizons.map(() => new Array<number>(algorithmCount).fill(uniform)),
     );
     this.errorScales = [0, 1, 2].map((v) => horizons.map(() => SCALE_FLOOR[v]!));
+    this.ensembleBias = [0, 1, 2].map(() => horizons.map(() => 0));
+    this.ensembleAbsError = [0, 1, 2].map((v) => horizons.map(() => SCALE_FLOOR[v]!));
     this.roundCounts = [0, 1, 2].map(() => horizons.map(() => 0));
     this.queues = horizons.map(() => []);
     this.capacities = horizons.map((horizon) => Math.ceil(horizon / dtFloor) + 4);
@@ -122,12 +140,19 @@ export class Arbitrator {
       const actual = frameValue(frame, v);
       if (!Number.isFinite(actual)) continue;
       const weights = this.weights[v]![horizonIndex]!;
+      const smoothed = this.smoothedWeights(v, horizonIndex);
       const residual = new Array<number>(weights.length);
 
+      let ensWeightedSum = 0;
+      let ensWeightTotal = 0;
       for (let a = 0; a < weights.length; a += 1) {
         const prediction = round.predictions[a];
         const value = prediction ? tripleValue(prediction, v) : Number.NaN;
         residual[a] = Number.isFinite(value) ? value - actual : Number.NaN;
+        if (Number.isFinite(value)) {
+          ensWeightedSum += smoothed[a]! * value;
+          ensWeightTotal += smoothed[a]!;
+        }
       }
 
       // Scale each round by the robust typical error across experts, bounded
@@ -142,7 +167,27 @@ export class Arbitrator {
       const previous = this.errorScales[v]![horizonIndex]!;
       const scale = previous + ERROR_SCALE_ADAPT * (target - previous);
       this.errorScales[v]![horizonIndex] = scale;
-      this.roundCounts[v]![horizonIndex] = (this.roundCounts[v]![horizonIndex] ?? 0) + 1;
+
+      const prevRounds = this.roundCounts[v]![horizonIndex] ?? 0;
+      if (ensWeightTotal > 0) {
+        const ensPred = ensWeightedSum / ensWeightTotal;
+        const prevBias = this.ensembleBias[v]![horizonIndex]!;
+        const rawErr = actual - ensPred;
+        const correctedAbsErr = Math.abs(ensPred + prevBias - actual);
+
+        // Update ensemble MAE tracker (initialised directly on first scored round)
+        const prevAbsErr = this.ensembleAbsError[v]![horizonIndex]!;
+        this.ensembleAbsError[v]![horizonIndex] =
+          prevRounds === 0
+            ? Math.max(correctedAbsErr, SCALE_FLOOR[v]!)
+            : prevAbsErr + ERROR_SCALE_ADAPT * (correctedAbsErr - prevAbsErr);
+
+        // Update damped online residual bias, clamped to avoid outlier skew
+        const maxBias = 3 * Math.max(scale, SCALE_FLOOR[v]!);
+        const nextBias = prevBias + BIAS_ADAPT * (rawErr - prevBias);
+        this.ensembleBias[v]![horizonIndex] = Math.max(-maxBias, Math.min(maxBias, nextBias));
+      }
+      this.roundCounts[v]![horizonIndex] = prevRounds + 1;
 
       let total = 0;
       for (let a = 0; a < weights.length; a += 1) {
@@ -221,7 +266,7 @@ export class Arbitrator {
     return smoothed;
   }
 
-  /** Weighted ensemble mean and predictive variance for one horizon. */
+  /** Weighted ensemble mean (with damped EWMA bias correction) and calibrated variance for one horizon. */
   blend(horizonIndex: number, predictions: ForecastTriple[][]): Blend {
     const horizon = this.horizons[horizonIndex]!;
     const triple = emptyTriple();
@@ -239,25 +284,48 @@ export class Arbitrator {
       }
 
       if (weightTotal <= 0) continue;
-      const meanValue = weightedSum / weightTotal;
+      const rawMean = weightedSum / weightTotal;
       let spread = 0;
       for (let a = 0; a < weights.length; a += 1) {
         const value = tripleValue(predictions[a]?.[horizonIndex] ?? emptyTriple(), v);
         if (!Number.isFinite(value)) continue;
-        spread += (weights[a]! / weightTotal) * (value - meanValue) ** 2;
+        spread += (weights[a]! / weightTotal) * (value - rawMean) ** 2;
       }
+
+      const rounds = this.roundCounts[v]![horizonIndex] ?? 0;
+      const empWeight = Math.min(1, rounds / CALIBRATION_WARMUP_ROUNDS);
+
+      // Apply SNR-gated EWMA bias correction only to diurnally driven
+      // variables (temperature, mixing ratio). Barometric pressure behaves like
+      // a slow random walk where residual-bias shifting introduces phase lag.
+      let biasCorrection = 0;
+      if (v !== 2) {
+        const biasWeight = Math.min(1, rounds / BIAS_WARMUP_ROUNDS);
+        const bias = this.ensembleBias[v]![horizonIndex]!;
+        const absErr = Math.max(this.ensembleAbsError[v]![horizonIndex]!, SCALE_FLOOR[v]!);
+        const biasSnr = Math.abs(bias) / absErr;
+        const snrGate =
+          biasSnr <= BIAS_SNR_THRESHOLD
+            ? 0
+            : Math.min(1, (biasSnr - BIAS_SNR_THRESHOLD) / (1 - BIAS_SNR_THRESHOLD));
+        biasCorrection = biasWeight * snrGate * BIAS_DAMPING * bias;
+      }
+      const meanValue = rawMean + biasCorrection;
 
       if (v === 0) triple.temperature = meanValue;
       else if (v === 1) triple.mixingRatio = Math.max(0, meanValue);
       else triple.pressure = meanValue;
 
       const baseStd = this.scales[v]! * (0.3 + 1.5 * Math.sqrt(horizon / 3600));
-      const rounds = this.roundCounts[v]![horizonIndex] ?? 0;
-      const empiricalStd = this.errorScales[v]![horizonIndex]!;
-      const empWeight = Math.min(1, rounds / 8);
-      const blendedStd =
-        (1 - empWeight) * baseStd + empWeight * Math.max(empiricalStd, SCALE_FLOOR[v]!);
-      variance[v] = spread + blendedStd * blendedStd;
+      const empiricalStd = Math.max(
+        this.ensembleAbsError[v]![horizonIndex]! * MAE_TO_STD,
+        SCALE_FLOOR[v]!,
+      );
+      const blendedStd = (1 - empWeight) * baseStd + empWeight * empiricalStd;
+      // Fade out cross-expert spread as empirical ensemble residual takes over
+      // so uncertainty is not double-counted once calibrated.
+      const uncalibratedSpread = (1 - empWeight) * spread;
+      variance[v] = uncalibratedSpread + blendedStd * blendedStd;
     }
 
     return { triple, variance };

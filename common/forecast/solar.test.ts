@@ -109,4 +109,31 @@ describe('Arbitrator empirical errorScales and horizon aggregation', () => {
     expect(agg[0]!.id).toBe('M01');
     expect(arb.topAlgorithmsAggregate(1)).toEqual(['M01']);
   });
+
+  test('applies EWMA residual-bias correction and drops spread double-counting once warmed up', () => {
+    const arb = new Arbitrator(['M00', 'M01'], [60]);
+    // Both experts systematically under-predict by 0.5°C when actual is 20.5°C.
+    const coolPreds: ForecastTriple[][] = [
+      [{ temperature: 20.0, mixingRatio: 0.01, pressure: 1013 }],
+      [{ temperature: 20.0, mixingRatio: 0.01, pressure: 1013 }],
+    ];
+
+    for (let i = 0; i < 30; i += 1) {
+      const t = 1000 + i * 60;
+      arb.observe(makeFrame(t, 20.5, 0.01, 1013));
+      arb.pushPredictions(t, coolPreds);
+    }
+
+    const calibrated = arb.blend(0, coolPreds);
+    expect(calibrated.triple.temperature).toBeGreaterThan(20.1);
+    expect(calibrated.triple.temperature).toBeLessThanOrEqual(20.5);
+
+    // Wide expert disagreement should not inflate variance once calibrated.
+    const divergentPreds: ForecastTriple[][] = [
+      [{ temperature: 10.0, mixingRatio: 0.01, pressure: 1013 }],
+      [{ temperature: 30.0, mixingRatio: 0.01, pressure: 1013 }],
+    ];
+    const divBlend = arb.blend(0, divergentPreds);
+    expect(Math.sqrt(divBlend.variance[0]!)).toBeLessThan(2.0);
+  });
 });
