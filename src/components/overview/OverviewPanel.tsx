@@ -100,7 +100,7 @@ export const OverviewPanel = ({ credits, onNavigate, onDeviceNavigate }: Props) 
   const monthLabel = now.toLocaleDateString(undefined, { month: 'long' });
   const yearLabel = now.getFullYear();
   const { enabled: seasonalTouchesEnabled } = useSeasonalTouches();
-  const holidayGreeting = seasonalTouchesEnabled && offlineDevices.length === 0
+  const holidayGreeting = seasonalTouchesEnabled
     ? getHolidayOverviewGreeting(getHolidayPhase(now))
     : null;
 
@@ -188,8 +188,17 @@ export const OverviewPanel = ({ credits, onNavigate, onDeviceNavigate }: Props) 
       <header className="ov-overview__header">
         <div className="ov-overview__title-group">
           <h1 className="ov-overview__title">
-            <span className="ov-overview__title-main">{monthLabel}</span>{' '}
-            <span className="ov-overview__title-sub">{yearLabel}</span>
+            {holidayGreeting ? (
+              <>
+                <span className="ov-overview__title-main">{holidayGreeting}</span>{' '}
+                <span className="ov-overview__title-sub">{monthLabel} {yearLabel}</span>
+              </>
+            ) : (
+              <>
+                <span className="ov-overview__title-main">{monthLabel}</span>{' '}
+                <span className="ov-overview__title-sub">{yearLabel}</span>
+              </>
+            )}
           </h1>
           <p className="ov-overview__subtitle" aria-live="polite">
             {devicesLoading
@@ -197,8 +206,8 @@ export const OverviewPanel = ({ credits, onNavigate, onDeviceNavigate }: Props) 
               : devicesError
                 ? 'Fleet status unavailable'
                 : devices.length === 0
-                  ? `No devices connected yet${holidayGreeting ? ` · ${holidayGreeting}` : ''}`
-                  : `${onlineCount} of ${devices.length} ${devices.length === 1 ? 'device' : 'devices'} reporting · ${lastReadingLabel(latestReading).replace(/\.$/, '')}${holidayGreeting ? ` · ${holidayGreeting}` : ''}`}
+                  ? 'No devices connected yet'
+                  : `${onlineCount} of ${devices.length} ${devices.length === 1 ? 'device' : 'devices'} reporting · ${lastReadingLabel(latestReading).replace(/\.$/, '')}`}
           </p>
         </div>
 
