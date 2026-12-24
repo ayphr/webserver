@@ -79,6 +79,8 @@ export class Arbitrator {
    * proportional to how much worse an expert really is.
    */
   private readonly errorScales: number[][];
+  /** Number of scored rounds per variable and horizon, used to weight empirical uncertainty. */
+  private readonly roundCounts: number[][];
   readonly algorithmIds: string[];
   readonly horizons: number[];
   private readonly eta: number;
@@ -101,6 +103,7 @@ export class Arbitrator {
       horizons.map(() => new Array<number>(algorithmCount).fill(uniform)),
     );
     this.errorScales = [0, 1, 2].map((v) => horizons.map(() => SCALE_FLOOR[v]!));
+    this.roundCounts = [0, 1, 2].map(() => horizons.map(() => 0));
     this.queues = horizons.map(() => []);
     this.capacities = horizons.map((horizon) => Math.ceil(horizon / dtFloor) + 4);
   }
@@ -110,7 +113,7 @@ export class Arbitrator {
       const values = this.history[v]!;
       const deltas: number[] = [];
       for (let i = 1; i < values.length; i += 1) deltas.push(values[i]! - values[i - 1]!);
-      this.scales[v] = Math.max(robustScale(deltas), SCALE_FLOOR[v]!);
+      this.scales[v] = robustScale(deltas, SCALE_FLOOR[v]!);
     }
   }
 
@@ -139,6 +142,7 @@ export class Arbitrator {
       const previous = this.errorScales[v]![horizonIndex]!;
       const scale = previous + ERROR_SCALE_ADAPT * (target - previous);
       this.errorScales[v]![horizonIndex] = scale;
+      this.roundCounts[v]![horizonIndex] = (this.roundCounts[v]![horizonIndex] ?? 0) + 1;
 
       let total = 0;
       for (let a = 0; a < weights.length; a += 1) {
@@ -248,7 +252,12 @@ export class Arbitrator {
       else triple.pressure = meanValue;
 
       const baseStd = this.scales[v]! * (0.3 + 1.5 * Math.sqrt(horizon / 3600));
-      variance[v] = spread + baseStd * baseStd;
+      const rounds = this.roundCounts[v]![horizonIndex] ?? 0;
+      const empiricalStd = this.errorScales[v]![horizonIndex]!;
+      const empWeight = Math.min(1, rounds / 8);
+      const blendedStd =
+        (1 - empWeight) * baseStd + empWeight * Math.max(empiricalStd, SCALE_FLOOR[v]!);
+      variance[v] = spread + blendedStd * blendedStd;
     }
 
     return { triple, variance };
@@ -292,5 +301,45 @@ export class Arbitrator {
         };
       })
       .sort((a, b) => b.mean - a.mean);
+  }
+
+  /** Horizon-averaged weight breakdown across all horizons so reporting avoids sparse tail bias. */
+  algorithmWeightsAggregate(): {
+    id: string;
+    temperature: number;
+    mixingRatio: number;
+    pressure: number;
+    mean: number;
+  }[] {
+    const count = Math.max(1, this.horizons.length);
+    return this.algorithmIds
+      .map((id, a) => {
+        let temperature = 0;
+        let mixingRatio = 0;
+        let pressure = 0;
+        for (let h = 0; h < this.horizons.length; h += 1) {
+          temperature += this.smoothedWeights(0, h)[a] ?? 0;
+          mixingRatio += this.smoothedWeights(1, h)[a] ?? 0;
+          pressure += this.smoothedWeights(2, h)[a] ?? 0;
+        }
+        temperature /= count;
+        mixingRatio /= count;
+        pressure /= count;
+        return {
+          id,
+          temperature,
+          mixingRatio,
+          pressure,
+          mean: (temperature + mixingRatio + pressure) / 3,
+        };
+      })
+      .sort((a, b) => b.mean - a.mean);
+  }
+
+  /** Top algorithm ids ranked by horizon-averaged weight across all variables and horizons. */
+  topAlgorithmsAggregate(count: number): string[] {
+    return this.algorithmWeightsAggregate()
+      .slice(0, count)
+      .map((entry) => entry.id);
   }
 }

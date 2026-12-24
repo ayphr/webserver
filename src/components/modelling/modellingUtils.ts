@@ -581,11 +581,19 @@ let workerSeq = 0;
 export async function runForecastAsync(
   points: DataPoint[],
   horizons: number[],
-  options: { onProgress?: (pct: number) => void; signal?: AbortSignal } = {},
+  options: {
+    onProgress?: (pct: number) => void;
+    signal?: AbortSignal;
+    coords?: { latitude: number; longitude: number } | null;
+  } = {},
 ): Promise<ForecastOutput | null> {
   const { forecastFromHistory } = await import('@common');
   if (typeof Worker === 'undefined') {
-    return forecastFromHistory(points, { horizons, onProgress: options.onProgress });
+    return forecastFromHistory(points, {
+      horizons,
+      coords: options.coords,
+      onProgress: options.onProgress,
+    });
   }
 
   return new Promise<ForecastOutput | null>((resolve, reject) => {
@@ -594,7 +602,11 @@ export async function runForecastAsync(
     try {
       worker = new Worker(new URL('./forecastWorker.ts', import.meta.url), { type: 'module' });
     } catch {
-      void forecastFromHistory(points, { horizons, onProgress: options.onProgress })
+      void forecastFromHistory(points, {
+        horizons,
+        coords: options.coords,
+        onProgress: options.onProgress,
+      })
         .then(resolve)
         .catch(reject);
       return;
@@ -652,6 +664,7 @@ export async function runForecastAsync(
         airPressure: p.airPressure,
       })),
       horizons,
+      coords: options.coords ?? null,
     });
   });
 }

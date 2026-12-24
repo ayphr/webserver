@@ -35,6 +35,7 @@ export type ForecastFromHistoryOptions = {
   shortCapacity?: number;
   mediumCapacity?: number;
   longCapacity?: number;
+  coords?: { latitude: number; longitude: number } | null;
   /** Called with progress in [0, 1] as history is replayed. */
   onProgress?: (progress: number) => void;
 };
@@ -52,6 +53,7 @@ export async function forecastFromHistory(
     shortCapacity: options.shortCapacity,
     mediumCapacity: options.mediumCapacity,
     longCapacity: options.longCapacity,
+    coords: options.coords,
   });
 
   const total = points.length;
@@ -80,3 +82,5 @@ export * from './engine';
 export * from './types';
 export * from './reconstruct';
 export * from './arbitrator';
+export * from './solar';
+export * from './siblingFusion';

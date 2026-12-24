@@ -26,6 +26,7 @@ import { createAlgorithmBank } from './algorithms';
 import { Arbitrator } from './arbitrator';
 import { reconstructForecast } from './reconstruct';
 import { frameValue, series, seriesTimes } from './algorithms/helpers';
+import { computeSolarFeatures } from './solar';
 
 const SMOOTHING_WINDOW = 8;
 const PERIODICITY_INTERVAL = 64;
@@ -53,6 +54,8 @@ export type ForecastEngineOptions = {
   arbitratorEta?: number;
   /** Fixed-share mixing rate for the arbitrator. */
   arbitratorShare?: number;
+  /** Optional site coordinates for solar elevation features. */
+  coords?: { latitude: number; longitude: number } | null;
 };
 
 function buildSmoothed(
@@ -81,6 +84,12 @@ export class ForecastEngine {
   private readonly horizons: number[];
   private readonly detectors = [0, 1, 2].map(() => new CusumDetector());
   private readonly previousRaw = [Number.NaN, Number.NaN, Number.NaN];
+  private readonly pendingShock = [
+    { active: false, baseline: Number.NaN, delta: 0 },
+    { active: false, baseline: Number.NaN, delta: 0 },
+    { active: false, baseline: Number.NaN, delta: 0 },
+  ];
+  private readonly coords?: { latitude: number; longitude: number } | null;
 
   private lastSeconds: number | null = null;
   private lastMs: number | null = null;
@@ -92,9 +101,10 @@ export class ForecastEngine {
 
   constructor(options: ForecastEngineOptions) {
     this.horizons = options.horizons.slice().sort((a, b) => a - b);
+    this.coords = options.coords;
     this.short = new RingBuffer(options.shortCapacity ?? 32, () => this.createEmptyFrame());
-    this.medium = new RingBuffer(options.mediumCapacity ?? 512, () => this.createEmptyFrame());
-    this.long = new RingBuffer(options.longCapacity ?? 2048, () => this.createEmptyFrame());
+    this.medium = new RingBuffer(options.mediumCapacity ?? 1024, () => this.createEmptyFrame());
+    this.long = new RingBuffer(options.longCapacity ?? 4096, () => this.createEmptyFrame());
     this.algorithms = createAlgorithmBank();
     this.arbitrator = new Arbitrator(
       this.algorithms.map((algorithm) => algorithm.id),
@@ -185,18 +195,49 @@ export class ForecastEngine {
     let changepoint = false;
     for (let v = 0; v < 3; v += 1) {
       const previous = this.previousRaw[v]!;
-      if (Number.isFinite(previous) && this.detectors[v]!.update(raw[v]! - previous)) {
-        changepoint = true;
+      const currentVal = raw[v]!;
+      if (!Number.isFinite(previous)) continue;
+      const delta = currentVal - previous;
+      const pending = this.pendingShock[v]!;
+      if (pending.active) {
+        const displacement = currentVal - pending.baseline;
+        if (
+          Math.sign(displacement) === Math.sign(pending.delta) &&
+          Math.abs(displacement) >= Math.abs(pending.delta) * 0.5
+        ) {
+          changepoint = true;
+        }
+        pending.active = false;
+      }
+      if (this.detectors[v]!.update(delta)) {
+        pending.active = true;
+        pending.baseline = previous;
+        pending.delta = delta;
       }
     }
 
     this.sampleCount += 1;
-    if (this.sampleCount % PERIODICITY_INTERVAL === 0 && this.medium.size >= PERIODICITY_MIN_SAMPLES) {
-      const values = series(this.medium, (frame) => frame.temperature);
-      const times = seriesTimes(this.medium);
-      const detected = detectPeriods(values, times);
-      if (detected.length > 0) this.periods = detected;
+    if (this.sampleCount % PERIODICITY_INTERVAL === 0 && this.long.size >= PERIODICITY_MIN_SAMPLES) {
+      const times = seriesTimes(this.long);
+      const merged: number[] = [];
+      const addPeriod = (p: number) => {
+        if (merged.length >= 4) return;
+        if (!merged.some((existing) => Math.abs(existing - p) / p < 0.2)) merged.push(p);
+      };
+      for (const accessor of [
+        (f: StateFrame) => f.temperature,
+        (f: StateFrame) => f.mixingRatio,
+        (f: StateFrame) => f.pressure,
+      ]) {
+        const values = series(this.long, accessor);
+        for (const p of detectPeriods(values, times)) addPeriod(p);
+      }
+      const duration = times.length >= 2 ? times[times.length - 1]! - times[0]! : 0;
+      if (duration >= 129_600) addPeriod(86_400);
+      if (merged.length > 0) this.periods = merged;
     }
+
+    const solar = computeSolarFeatures(seconds, this.coords);
 
     const frame: StateFrame = {
       timestamp: seconds,
@@ -227,6 +268,11 @@ export class ForecastEngine {
       pressureNoise: smoothed[2]!.residualVariance,
       isChangepoint: changepoint,
       dominantPeriods: this.periods,
+      dayFraction: solar.dayFraction,
+      daySin: solar.daySin,
+      dayCos: solar.dayCos,
+      solarElevationDeg: solar.solarElevationDeg,
+      clearSkyProxy: solar.clearSkyProxy,
     };
 
     this.short.push(frame);
@@ -343,8 +389,8 @@ export class ForecastEngine {
       activeRegime: {
         dominantPeriods: this.periods,
         changepoint: frame.isChangepoint,
-        topAlgorithms: this.arbitrator.topAlgorithms(this.horizons.length - 1, 3),
-        algorithmWeights: this.arbitrator.algorithmWeights(this.horizons.length - 1),
+        topAlgorithms: this.arbitrator.topAlgorithmsAggregate(3),
+        algorithmWeights: this.arbitrator.algorithmWeightsAggregate(),
       },
       horizons,
     };

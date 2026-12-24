@@ -13,6 +13,7 @@ type WorkerRequest = {
     airPressure: number;
   }>;
   horizons: number[];
+  coords?: { latitude: number; longitude: number } | null;
 };
 
 type WorkerResponse =
@@ -21,7 +22,7 @@ type WorkerResponse =
   | { id: number; type: 'error'; message: string };
 
 self.addEventListener('message', async (event: MessageEvent<WorkerRequest>) => {
-  const { id, points, horizons } = event.data;
+  const { id, points, horizons, coords } = event.data;
   try {
     const hydrated: DataPoint[] = points.map((p) => ({
       timestamp: new Date(p.timestamp),
@@ -31,6 +32,7 @@ self.addEventListener('message', async (event: MessageEvent<WorkerRequest>) => {
     }));
     const output = await forecastFromHistory(hydrated, {
       horizons,
+      coords,
       onProgress: (progress) => {
         const msg: WorkerResponse = { id, type: 'progress', progress };
         self.postMessage(msg);

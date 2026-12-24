@@ -46,6 +46,13 @@ export type StateFrame = {
 
   isChangepoint: boolean;
   dominantPeriods: number[];
+
+  /** Diurnal time-of-day harmonics and optional solar elevation features. */
+  dayFraction?: number;
+  daySin?: number;
+  dayCos?: number;
+  solarElevationDeg?: number | null;
+  clearSkyProxy?: number | null;
 };
 
 /** Point forecast for the three prognostic variables at one horizon. */

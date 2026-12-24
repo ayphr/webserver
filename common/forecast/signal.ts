@@ -276,7 +276,7 @@ export class CusumDetector {
 }
 
 /** Robust scale of a first-difference series, used to normalise forecast losses. */
-export function robustScale(deltas: number[]): number {
+export function robustScale(deltas: number[], floor = 1e-4): number {
   const scale = 1.4826 * mad(deltas);
-  return Math.max(scale, 1e-4);
+  return Math.max(scale, floor);
 }

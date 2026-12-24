@@ -27,6 +27,7 @@ import type {
 import {
   FORECAST_STEP_SECONDS,
   forecastHorizons,
+  fuseSiblingHistories,
 } from '@common';
 import { api } from '../../lib/api';
 import { toDate } from '../../lib/date';
@@ -61,6 +62,11 @@ import {
   type SavedForecastRun,
   type ScenarioConfig,
 } from './modellingUtils';
+import {
+  runWalkForwardBacktest,
+  type BacktestMetric,
+  type BacktestSummary,
+} from './backtest';
 import './ModellingPanel.css';
 
 export type ModellingPanelProps = {
@@ -70,10 +76,10 @@ export type ModellingPanelProps = {
   onCreateAlert?: (draft: AlertDraft) => void;
 };
 
-type ViewTab = 'forecast' | 'compare' | 'runs' | 'models';
+type ViewTab = 'forecast' | 'compare' | 'backtest' | 'runs' | 'models';
 type AccuracyMetric = 'temperature' | 'humidity' | 'pressure';
 
-const VALID_VIEWS = new Set<ViewTab>(['forecast', 'compare', 'runs', 'models']);
+const VALID_VIEWS = new Set<ViewTab>(['forecast', 'compare', 'backtest', 'runs', 'models']);
 const QUICK_HORIZONS = [
   { label: '1h', minutes: 60 },
   { label: '6h', minutes: 360 },
@@ -267,6 +273,20 @@ export function ModellingPanel({
   const [overlayActuals, setOverlayActuals] = useState<DataPoint[]>([]);
   const [accuracyMetric, setAccuracyMetric] = useState<AccuracyMetric>('temperature');
 
+  // Sibling device fusion (fill gaps using other devices in the same Location)
+  const [useSiblings, setUseSiblings] = useState(true);
+  const [siblingFilledCount, setSiblingFilledCount] = useState<number>(0);
+
+  // Walk-forward backtest state
+  const [backtestMetric, setBacktestMetric] = useState<BacktestMetric>('temperature');
+  const [backtestHorizonMinutes, setBacktestHorizonMinutes] = useState(360);
+  const [backtestWindowCount, setBacktestWindowCount] = useState(4);
+  const [backtestLoading, setBacktestLoading] = useState(false);
+  const [backtestProgress, setBacktestProgress] = useState(0);
+  const [backtestError, setBacktestError] = useState<string | null>(null);
+  const [backtestResult, setBacktestResult] = useState<BacktestSummary | null>(null);
+  const backtestAbortRef = useRef<AbortController | null>(null);
+
   // Sync shareable URL state silently
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -291,6 +311,7 @@ export function ModellingPanel({
   useEffect(() => {
     return () => {
       abortRef.current?.abort();
+      backtestAbortRef.current?.abort();
     };
   }, []);
 
@@ -340,20 +361,93 @@ export function ModellingPanel({
   );
   const deviceLabel = activeDevice ? `${activeDevice.name || `Device ${activeDevice.serial}`}` : 'Device';
 
+  const siblingDevices = useMemo(() => {
+    if (!activeDevice?.locationId) return [];
+    return devices.filter(
+      (d) => d.serial !== activeDevice.serial && d.locationId === activeDevice.locationId,
+    );
+  }, [activeDevice, devices]);
+
   const isCompare = view === 'compare';
   const isStaleA = outputA !== null && ranSigA !== `${selectedSerial}:${scenarioFingerprint(scenarioA)}`;
   const isStaleB = outputB !== null && ranSigB !== `${selectedSerial}:${scenarioFingerprint(scenarioB)}`;
   const isChartDimmed = isStaleA || (isCompare && isStaleB) || loading;
 
-  const fetchWindowHistory = useCallback(async (serial: number, days: number): Promise<DataPoint[]> => {
-    const to = new Date();
-    const from = new Date(to.getTime() - days * 24 * 60 * 60 * 1000);
-    const res = await api.devices.getDataPoints(serial, {
-      from: from.toISOString(),
-      to: to.toISOString(),
-    });
-    return res.dataPoints ?? [];
-  }, []);
+  const fetchWindowHistory = useCallback(
+    async (serial: number, days: number): Promise<DataPoint[]> => {
+      const to = new Date();
+      const from = new Date(to.getTime() - days * 24 * 60 * 60 * 1000);
+      const range = { from: from.toISOString(), to: to.toISOString() };
+      const res = await api.devices.getDataPoints(serial, range);
+      const primary = res.dataPoints ?? [];
+
+      if (useSiblings && siblingDevices.length > 0 && serial === selectedSerial) {
+        const siblingResults = await Promise.all(
+          siblingDevices.slice(0, 3).map(async (sib) => {
+            try {
+              const sibRes = await api.devices.getDataPoints(sib.serial, range);
+              return sibRes.dataPoints ?? [];
+            } catch {
+              return [];
+            }
+          }),
+        );
+        const fused = fuseSiblingHistories(primary, siblingResults);
+        setSiblingFilledCount(fused.filledCount);
+        return fused.points;
+      }
+
+      setSiblingFilledCount(0);
+      return primary;
+    },
+    [useSiblings, siblingDevices, selectedSerial],
+  );
+
+  const handleRunBacktest = useCallback(async () => {
+    if (locked || selectedSerial === null) return;
+    backtestAbortRef.current?.abort();
+    const controller = new AbortController();
+    backtestAbortRef.current = controller;
+
+    setBacktestLoading(true);
+    setBacktestError(null);
+    setBacktestProgress(0);
+    try {
+      const history = await fetchWindowHistory(selectedSerial, scenarioA.historyDays);
+      if (controller.signal.aborted) return;
+      const summary = await runWalkForwardBacktest(history, {
+        metric: backtestMetric,
+        horizonMinutes: backtestHorizonMinutes,
+        windowCount: backtestWindowCount,
+        signal: controller.signal,
+        onProgress: (p) => setBacktestProgress(Math.round(p * 100)),
+      });
+      if (!summary) {
+        setBacktestError('Not enough continuous history for the chosen backtest horizon and window count.');
+        setBacktestResult(null);
+        return;
+      }
+      setBacktestResult(summary);
+      setBacktestProgress(100);
+    } catch (err) {
+      if (!(err instanceof DOMException && err.name === 'AbortError')) {
+        setBacktestError(err instanceof Error ? err.message : 'Backtest failed.');
+      }
+    } finally {
+      if (backtestAbortRef.current === controller) {
+        backtestAbortRef.current = null;
+        setBacktestLoading(false);
+      }
+    }
+  }, [
+    locked,
+    selectedSerial,
+    fetchWindowHistory,
+    scenarioA.historyDays,
+    backtestMetric,
+    backtestHorizonMinutes,
+    backtestWindowCount,
+  ]);
 
   const runScenario = useCallback(
     async (
@@ -1409,6 +1503,11 @@ export function ModellingPanel({
               {quality.hasHorizonRatioWarning && (
                 <span className="modelling__pill modelling__pill--warn">Horizon &gt; 50% of history</span>
               )}
+              {siblingFilledCount > 0 && (
+                <span className="modelling__pill modelling__pill--accent">
+                  +{siblingFilledCount} gap pts from {siblingDevices.length} sibling{siblingDevices.length > 1 ? 's' : ''}
+                </span>
+              )}
               {overlayRun && (
                 <span className="modelling__pill modelling__pill--accent">
                   Overlay: {overlayRun.label}
@@ -1567,6 +1666,7 @@ export function ModellingPanel({
             {([
               { id: 'forecast', label: 'Forecast' },
               { id: 'compare', label: 'Compare' },
+              { id: 'backtest', label: 'Backtest' },
               { id: 'runs', label: `Saved runs (${savedSummaries.length})` },
               { id: 'models', label: 'Models' },
             ] as const).map((tab) => (
@@ -1585,6 +1685,16 @@ export function ModellingPanel({
         </div>
 
         <div className="modelling__toolbar-right">
+          {siblingDevices.length > 0 && (
+            <button
+              type="button"
+              className={`modelling__chip${useSiblings ? ' is-active' : ''}`}
+              onClick={() => setUseSiblings((v) => !v)}
+              title={`Fill missing gaps using ${siblingDevices.length} sibling device${siblingDevices.length > 1 ? 's' : ''} in the same Location`}
+            >
+              Siblings ({siblingDevices.length})
+            </button>
+          )}
           {loading ? (
             <Button variant="secondary" onClick={handleCancelRun}>
               <IconX size={15} aria-hidden="true" />
@@ -2073,6 +2183,181 @@ export function ModellingPanel({
               })}
             </div>
           )}
+        </section>
+      )}
+
+      {/* VIEW: Backtest */}
+      {view === 'backtest' && (
+        <section className="modelling__card modelling__panel" aria-label="Walk-forward backtest">
+          {backtestLoading && (
+            <div className="modelling__progress-rail">
+              <ProgressBar value={backtestProgress} />
+            </div>
+          )}
+          <div className="modelling__panel-head">
+            <div className="modelling__panel-title-wrap">
+              <h2 className="modelling__panel-title">Walk-forward backtest</h2>
+              <span className="modelling__pill">
+                {scenarioA.historyDays}d window
+              </span>
+            </div>
+            <div className="modelling__panel-controls">
+              <Select
+                aria-label="Backtest metric"
+                value={backtestMetric}
+                onChange={(e) => setBacktestMetric(e.target.value as BacktestMetric)}
+                options={[
+                  { value: 'temperature', label: 'Temp' },
+                  { value: 'humidity', label: 'RH' },
+                  { value: 'pressure', label: 'Pressure' },
+                ]}
+              />
+              <Select
+                aria-label="Backtest horizon"
+                value={String(backtestHorizonMinutes)}
+                onChange={(e) => setBacktestHorizonMinutes(Number(e.target.value))}
+                options={[
+                  { value: '60', label: '1h horizon' },
+                  { value: '180', label: '3h horizon' },
+                  { value: '360', label: '6h horizon' },
+                  { value: '720', label: '12h horizon' },
+                  { value: '1440', label: '24h horizon' },
+                ]}
+              />
+              <Select
+                aria-label="Backtest windows"
+                value={String(backtestWindowCount)}
+                onChange={(e) => setBacktestWindowCount(Number(e.target.value))}
+                options={[
+                  { value: '3', label: '3 windows' },
+                  { value: '4', label: '4 windows' },
+                  { value: '6', label: '6 windows' },
+                  { value: '8', label: '8 windows' },
+                ]}
+              />
+              {backtestLoading ? (
+                <Button
+                  variant="secondary"
+                  onClick={() => {
+                    backtestAbortRef.current?.abort();
+                    backtestAbortRef.current = null;
+                    setBacktestLoading(false);
+                    setBacktestProgress(0);
+                  }}
+                >
+                  <IconX size={14} aria-hidden="true" />
+                  Cancel ({backtestProgress}%)
+                </Button>
+              ) : (
+                <Button
+                  variant="primary"
+                  disabled={selectedSerial === null}
+                  onClick={() => void handleRunBacktest()}
+                >
+                  <IconPlayerPlay size={14} aria-hidden="true" />
+                  Run backtest
+                </Button>
+              )}
+            </div>
+          </div>
+
+          {backtestError && (
+            <div className="modelling__error-inline">
+              <IconAlertCircle size={15} />
+              <span>{backtestError}</span>
+            </div>
+          )}
+
+          {!backtestResult ? (
+            <div className="modelling__empty modelling__empty--compact">
+              <p>
+                Replay multiple historical cutoffs to score point error (MAE, RMSE, Bias) and
+                uncertainty band calibration (±1σ ≈ 68%, ±2σ ≈ 95%).
+              </p>
+              <Button
+                variant="primary"
+                disabled={selectedSerial === null || backtestLoading}
+                onClick={() => void handleRunBacktest()}
+              >
+                <IconPlayerPlay size={15} aria-hidden="true" />
+                Run backtest
+              </Button>
+            </div>
+          ) : (() => {
+            const unit = formatMetricUnit(backtestResult.metric, tempUnit);
+            const decimals = METRIC_BY_KEY[backtestResult.metric].decimals;
+            const mae = convertMetricDelta(backtestResult.metric, backtestResult.mae, tempUnit);
+            const rmse = convertMetricDelta(backtestResult.metric, backtestResult.rmse, tempUnit);
+            const bias = convertMetricDelta(backtestResult.metric, backtestResult.bias, tempUnit);
+            return (
+              <div className="modelling__stack">
+                <div className="modelling__kpis">
+                  <div className="modelling__kpi">
+                    <div className="modelling__kpi-head">MAE</div>
+                    <div className="modelling__kpi-value">{mae.toFixed(decimals)} {unit}</div>
+                    <div className="modelling__kpi-sub">{backtestResult.matchedSamples} matched pts</div>
+                  </div>
+                  <div className="modelling__kpi">
+                    <div className="modelling__kpi-head">RMSE</div>
+                    <div className="modelling__kpi-value">{rmse.toFixed(decimals)} {unit}</div>
+                    <div className="modelling__kpi-sub">{backtestResult.windowsRun} windows</div>
+                  </div>
+                  <div className="modelling__kpi">
+                    <div className="modelling__kpi-head">Bias</div>
+                    <div className="modelling__kpi-value">
+                      {bias >= 0 ? '+' : ''}{bias.toFixed(decimals)} {unit}
+                    </div>
+                    <div className="modelling__kpi-sub">Forecast − actual</div>
+                  </div>
+                  <div className="modelling__kpi">
+                    <div className="modelling__kpi-head">±1σ / ±2σ coverage</div>
+                    <div className="modelling__kpi-value">
+                      {backtestResult.withinOneSigmaPct.toFixed(0)}% / {backtestResult.withinTwoSigmaPct.toFixed(0)}%
+                    </div>
+                    <div className="modelling__kpi-sub">Target: ~68% / ~95%</div>
+                  </div>
+                </div>
+
+                <div className="modelling__table-wrap">
+                  <table className="modelling__table">
+                    <thead>
+                      <tr>
+                        <th>Cutoff</th>
+                        <th>Train pts</th>
+                        <th>Matched</th>
+                        <th>MAE</th>
+                        <th>RMSE</th>
+                        <th>Bias</th>
+                        <th>±1σ</th>
+                        <th>±2σ</th>
+                        <th>Top model</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {backtestResult.windows.map((w) => {
+                        const wMae = convertMetricDelta(backtestResult.metric, w.mae, tempUnit);
+                        const wRmse = convertMetricDelta(backtestResult.metric, w.rmse, tempUnit);
+                        const wBias = convertMetricDelta(backtestResult.metric, w.bias, tempUnit);
+                        return (
+                          <tr key={w.cutoffTimestamp}>
+                            <td>{formatShortTime(w.cutoffTimestamp)}</td>
+                            <td className="is-mono">{w.trainSamples}</td>
+                            <td className="is-mono">{w.matchedSamples}</td>
+                            <td className="is-mono">{wMae.toFixed(decimals)} {unit}</td>
+                            <td className="is-mono">{wRmse.toFixed(decimals)} {unit}</td>
+                            <td className="is-mono">{wBias >= 0 ? '+' : ''}{wBias.toFixed(decimals)} {unit}</td>
+                            <td className="is-mono">{w.withinOneSigmaPct.toFixed(0)}%</td>
+                            <td className="is-mono">{w.withinTwoSigmaPct.toFixed(0)}%</td>
+                            <td className="is-mono">{w.topAlgorithm ?? '—'}</td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            );
+          })()}
         </section>
       )}
 
