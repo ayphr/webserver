@@ -122,14 +122,14 @@
 }
 
 .ov-overview__wrapped {
-  --sq-r: 14px;
-  --sq-bg: linear-gradient(135deg, rgba(16, 185, 129, 0.14), rgba(59, 130, 246, 0.12));
-  --sq-border-color: rgba(74, 222, 128, 0.35);
+  --sq-r: 12px;
+  --sq-bg: var(--bg-surface);
+  --sq-border-color: var(--border-subtle);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 14px;
-  padding: 14px 16px;
+  gap: 12px;
+  padding: 12px 16px;
 }
 
 .ov-overview__wrapped-main {
@@ -137,20 +137,25 @@
   align-items: center;
   gap: 12px;
   min-width: 0;
-  color: var(--status-success);
+  color: var(--text-secondary);
+}
+
+.ov-overview__wrapped-main > svg {
+  color: var(--text-secondary);
+  flex-shrink: 0;
 }
 
 .ov-overview__wrapped-main strong {
   display: block;
   color: var(--text-primary);
-  font-size: 0.92rem;
-  font-weight: 600;
+  font-size: 0.875rem;
+  font-weight: 500;
 }
 
 .ov-overview__wrapped-main p {
   margin: 2px 0 0;
-  color: var(--text-secondary);
-  font-size: 0.82rem;
+  color: var(--text-dim);
+  font-size: 0.8125rem;
 }
 
 .ov-overview__wrapped-actions {
@@ -161,21 +166,29 @@
 }
 
 .ov-overview__wrapped-dismiss {
-  width: 34px;
-  height: 34px;
-  border-radius: 8px;
-  border: 1px solid rgba(237, 237, 237, 0.12);
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-control);
+  border: 1px solid transparent;
   background: transparent;
-  color: var(--text-secondary);
+  color: var(--text-dim);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
+  transition:
+    background-color var(--motion-fast) var(--ease-out-expo),
+    color var(--motion-fast) var(--ease-out-expo);
 }
 
 .ov-overview__wrapped-dismiss:hover {
   color: var(--text-primary);
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--surface-overlay-soft);
+}
+
+.ov-overview__wrapped-dismiss:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
 }
 
 /* KPI stat cards row */

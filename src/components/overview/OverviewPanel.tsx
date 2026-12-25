@@ -238,7 +238,7 @@ export const OverviewPanel = ({ credits, onNavigate, onDeviceNavigate }: Props) 
       {showWrappedBanner && wrappedYear !== null && (
         <div className="ov-overview__wrapped sq-border" role="region" aria-label={`${wrappedYear} Year in Review`}>
           <div className="ov-overview__wrapped-main">
-            <IconSparkles size={18} strokeWidth={1.6} aria-hidden="true" />
+            <IconSparkles size={16} strokeWidth={1.5} aria-hidden="true" />
             <div>
               <strong>Your {wrappedYear} Year in Review is ready</strong>
               <p>See your team’s total readings, weather extremes, and top devices.</p>
@@ -262,7 +262,7 @@ export const OverviewPanel = ({ credits, onNavigate, onDeviceNavigate }: Props) 
                 setWrappedDismissed(true);
               }}
             >
-              <IconX size={16} strokeWidth={1.6} aria-hidden="true" />
+              <IconX size={16} strokeWidth={1.5} aria-hidden="true" />
             </button>
           </div>
         </div>

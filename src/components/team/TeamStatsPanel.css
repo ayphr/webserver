@@ -15,30 +15,41 @@
 .team-stats__periods {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   flex-wrap: wrap;
 }
 
 .team-stats__period-btn {
-  padding: 6px 12px;
-  border-radius: 999px;
-  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.14));
+  height: 30px;
+  padding: 0 10px;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--border-subtle);
   background: transparent;
-  color: var(--text-secondary, #94a3b8);
-  font-size: 0.84rem;
-  font-weight: 550;
+  color: var(--text-tertiary);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
   cursor: pointer;
+  transition:
+    background-color var(--motion-fast) var(--ease-out-expo),
+    border-color var(--motion-fast) var(--ease-out-expo),
+    color var(--motion-fast) var(--ease-out-expo);
 }
 
 .team-stats__period-btn:hover {
-  color: var(--text-primary, #f8fafc);
-  border-color: var(--border-strong, rgba(255, 255, 255, 0.28));
+  background: var(--surface-hover-subtle);
+  color: var(--text-primary);
 }
 
 .team-stats__period-btn.is-active {
-  background: var(--bg-card-hover, rgba(74, 222, 128, 0.14));
-  color: var(--text-primary, #f8fafc);
-  border-color: rgba(74, 222, 128, 0.45);
+  border-color: var(--border-control-hover);
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+}
+
+.team-stats__period-btn:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
 }
 
 .team-stats__yir-controls {
@@ -54,38 +65,41 @@
 }
 
 .team-stats__card {
-  padding: 16px;
-  border-radius: 14px;
-  background: var(--bg-card, rgba(255, 255, 255, 0.03));
-  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.1));
+  padding: 16px 20px;
+  border-radius: var(--radius-card);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
 }
 
 .team-stats__label {
-  font-size: 0.78rem;
-  color: var(--text-secondary, #94a3b8);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  font-size: 0.8125rem;
+  font-weight: 400;
+  color: var(--text-dim);
 }
 
 .team-stats__value {
   font-size: 1.5rem;
-  font-weight: 700;
-  color: var(--text-primary, #f8fafc);
+  font-weight: 500;
+  letter-spacing: -0.025em;
+  line-height: 1.1;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
 }
 
 .team-stats__meta {
-  font-size: 0.8rem;
-  color: var(--text-secondary, #94a3b8);
+  font-size: 0.75rem;
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
 }
 
 .team-stats__section-title {
-  margin: 0 0 10px;
-  font-size: 0.95rem;
-  font-weight: 650;
-  color: var(--text-primary, #f8fafc);
+  margin: 0 0 12px;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--text-primary);
 }
 
 .team-stats__extremes-grid {
@@ -95,13 +109,13 @@
 }
 
 .team-stats__metric-card {
-  padding: 16px;
-  border-radius: 14px;
-  background: var(--bg-card, rgba(255, 255, 255, 0.03));
-  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.1));
+  padding: 16px 20px;
+  border-radius: var(--radius-card);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 14px;
 }
 
 .team-stats__metric-head {
@@ -114,37 +128,48 @@
 .team-stats__metric-title {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  font-weight: 650;
-  color: var(--text-primary, #f8fafc);
+  gap: 8px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.team-stats__metric-title > svg {
+  color: var(--text-dim);
+  flex-shrink: 0;
 }
 
 .team-stats__metric-avg {
-  font-size: 0.82rem;
-  color: var(--text-secondary, #94a3b8);
+  font-family: var(--font-family-mono);
+  font-size: 0.75rem;
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
 }
 
 .team-stats__metric-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 10px;
+  gap: 12px;
 }
 
 .team-stats__extreme {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 4px;
 }
 
 .team-stats__extreme-val {
-  font-size: 1.18rem;
-  font-weight: 700;
-  color: var(--text-primary, #f8fafc);
+  font-size: 1.1875rem;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
 }
 
 .team-stats__extreme-meta {
-  font-size: 0.76rem;
-  color: var(--text-secondary, #94a3b8);
+  font-size: 0.75rem;
+  color: var(--text-dim);
+  line-height: 1.35;
 }
 
 .team-stats__bars {
@@ -152,11 +177,11 @@
   grid-template-columns: repeat(auto-fit, minmax(28px, 1fr));
   align-items: end;
   gap: 8px;
-  height: 150px;
-  padding: 16px;
-  border-radius: 14px;
-  background: var(--bg-card, rgba(255, 255, 255, 0.03));
-  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.1));
+  height: 156px;
+  padding: 16px 20px;
+  border-radius: var(--radius-card);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
 }
 
 .team-stats__bar {
@@ -164,48 +189,70 @@
   flex-direction: column;
   align-items: center;
   justify-content: flex-end;
-  gap: 6px;
+  gap: 8px;
   height: 100%;
 }
 
 .team-stats__bar-col {
   width: 100%;
-  max-width: 44px;
-  border-radius: 6px 6px 2px 2px;
-  background: #4ade80;
+  max-width: 40px;
+  border-radius: var(--radius-xs) var(--radius-xs) 2px 2px;
+  background: rgba(237, 237, 237, 0.2);
   min-height: 4px;
+  transition: background-color var(--motion-fast) var(--ease-out-expo);
+}
+
+.team-stats__bar:hover .team-stats__bar-col {
+  background: rgba(237, 237, 237, 0.45);
 }
 
 .team-stats__bar-label {
-  font-size: 0.72rem;
-  color: var(--text-secondary, #94a3b8);
+  font-family: var(--font-family-mono);
+  font-size: 0.6875rem;
+  color: var(--text-dim);
 }
 
 .team-stats__table-wrap {
   overflow-x: auto;
-  border-radius: 14px;
-  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.1));
+  border-radius: var(--radius-card);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
 }
 
 .team-stats__table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.88rem;
+  font-size: 0.875rem;
 }
 
 .team-stats__table th,
 .team-stats__table td {
   text-align: left;
-  padding: 10px 14px;
-  border-bottom: 1px solid var(--border-color, rgba(255, 255, 255, 0.08));
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--border-faint);
 }
 
 .team-stats__table th {
-  font-size: 0.76rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--text-secondary, #94a3b8);
-  font-weight: 600;
+  font-size: 0.75rem;
+  color: var(--text-dim);
+  font-weight: 500;
+}
+
+.team-stats__table td {
+  color: var(--text-secondary);
+}
+
+.team-stats__table td:first-child {
+  color: var(--text-primary);
+  font-weight: 500;
+}
+
+.team-stats__table td:nth-child(3),
+.team-stats__table td:nth-child(4),
+.team-stats__table td:nth-child(5) {
+  font-family: var(--font-family-mono);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .team-stats__table tr:last-child td {
@@ -215,16 +262,24 @@
 .team-stats__activity-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: 10px;
+  gap: 12px;
 }
 
 .team-stats__error {
-  color: var(--danger, #f87171);
+  display: flex;
+  align-items: center;
+  gap: 8px;
   margin: 0;
+  padding: 12px 16px;
+  border: 1px solid var(--status-error-border-strong);
+  border-radius: var(--radius-card);
+  background: var(--bg-card);
+  color: var(--text-danger);
+  font-size: 13px;
 }
 
 .team-stats__coverage {
-  font-size: 0.8rem;
-  color: var(--text-secondary, #94a3b8);
+  font-size: 0.8125rem;
+  color: var(--text-dim);
   margin: 0;
 }

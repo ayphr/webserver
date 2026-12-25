@@ -108,55 +108,49 @@ export function renderYearInReviewPoster(
     }
 
     const bg = ctx.createLinearGradient(0, 0, width, height);
-    bg.addColorStop(0, '#09111f');
-    bg.addColorStop(0.52, '#0f2238');
-    bg.addColorStop(1, '#102f2b');
+    bg.addColorStop(0, '#0e0f11');
+    bg.addColorStop(0.55, '#111214');
+    bg.addColorStop(1, '#141518');
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, width, height);
 
-    const glow1 = ctx.createRadialGradient(200, 220, 40, 200, 220, 460);
-    glow1.addColorStop(0, 'rgba(74, 222, 128, 0.25)');
-    glow1.addColorStop(1, 'rgba(74, 222, 128, 0)');
-    ctx.fillStyle = glow1;
+    const glow = ctx.createRadialGradient(220, 180, 40, 220, 180, 560);
+    glow.addColorStop(0, 'rgba(237, 237, 237, 0.055)');
+    glow.addColorStop(1, 'rgba(237, 237, 237, 0)');
+    ctx.fillStyle = glow;
     ctx.fillRect(0, 0, width, height);
 
-    const glow2 = ctx.createRadialGradient(900, 1080, 40, 900, 1080, 520);
-    glow2.addColorStop(0, 'rgba(96, 165, 250, 0.22)');
-    glow2.addColorStop(1, 'rgba(96, 165, 250, 0)');
-    ctx.fillStyle = glow2;
-    ctx.fillRect(0, 0, width, height);
+    ctx.fillStyle = '#8b8b93';
+    ctx.font = '500 24px "JetBrains Mono", ui-monospace, monospace';
+    ctx.fillText('ayphr · year in review', 84, 112);
 
-    ctx.fillStyle = '#4ade80';
-    ctx.font = '700 28px system-ui, -apple-system, sans-serif';
-    ctx.fillText('AYPHR · YEAR IN REVIEW', 84, 112);
-
-    ctx.fillStyle = '#f8fafc';
-    ctx.font = '800 96px system-ui, -apple-system, sans-serif';
+    ctx.fillStyle = '#ededed';
+    ctx.font = '500 96px "DM Sans", system-ui, -apple-system, sans-serif';
     ctx.fillText(String(data.year), 84, 214);
 
-    ctx.fillStyle = 'rgba(248, 250, 252, 0.78)';
-    ctx.font = '600 40px system-ui, -apple-system, sans-serif';
+    ctx.fillStyle = '#b4b4ba';
+    ctx.font = '400 38px "DM Sans", system-ui, -apple-system, sans-serif';
     ctx.fillText(data.teamName.slice(0, 32), 84, 274);
 
     const card = (x: number, y: number, w: number, h: number, label: string, value: string, sub?: string) => {
-      drawRoundedRect(ctx, x, y, w, h, 24);
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
+      drawRoundedRect(ctx, x, y, w, h, 20);
+      ctx.fillStyle = '#16171a';
       ctx.fill();
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+      ctx.strokeStyle = 'rgba(237, 237, 237, 0.08)';
       ctx.lineWidth = 2;
       ctx.stroke();
 
-      ctx.fillStyle = 'rgba(248, 250, 252, 0.65)';
-      ctx.font = '600 22px system-ui, -apple-system, sans-serif';
-      ctx.fillText(label.toUpperCase(), x + 32, y + 48);
+      ctx.fillStyle = '#8b8b93';
+      ctx.font = '400 22px "DM Sans", system-ui, -apple-system, sans-serif';
+      ctx.fillText(label, x + 32, y + 48);
 
-      ctx.fillStyle = '#f8fafc';
-      ctx.font = '800 54px system-ui, -apple-system, sans-serif';
+      ctx.fillStyle = '#ededed';
+      ctx.font = '500 52px "DM Sans", system-ui, -apple-system, sans-serif';
       ctx.fillText(value, x + 32, y + 114);
 
       if (sub) {
-        ctx.fillStyle = '#4ade80';
-        ctx.font = '500 24px system-ui, -apple-system, sans-serif';
+        ctx.fillStyle = '#a1a1a6';
+        ctx.font = '400 22px "DM Sans", system-ui, -apple-system, sans-serif';
         ctx.fillText(sub.slice(0, 34), x + 32, y + 156);
       }
     };
@@ -221,8 +215,8 @@ export function renderYearInReviewPoster(
       `${data.activity.alertsConfigured} alerts · ${data.activity.creditsSpent.toLocaleString()} credits · ${data.activity.membersCount} members`,
     );
 
-    ctx.fillStyle = 'rgba(248, 250, 252, 0.5)';
-    ctx.font = '500 24px system-ui, -apple-system, sans-serif';
+    ctx.fillStyle = '#76767d';
+    ctx.font = '400 22px "JetBrains Mono", ui-monospace, monospace';
     ctx.fillText('ayphr.com', 84, 1272);
 
     canvas.toBlob((blob) => resolve(blob), 'image/png');
