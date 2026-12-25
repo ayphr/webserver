@@ -2,7 +2,7 @@ import { Collection, Db, type Document } from 'mongodb';
 import { createLogger } from '../logger';
 export * from '../../env';
 import { recordMongoOperation } from '../metrics';
-import { type DataPoint, type Device, type DeviceLog, type Location, type SavedForecastRecord, type SavedQueryRecord, type ForecastPresetRecord, type ForecastThresholdRuleRecord, type Punishment, type Session, type User, type Team, type TeamAuditLog, type TeamInvite, type Appeal, type UserNotification, type Integration, type DeviceAlert, type DeviceUploadToken, type AssistantMessage, type AssistantMode, type AssistantState, type NotificationPreferences, type PushSubscriptionInput, type CreditTransaction, type PublishedPolicyKey } from '@common';
+import { type DataPoint, type Device, type DeviceLog, type Location, type SavedForecastRecord, type SavedQueryRecord, type ForecastPresetRecord, type ForecastThresholdRuleRecord, type Punishment, type Session, type User, type Team, type TeamAuditLog, type TeamInvite, type TeamMonthlyRollup, type Appeal, type UserNotification, type Integration, type DeviceAlert, type DeviceUploadToken, type AssistantMessage, type AssistantMode, type AssistantState, type NotificationPreferences, type PushSubscriptionInput, type CreditTransaction, type PublishedPolicyKey } from '@common';
 
 import {
   DATA_POINTS_COLLECTION,
@@ -37,6 +37,7 @@ import {
   TEAM_INVITES_COLLECTION,
   TEAM_AUDIT_LOGS_COLLECTION,
   TEAM_AUDIT_LOG_MAX_AGE_SECONDS,
+  TEAM_MONTHLY_STATS_COLLECTION,
   CREDIT_TRANSACTIONS_COLLECTION,
   APPEALS_COLLECTION,
   RATE_LIMITS_COLLECTION,
@@ -171,6 +172,7 @@ export interface Collections {
   emailCodes: Collection<EmailCode>;
   teams: Collection<Team>;
   teamAuditLogs: Collection<TeamAuditLog>;
+  teamMonthlyStats: Collection<TeamMonthlyRollup>;
   creditTransactions: Collection<CreditTransaction>;
   teamInvites: Collection<TeamInvite>;
   appeals: Collection<Appeal>;
@@ -475,6 +477,7 @@ export async function setupCollections(db: Db): Promise<Collections> {
     emailCodes: db.collection<EmailCode>(EMAIL_CODES_COLLECTION),
     teams: db.collection<Team>(TEAMS_COLLECTION),
     teamAuditLogs: db.collection<TeamAuditLog>(TEAM_AUDIT_LOGS_COLLECTION),
+    teamMonthlyStats: db.collection<TeamMonthlyRollup>(TEAM_MONTHLY_STATS_COLLECTION),
     creditTransactions: db.collection<CreditTransaction>(CREDIT_TRANSACTIONS_COLLECTION),
     teamInvites: db.collection<TeamInvite>(TEAM_INVITES_COLLECTION),
     appeals: db.collection<Appeal>(APPEALS_COLLECTION),
@@ -588,6 +591,8 @@ export async function setupCollections(db: Db): Promise<Collections> {
     [TEAM_INVITES_COLLECTION, () => cols.teamInvites.createIndex({ email: 1 })],
     [TEAM_INVITES_COLLECTION, () => cols.teamInvites.createIndex({ teamId: 1, createdAt: -1 })],
     [TEAM_AUDIT_LOGS_COLLECTION, () => cols.teamAuditLogs.createIndex({ teamId: 1, createdAt: -1 })],
+    [TEAM_MONTHLY_STATS_COLLECTION, () => cols.teamMonthlyStats.createIndex({ teamId: 1, year: 1, month: 1 }, { unique: true })],
+    [TEAM_MONTHLY_STATS_COLLECTION, () => cols.teamMonthlyStats.createIndex({ teamId: 1, year: -1 })],
     [TEAM_AUDIT_LOGS_COLLECTION, () => ensureCreatedAtTtlIndex(
       db,
       TEAM_AUDIT_LOGS_COLLECTION,

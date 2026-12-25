@@ -12,6 +12,7 @@ import { formatDisplayDate, toDate } from '../../lib/date';
 import { getBadgeIcon } from '../../lib/badges';
 import type { TeamSection } from '../../lib/dashboardRoutes';
 import { TeamAuditPanel } from './TeamAuditPanel';
+import { TeamStatsPanel } from './TeamStatsPanel';
 import '../common/Tabs.css';
 import './TeamPanel.css';
 
@@ -413,6 +414,7 @@ export function TeamPanel({ isManager = false, userUuid, initialTab, onTabChange
   const tabs: { id: TeamTab; label: string }[] = [
     { id: 'members', label: 'Members' },
     { id: 'usage', label: 'Usage' },
+    { id: 'stats', label: 'Stats' },
     ...(isManager ? [{ id: 'audit' as TeamTab, label: 'Audit' }, { id: 'settings' as TeamTab, label: 'Settings' }] : []),
   ];
 
@@ -621,6 +623,10 @@ export function TeamPanel({ isManager = false, userUuid, initialTab, onTabChange
             ));
           })()}
         </div>
+      )}
+
+      {activeTab === 'stats' && (
+        <TeamStatsPanel />
       )}
 
       {activeTab === 'audit' && isManager && (

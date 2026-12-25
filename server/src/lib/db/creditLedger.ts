@@ -16,6 +16,7 @@ import {
   TEAMS_COLLECTION,
   trackMongoOperation,
 } from './internal';
+import { incrementTeamCreditsSpent } from './teamStats';
 
 export type CreditMutationKind = 'grant' | 'hold' | 'release' | 'charge';
 
@@ -182,6 +183,14 @@ export async function mutateCreditsAtomically(
     // The balance update commits first; a failed ledger insert must not roll
     // back a charge that the caller may have already reported as successful.
     log.warn({ error, teamId: context.teamId, kind }, 'failed to record credit transaction');
+  }
+
+  if (kind === 'charge') {
+    try {
+      await incrementTeamCreditsSpent(context.teamId, amount, context.now);
+    } catch (error) {
+      log.warn({ error, teamId: context.teamId, amount }, 'failed to increment team credits spent stat');
+    }
   }
 
   return { changed: true, team: updated };

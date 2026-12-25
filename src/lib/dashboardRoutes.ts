@@ -29,7 +29,7 @@ export type DashboardTab = (typeof DASHBOARD_TABS)[number];
 export const DEVICE_DETAIL_TABS = ['graphs', 'alerts', 'tokens', 'logs', 'settings'] as const;
 export type DeviceDetailTab = (typeof DEVICE_DETAIL_TABS)[number];
 
-export const TEAM_SECTIONS = ['members', 'usage', 'audit', 'settings'] as const;
+export const TEAM_SECTIONS = ['members', 'usage', 'stats', 'audit', 'settings'] as const;
 export type TeamSection = (typeof TEAM_SECTIONS)[number];
 
 export const AUTOMATIONS_SECTIONS = ['rules', 'integrations', 'activity'] as const;

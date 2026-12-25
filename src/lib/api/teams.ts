@@ -9,6 +9,9 @@ import type {
   TeamSubscriptionPayload,
   SubscriptionTier,
   BillingInterval,
+  TeamStatsPayload,
+  TeamStatsPeriod,
+  TeamYearInReviewPayload,
 } from '@common';
 import type { RequestClient } from './client';
 import { API_PATHS, apiPath } from './generated/routes';
@@ -109,6 +112,16 @@ export function createTeamsApi(client: RequestClient) {
       return client.requestJson<TeamAuditLogListPayload>(
         apiPath(API_PATHS.getTeamAudit, {}, search ? `?${search}` : ''),
       );
+    },
+    async stats(period: TeamStatsPeriod = 'year', timezone?: string) {
+      const params = new URLSearchParams({ period });
+      if (timezone) params.set('timezone', timezone);
+      return client.requestJson<TeamStatsPayload>(`/api/v1/team/stats?${params.toString()}`);
+    },
+    async yearInReview(year: number, timezone?: string) {
+      const params = new URLSearchParams({ year: String(year) });
+      if (timezone) params.set('timezone', timezone);
+      return client.requestJson<TeamYearInReviewPayload>(`/api/v1/team/year-in-review?${params.toString()}`);
     },
   };
 }

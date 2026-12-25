@@ -9,6 +9,8 @@ import {
   IconLayoutGrid,
   IconMinus,
   IconPlus,
+  IconSparkles,
+  IconX,
 } from '@tabler/icons-react';
 import type { CreditBalance, DeviceSummary } from '@common';
 import { api } from '../../lib/api';
@@ -20,6 +22,12 @@ import { useLocationsMine } from '../../lib/query/hooks/useLocations';
 import { useTemperatureUnit } from '../../context';
 import { useSeasonalTouches } from '../../hooks/useSeasonalTouches';
 import { getHolidayOverviewGreeting, getHolidayPhase } from '../../lib/holiday';
+import {
+  dismissYearInReview,
+  getActiveYearInReviewYear,
+  isYearInReviewDismissed,
+} from '../../lib/yearInReview';
+import { YearInReviewModal } from '../team/YearInReviewModal';
 import { CHART_COLORS, createLineGraphConfig, fade, resolveCssColor } from '../../lib/chartTheme';
 import { buildUploadActivity, deviceLastActivity, lastReadingLabel, latestDeviceReading } from './overviewUtils';
 import { GraphLoader, LineGraph } from '../graphs';
@@ -103,6 +111,12 @@ export const OverviewPanel = ({ credits, onNavigate, onDeviceNavigate }: Props) 
   const holidayGreeting = seasonalTouchesEnabled
     ? getHolidayOverviewGreeting(getHolidayPhase(now))
     : null;
+  const wrappedYear = useMemo(() => getActiveYearInReviewYear(), []);
+  const [wrappedDismissed, setWrappedDismissed] = useState<boolean>(() =>
+    wrappedYear !== null ? isYearInReviewDismissed(wrappedYear) : false,
+  );
+  const [isWrappedOpen, setIsWrappedOpen] = useState(false);
+  const showWrappedBanner = wrappedYear !== null && !wrappedDismissed;
 
   const uploadChartData = useMemo<LineGraphData>(() => {
     const stroke = '#4ade80';
@@ -220,6 +234,39 @@ export const OverviewPanel = ({ credits, onNavigate, onDeviceNavigate }: Props) 
           <span>Connect device</span>
         </button>
       </header>
+
+      {showWrappedBanner && wrappedYear !== null && (
+        <div className="ov-overview__wrapped sq-border" role="region" aria-label={`${wrappedYear} Year in Review`}>
+          <div className="ov-overview__wrapped-main">
+            <IconSparkles size={18} strokeWidth={1.6} aria-hidden="true" />
+            <div>
+              <strong>Your {wrappedYear} Year in Review is ready</strong>
+              <p>See your team’s total readings, weather extremes, and top devices.</p>
+            </div>
+          </div>
+          <div className="ov-overview__wrapped-actions">
+            <button
+              type="button"
+              className="ov-overview__cta sq-border"
+              onClick={() => setIsWrappedOpen(true)}
+            >
+              <span>Open</span>
+            </button>
+            <button
+              type="button"
+              className="ov-overview__wrapped-dismiss"
+              aria-label={`Dismiss ${wrappedYear} Year in Review`}
+              title={`Opt out for ${wrappedYear}`}
+              onClick={() => {
+                dismissYearInReview(wrappedYear);
+                setWrappedDismissed(true);
+              }}
+            >
+              <IconX size={16} strokeWidth={1.6} aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+      )}
 
       {offlineDevices.length > 0 && (
         <div className="ov-overview__alert sq-border" role="status">
@@ -466,6 +513,13 @@ export const OverviewPanel = ({ credits, onNavigate, onDeviceNavigate }: Props) 
             ))}
           </div>
         </section>
+      )}
+      {wrappedYear !== null && (
+        <YearInReviewModal
+          isOpen={isWrappedOpen}
+          year={wrappedYear}
+          onClose={() => setIsWrappedOpen(false)}
+        />
       )}
     </div>
   );

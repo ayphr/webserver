@@ -157,6 +157,8 @@ import { handleAssistantSuggestionGet } from './routes/assistantSuggestion';
 import { handleStripeWebhook } from './routes/subscriptions';
 import { handleGetPolicies, handlePublishPolicies } from './routes/policies';
 import {
+  handleTeamStats,
+  handleTeamYearInReview,
   handleTeamMe,
   handleTeamUpdate,
   handleTeamDelete,
@@ -310,6 +312,10 @@ const ROUTES: readonly RouteDefinition[] = [
   { method: 'PATCH', path: '/api/teams/members/:uuid/role', handle: handleTeamMemberRoleUpdate },
   { method: 'DELETE', path: '/api/team/members/:uuid', handle: handleTeamMemberRemove },
   { method: 'DELETE', path: '/api/teams/members/:uuid', handle: handleTeamMemberRemove },
+  { method: 'GET', path: '/api/team/stats', handle: handleTeamStats },
+  { method: 'GET', path: '/api/teams/stats', handle: handleTeamStats },
+  { method: 'GET', path: '/api/team/year-in-review', handle: handleTeamYearInReview },
+  { method: 'GET', path: '/api/teams/year-in-review', handle: handleTeamYearInReview },
   { method: 'GET', path: '/api/team/audit', handle: handleTeamAuditLogs },
   { method: 'GET', path: '/api/teams/audit', handle: handleTeamAuditLogs },
   { method: 'GET', path: '/api/team/audit-logs', handle: handleTeamAuditLogs },

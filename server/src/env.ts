@@ -74,6 +74,7 @@ export const ASSISTANT_AUTOMATIONS_COLLECTION = 'assistant_automations';
 export const TEAMS_COLLECTION = 'teams';
 export const TEAM_INVITES_COLLECTION = 'team_invites';
 export const TEAM_AUDIT_LOGS_COLLECTION = 'team_audit_logs';
+export const TEAM_MONTHLY_STATS_COLLECTION = 'team_monthly_stats';
 /** Team audit history is kept for three months; enforced by a MongoDB TTL index. */
 export const TEAM_AUDIT_LOG_MAX_AGE_SECONDS = 90 * 24 * 60 * 60;
 export const CREDIT_TRANSACTIONS_COLLECTION = 'credit_transactions';
