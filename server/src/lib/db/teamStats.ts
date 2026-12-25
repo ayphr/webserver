@@ -31,7 +31,6 @@ import {
   teamStatsCacheKey,
   teamYearInReviewCacheKey,
   trackMongoOperation,
-  type DataPointDocument,
   type DeviceDocument,
 } from './internal';
 import { cacheGet, cacheSet } from '../cache';
@@ -46,7 +45,13 @@ type DeviceMeta = {
   lastUploadAt?: Date;
 };
 
-type MetricField = 'temperature' | 'humidity' | 'airPressure';
+type CompactExtremeDoc = {
+  value?: number | null;
+  timestamp?: Date | string | null;
+  deviceSerial?: number;
+};
+
+const inFlightRollupRefreshes = new Map<string, Promise<TeamMonthlyRollup[]>>();
 
 export function normalizeTimezone(raw?: string | null): string {
   const candidate = (raw ?? '').trim();
@@ -111,18 +116,16 @@ function formatMonthKey(year: number, month: number): string {
 }
 
 function toExtreme(
-  doc: DataPointDocument | undefined,
-  field: MetricField,
+  doc: CompactExtremeDoc | undefined,
   metaBySerial: Map<number, DeviceMeta>,
 ): TeamStatExtreme | null {
-  if (!doc) return null;
-  const value = doc[field];
-  if (typeof value !== 'number' || !Number.isFinite(value)) return null;
+  if (!doc || typeof doc.deviceSerial !== 'number') return null;
+  if (typeof doc.value !== 'number' || !Number.isFinite(doc.value)) return null;
   const iso = toIsoString(doc.timestamp);
   if (!iso) return null;
   const meta = metaBySerial.get(doc.deviceSerial);
   return {
-    value,
+    value: doc.value,
     timestamp: iso,
     deviceSerial: doc.deviceSerial,
     ...(meta?.name ? { deviceName: meta.name } : {}),
@@ -358,13 +361,13 @@ async function loadPlatformActivity(
   devicesCount: number,
   locationsCount: number,
   range?: { since?: Date; until?: Date },
+  includeCreditsFromTx = true,
 ): Promise<TeamPlatformActivity> {
-  const [queriesCol, forecastsCol, alertsCol, integrationsCol, creditTxCol, members] = await Promise.all([
+  const [queriesCol, forecastsCol, alertsCol, integrationsCol, members] = await Promise.all([
     getCollection('savedQueries'),
     getCollection('savedForecasts'),
     getCollection('alerts'),
     getCollection('integrations'),
-    getCollection('creditTransactions'),
     getTeamMembers(teamId),
   ]);
 
@@ -380,20 +383,28 @@ async function loadPlatformActivity(
   trackMongoOperation('countDocuments', SAVED_FORECASTS_COLLECTION);
   trackMongoOperation('countDocuments', ALERTS_COLLECTION);
   trackMongoOperation('countDocuments', INTEGRATIONS_COLLECTION);
-  trackMongoOperation('aggregate', CREDIT_TRANSACTIONS_COLLECTION);
 
-  const [savedQueries, savedForecasts, alertsConfigured, alertsFiring, integrations, creditsAgg] = await Promise.all([
+  const creditsPromise = includeCreditsFromTx
+    ? (async () => {
+        const creditTxCol = await getCollection('creditTransactions');
+        trackMongoOperation('aggregate', CREDIT_TRANSACTIONS_COLLECTION);
+        const rows = await creditTxCol
+          .aggregate<{ total: number }>([
+            { $match: { teamId, kind: 'charge', ...dateFilter('createdAt') } },
+            { $group: { _id: null, total: { $sum: '$amount' } } },
+          ])
+          .toArray();
+        return Math.round(rows[0]?.total ?? 0);
+      })()
+    : Promise.resolve(0);
+
+  const [savedQueries, savedForecasts, alertsConfigured, alertsFiring, integrations, creditsSpent] = await Promise.all([
     queriesCol.countDocuments({ teamId, ...dateFilter('savedAt') }),
     forecastsCol.countDocuments({ teamId, ...dateFilter('savedAt') }),
     alertsCol.countDocuments({ teamId }),
     alertsCol.countDocuments({ teamId, firing: true }),
     integrationsCol.countDocuments({ teamId }),
-    creditTxCol
-      .aggregate<{ total: number }>([
-        { $match: { teamId, kind: 'charge', ...dateFilter('createdAt') } },
-        { $group: { _id: null, total: { $sum: '$amount' } } },
-      ])
-      .toArray(),
+    creditsPromise,
   ]);
 
   return {
@@ -402,7 +413,7 @@ async function loadPlatformActivity(
     alertsConfigured,
     alertsFiring,
     integrations,
-    creditsSpent: Math.round(creditsAgg[0]?.total ?? 0),
+    creditsSpent,
     membersCount: members.length,
     devicesCount,
     locationsCount,
@@ -420,17 +431,26 @@ type RangeAggregateRow = {
     humCount: number;
     pressSum: number;
     pressCount: number;
-    tempMin?: DataPointDocument;
-    tempMax?: DataPointDocument;
-    humMin?: DataPointDocument;
-    humMax?: DataPointDocument;
-    pressMin?: DataPointDocument;
-    pressMax?: DataPointDocument;
   }>;
+  tempMin: CompactExtremeDoc[];
+  tempMax: CompactExtremeDoc[];
+  humMin: CompactExtremeDoc[];
+  humMax: CompactExtremeDoc[];
+  pressMin: CompactExtremeDoc[];
+  pressMax: CompactExtremeDoc[];
   daily: Array<{ _id: string; count: number }>;
   monthly: Array<{ _id: string; count: number; tempSum: number; tempCount: number }>;
   devices: Array<{ _id: number; count: number; tempSum: number; tempCount: number }>;
 };
+
+function extremeFacetBranch(field: 'temperature' | 'humidity' | 'airPressure', direction: 1 | -1) {
+  return [
+    { $match: { [field]: { $type: 'number' } } },
+    { $sort: { [field]: direction } },
+    { $limit: 1 },
+    { $project: { _id: 0, value: `$${field}`, timestamp: 1, deviceSerial: 1 } },
+  ];
+}
 
 async function aggregateDataPointsRange(
   serials: number[],
@@ -462,7 +482,18 @@ async function aggregateDataPointsRange(
     match.timestamp = ts;
   }
 
-  const pipeline: Record<string, unknown>[] = [{ $match: match }];
+  const pipeline: Record<string, unknown>[] = [
+    { $match: match },
+    {
+      $project: {
+        deviceSerial: 1,
+        timestamp: 1,
+        temperature: 1,
+        humidity: 1,
+        airPressure: 1,
+      },
+    },
+  ];
   if (range?.localMonth) {
     pipeline.push({
       $match: {
@@ -480,64 +511,67 @@ async function aggregateDataPointsRange(
   trackMongoOperation('aggregate', DATA_POINTS_COLLECTION);
 
   const rows = await dataPoints
-    .aggregate<RangeAggregateRow>([
-      ...pipeline,
-      {
-        $facet: {
-          summary: [
-            {
-              $group: {
-                _id: null,
-                totalPoints: { $sum: 1 },
-                firstAt: { $min: '$timestamp' },
-                lastAt: { $max: '$timestamp' },
-                tempSum: { $sum: { $cond: [{ $isNumber: '$temperature' }, '$temperature', 0] } },
-                tempCount: { $sum: { $cond: [{ $isNumber: '$temperature' }, 1, 0] } },
-                humSum: { $sum: { $cond: [{ $isNumber: '$humidity' }, '$humidity', 0] } },
-                humCount: { $sum: { $cond: [{ $isNumber: '$humidity' }, 1, 0] } },
-                pressSum: { $sum: { $cond: [{ $isNumber: '$airPressure' }, '$airPressure', 0] } },
-                pressCount: { $sum: { $cond: [{ $isNumber: '$airPressure' }, 1, 0] } },
-                tempMin: { $bottom: { output: '$$ROOT', sortBy: { temperature: -1 } } },
-                tempMax: { $top: { output: '$$ROOT', sortBy: { temperature: -1 } } },
-                humMin: { $bottom: { output: '$$ROOT', sortBy: { humidity: -1 } } },
-                humMax: { $top: { output: '$$ROOT', sortBy: { humidity: -1 } } },
-                pressMin: { $bottom: { output: '$$ROOT', sortBy: { airPressure: -1 } } },
-                pressMax: { $top: { output: '$$ROOT', sortBy: { airPressure: -1 } } },
+    .aggregate<RangeAggregateRow>(
+      [
+        ...pipeline,
+        {
+          $facet: {
+            summary: [
+              {
+                $group: {
+                  _id: null,
+                  totalPoints: { $sum: 1 },
+                  firstAt: { $min: '$timestamp' },
+                  lastAt: { $max: '$timestamp' },
+                  tempSum: { $sum: { $cond: [{ $isNumber: '$temperature' }, '$temperature', 0] } },
+                  tempCount: { $sum: { $cond: [{ $isNumber: '$temperature' }, 1, 0] } },
+                  humSum: { $sum: { $cond: [{ $isNumber: '$humidity' }, '$humidity', 0] } },
+                  humCount: { $sum: { $cond: [{ $isNumber: '$humidity' }, 1, 0] } },
+                  pressSum: { $sum: { $cond: [{ $isNumber: '$airPressure' }, '$airPressure', 0] } },
+                  pressCount: { $sum: { $cond: [{ $isNumber: '$airPressure' }, 1, 0] } },
+                },
               },
-            },
-          ],
-          daily: [
-            {
-              $group: {
-                _id: { $dateToString: { format: '%Y-%m-%d', date: '$timestamp', timezone } },
-                count: { $sum: 1 },
+            ],
+            tempMin: extremeFacetBranch('temperature', 1),
+            tempMax: extremeFacetBranch('temperature', -1),
+            humMin: extremeFacetBranch('humidity', 1),
+            humMax: extremeFacetBranch('humidity', -1),
+            pressMin: extremeFacetBranch('airPressure', 1),
+            pressMax: extremeFacetBranch('airPressure', -1),
+            daily: [
+              {
+                $group: {
+                  _id: { $dateToString: { format: '%Y-%m-%d', date: '$timestamp', timezone } },
+                  count: { $sum: 1 },
+                },
               },
-            },
-          ],
-          monthly: [
-            {
-              $group: {
-                _id: { $dateToString: { format: '%Y-%m', date: '$timestamp', timezone } },
-                count: { $sum: 1 },
-                tempSum: { $sum: { $cond: [{ $isNumber: '$temperature' }, '$temperature', 0] } },
-                tempCount: { $sum: { $cond: [{ $isNumber: '$temperature' }, 1, 0] } },
+            ],
+            monthly: [
+              {
+                $group: {
+                  _id: { $dateToString: { format: '%Y-%m', date: '$timestamp', timezone } },
+                  count: { $sum: 1 },
+                  tempSum: { $sum: { $cond: [{ $isNumber: '$temperature' }, '$temperature', 0] } },
+                  tempCount: { $sum: { $cond: [{ $isNumber: '$temperature' }, 1, 0] } },
+                },
               },
-            },
-            { $sort: { _id: 1 } },
-          ],
-          devices: [
-            {
-              $group: {
-                _id: '$deviceSerial',
-                count: { $sum: 1 },
-                tempSum: { $sum: { $cond: [{ $isNumber: '$temperature' }, '$temperature', 0] } },
-                tempCount: { $sum: { $cond: [{ $isNumber: '$temperature' }, 1, 0] } },
+              { $sort: { _id: 1 } },
+            ],
+            devices: [
+              {
+                $group: {
+                  _id: '$deviceSerial',
+                  count: { $sum: 1 },
+                  tempSum: { $sum: { $cond: [{ $isNumber: '$temperature' }, '$temperature', 0] } },
+                  tempCount: { $sum: { $cond: [{ $isNumber: '$temperature' }, 1, 0] } },
+                },
               },
-            },
-          ],
+            ],
+          },
         },
-      },
-    ])
+      ],
+      { allowDiskUse: true },
+    )
     .toArray();
 
   const result = rows[0];
@@ -556,20 +590,20 @@ async function aggregateDataPointsRange(
     activeDays: daily.length,
     busiestDay: busiest ? { date: busiest._id, count: busiest.count } : null,
     temperature: {
-      min: toExtreme(summary.tempMin, 'temperature', metaBySerial),
-      max: toExtreme(summary.tempMax, 'temperature', metaBySerial),
+      min: toExtreme(result?.tempMin[0], metaBySerial),
+      max: toExtreme(result?.tempMax[0], metaBySerial),
       sum: summary.tempSum,
       count: summary.tempCount,
     },
     humidity: {
-      min: toExtreme(summary.humMin, 'humidity', metaBySerial),
-      max: toExtreme(summary.humMax, 'humidity', metaBySerial),
+      min: toExtreme(result?.humMin[0], metaBySerial),
+      max: toExtreme(result?.humMax[0], metaBySerial),
       sum: summary.humSum,
       count: summary.humCount,
     },
     airPressure: {
-      min: toExtreme(summary.pressMin, 'airPressure', metaBySerial),
-      max: toExtreme(summary.pressMax, 'airPressure', metaBySerial),
+      min: toExtreme(result?.pressMin[0], metaBySerial),
+      max: toExtreme(result?.pressMax[0], metaBySerial),
       sum: summary.pressSum,
       count: summary.pressCount,
     },
@@ -597,119 +631,165 @@ async function aggregateDataPointsRange(
 
 /**
  * Refreshes `team_monthly_stats` rollup documents from currently retained
- * `dataPoints`. Existing rollups for pruned months are kept untouched; months
- * with live readings are merged so extremes and counts never shrink when raw
- * data is pruned mid-month.
+ * `dataPoints`. Already-finalized past months are skipped, concurrent calls
+ * share one in-flight refresh, and optional `targetYear` bounds the index scan.
  */
 export async function refreshTeamMonthlyRollups(
   teamId: string,
   devices: DeviceMeta[],
   timezone: string,
+  targetYear?: number,
 ): Promise<TeamMonthlyRollup[]> {
-  const rollupsCol = await getCollection('teamMonthlyStats');
-  const serials = devices.map((d) => d.serial);
+  const flightKey = `${teamId}:${timezone}:${targetYear ?? 'all'}`;
+  const existingFlight = inFlightRollupRefreshes.get(flightKey);
+  if (existingFlight) return existingFlight;
 
-  if (serials.length > 0) {
-    const dataPoints = await getCollection('dataPoints');
-    trackMongoOperation('aggregate', DATA_POINTS_COLLECTION);
-    const monthsPresent = await dataPoints
-      .aggregate<{ _id: { year: number; month: number } }>([
-        { $match: { deviceSerial: { $in: serials } } },
-        {
-          $group: {
-            _id: {
-              year: { $year: { date: '$timestamp', timezone } },
-              month: { $month: { date: '$timestamp', timezone } },
+  const task = (async (): Promise<TeamMonthlyRollup[]> => {
+    const rollupsCol = await getCollection('teamMonthlyStats');
+    const serials = devices.map((d) => d.serial);
+
+    trackMongoOperation('find', TEAM_MONTHLY_STATS_COLLECTION);
+    const existingAll = await rollupsCol.find({ teamId }).sort({ year: 1, month: 1 }).toArray();
+    const existingByMonth = new Map<string, TeamMonthlyRollup>(
+      existingAll.map((doc) => [formatMonthKey(doc.year, doc.month), doc]),
+    );
+
+    if (serials.length > 0) {
+      const dataPoints = await getCollection('dataPoints');
+      const match: Record<string, unknown> = { deviceSerial: { $in: serials } };
+      if (targetYear !== undefined) {
+        match.timestamp = {
+          $gte: new Date(Date.UTC(targetYear, 0, 1) - 86_400_000),
+          $lte: new Date(Date.UTC(targetYear + 1, 0, 1) + 86_400_000),
+        };
+      }
+
+      trackMongoOperation('aggregate', DATA_POINTS_COLLECTION);
+      const monthsPresent = await dataPoints
+        .aggregate<{ _id: { year: number; month: number } }>(
+          [
+            { $match: match },
+            { $project: { timestamp: 1 } },
+            {
+              $group: {
+                _id: {
+                  year: { $year: { date: '$timestamp', timezone } },
+                  month: { $month: { date: '$timestamp', timezone } },
+                },
+              },
             },
-          },
-        },
-        { $sort: { '_id.year': 1, '_id.month': 1 } },
-      ])
-      .toArray();
+            { $sort: { '_id.year': 1, '_id.month': 1 } },
+          ],
+          { allowDiskUse: true },
+        )
+        .toArray();
 
-    for (const row of monthsPresent) {
-      const { year, month } = row._id;
-      // Compute UTC bounds with a ±1 day buffer to cover timezone offsets cleanly,
-      // then group using exact local month filtering.
-      const monthStart = new Date(Date.UTC(year, month - 1, 1) - 86_400_000);
-      const monthEnd = new Date(Date.UTC(year, month, 1) + 86_400_000);
+      const now = new Date();
+      const startOfCurrentMonthUtcMs = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1);
 
-      const exactMonthPrefix = formatMonthKey(year, month);
-      const agg = await aggregateDataPointsRange(serials, devices, timezone, {
-        since: monthStart,
-        until: monthEnd,
-        localMonth: exactMonthPrefix,
-      });
-      const monthEntry = agg.monthlyCounts.find((m) => m.month === exactMonthPrefix);
-      if (!monthEntry || monthEntry.count === 0) continue;
+      for (const row of monthsPresent) {
+        const { year, month } = row._id;
+        if (targetYear !== undefined && year !== targetYear) continue;
 
-      trackMongoOperation('findOne', TEAM_MONTHLY_STATS_COLLECTION);
-      const existing = await rollupsCol.findOne({ teamId, year, month });
+        const monthStart = new Date(Date.UTC(year, month - 1, 1) - 86_400_000);
+        const monthEnd = new Date(Date.UTC(year, month, 1) + 86_400_000);
+        const exactMonthPrefix = formatMonthKey(year, month);
+        const existing = existingByMonth.get(exactMonthPrefix);
 
-      // Keep the larger of live vs existing snapshot for pruned months so old
-      // readings that were already dropped don't reduce monthly totals/extremes.
-      const liveWins = !existing || agg.totalPoints >= existing.totalPoints;
-      const merged: TeamMonthlyRollup = {
-        teamId,
-        year,
-        month,
-        timezone,
-        totalPoints: liveWins ? agg.totalPoints : existing.totalPoints,
-        activeDays: liveWins ? agg.activeDays : Math.max(agg.activeDays, existing.activeDays),
-        busiestDay: (() => {
-          if (!existing?.busiestDay) return agg.busiestDay;
-          if (!agg.busiestDay) return existing.busiestDay;
-          return agg.busiestDay.count >= existing.busiestDay.count ? agg.busiestDay : existing.busiestDay;
-        })(),
-        temperature: existing
-          ? {
-              min: pickExtreme(existing.temperature.min, agg.temperature.min, 'min'),
-              max: pickExtreme(existing.temperature.max, agg.temperature.max, 'max'),
-              sum: liveWins ? agg.temperature.sum : existing.temperature.sum,
-              count: liveWins ? agg.temperature.count : existing.temperature.count,
-            }
-          : agg.temperature,
-        humidity: existing
-          ? {
-              min: pickExtreme(existing.humidity.min, agg.humidity.min, 'min'),
-              max: pickExtreme(existing.humidity.max, agg.humidity.max, 'max'),
-              sum: liveWins ? agg.humidity.sum : existing.humidity.sum,
-              count: liveWins ? agg.humidity.count : existing.humidity.count,
-            }
-          : agg.humidity,
-        airPressure: existing
-          ? {
-              min: pickExtreme(existing.airPressure.min, agg.airPressure.min, 'min'),
-              max: pickExtreme(existing.airPressure.max, agg.airPressure.max, 'max'),
-              sum: liveWins ? agg.airPressure.sum : existing.airPressure.sum,
-              count: liveWins ? agg.airPressure.count : existing.airPressure.count,
-            }
-          : agg.airPressure,
-        devices: liveWins ? agg.devices : existing.devices,
-        firstAt: (() => {
-          if (!existing?.firstAt) return agg.firstAt;
-          if (!agg.firstAt) return existing.firstAt;
-          return agg.firstAt < existing.firstAt ? agg.firstAt : existing.firstAt;
-        })(),
-        lastAt: (() => {
-          if (!existing?.lastAt) return agg.lastAt;
-          if (!agg.lastAt) return existing.lastAt;
-          return agg.lastAt > existing.lastAt ? agg.lastAt : existing.lastAt;
-        })(),
-        updatedAt: new Date(),
-      };
+        // Skip re-aggregating completed past months that already have a finalized rollup.
+        if (
+          existing &&
+          existing.totalPoints > 0 &&
+          monthEnd.getTime() < startOfCurrentMonthUtcMs &&
+          existing.updatedAt instanceof Date &&
+          existing.updatedAt.getTime() > monthEnd.getTime()
+        ) {
+          continue;
+        }
 
-      trackMongoOperation('updateOne', TEAM_MONTHLY_STATS_COLLECTION);
-      await rollupsCol.updateOne(
-        { teamId, year, month },
-        { $set: merged },
-        { upsert: true },
-      );
+        const agg = await aggregateDataPointsRange(serials, devices, timezone, {
+          since: monthStart,
+          until: monthEnd,
+          localMonth: exactMonthPrefix,
+        });
+        const monthEntry = agg.monthlyCounts.find((m) => m.month === exactMonthPrefix);
+        if (!monthEntry || monthEntry.count === 0) continue;
+
+        const liveWins = !existing || agg.totalPoints >= existing.totalPoints;
+        const merged: TeamMonthlyRollup = {
+          teamId,
+          year,
+          month,
+          timezone,
+          totalPoints: liveWins ? agg.totalPoints : existing.totalPoints,
+          activeDays: liveWins ? agg.activeDays : Math.max(agg.activeDays, existing.activeDays),
+          busiestDay: (() => {
+            if (!existing?.busiestDay) return agg.busiestDay;
+            if (!agg.busiestDay) return existing.busiestDay;
+            return agg.busiestDay.count >= existing.busiestDay.count ? agg.busiestDay : existing.busiestDay;
+          })(),
+          temperature: existing
+            ? {
+                min: pickExtreme(existing.temperature.min, agg.temperature.min, 'min'),
+                max: pickExtreme(existing.temperature.max, agg.temperature.max, 'max'),
+                sum: liveWins ? agg.temperature.sum : existing.temperature.sum,
+                count: liveWins ? agg.temperature.count : existing.temperature.count,
+              }
+            : agg.temperature,
+          humidity: existing
+            ? {
+                min: pickExtreme(existing.humidity.min, agg.humidity.min, 'min'),
+                max: pickExtreme(existing.humidity.max, agg.humidity.max, 'max'),
+                sum: liveWins ? agg.humidity.sum : existing.humidity.sum,
+                count: liveWins ? agg.humidity.count : existing.humidity.count,
+              }
+            : agg.humidity,
+          airPressure: existing
+            ? {
+                min: pickExtreme(existing.airPressure.min, agg.airPressure.min, 'min'),
+                max: pickExtreme(existing.airPressure.max, agg.airPressure.max, 'max'),
+                sum: liveWins ? agg.airPressure.sum : existing.airPressure.sum,
+                count: liveWins ? agg.airPressure.count : existing.airPressure.count,
+              }
+            : agg.airPressure,
+          devices: liveWins ? agg.devices : existing.devices,
+          firstAt: (() => {
+            if (!existing?.firstAt) return agg.firstAt;
+            if (!agg.firstAt) return existing.firstAt;
+            return agg.firstAt < existing.firstAt ? agg.firstAt : existing.firstAt;
+          })(),
+          lastAt: (() => {
+            if (!existing?.lastAt) return agg.lastAt;
+            if (!agg.lastAt) return existing.lastAt;
+            return agg.lastAt > existing.lastAt ? agg.lastAt : existing.lastAt;
+          })(),
+          updatedAt: new Date(),
+        };
+
+        trackMongoOperation('updateOne', TEAM_MONTHLY_STATS_COLLECTION);
+        await rollupsCol.updateOne(
+          { teamId, year, month },
+          { $set: merged },
+          { upsert: true },
+        );
+        existingByMonth.set(exactMonthPrefix, {
+          ...merged,
+          ...(existing?.creditsSpent !== undefined ? { creditsSpent: existing.creditsSpent } : {}),
+        });
+      }
     }
-  }
 
-  trackMongoOperation('find', TEAM_MONTHLY_STATS_COLLECTION);
-  return rollupsCol.find({ teamId }).sort({ year: 1, month: 1 }).toArray();
+    return [...existingByMonth.values()].sort((a, b) =>
+      a.year !== b.year ? a.year - b.year : a.month - b.month,
+    );
+  })();
+
+  inFlightRollupRefreshes.set(flightKey, task);
+  try {
+    return await task;
+  } finally {
+    inFlightRollupRefreshes.delete(flightKey);
+  }
 }
 
 const creditMonthPartsFormatter = new Intl.DateTimeFormat('en-CA', {
@@ -791,11 +871,23 @@ export async function getTeamStats(
     };
   }
 
-  const activity = await loadPlatformActivity(team.id, devices.length, locationsCount, range);
+  const useRollups = period === 'year' || period === 'all';
+  const activity = await loadPlatformActivity(
+    team.id,
+    devices.length,
+    locationsCount,
+    range,
+    !useRollups,
+  );
 
   let payload: TeamStatsPayload;
-  if (period === 'year' || period === 'all') {
-    const allRollups = await refreshTeamMonthlyRollups(team.id, devices, timezone);
+  if (useRollups) {
+    const allRollups = await refreshTeamMonthlyRollups(
+      team.id,
+      devices,
+      timezone,
+      period === 'year' ? currentYear : undefined,
+    );
     const filteredRollups = period === 'year'
       ? allRollups.filter((r) => r.year === currentYear)
       : allRollups;
@@ -884,15 +976,22 @@ export async function getTeamYearInReview(
 
   const now = new Date();
   const { devices, locationsCount } = await loadTeamDevicesAndLocations(team.id);
-  const allRollups = await refreshTeamMonthlyRollups(team.id, devices, timezone);
+  const [allRollups, activity] = await Promise.all([
+    refreshTeamMonthlyRollups(team.id, devices, timezone, year),
+    loadPlatformActivity(
+      team.id,
+      devices.length,
+      locationsCount,
+      {
+        since: new Date(Date.UTC(year, 0, 1)),
+        until: new Date(Date.UTC(year + 1, 0, 1) - 1),
+      },
+      false,
+    ),
+  ]);
   const yearRollups = allRollups.filter((r) => r.year === year);
   const availableYears = [...new Set([now.getUTCFullYear(), ...allRollups.map((r) => r.year)])].sort((a, b) => b - a);
-
   const merged = mergeMonthlyRollups(yearRollups, devices);
-  const activity = await loadPlatformActivity(team.id, devices.length, locationsCount, {
-    since: new Date(Date.UTC(year, 0, 1)),
-    until: new Date(Date.UTC(year + 1, 0, 1) - 1),
-  });
 
   const payload: TeamYearInReviewPayload = {
     teamId: team.id,
