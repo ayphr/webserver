@@ -148,7 +148,7 @@
   font-family: var(--lp-font-display);
   font-synthesis: none;
   font-size: 18px;
-  font-weight: 500;
+  font-weight: 400;
   color: var(--lp-text);
 }
 
@@ -190,7 +190,7 @@
   font-family: var(--lp-font-display);
   font-synthesis: none;
   font-size: 28px;
-  font-weight: 500;
+  font-weight: 400;
   line-height: 1.1;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;

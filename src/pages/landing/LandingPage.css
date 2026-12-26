@@ -137,7 +137,7 @@
   font-family: var(--lp-font-display);
   font-synthesis: none;
   font-size: 16px;
-  font-weight: 600;
+  font-weight: 400;
   letter-spacing: -0.01em;
   text-decoration: none;
 }
@@ -325,7 +325,7 @@
   font-family: var(--lp-font-display);
   font-synthesis: none;
   font-size: clamp(2.5rem, 4.8vw, 4rem);
-  font-weight: 500;
+  font-weight: 400;
   line-height: 1.04;
   letter-spacing: -0.025em;
   color: var(--lp-text);
@@ -556,8 +556,6 @@
 }
 
 .lp-window__phone-title {
-  font-family: var(--lp-font-display);
-  font-synthesis: none;
   font-size: 18px;
   font-weight: 500;
   letter-spacing: -0.02em;
@@ -636,8 +634,6 @@
 }
 
 .lp-window__date {
-  font-family: var(--lp-font-display);
-  font-synthesis: none;
   font-size: 28px;
   font-weight: 400;
   letter-spacing: -0.02em;
@@ -668,8 +664,6 @@
 
 .lp-stat__value {
   margin-top: 8px;
-  font-family: var(--lp-font-display);
-  font-synthesis: none;
   font-size: 28px;
   font-weight: 500;
   line-height: 1;
@@ -883,7 +877,7 @@
   font-family: var(--lp-font-display);
   font-synthesis: none;
   font-size: clamp(1.75rem, 3vw, 2.25rem);
-  font-weight: 500;
+  font-weight: 400;
   line-height: 1.15;
   letter-spacing: -0.02em;
   color: var(--lp-text);
@@ -927,7 +921,7 @@
   font-family: var(--lp-font-display);
   font-synthesis: none;
   font-size: 17px;
-  font-weight: 500;
+  font-weight: 400;
   line-height: 1.3;
   color: var(--lp-text);
 }
