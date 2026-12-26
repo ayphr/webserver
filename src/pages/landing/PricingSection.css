@@ -145,6 +145,8 @@
 
 .lp-pricing-card__name {
   margin: 0;
+  font-family: var(--lp-font-display);
+  font-synthesis: none;
   font-size: 18px;
   font-weight: 500;
   color: var(--lp-text);
@@ -185,6 +187,8 @@
 }
 
 .lp-pricing-card__price {
+  font-family: var(--lp-font-display);
+  font-synthesis: none;
   font-size: 28px;
   font-weight: 500;
   line-height: 1.1;

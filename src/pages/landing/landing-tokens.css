@@ -20,6 +20,16 @@ body:has(.landing-page),
   color: #ededed;
 }
 
+@font-face {
+  font-family: 'Ayphr Display';
+  src:
+    url('../../assets/fonts/AyphrDisplay-VF.woff2') format('woff2'),
+    url('../../assets/fonts/AyphrDisplay-VF.ttf') format('truetype');
+  font-weight: 300 900;
+  font-style: normal;
+  font-display: swap;
+}
+
 .landing-page {
   /* Graphite neutral ramp */
   --lp-bg-deep: #0b0c0e;
@@ -47,6 +57,7 @@ body:has(.landing-page),
 
   /* Typography */
   --lp-font-sans: 'DM Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --lp-font-display: 'Ayphr Display', var(--lp-font-sans);
   --lp-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
 
   /* Radii (nested scale) */
