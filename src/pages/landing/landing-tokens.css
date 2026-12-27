@@ -56,7 +56,7 @@ body:has(.landing-page),
   --lp-warn-border: rgba(245, 158, 11, 0.28);
 
   /* Typography */
-  --lp-font-sans: 'DM Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --lp-font-sans: 'Ayphr Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
   --lp-font-display: 'Ayphr Display', var(--lp-font-sans);
   --lp-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
 

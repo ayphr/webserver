@@ -125,11 +125,11 @@ export function renderYearInReviewPoster(
     ctx.fillText('ayphr · year in review', 84, 112);
 
     ctx.fillStyle = '#ededed';
-    ctx.font = '500 96px "DM Sans", system-ui, -apple-system, sans-serif';
+    ctx.font = '500 96px "Ayphr Sans", system-ui, -apple-system, sans-serif';
     ctx.fillText(String(data.year), 84, 214);
 
     ctx.fillStyle = '#b4b4ba';
-    ctx.font = '400 38px "DM Sans", system-ui, -apple-system, sans-serif';
+    ctx.font = '400 38px "Ayphr Sans", system-ui, -apple-system, sans-serif';
     ctx.fillText(data.teamName.slice(0, 32), 84, 274);
 
     const card = (x: number, y: number, w: number, h: number, label: string, value: string, sub?: string) => {
@@ -141,16 +141,16 @@ export function renderYearInReviewPoster(
       ctx.stroke();
 
       ctx.fillStyle = '#8b8b93';
-      ctx.font = '400 22px "DM Sans", system-ui, -apple-system, sans-serif';
+      ctx.font = '400 22px "Ayphr Sans", system-ui, -apple-system, sans-serif';
       ctx.fillText(label, x + 32, y + 48);
 
       ctx.fillStyle = '#ededed';
-      ctx.font = '500 52px "DM Sans", system-ui, -apple-system, sans-serif';
+      ctx.font = '500 52px "Ayphr Sans", system-ui, -apple-system, sans-serif';
       ctx.fillText(value, x + 32, y + 114);
 
       if (sub) {
         ctx.fillStyle = '#a1a1a6';
-        ctx.font = '400 22px "DM Sans", system-ui, -apple-system, sans-serif';
+        ctx.font = '400 22px "Ayphr Sans", system-ui, -apple-system, sans-serif';
         ctx.fillText(sub.slice(0, 34), x + 32, y + 156);
       }
     };

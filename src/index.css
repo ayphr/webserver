@@ -2,8 +2,18 @@
 @import './styles/motion.css';
 @import './styles/codeTheme.css';
 
+@font-face {
+  font-family: 'Ayphr Sans';
+  src:
+    url('./assets/fonts/AyphrSans-VF.woff2') format('woff2'),
+    url('./assets/fonts/AyphrSans-VF.ttf') format('truetype');
+  font-weight: 300 900;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
-  --font-family-base: 'DM Sans', sans-serif;
+  --font-family-base: 'Ayphr Sans', sans-serif;
   --font-family-mono: 'JetBrains Mono', monospace;
 
   /* Neutral graphite palette */

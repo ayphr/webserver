@@ -60,7 +60,7 @@ function buildCompositeCanvas(
 
   // Header
   ctx.fillStyle = '#ededed';
-  ctx.font = '500 16px "DM Sans", system-ui, sans-serif';
+  ctx.font = '500 16px "Ayphr Sans", system-ui, sans-serif';
   ctx.fillText(title, padding, padding + 16);
 
   ctx.fillStyle = '#a1a1a6';

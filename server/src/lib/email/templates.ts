@@ -17,7 +17,7 @@ const COLORS = {
   accentGreen: '#19c233',
 };
 
-const FONT_BASE = "'DM Sans', -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
+const FONT_BASE = "'Ayphr Sans', -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
 const FONT_MONO = "'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace";
 const emailMarkdown = new MarkdownIt({ html: false, breaks: true });
 
@@ -273,7 +273,7 @@ export function buildTeamInviteEmail(params: {
     : 'You have been invited to join an Ayphr team';
 
   const html = `
-    <div style="background:#121212;padding:32px 16px;font-family:'DM Sans',-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+    <div style="background:#121212;padding:32px 16px;font-family:'Ayphr Sans',-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
       <div style="max-width:480px;margin:0 auto;background:#1a1a1a;border:1px solid #333333;border-radius:12px;padding:24px;">
         <h1 style="margin:0 0 12px;font-size:20px;color:#fbfefb;">Team invitation</h1>
         <p style="margin:0 0 12px;font-size:14px;line-height:1.5;color:#878787;">

@@ -87,7 +87,7 @@ export function createLineGraphConfig({
     responsive: true,
     maintainAspectRatio: false,
     parsing: false as const,
-    font: { family: "'DM Sans', sans-serif" },
+    font: { family: "'Ayphr Sans', sans-serif" },
     animation: animate ? { duration: 250 } : (false as const),
     transitions: {
       zoom: { animation: { duration: 0 } },
