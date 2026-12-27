@@ -10,6 +10,7 @@ import {
 } from './metrics';
 import { runBackgroundTask, scheduleBackgroundTask } from './backgroundTasks';
 import { runDueAssistantAutomations } from './assistantAutomationRunner';
+import { runDueAutomatedReports } from './reports/reportRunner';
 import { evaluateConnectivityAlerts } from './alerts';
 import { sendTrialEndingEmails } from './teamBillingSync';
 import { createLogger } from './logger';
@@ -57,6 +58,7 @@ export function startServerLifecycle(): () => void {
   void runBackgroundTask('process-metrics-refresh', refreshProcessMetrics);
   void runBackgroundTask('domain-reverification', reverifyAllDomains);
   void runBackgroundTask('assistant-automations', runDueAssistantAutomations);
+  void runBackgroundTask('automated-reports', runDueAutomatedReports);
   void runBackgroundTask('device-connectivity-alerts', evaluateConnectivityAlerts);
   void runBackgroundTask('trial-ending-emails', async () => {
     await sendTrialEndingEmails();
@@ -68,6 +70,7 @@ export function startServerLifecycle(): () => void {
     scheduleBackgroundTask('process-metrics-refresh', PROCESS_METRICS_REFRESH_MS, refreshProcessMetrics),
     scheduleBackgroundTask('domain-reverification', DOMAIN_REVERIFY_REFRESH_MS, reverifyAllDomains),
     scheduleBackgroundTask('assistant-automations', 60_000, runDueAssistantAutomations),
+    scheduleBackgroundTask('automated-reports', 60_000, runDueAutomatedReports),
     scheduleBackgroundTask('device-connectivity-alerts', CONNECTIVITY_ALERTS_REFRESH_MS, evaluateConnectivityAlerts),
     scheduleBackgroundTask('trial-ending-emails', TRIAL_ENDING_EMAIL_REFRESH_MS, async () => {
       await sendTrialEndingEmails();

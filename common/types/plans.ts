@@ -39,8 +39,10 @@ export type PlanFeatures = {
   smsAlertingPerMonth: number;
   /** Maximum verified SMS phone numbers a team can configure. */
   maxSmsNumbers: number;
-  /** Automated reporting support (not yet implemented as a feature). */
+  /** Automated reporting support (Pro and Business plans). */
   automatedReports: boolean;
+  /** Maximum number of automated report schedules per team. */
+  maxAutomatedReports: number;
   dataFillMaxPoints: number;
 };
 
@@ -61,6 +63,7 @@ export const PLAN_FEATURES: Record<PlanTier, PlanFeatures> = {
     smsAlertingPerMonth: 0,
     maxSmsNumbers: 0,
     automatedReports: false,
+    maxAutomatedReports: 0,
     dataFillMaxPoints: 1000,
   },
   plus: {
@@ -79,6 +82,7 @@ export const PLAN_FEATURES: Record<PlanTier, PlanFeatures> = {
     smsAlertingPerMonth: 0,
     maxSmsNumbers: 0,
     automatedReports: false,
+    maxAutomatedReports: 0,
     dataFillMaxPoints: 10_000,
   },
   pro: {
@@ -97,6 +101,7 @@ export const PLAN_FEATURES: Record<PlanTier, PlanFeatures> = {
     smsAlertingPerMonth: 50,
     maxSmsNumbers: 1,
     automatedReports: true,
+    maxAutomatedReports: 3,
     dataFillMaxPoints: 500_000,
   },
   business: {
@@ -117,6 +122,7 @@ export const PLAN_FEATURES: Record<PlanTier, PlanFeatures> = {
     smsAlertingPerMonth: 200,
     maxSmsNumbers: 5,
     automatedReports: true,
+    maxAutomatedReports: 10,
     dataFillMaxPoints: 5_000_000,
   },
 };

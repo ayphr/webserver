@@ -426,6 +426,7 @@ export const DashboardPage = () => {
           break;
         case 'automations':
           void queryClient.invalidateQueries({ queryKey: ['assistant', 'automations'] });
+          void queryClient.invalidateQueries({ queryKey: ['reports', 'mine'] });
           break;
         case 'queries':
           void queryClient.invalidateQueries({ queryKey: ['queries', 'saved'] });
@@ -541,6 +542,7 @@ export const DashboardPage = () => {
   }, [activeSuspension, now]);
   const isTeamManager = user?.teamRole === 'manager';
   const canUseAlertsAndWebhooks = user ? getPlanFeaturesForUser(user).alertsAndWebhooks : false;
+  const canUseAutomatedReports = user ? getPlanFeaturesForUser(user).automatedReports : false;
 
   const handleSelfPunishment = async () => {
     try {
@@ -1609,6 +1611,7 @@ export const DashboardPage = () => {
                     isTeamMember={isTeamMember}
                     isTeamManager={isTeamManager}
                     canUseAlertsAndWebhooks={canUseAlertsAndWebhooks}
+                    canUseAutomatedReports={canUseAutomatedReports}
                     onNavigateCredits={() => changeTab('credits')}
                     initialAlertDraft={alertDraft}
                     onConsumeAlertDraft={() => setAlertDraft(null)}

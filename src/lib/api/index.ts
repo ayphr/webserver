@@ -14,6 +14,7 @@ import { createCreditsApi } from './credits';
 import { createTeamsApi } from './teams';
 import { createNotificationsApi } from './notifications';
 import { createIntegrationsApi } from './integrations';
+import { createReportsApi } from './reports';
 import { createAssistantApi } from './assistant';
 import { createQueriesApi } from './queries';
 import { createPoliciesApi } from './policies';
@@ -42,6 +43,7 @@ export type AyphrApiClient = RequestClient & {
   teams: ReturnType<typeof createTeamsApi>;
   notifications: ReturnType<typeof createNotificationsApi>;
   integrations: ReturnType<typeof createIntegrationsApi>;
+  reports: ReturnType<typeof createReportsApi>;
   assistant: ReturnType<typeof createAssistantApi>;
   queries: ReturnType<typeof createQueriesApi>;
   policies: ReturnType<typeof createPoliciesApi>;
@@ -92,6 +94,7 @@ export function createApiClient(config: ApiClientConfig = {}): AyphrApiClient {
     teams: createTeamsApi(client),
     notifications: createNotificationsApi(client),
     integrations: createIntegrationsApi(client),
+    reports: createReportsApi(client),
     assistant: createAssistantApi(client),
     queries: createQueriesApi(client),
     policies: createPoliciesApi(client),

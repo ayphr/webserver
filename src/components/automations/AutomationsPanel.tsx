@@ -9,6 +9,7 @@ import {
   IconBrandDiscord,
   IconBrandSlack,
   IconEdit,
+  IconFileTypePdf,
   IconGauge,
   IconHistory,
   IconMail,
@@ -41,6 +42,7 @@ import { Button, ConfirmDialog, SkeletonRows, Tooltip } from '../common';
 import { IntegrationsPanel } from '../integrations';
 import { UnifiedRuleModal, type AlertDraft, type RuleModalTarget, type SaveAlertPayload } from './UnifiedRuleModal';
 import { RuleDetailsModal } from './RuleDetailsModal';
+import { ReportsTab } from './ReportsTab';
 import './AutomationsPanel.css';
 
 type FilterKind = 'all' | 'threshold' | 'iris' | 'firing' | 'paused';
@@ -91,6 +93,7 @@ export function AutomationsPanel({
   isTeamMember,
   isTeamManager,
   canUseAlertsAndWebhooks,
+  canUseAutomatedReports,
   onNavigateCredits,
   initialAlertDraft = null,
   onConsumeAlertDraft,
@@ -100,6 +103,7 @@ export function AutomationsPanel({
   isTeamMember: boolean;
   isTeamManager: boolean;
   canUseAlertsAndWebhooks: boolean;
+  canUseAutomatedReports: boolean;
   onNavigateCredits: () => void;
   initialAlertDraft?: AlertDraft | null;
   onConsumeAlertDraft?: () => void;
@@ -145,6 +149,7 @@ export function AutomationsPanel({
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<FilterKind>('all');
   const [modalTarget, setModalTarget] = useState<RuleModalTarget>(null);
+  const [reportsModalOpen, setReportsModalOpen] = useState(false);
   const [detailsAlert, setDetailsAlert] = useState<DeviceAlert | null>(null);
   const [activityView, setActivityView] = useState<'recent' | 'archived'>('recent');
   const [archivedIds, setArchivedIds] = useState<Set<string>>(() => {
@@ -431,6 +436,17 @@ export function AutomationsPanel({
           <button
             type="button"
             role="tab"
+            aria-selected={activeTab === 'reports'}
+            className={`ui-tab ${activeTab === 'reports' ? 'ui-tab--active' : ''}`}
+            onClick={() => onTabChange('reports')}
+          >
+            <IconFileTypePdf size={15} strokeWidth={1.5} />
+            <span>Reports</span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
             aria-selected={activeTab === 'activity'}
             className={`ui-tab ${activeTab === 'activity' ? 'ui-tab--active' : ''}`}
             onClick={() => onTabChange('activity')}
@@ -445,6 +461,13 @@ export function AutomationsPanel({
           <Button variant="primary" onClick={() => setModalTarget({ kind: 'create' })}>
             <IconPlus size={15} strokeWidth={1.5} />
             New rule
+          </Button>
+        )}
+
+        {activeTab === 'reports' && isTeamMember && isTeamManager && canUseAutomatedReports && (
+          <Button variant="primary" onClick={() => setReportsModalOpen(true)}>
+            <IconPlus size={15} strokeWidth={1.5} />
+            New report
           </Button>
         )}
       </div>
@@ -792,6 +815,18 @@ export function AutomationsPanel({
             <IntegrationsPanel isManager={isTeamManager} />
           )}
         </>
+      )}
+
+      {activeTab === 'reports' && (
+        <ReportsTab
+          isTeamMember={isTeamMember}
+          isTeamManager={isTeamManager}
+          canUseAutomatedReports={canUseAutomatedReports}
+          devices={devices}
+          onNavigateCredits={onNavigateCredits}
+          createModalOpen={reportsModalOpen}
+          onCloseCreateModal={() => setReportsModalOpen(false)}
+        />
       )}
 
       {activeTab === 'activity' && (

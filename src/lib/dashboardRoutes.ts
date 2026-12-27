@@ -32,7 +32,7 @@ export type DeviceDetailTab = (typeof DEVICE_DETAIL_TABS)[number];
 export const TEAM_SECTIONS = ['members', 'usage', 'stats', 'audit', 'settings'] as const;
 export type TeamSection = (typeof TEAM_SECTIONS)[number];
 
-export const AUTOMATIONS_SECTIONS = ['rules', 'integrations', 'activity'] as const;
+export const AUTOMATIONS_SECTIONS = ['rules', 'integrations', 'reports', 'activity'] as const;
 export type AutomationsSection = (typeof AUTOMATIONS_SECTIONS)[number];
 
 export const LOCATION_DETAIL_TABS = ['overview', 'devices', 'settings'] as const;

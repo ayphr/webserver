@@ -35,6 +35,7 @@ import {
   ASSISTANT_ATTACHMENTS_COLLECTION,
   ASSISTANT_MEMORIES_COLLECTION,
   ASSISTANT_AUTOMATIONS_COLLECTION,
+  AUTOMATED_REPORTS_COLLECTION,
   TEAMS_COLLECTION,
   TEAM_INVITES_COLLECTION,
   TEAM_AUDIT_LOGS_COLLECTION,
@@ -207,6 +208,7 @@ export interface Collections {
   assistantAttachments: Collection<AssistantAttachmentDocument>;
   assistantMemories: Collection<AssistantMemoryDocument>;
   assistantAutomations: Collection<AssistantAutomationDocument>;
+  automatedReports: Collection<AutomatedReportDocument>;
   rateLimits: Collection<RateLimitBucket>;
   passkeys: Collection<PasskeyCredential>;
   webauthnChallenges: Collection<WebAuthnChallenge>;
@@ -336,6 +338,45 @@ export type AssistantAutomationDocument = {
     summary?: string;
     error?: string;
   }>;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+export type AutomatedReportDocument = {
+  id: string;
+  teamId: string;
+  name: string;
+  enabled: boolean;
+  schedule: {
+    frequency: 'daily' | 'weekly' | 'monthly';
+    hour: number;
+    minute: number;
+    dayOfWeek?: number;
+    dayOfMonth?: number;
+    timezone: string;
+  };
+  recipientMemberUuids: string[];
+  deviceSerials: number[];
+  sections: Array<'summary' | 'uptime' | 'alerts' | 'metrics'>;
+  nextRunAt: Date;
+  leaseUntil?: Date | null;
+  leaseToken?: string;
+  lastRunAt?: Date;
+  lastRunStatus?: 'running' | 'success' | 'error';
+  lastRunError?: string;
+  runs?: Array<{
+    id: string;
+    startedAt: Date;
+    finishedAt: Date;
+    status: 'success' | 'error';
+    periodStart: Date;
+    periodEnd: Date;
+    recipientCount: number;
+    deliveredCount: number;
+    skippedCount: number;
+    error?: string;
+  }>;
+  createdByUuid: string;
   createdAt: Date;
   updatedAt: Date;
 };
@@ -514,6 +555,7 @@ export async function setupCollections(db: Db): Promise<Collections> {
     assistantAttachments: db.collection<AssistantAttachmentDocument>(ASSISTANT_ATTACHMENTS_COLLECTION),
     assistantMemories: db.collection<AssistantMemoryDocument>(ASSISTANT_MEMORIES_COLLECTION),
     assistantAutomations: db.collection<AssistantAutomationDocument>(ASSISTANT_AUTOMATIONS_COLLECTION),
+    automatedReports: db.collection<AutomatedReportDocument>(AUTOMATED_REPORTS_COLLECTION),
     rateLimits: db.collection<RateLimitBucket>(RATE_LIMITS_COLLECTION),
     passkeys: db.collection<PasskeyCredential>(PASSKEYS_COLLECTION),
     webauthnChallenges: db.collection<WebAuthnChallenge>(WEBAUTHN_CHALLENGES_COLLECTION),
@@ -586,6 +628,9 @@ export async function setupCollections(db: Db): Promise<Collections> {
     [ASSISTANT_AUTOMATIONS_COLLECTION, () => cols.assistantAutomations.createIndex({ id: 1 }, { unique: true })],
     [ASSISTANT_AUTOMATIONS_COLLECTION, () => cols.assistantAutomations.createIndex({ userUuid: 1, updatedAt: -1 })],
     [ASSISTANT_AUTOMATIONS_COLLECTION, () => cols.assistantAutomations.createIndex({ enabled: 1, nextRunAt: 1, leaseUntil: 1 })],
+    [AUTOMATED_REPORTS_COLLECTION, () => cols.automatedReports.createIndex({ id: 1 }, { unique: true })],
+    [AUTOMATED_REPORTS_COLLECTION, () => cols.automatedReports.createIndex({ teamId: 1, updatedAt: -1 })],
+    [AUTOMATED_REPORTS_COLLECTION, () => cols.automatedReports.createIndex({ enabled: 1, nextRunAt: 1, leaseUntil: 1 })],
     [ALERTS_COLLECTION, () => cols.alerts.createIndex({ id: 1 }, { unique: true })],
     [ALERTS_COLLECTION, () => cols.alerts.createIndex({ serial: 1, teamId: 1, createdAt: -1 })],
     [ALERTS_COLLECTION, () => cols.alerts.createIndex({ teamId: 1, createdAt: -1 })],

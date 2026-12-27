@@ -5,6 +5,7 @@ import { getTeamContext } from './teamContext';
 
 const ALERTS_PLAN_ERROR = 'Alerts and webhooks require a Plus or team plan';
 const SMS_PLAN_ERROR = 'SMS alerting requires a Pro or Business plan';
+const REPORTS_PLAN_ERROR = 'Automated reports require a Pro or Business plan';
 
 /** Plan features for the scope a user is operating in (their team, or free). */
 export function getTeamPlanFeatures(team: Team | null): PlanFeatures {
@@ -32,6 +33,14 @@ export function teamSupportsSmsAlerting(team: Team | null): boolean {
   return features.smsAlertingPerMonth > 0 && features.maxSmsNumbers > 0;
 }
 
+export function teamSupportsAutomatedReports(team: Team | null): boolean {
+  return getTeamPlanFeatures(team).automatedReports;
+}
+
+export function getTeamMaxAutomatedReports(team: Team | null): number {
+  return getTeamPlanFeatures(team).maxAutomatedReports;
+}
+
 /** Shared 403 guard for every alerts/integrations endpoint. */
 export async function requireAlertsAndWebhooksPlan(user: User): Promise<Response | null> {
   const { team } = await getTeamContext(user);
@@ -42,4 +51,10 @@ export async function requireAlertsAndWebhooksPlan(user: User): Promise<Response
 export async function requireSmsAlertingPlan(user: User): Promise<Response | null> {
   const { team } = await getTeamContext(user);
   return teamSupportsSmsAlerting(team) ? null : json({ error: SMS_PLAN_ERROR }, 403);
+}
+
+/** Shared 403 guard for automated reporting endpoints. */
+export async function requireAutomatedReportsPlan(user: User): Promise<Response | null> {
+  const { team } = await getTeamContext(user);
+  return teamSupportsAutomatedReports(team) ? null : json({ error: REPORTS_PLAN_ERROR }, 403);
 }

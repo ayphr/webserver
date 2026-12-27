@@ -73,6 +73,7 @@ export const ASSISTANT_STATES_COLLECTION = 'assistant_states';
 export const ASSISTANT_ATTACHMENTS_COLLECTION = 'assistant_attachments';
 export const ASSISTANT_MEMORIES_COLLECTION = 'assistant_memories';
 export const ASSISTANT_AUTOMATIONS_COLLECTION = 'assistant_automations';
+export const AUTOMATED_REPORTS_COLLECTION = 'automated_reports';
 export const TEAMS_COLLECTION = 'teams';
 export const TEAM_INVITES_COLLECTION = 'team_invites';
 export const TEAM_AUDIT_LOGS_COLLECTION = 'team_audit_logs';

@@ -5,11 +5,19 @@ const log = createLogger('email');
 
 const RESEND_SEND_ENDPOINT = 'https://api.resend.com/emails';
 
+export type EmailAttachment = {
+  filename: string;
+  /** Base64-encoded file content. */
+  content: string;
+  contentType?: string;
+};
+
 export type SendEmailOptions = {
   to: string;
   subject: string;
   html: string;
   text: string;
+  attachments?: EmailAttachment[];
 };
 
 export type SendEmailResult = { sent: true } | { sent: false; reason: 'not_configured' | 'send_failed' };
@@ -25,19 +33,28 @@ export async function sendEmail(options: SendEmailOptions): Promise<SendEmailRes
   }
 
   try {
+    const payload: Record<string, unknown> = {
+      from: RESEND_FROM_EMAIL,
+      to: [options.to],
+      subject: options.subject,
+      html: options.html,
+      text: options.text,
+    };
+    if (options.attachments && options.attachments.length > 0) {
+      payload.attachments = options.attachments.map((a) => ({
+        filename: a.filename,
+        content: a.content,
+        ...(a.contentType ? { content_type: a.contentType } : {}),
+      }));
+    }
+
     const response = await fetch(RESEND_SEND_ENDPOINT, {
       method: 'POST',
       headers: {
         'Authorization': `Bearer ${RESEND_API_KEY}`,
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({
-        from: RESEND_FROM_EMAIL,
-        to: [options.to],
-        subject: options.subject,
-        html: options.html,
-        text: options.text,
-      }),
+      body: JSON.stringify(payload),
     });
 
     if (!response.ok) {

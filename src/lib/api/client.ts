@@ -15,6 +15,8 @@ export type RequestOptions = Omit<RequestInit, 'body'> & {
   auth?: boolean;
   /** Return the response body verbatim instead of parsing JSON. */
   raw?: boolean;
+  /** Return the response body as a Blob (e.g. PDF preview downloads). */
+  blob?: boolean;
   /** Skip automatically surfacing 5xx and network failures in the global error banner. */
   suppressErrorBanner?: boolean;
 };
@@ -136,9 +138,11 @@ export function createRequestClient(config: ApiClientConfig = {}) {
 
     // Raw exports are already the exact text we want to hand to the browser.
     // Errors still go through the regular parser so messages and 429/401 handling stay intact.
-    const responseBody = response.ok && options.raw
-      ? await response.text()
-      : await readResponseBody(response);
+    const responseBody = response.ok && options.blob
+      ? await response.blob()
+      : response.ok && options.raw
+        ? await response.text()
+        : await readResponseBody(response);
 
     if (!response.ok) {
       const errorMessage = typeof responseBody === 'string'
@@ -178,11 +182,16 @@ export function createRequestClient(config: ApiClientConfig = {}) {
     return request<string>(path, { ...options, raw: true });
   }
 
+  async function requestBlob(path: string, options: RequestOptions = {}) {
+    return request<Blob>(path, { ...options, blob: true });
+  }
+
   return {
     baseUrl,
     requestJson,
     requestText,
     requestRawText,
+    requestBlob,
   };
 }
 

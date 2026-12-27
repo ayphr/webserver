@@ -159,6 +159,14 @@ import {
   handleAssistantAutomationRunNow,
   handleAssistantAutomationUpdate,
 } from './routes/assistantAutomations';
+import {
+  handleReportsList,
+  handleReportCreate,
+  handleReportUpdate,
+  handleReportDelete,
+  handleReportSendNow,
+  handleReportPreviewPdf,
+} from './routes/reports';
 import { handleAssistantSuggestionGet } from './routes/assistantSuggestion';
 import { handleStripeWebhook } from './routes/subscriptions';
 import { handleGetPolicies, handlePublishPolicies } from './routes/policies';
@@ -285,6 +293,12 @@ const ROUTES: readonly RouteDefinition[] = [
   { method: 'PATCH', path: '/api/assistant/automations/:id', handle: handleAssistantAutomationUpdate },
   { method: 'DELETE', path: '/api/assistant/automations/:id', handle: handleAssistantAutomationDelete },
   { method: 'POST', path: '/api/assistant/automations/:id/run', handle: handleAssistantAutomationRunNow },
+  { method: 'GET', path: '/api/reports', handle: handleReportsList },
+  { method: 'POST', path: '/api/reports', handle: handleReportCreate },
+  { method: 'PATCH', path: '/api/reports/:id', handle: handleReportUpdate },
+  { method: 'DELETE', path: '/api/reports/:id', handle: handleReportDelete },
+  { method: 'POST', path: '/api/reports/:id/send-now', handle: handleReportSendNow },
+  { method: 'GET', path: '/api/reports/:id/preview', handle: handleReportPreviewPdf },
   { method: 'GET', path: '/api/users/:uuid', handle: handleUserByUuid },
   { method: 'PATCH', path: '/api/users/me/username', handle: handleUsernameChange },
 
