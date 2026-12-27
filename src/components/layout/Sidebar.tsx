@@ -21,7 +21,7 @@ import {
 import { useDroppable } from '@dnd-kit/core';
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { UsernameDisplay } from '../common';
+import { Tooltip, UsernameDisplay } from '../common';
 import { ConfirmDialog } from '../common/Dialog';
 
 import { useQuery } from '@tanstack/react-query';
@@ -339,6 +339,10 @@ export const Sidebar: React.FC<Props> = ({
     }
   }, []);
   const accountMenuId = useId();
+  const isCollapsed = !pinned && !mobileOpen;
+  const withCollapsedTooltip = (content: string, node: React.ReactElement, key?: string) => (
+    isCollapsed ? <Tooltip key={key} content={content}>{node}</Tooltip> : node
+  );
   const accountTooltip = `Account menu for ${username}`;
   const notificationsLabel = unreadNotifications > 0
     ? `Notifications (${unreadNotifications})`
@@ -492,20 +496,21 @@ export const Sidebar: React.FC<Props> = ({
     >
       <div className="n-sidebar__top">
         {!pinned && !mobileOpen && onTogglePinned ? (
-          <button
-            type="button"
-            className="n-sidebar__brand n-sidebar__brand--expand sq-pill"
-            onClick={onTogglePinned}
-            aria-label="Expand sidebar"
-            title="Expand sidebar"
-          >
-            <span className="n-sidebar__logo-wrap" aria-hidden="true">
-              <img src={logo} alt="" className="n-sidebar__logo" />
-              <span className="n-sidebar__expand-icon">
-                <IconLayoutSidebar size={16} strokeWidth={1.5} />
+          <Tooltip content="Expand sidebar">
+            <button
+              type="button"
+              className="n-sidebar__brand n-sidebar__brand--expand sq-pill"
+              onClick={onTogglePinned}
+              aria-label="Expand sidebar"
+            >
+              <span className="n-sidebar__logo-wrap" aria-hidden="true">
+                <img src={logo} alt="" className="n-sidebar__logo" />
+                <span className="n-sidebar__expand-icon">
+                  <IconLayoutSidebar size={16} strokeWidth={1.5} />
+                </span>
               </span>
-            </span>
-          </button>
+            </button>
+          </Tooltip>
         ) : (
           <div className="n-sidebar__brand">
             <img src={logo} alt="Ayphr" className="n-sidebar__logo" />
@@ -518,7 +523,6 @@ export const Sidebar: React.FC<Props> = ({
             className="n-sidebar__collapse-btn sq-pill"
             onClick={onTogglePinned}
             aria-label="Collapse sidebar"
-            title="Collapse sidebar"
           >
             <IconLayoutSidebar size={16} strokeWidth={1.5} />
           </button>
@@ -624,26 +628,34 @@ export const Sidebar: React.FC<Props> = ({
           >
             {isSuspended ? (
               <>
-                <button
-                  className={`n-sidebar__tab ${activeTab === 'appeal' ? '' : 'active sq-border'}`}
-                  type="button"
-                  onClick={() => onChange('overview')}
-                  aria-label="Suspension"
-                  aria-current={activeTab !== 'appeal' ? 'page' : undefined}
-                >
-                  <span className="n-sidebar__icon" aria-hidden="true">{iconFor('suspension')}</span>
-                  <span className="n-sidebar__label">Suspension</span>
-                </button>
-                <button
-                  className={`n-sidebar__tab ${activeTab === 'appeal' ? 'active sq-border' : ''}`}
-                  type="button"
-                  onClick={() => onChange('appeal')}
-                  aria-label="Appeal"
-                  aria-current={activeTab === 'appeal' ? 'page' : undefined}
-                >
-                  <span className="n-sidebar__icon" aria-hidden="true">{iconFor('appeal')}</span>
-                  <span className="n-sidebar__label">Appeal</span>
-                </button>
+                {withCollapsedTooltip(
+                  'Suspension',
+                  <button
+                    className={`n-sidebar__tab ${activeTab === 'appeal' ? '' : 'active sq-border'}`}
+                    type="button"
+                    onClick={() => onChange('overview')}
+                    aria-label="Suspension"
+                    aria-current={activeTab !== 'appeal' ? 'page' : undefined}
+                  >
+                    <span className="n-sidebar__icon" aria-hidden="true">{iconFor('suspension')}</span>
+                    <span className="n-sidebar__label">Suspension</span>
+                  </button>,
+                  'suspension',
+                )}
+                {withCollapsedTooltip(
+                  'Appeal',
+                  <button
+                    className={`n-sidebar__tab ${activeTab === 'appeal' ? 'active sq-border' : ''}`}
+                    type="button"
+                    onClick={() => onChange('appeal')}
+                    aria-label="Appeal"
+                    aria-current={activeTab === 'appeal' ? 'page' : undefined}
+                  >
+                    <span className="n-sidebar__icon" aria-hidden="true">{iconFor('appeal')}</span>
+                    <span className="n-sidebar__label">Appeal</span>
+                  </button>,
+                  'appeal',
+                )}
               </>
             ) : isCustomising ? (
               <SortableContext
@@ -668,14 +680,13 @@ export const Sidebar: React.FC<Props> = ({
             ) : (
               navTabs.map((t) => {
                 const isActive = activeTab === t.id;
-                return (
+                const btn = (
                   <button
-                    key={t.id}
+                    key={isCollapsed ? undefined : t.id}
                     className={`n-sidebar__tab ${isActive ? 'active sq-border' : 'sq-pill'} ${t.id === 'assistant' ? 'n-sidebar__tab--iris' : ''}`}
                     onClick={() => onChange(t.id)}
                     type="button"
                     aria-label={t.name}
-                    title={t.name}
                     aria-current={isActive ? 'page' : undefined}
                     onMouseEnter={() => preloadDashboardTab(t.id)}
                     onFocus={() => preloadDashboardTab(t.id)}
@@ -683,12 +694,13 @@ export const Sidebar: React.FC<Props> = ({
                     <span className="n-sidebar__icon" aria-hidden="true">{iconFor(t.id)}</span>
                     <span className="n-sidebar__label">{t.name}</span>
                     {(navCounts[t.id] ?? 0) > 0 && (
-                      <span className="n-sidebar__count" title={navCounts[t.id].toLocaleString()}>
+                      <span className="n-sidebar__count">
                         {formatCompactCount(navCounts[t.id])}
                       </span>
                     )}
                   </button>
                 );
+                return withCollapsedTooltip(t.name, btn, t.id);
               })
             )}
           </nav>
@@ -720,14 +732,13 @@ export const Sidebar: React.FC<Props> = ({
                 ) : (
                   staffTabs.map((t) => {
                     const isActive = activeTab === t.id;
-                    return (
+                    const btn = (
                       <button
-                        key={t.id}
+                        key={isCollapsed ? undefined : t.id}
                         className={`n-sidebar__tab ${isActive ? 'active sq-border' : 'sq-pill'}`}
                         onClick={() => onChange(t.id)}
                         type="button"
                         aria-label={t.name}
-                        title={t.name}
                         aria-current={isActive ? 'page' : undefined}
                         onMouseEnter={() => preloadDashboardTab(t.id)}
                         onFocus={() => preloadDashboardTab(t.id)}
@@ -735,12 +746,13 @@ export const Sidebar: React.FC<Props> = ({
                         <span className="n-sidebar__icon" aria-hidden="true">{iconFor(t.id)}</span>
                         <span className="n-sidebar__label">{t.name}</span>
                         {(navCounts[t.id] ?? 0) > 0 && (
-                          <span className="n-sidebar__count" title={navCounts[t.id].toLocaleString()}>
+                          <span className="n-sidebar__count">
                             {formatCompactCount(navCounts[t.id])}
                           </span>
                         )}
                       </button>
                     );
+                    return withCollapsedTooltip(t.name, btn, t.id);
                   })
                 )}
               </nav>
@@ -776,7 +788,6 @@ export const Sidebar: React.FC<Props> = ({
                       type="button"
                       className="n-sidebar__recent-item sq-pill"
                       onClick={() => !isCustomising && onOpenDevice?.(device.serial)}
-                      title={device.name?.trim() || `Device ${device.serial}`}
                       disabled={isCustomising}
                     >
                       <span
@@ -800,7 +811,6 @@ export const Sidebar: React.FC<Props> = ({
                   type="button"
                   className="n-sidebar__recent-item sq-pill"
                   onClick={() => !isCustomising && onOpenChat?.(chat.id)}
-                  title={chat.title}
                   disabled={isCustomising}
                 >
                   <span className="n-sidebar__dot" style={{ backgroundColor: '#a78bfa' }} aria-hidden="true" />
@@ -871,22 +881,24 @@ export const Sidebar: React.FC<Props> = ({
         aria-hidden={!hasUnread}
       >
         <div className="n-sidebar__unread-slot-inner">
-          <button
-            type="button"
-            className="n-sidebar__unread-indicator sq-border"
-            onClick={() => onChange('notifications')}
-            tabIndex={hasUnread ? 0 : -1}
-            aria-label={`${displayUnread} unread notification${displayUnread === 1 ? '' : 's'}. Open notifications`}
-            title={`${displayUnread} unread notification${displayUnread === 1 ? '' : 's'}`}
-          >
-            <span className="n-sidebar__icon" aria-hidden="true">
-              <IconBell size={16} strokeWidth={1.5} className="n-sidebar__unread-bell" />
-            </span>
-            <span className="n-sidebar__unread-text">Notifications</span>
-            <span className="n-sidebar__unread-count" aria-hidden="true">
-              {formatCompactCount(displayUnread)}
-            </span>
-          </button>
+          {withCollapsedTooltip(
+            `${displayUnread} unread notification${displayUnread === 1 ? '' : 's'}`,
+            <button
+              type="button"
+              className="n-sidebar__unread-indicator sq-border"
+              onClick={() => onChange('notifications')}
+              tabIndex={hasUnread ? 0 : -1}
+              aria-label={`${displayUnread} unread notification${displayUnread === 1 ? '' : 's'}. Open notifications`}
+            >
+              <span className="n-sidebar__icon" aria-hidden="true">
+                <IconBell size={16} strokeWidth={1.5} className="n-sidebar__unread-bell" />
+              </span>
+              <span className="n-sidebar__unread-text">Notifications</span>
+              <span className="n-sidebar__unread-count" aria-hidden="true">
+                {formatCompactCount(displayUnread)}
+              </span>
+            </button>,
+          )}
         </div>
       </div>
 
@@ -901,34 +913,37 @@ export const Sidebar: React.FC<Props> = ({
           accountButtonRef.current?.focus();
         }}
       >
-        <button
-          ref={accountButtonRef}
-          type="button"
-          className="n-sidebar__accountButton sq-pill"
-          onClick={() => {
-            if (!pinned && onRequestExpand) {
-              onRequestExpand();
-              if (expandMenuTimerRef.current !== null) {
-                window.clearTimeout(expandMenuTimerRef.current);
+        {withCollapsedTooltip(
+          accountTooltip,
+          <button
+            ref={accountButtonRef}
+            type="button"
+            className="n-sidebar__accountButton sq-pill"
+            onClick={() => {
+              if (!pinned && onRequestExpand) {
+                onRequestExpand();
+                if (expandMenuTimerRef.current !== null) {
+                  window.clearTimeout(expandMenuTimerRef.current);
+                }
+                expandMenuTimerRef.current = window.setTimeout(() => {
+                  setIsAccountMenuOpen(true);
+                  expandMenuTimerRef.current = null;
+                }, 160);
+                return;
               }
-              expandMenuTimerRef.current = window.setTimeout(() => {
-                setIsAccountMenuOpen(true);
-                expandMenuTimerRef.current = null;
-              }, 160);
-              return;
-            }
-            setIsAccountMenuOpen((open) => !open);
-            if (isAccountMenuOpen) setIsSwitchSubmenuOpen(false);
-          }}
-          aria-expanded={isAccountMenuOpen}
-          aria-controls={accountMenuId}
-          aria-label={accountTooltip}
-        >
-          <UsernameDisplay username={username} badges={badges} country={country ?? undefined} avatarUrl={avatarUrl} avatarSize={26} />
-          <span className={`n-sidebar__accountChevron ${isAccountMenuOpen ? 'is-open' : ''}`} aria-hidden="true">
-            <IconChevronDown size={16} strokeWidth={1.5} />
-          </span>
-        </button>
+              setIsAccountMenuOpen((open) => !open);
+              if (isAccountMenuOpen) setIsSwitchSubmenuOpen(false);
+            }}
+            aria-expanded={isAccountMenuOpen}
+            aria-controls={accountMenuId}
+            aria-label={accountTooltip}
+          >
+            <UsernameDisplay username={username} badges={badges} country={country ?? undefined} avatarUrl={avatarUrl} avatarSize={26} />
+            <span className={`n-sidebar__accountChevron ${isAccountMenuOpen ? 'is-open' : ''}`} aria-hidden="true">
+              <IconChevronDown size={16} strokeWidth={1.5} />
+            </span>
+          </button>,
+        )}
 
         {isAccountMenuOpen && (
           <div

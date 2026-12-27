@@ -1012,6 +1012,12 @@
   pointer-events: none;
 }
 
+.n-sidebar--collapsed .n-sidebar__tabs > .ayphr-tooltip-target,
+.n-sidebar--collapsed .n-sidebar__unread-slot-inner > .ayphr-tooltip-target,
+.n-sidebar--collapsed .n-sidebar__accountDisplay > .ayphr-tooltip-target {
+  width: 100%;
+}
+
 .n-sidebar__mobile-close {
   display: none;
   align-items: center;
