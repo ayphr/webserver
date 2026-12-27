@@ -45,6 +45,11 @@
     color: var(--text-dim);
   }
 
+  &[type='time'],
+  &[type='datetime-local'] {
+    color-scheme: dark;
+  }
+
   &:hover:not(:disabled) {
     border-color: var(--border-control-hover);
   }

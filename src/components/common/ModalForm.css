@@ -37,7 +37,9 @@
 }
 
 .modal-form__input[type='datetime-local'],
-.modal-form__section .input[type='datetime-local'] {
+.modal-form__input[type='time'],
+.modal-form__section .input[type='datetime-local'],
+.modal-form__section .input[type='time'] {
   color-scheme: dark;
 }
 

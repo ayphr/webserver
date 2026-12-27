@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { IconCheck, IconCpu, IconUser } from '@tabler/icons-react';
 import {
   REPORT_FREQUENCIES,
   REPORT_SECTIONS,
@@ -10,17 +11,22 @@ import {
   type ReportSection,
   type TeamMember,
 } from '@common';
-import { Button, Modal } from '../common';
+import { Button, Checkbox, Input, Modal, Select } from '../common';
 
 const WEEKDAYS = [
-  { value: 0, label: 'Sunday' },
-  { value: 1, label: 'Monday' },
-  { value: 2, label: 'Tuesday' },
-  { value: 3, label: 'Wednesday' },
-  { value: 4, label: 'Thursday' },
-  { value: 5, label: 'Friday' },
-  { value: 6, label: 'Saturday' },
-] as const;
+  { value: '0', label: 'Sunday' },
+  { value: '1', label: 'Monday' },
+  { value: '2', label: 'Tuesday' },
+  { value: '3', label: 'Wednesday' },
+  { value: '4', label: 'Thursday' },
+  { value: '5', label: 'Friday' },
+  { value: '6', label: 'Saturday' },
+];
+
+const FREQUENCY_OPTIONS = REPORT_FREQUENCIES.map((f) => ({
+  value: f,
+  label: f.charAt(0).toUpperCase() + f.slice(1),
+}));
 
 const COMMON_TIMEZONES = [
   'Australia/Sydney',
@@ -78,7 +84,7 @@ export function ReportModal({
     const local = getDefaultTimezone();
     const set = new Set([local, ...COMMON_TIMEZONES]);
     if (editing?.schedule.timezone) set.add(editing.schedule.timezone);
-    return [...set];
+    return [...set].map((tz) => ({ value: tz, label: tz }));
   }, [editing?.schedule.timezone]);
 
   useEffect(() => {
@@ -181,179 +187,186 @@ export function ReportModal({
       size="md"
       showCancel={false}
     >
-      <form className="modal-form" onSubmit={(e) => void handleSubmit(e)}>
-        <div className="modal-form__group">
-          <label className="modal-form__label" htmlFor="report-name">Report name</label>
-          <input
+      <form className="rule-builder" onSubmit={(e) => void handleSubmit(e)}>
+        {error && (
+          <p className="automations-panel__error" role="alert">
+            {error}
+          </p>
+        )}
+
+        <div className="rule-builder__field">
+          <label className="rule-builder__label" htmlFor="report-name">
+            Report name
+          </label>
+          <Input
             id="report-name"
-            type="text"
-            className="modal-form__input"
-            placeholder="e.g. Weekly Fleet Summary"
             value={name}
+            placeholder="e.g. Weekly Fleet Summary"
             maxLength={100}
             onChange={(e) => setName(e.target.value)}
+            fullWidth
             required
           />
         </div>
 
-        <div className="modal-form__row">
-          <div className="modal-form__group">
-            <label className="modal-form__label" htmlFor="report-frequency">Frequency</label>
-            <select
-              id="report-frequency"
-              className="modal-form__input"
-              value={frequency}
-              onChange={(e) => setFrequency(e.target.value as ReportFrequency)}
-            >
-              {REPORT_FREQUENCIES.map((f) => (
-                <option key={f} value={f}>
-                  {f.charAt(0).toUpperCase() + f.slice(1)}
-                </option>
-              ))}
-            </select>
-          </div>
+        <div className="rule-builder__section">
+          <span className="rule-builder__label">Schedule</span>
 
-          {frequency === 'weekly' && (
-            <div className="modal-form__group">
-              <label className="modal-form__label" htmlFor="report-dow">Day of week</label>
-              <select
-                id="report-dow"
-                className="modal-form__input"
-                value={dayOfWeek}
-                onChange={(e) => setDayOfWeek(Number(e.target.value))}
-              >
-                {WEEKDAYS.map((d) => (
-                  <option key={d.value} value={d.value}>{d.label}</option>
-                ))}
-              </select>
-            </div>
-          )}
-
-          {frequency === 'monthly' && (
-            <div className="modal-form__group">
-              <label className="modal-form__label" htmlFor="report-dom">Day of month</label>
-              <input
-                id="report-dom"
-                type="number"
-                min={1}
-                max={28}
-                className="modal-form__input"
-                value={dayOfMonth}
-                onChange={(e) => setDayOfMonth(Number(e.target.value))}
+          <div className={frequency === 'daily' ? 'rule-builder__field' : 'rule-builder__row-2'}>
+            <div className="rule-builder__field">
+              <label className="rule-builder__tol-label" htmlFor="report-frequency">
+                Frequency
+              </label>
+              <Select
+                id="report-frequency"
+                fullWidth
+                value={frequency}
+                onChange={(e) => setFrequency(e.target.value as ReportFrequency)}
+                options={FREQUENCY_OPTIONS}
               />
             </div>
-          )}
-        </div>
 
-        <div className="modal-form__row">
-          <div className="modal-form__group">
-            <label className="modal-form__label" htmlFor="report-time">Send time</label>
-            <input
-              id="report-time"
-              type="time"
-              className="modal-form__input"
-              value={time}
-              onChange={(e) => setTime(e.target.value)}
-            />
-          </div>
-
-          <div className="modal-form__group">
-            <label className="modal-form__label" htmlFor="report-tz">Timezone</label>
-            <select
-              id="report-tz"
-              className="modal-form__input"
-              value={timezone}
-              onChange={(e) => setTimezone(e.target.value)}
-            >
-              {timezoneOptions.map((tz) => (
-                <option key={tz} value={tz}>{tz}</option>
-              ))}
-            </select>
-          </div>
-        </div>
-
-        <div className="modal-form__group">
-          <span className="modal-form__label">Content sections</span>
-          <div style={{ display: 'grid', gap: 8 }}>
-            {REPORT_SECTIONS.map((sec) => {
-              const checked = sections.includes(sec);
-              return (
-                <label
-                  key={sec}
-                  style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: 13 }}
-                >
-                  <input
-                    type="checkbox"
-                    checked={checked}
-                    onChange={() => toggleSection(sec)}
-                  />
-                  <span>{REPORT_SECTION_LABELS[sec]}</span>
+            {frequency === 'weekly' && (
+              <div className="rule-builder__field">
+                <label className="rule-builder__tol-label" htmlFor="report-dow">
+                  Day of week
                 </label>
-              );
-            })}
+                <Select
+                  id="report-dow"
+                  fullWidth
+                  value={String(dayOfWeek)}
+                  onChange={(e) => setDayOfWeek(Number(e.target.value))}
+                  options={WEEKDAYS}
+                />
+              </div>
+            )}
+
+            {frequency === 'monthly' && (
+              <div className="rule-builder__field">
+                <label className="rule-builder__tol-label" htmlFor="report-dom">
+                  Day of month
+                </label>
+                <Input
+                  id="report-dom"
+                  type="number"
+                  min={1}
+                  max={28}
+                  value={String(dayOfMonth)}
+                  onChange={(e) => setDayOfMonth(Number(e.target.value))}
+                  fullWidth
+                />
+              </div>
+            )}
+          </div>
+
+          <div className="rule-builder__row-2">
+            <div className="rule-builder__field">
+              <label className="rule-builder__tol-label" htmlFor="report-time">
+                Send time
+              </label>
+              <Input
+                id="report-time"
+                type="time"
+                value={time}
+                onChange={(e) => setTime(e.target.value)}
+                fullWidth
+              />
+            </div>
+
+            <div className="rule-builder__field">
+              <label className="rule-builder__tol-label" htmlFor="report-tz">
+                Timezone
+              </label>
+              <Select
+                id="report-tz"
+                fullWidth
+                value={timezone}
+                onChange={(e) => setTimezone(e.target.value)}
+                options={timezoneOptions}
+              />
+            </div>
           </div>
         </div>
 
-        <div className="modal-form__group">
-          <span className="modal-form__label">Recipients (team members)</span>
-          <p className="modal-form__hint">PDF reports are emailed to each selected member&apos;s verified account email.</p>
+        <div className="rule-builder__section">
+          <span className="rule-builder__label">Content sections</span>
+          <div className="rule-builder__field">
+            {REPORT_SECTIONS.map((sec) => (
+              <Checkbox
+                key={sec}
+                label={REPORT_SECTION_LABELS[sec]}
+                checked={sections.includes(sec)}
+                onChange={() => toggleSection(sec)}
+              />
+            ))}
+          </div>
+        </div>
+
+        <div className="rule-builder__section">
+          <span className="rule-builder__label">Recipients</span>
           {members.length === 0 ? (
-            <p className="modal-form__hint">No team members found.</p>
+            <p className="rule-builder__sql-hint">No team members found.</p>
           ) : (
-            <div style={{ display: 'grid', gap: 6, maxHeight: 150, overflowY: 'auto' }}>
-              {members.map((m) => (
-                <label
-                  key={m.uuid}
-                  style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: 13 }}
-                >
-                  <input
-                    type="checkbox"
-                    checked={recipientMemberUuids.includes(m.uuid)}
-                    onChange={() => toggleMember(m.uuid)}
-                  />
-                  <span>{m.username}</span>
-                  <span style={{ color: 'var(--text-muted)', fontSize: 12 }}>({m.role})</span>
-                </label>
-              ))}
+            <div className="rule-builder__chips">
+              {members.map((m) => {
+                const active = recipientMemberUuids.includes(m.uuid);
+                return (
+                  <button
+                    key={m.uuid}
+                    type="button"
+                    aria-pressed={active}
+                    className={`rule-builder__chip-toggle ${active ? 'rule-builder__chip-toggle--active' : ''}`}
+                    onClick={() => toggleMember(m.uuid)}
+                  >
+                    <IconUser size={14} strokeWidth={1.5} aria-hidden="true" />
+                    <span>{m.username}</span>
+                    {active && <IconCheck size={13} strokeWidth={1.5} aria-hidden="true" />}
+                  </button>
+                );
+              })}
             </div>
           )}
+          <p className="rule-builder__sql-hint">
+            PDF reports are emailed to each selected member&apos;s verified account email.
+          </p>
         </div>
 
-        <div className="modal-form__group">
-          <span className="modal-form__label">Devices</span>
-          <p className="modal-form__hint">Leave unchecked to include all devices in your team.</p>
+        <div className="rule-builder__section">
+          <span className="rule-builder__label">Devices</span>
           {devices.length === 0 ? (
-            <p className="modal-form__hint">No devices linked yet.</p>
+            <p className="rule-builder__sql-hint">No devices linked yet.</p>
           ) : (
-            <div style={{ display: 'grid', gap: 6, maxHeight: 150, overflowY: 'auto' }}>
-              {devices.map((d) => (
-                <label
-                  key={d.serial}
-                  style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: 13 }}
-                >
-                  <input
-                    type="checkbox"
-                    checked={deviceSerials.includes(d.serial)}
-                    onChange={() => toggleDevice(d.serial)}
-                  />
-                  <span>{d.name}</span>
-                  <span style={{ color: 'var(--text-muted)', fontSize: 12 }}>#{d.serial}</span>
-                </label>
-              ))}
+            <div className="rule-builder__chips">
+              {devices.map((d) => {
+                const active = deviceSerials.includes(d.serial);
+                return (
+                  <button
+                    key={d.serial}
+                    type="button"
+                    aria-pressed={active}
+                    className={`rule-builder__chip-toggle ${active ? 'rule-builder__chip-toggle--active' : ''}`}
+                    onClick={() => toggleDevice(d.serial)}
+                  >
+                    <IconCpu size={14} strokeWidth={1.5} aria-hidden="true" />
+                    <span>{d.name}</span>
+                    <span className="automations-panel__device-tag">#{d.serial}</span>
+                    {active && <IconCheck size={13} strokeWidth={1.5} aria-hidden="true" />}
+                  </button>
+                );
+              })}
             </div>
           )}
+          <p className="rule-builder__sql-hint">
+            Leave unselected to include all devices in your team.
+          </p>
         </div>
 
-        {error && (
-          <p className="modal-form__error" role="alert">{error}</p>
-        )}
-
-        <div className="modal-form__actions">
+        <div className="rule-builder__footer">
           <Button type="button" variant="secondary" onClick={onClose} disabled={submitting}>
             Cancel
           </Button>
           <Button type="submit" variant="primary" disabled={submitting}>
-            {submitting ? 'Saving...' : editing ? 'Save changes' : 'Create report'}
+            {submitting ? 'Saving…' : editing ? 'Save' : 'Create report'}
           </Button>
         </div>
       </form>

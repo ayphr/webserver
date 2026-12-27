@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   IconCalendarTime,
+  IconCpu,
   IconEdit,
   IconFileTypePdf,
   IconPlayerPause,
@@ -178,7 +179,7 @@ export function ReportsTab({
       )}
 
       {maxReports > 0 && (
-        <div className="automations-panel__toolbar" style={{ justifyContent: 'space-between' }}>
+        <div className="automations-panel__toolbar">
           <span className="automations-panel__retention-note">
             {reports.length} of {maxReports} report schedules used
           </span>
@@ -196,7 +197,7 @@ export function ReportsTab({
         <div className="automations-panel__empty">
           <p>No automated PDF reports configured yet.</p>
           {isTeamManager && (
-            <p style={{ fontSize: 13, color: 'var(--text-muted)' }}>
+            <p className="automations-panel__retention-note">
               Use &ldquo;New report&rdquo; to schedule recurring PDF digests for your team.
             </p>
           )}
@@ -315,6 +316,7 @@ export function ReportsTab({
                       <span>{recipientNames || 'No recipients'}</span>
                     </span>
                     <span className="automations-panel__channel-item">
+                      <IconCpu size={13} strokeWidth={1.5} />
                       <span>{scopeLabel}</span>
                     </span>
                   </div>
