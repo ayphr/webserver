@@ -48,7 +48,8 @@ import { DeviceExportModal } from './DeviceExportModal';
 import { DataFillModal } from './DataFillModal';
 import { TokensTab } from './TokensTab';
 import { DeviceLogsTab } from './DeviceLogsTab';
-import { buildSnippets, VirtualDeviceModal } from './VirtualDeviceModal';
+import { VirtualDeviceModal } from './VirtualDeviceModal';
+import { buildSnippets } from './virtualDeviceSnippets';
 import '../common/Tabs.css';
 import './DevicesPanel.css';
 
@@ -206,6 +207,7 @@ type Props = {
   credits?: CreditBalance | null;
   onCreditsChange?: (credits: CreditBalance) => void;
   headerActionsEl?: HTMLElement | null;
+  createVirtualDeviceToken?: number;
 };
 
 
@@ -260,7 +262,7 @@ function createMetricConfig(
   };
 }
 
-export const DevicesPanel = ({ activeDevice = null, onNavigate, headerActionsEl = null }: Props) => {
+export const DevicesPanel = ({ activeDevice = null, onNavigate, headerActionsEl = null, createVirtualDeviceToken = 0 }: Props) => {
   const queryClient = useQueryClient();
   const devicesQuery = useDevicesMine();
   const locationsQuery = useLocationsMine();
@@ -275,6 +277,7 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, headerActionsEl 
   const [isExportOpen, setIsExportOpen] = useState(false);
   const [isDataFillOpen, setIsDataFillOpen] = useState(false);
   const [isCreateVirtualOpen, setIsCreateVirtualOpen] = useState(false);
+  const [prevCreateVirtualToken, setPrevCreateVirtualToken] = useState(createVirtualDeviceToken);
   const [isRotatingKey, setIsRotatingKey] = useState(false);
   const [rotatedKey, setRotatedKey] = useState<VirtualDeviceRotateKeyPayload | null>(null);
   const [settingsCustomMetrics, setSettingsCustomMetrics] = useState<CustomMetricDefinition[]>([]);
@@ -286,6 +289,12 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, headerActionsEl 
   const locations = useMemo(() => locationsData ?? [], [locationsData]);
   const user = meQuery.data?.user ?? null;
   const planFeatures = user ? getPlanFeaturesForUser(user) : null;
+  if (createVirtualDeviceToken !== prevCreateVirtualToken) {
+    setPrevCreateVirtualToken(createVirtualDeviceToken);
+    if (createVirtualDeviceToken > 0 && !(planFeatures !== null && devices.length >= planFeatures.maxDevices)) {
+      setIsCreateVirtualOpen(true);
+    }
+  }
   const requestedDetailTab: DetailTab = activeDevice?.detailTab ?? 'graphs';
   const detailTab: DetailTab = requestedDetailTab;
   const detailTabIdPrefix = useId();
@@ -976,46 +985,11 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, headerActionsEl 
           </div>
         )}
 
-        {headerActionsEl
-          ? createPortal(
-            <Button
-              variant="secondary"
-              disabled={planFeatures !== null && devices.length >= planFeatures.maxDevices}
-              onClick={() => setIsCreateVirtualOpen(true)}
-            >
-              <IconPlus aria-hidden="true" size={16} strokeWidth={1.75} />
-              New virtual device
-            </Button>,
-            headerActionsEl,
-          )
-          : (
-            <div className="devices__toolbar">
-              <div className="devices__actions">
-                <Button
-                  variant="secondary"
-                  disabled={planFeatures !== null && devices.length >= planFeatures.maxDevices}
-                  onClick={() => setIsCreateVirtualOpen(true)}
-                >
-                  <IconPlus aria-hidden="true" size={16} strokeWidth={1.75} />
-                  New virtual device
-                </Button>
-              </div>
-            </div>
-          )}
-
         {devices.length === 0 ? (
           <div className="devices__empty">
             <IconDatabase aria-hidden="true" size={28} strokeWidth={1.5} />
             <h3>No devices yet</h3>
-            <p>Use &quot;Add device&quot; to link hardware or create a virtual device to push telemetry via HTTP/MQTT.</p>
-            <Button
-              variant="primary"
-              disabled={planFeatures !== null && devices.length >= planFeatures.maxDevices}
-              onClick={() => setIsCreateVirtualOpen(true)}
-            >
-              <IconPlus aria-hidden="true" size={16} strokeWidth={1.75} />
-              New virtual device
-            </Button>
+            <p>Use &quot;Add device&quot; to link hardware or &quot;New virtual device&quot; to push telemetry via HTTP/MQTT.</p>
           </div>
         ) : filteredDevices.length === 0 ? (
           <div className="devices__empty">
@@ -1696,7 +1670,7 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, headerActionsEl 
                   Active key prefix: <code>{selectedDevice.apiKeyPrefix ?? 'ayphr_vk_…'}</code>. Rotate to revoke the old key and generate a new one (shown once).
                 </p>
 
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <div className="devices__actions">
                   <Button
                     variant="secondary"
                     isLoading={isRotatingKey}
@@ -1731,35 +1705,21 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, headerActionsEl 
                     selectedDevice.customMetrics ?? [],
                   );
                   return (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 12 }}>
+                    <div className="devices__field">
                       <span className="devices__field-label">New API key (copy now — shown once)</span>
                       <Input
                         value={rotatedKey.apiKey}
                         readOnly
                         aria-label="New API key"
-                        style={{ fontFamily: 'var(--font-mono, monospace)', fontSize: 13 }}
+                        className="virtual-device-modal__key-input"
                       />
-                      <pre
-                        style={{
-                          margin: 0,
-                          padding: 12,
-                          borderRadius: 8,
-                          background: 'var(--bg-subtle, rgba(255,255,255,0.04))',
-                          border: '1px solid var(--border-subtle)',
-                          fontSize: 12,
-                          lineHeight: 1.5,
-                          overflowX: 'auto',
-                          fontFamily: 'var(--font-mono, monospace)',
-                        }}
-                      >
-                        {snips.curl}
-                      </pre>
+                      <pre className="virtual-device-modal__snippet">{snips.curl}</pre>
                     </div>
                   );
                 })()}
 
-                <div className="devices__field" style={{ gap: 8, marginTop: 16 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <div className="devices__field">
+                  <div className="virtual-device-modal__metrics-header">
                     <span className="devices__field-label">Custom Metrics</span>
                     <Button
                       variant="secondary"
@@ -1770,7 +1730,7 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, headerActionsEl 
                     </Button>
                   </div>
                   {settingsCustomMetrics.map((row, idx) => (
-                    <div key={idx} style={{ display: 'grid', gridTemplateColumns: '1.2fr 1.2fr 0.8fr auto', gap: 8 }}>
+                    <div key={idx} className="virtual-device-modal__metric-row">
                       <Input
                         value={row.key}
                         onChange={(e) => setSettingsCustomMetrics((prev) => prev.map((m, i) => (i === idx ? { ...m, key: e.target.value } : m)))}

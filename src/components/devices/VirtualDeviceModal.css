@@ -1,0 +1,62 @@
+/* Unique layout styles for virtual device creation & key display.
+   Form layout, hints, errors, and rows come from `common/ModalForm.css`
+   and `DevicesPanel.css`. */
+
+.virtual-device-modal__metrics-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.virtual-device-modal__metric-row {
+  display: grid;
+  grid-template-columns: 1.2fr 1.2fr 0.8fr auto;
+  gap: 8px;
+  align-items: center;
+}
+
+.virtual-device-modal__key-input {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--font-family-mono);
+  font-size: 13px;
+}
+
+.virtual-device-modal__snippet-tabs {
+  align-self: flex-start;
+}
+
+.virtual-device-modal__snippet-wrap {
+  position: relative;
+}
+
+.virtual-device-modal__snippet {
+  margin: 0;
+  padding: 12px;
+  padding-right: 76px;
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  font-family: var(--font-family-mono);
+  font-size: 12px;
+  line-height: 1.55;
+  overflow-x: auto;
+  white-space: pre;
+}
+
+.virtual-device-modal__snippet-copy {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+@media (max-width: 560px) {
+  .virtual-device-modal__metric-row {
+    grid-template-columns: 1fr 1fr;
+  }
+}

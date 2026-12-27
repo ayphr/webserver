@@ -244,6 +244,7 @@ export const DashboardPage = () => {
   const [isChangeEmailOpen, setIsChangeEmailOpen] = useState(false);
   const [isChangeUsernameOpen, setIsChangeUsernameOpen] = useState(false);
   const [createLocationToken, setCreateLocationToken] = useState(0);
+  const [createVirtualDeviceToken, setCreateVirtualDeviceToken] = useState(0);
   const [devicesHeaderActionsEl, setDevicesHeaderActionsEl] = useState<HTMLDivElement | null>(null);
   const [searchFocusToken, setSearchFocusToken] = useState(0);
   const [isKeyboardShortcutsOpen, setIsKeyboardShortcutsOpen] = useState(false);
@@ -1357,6 +1358,14 @@ export const DashboardPage = () => {
                       </span>
                     )}
                     <Button
+                      variant="secondary"
+                      disabled={atDeviceLimit}
+                      onClick={() => setCreateVirtualDeviceToken((value) => value + 1)}
+                    >
+                      <IconPlus aria-hidden="true" size={16} strokeWidth={1.75} />
+                      New virtual device
+                    </Button>
+                    <Button
                       variant="primary"
                       onClick={() => window.open(EXTERNAL_URLS.link, '_blank', 'noopener,noreferrer')}
                     >
@@ -1373,6 +1382,7 @@ export const DashboardPage = () => {
                     credits={credits}
                     onCreditsChange={setCredits}
                     headerActionsEl={devicesHeaderActionsEl}
+                    createVirtualDeviceToken={createVirtualDeviceToken}
                   />
                 </Suspense>
               </DashboardPanel>

@@ -2,10 +2,8 @@ import { useState } from 'react';
 import {
   IconCheck,
   IconCopy,
-  IconKey,
   IconPlus,
   IconTrash,
-  IconX,
 } from '@tabler/icons-react';
 import {
   MAX_CUSTOM_METRICS_PER_DEVICE,
@@ -15,7 +13,10 @@ import {
   type VirtualDeviceMqttInfo,
 } from '@common';
 import { api } from '../../lib/api';
-import { Button, Input, Select } from '../common';
+import { Button, Input, Modal, Select } from '../common';
+import { buildSnippets } from './virtualDeviceSnippets';
+import '../common/ModalForm.css';
+import './VirtualDeviceModal.css';
 
 type Props = {
   isOpen: boolean;
@@ -32,64 +33,14 @@ type CreatedState = {
   mqtt: VirtualDeviceMqttInfo;
 };
 
-export function buildSnippets(
-  serial: number,
-  apiKey: string,
-  mqtt: VirtualDeviceMqttInfo,
-  customMetrics: CustomMetricDefinition[],
-) {
-  const origin = typeof window !== 'undefined' ? window.location.origin : 'https://ayphr.com';
-  const samplePayloadObj: Record<string, number> = {
-    temperature: 22.4,
-    humidity: 54.2,
-  };
-  for (const m of customMetrics.slice(0, 2)) {
-    samplePayloadObj[m.key] = 420;
-  }
-  const sampleJson = JSON.stringify(samplePayloadObj, null, 2);
-  const compactJson = JSON.stringify(samplePayloadObj);
-
-  const curl = `curl -X POST "${origin}/api/v1/ingest" \\
-  -H "Authorization: Bearer ${apiKey}" \\
-  -H "Content-Type: application/json" \\
-  -d '${compactJson}'`;
-
-  const python = `import requests
-
-url = "${origin}/api/v1/ingest"
-headers = {"Authorization": "Bearer ${apiKey}"}
-payload = ${sampleJson}
-
-resp = requests.post(url, json=payload, headers=headers, timeout=10)
-print(resp.status_code, resp.json())`;
-
-  const tlsFlag = mqtt.tls ? ' --tls' : '';
-  const mqttScheme = mqtt.tls ? 'mqtts' : 'mqtt';
-  const mqttSnippet = `# Endpoint: ${mqttScheme}://${mqtt.host}:${mqtt.port}
-# Topic:    ${mqtt.topic}
-# Username: ${serial}
-# Password: ${apiKey}
-
-mosquitto_pub -h ${mqtt.host} -p ${mqtt.port}${tlsFlag} \\
-  -u "${serial}" \\
-  -P "${apiKey}" \\
-  -t "${mqtt.topic}" \\
-  -m '${compactJson}'`;
-
-  return { curl, python, mqtt: mqttSnippet };
-}
-
 export function VirtualDeviceModal({ isOpen, onClose, locations, onCreated }: Readonly<Props>) {
   const [name, setName] = useState('');
   const [locationId, setLocationId] = useState('');
   const [metrics, setMetrics] = useState<CustomMetricDefinition[]>([]);
-  const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [created, setCreated] = useState<CreatedState | null>(null);
   const [snippetTab, setSnippetTab] = useState<SnippetTab>('curl');
   const [copiedField, setCopiedField] = useState<string | null>(null);
-
-  if (!isOpen) return null;
 
   const resetAndClose = () => {
     setName('');
@@ -125,11 +76,11 @@ export function VirtualDeviceModal({ isOpen, onClose, locations, onCreated }: Re
     setMetrics((prev) => prev.filter((_, i) => i !== index));
   };
 
-  const handleCreate = async () => {
+  const handleCreate = async (): Promise<boolean> => {
     const trimmedName = name.trim();
     if (!trimmedName) {
       setError('Enter a name for the virtual device.');
-      return;
+      return false;
     }
 
     const cleanedMetrics = metrics
@@ -140,7 +91,6 @@ export function VirtualDeviceModal({ isOpen, onClose, locations, onCreated }: Re
       }))
       .filter((m) => m.key.length > 0);
 
-    setIsSubmitting(true);
     setError(null);
     try {
       const res = await api.devices.createVirtual({
@@ -150,10 +100,11 @@ export function VirtualDeviceModal({ isOpen, onClose, locations, onCreated }: Re
       });
       setCreated(res);
       onCreated(res.device);
+      // Keep the modal open so the user can copy the one-time API key.
+      return false;
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to create virtual device.');
-    } finally {
-      setIsSubmitting(false);
+      return false;
     }
   };
 
@@ -162,48 +113,38 @@ export function VirtualDeviceModal({ isOpen, onClose, locations, onCreated }: Re
     : null;
 
   return (
-    <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="virtual-device-modal-title">
-      <div
-        className="modal-surface"
-        style={{ maxWidth: 620, width: '100%', padding: 24, display: 'flex', flexDirection: 'column', gap: 16 }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <IconKey aria-hidden="true" size={18} strokeWidth={1.75} />
-            <h3 id="virtual-device-modal-title" style={{ margin: 0, fontSize: 17 }}>
-              {created ? 'Virtual device created' : 'New virtual device'}
-            </h3>
-          </div>
-          <button
-            type="button"
-            className="devices__fullscreen-btn"
-            onClick={resetAndClose}
-            aria-label="Close modal"
-          >
-            <IconX aria-hidden="true" size={16} strokeWidth={1.75} />
-          </button>
-        </div>
-
+    <Modal
+      isOpen={isOpen}
+      onClose={resetAndClose}
+      size="md"
+      title={created ? 'Virtual device created' : 'New virtual device'}
+      showCancel={!created}
+      cancelText="Cancel"
+      confirmText={created ? 'Done' : 'Create virtual device'}
+      confirmDisabled={!created && !name.trim()}
+      onConfirm={created ? () => undefined : handleCreate}
+    >
+      <div className="modal-form__body">
         {error && (
-          <div className="devices__error" role="alert">
+          <div className="modal-form__error" role="alert">
             <span>{error}</span>
           </div>
         )}
 
         {!created ? (
           <>
-            <p style={{ margin: 0, fontSize: 13.5, color: 'var(--text-secondary)' }}>
+            <p className="modal-form__hint">
               Stream readings from any script, server, or sensor using a dedicated API key over HTTP or MQTT.
             </p>
 
             <label className="devices__field">
               <span className="devices__field-label">Device name</span>
               <Input
+                fullWidth
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="e.g. Warehouse CO2 feed"
                 maxLength={64}
-                autoFocus
               />
             </label>
 
@@ -222,10 +163,11 @@ export function VirtualDeviceModal({ isOpen, onClose, locations, onCreated }: Re
               </div>
             )}
 
-            <div className="devices__field" style={{ gap: 8 }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <div className="devices__field">
+              <div className="virtual-device-modal__metrics-header">
                 <span className="devices__field-label">Custom metrics (optional)</span>
                 <Button
+                  type="button"
                   variant="secondary"
                   onClick={addMetricRow}
                   disabled={metrics.length >= MAX_CUSTOM_METRICS_PER_DEVICE}
@@ -234,30 +176,34 @@ export function VirtualDeviceModal({ isOpen, onClose, locations, onCreated }: Re
                   Add metric
                 </Button>
               </div>
-              <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+              <span className="modal-form__meta">
                 Built-in fields (temperature, humidity, airPressure) work automatically. New numeric keys sent in payloads are also discovered automatically (up to {MAX_CUSTOM_METRICS_PER_DEVICE}).
               </span>
               {metrics.map((row, idx) => (
-                <div key={idx} style={{ display: 'grid', gridTemplateColumns: '1.2fr 1.2fr 0.8fr auto', gap: 8 }}>
+                <div key={idx} className="virtual-device-modal__metric-row">
                   <Input
+                    fullWidth
                     value={row.key}
                     onChange={(e) => updateMetricRow(idx, { key: e.target.value })}
                     placeholder="key (e.g. co2)"
                     aria-label="Metric key"
                   />
                   <Input
+                    fullWidth
                     value={row.label ?? ''}
                     onChange={(e) => updateMetricRow(idx, { label: e.target.value })}
                     placeholder="Label (optional)"
                     aria-label="Metric label"
                   />
                   <Input
+                    fullWidth
                     value={row.unit ?? ''}
                     onChange={(e) => updateMetricRow(idx, { unit: e.target.value })}
                     placeholder="Unit (ppm)"
                     aria-label="Metric unit"
                   />
                   <Button
+                    type="button"
                     variant="secondary"
                     onClick={() => removeMetricRow(idx)}
                     aria-label="Remove metric"
@@ -267,36 +213,32 @@ export function VirtualDeviceModal({ isOpen, onClose, locations, onCreated }: Re
                 </div>
               ))}
             </div>
-
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 4 }}>
-              <Button variant="secondary" onClick={resetAndClose}>
-                Cancel
-              </Button>
-              <Button variant="primary" onClick={() => void handleCreate()} isLoading={isSubmitting}>
-                Create virtual device
-              </Button>
-            </div>
           </>
         ) : (
           <>
-            <p style={{ margin: 0, fontSize: 13.5, color: 'var(--text-secondary)' }}>
+            <p className="modal-form__hint">
               Copy this API key now — for security, it will only be shown once. You can rotate it anytime in device settings.
             </p>
 
-            <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+            <div className="modal-form__row">
               <Input
+                fullWidth
                 value={created.apiKey}
                 readOnly
                 aria-label="Virtual device API key"
-                style={{ fontFamily: 'var(--font-mono, monospace)', fontSize: 13 }}
+                className="virtual-device-modal__key-input"
               />
-              <Button variant="secondary" onClick={() => void handleCopy('key', created.apiKey)}>
+              <Button type="button" variant="secondary" onClick={() => void handleCopy('key', created.apiKey)}>
                 {copiedField === 'key' ? <IconCheck aria-hidden="true" size={15} /> : <IconCopy aria-hidden="true" size={15} />}
                 {copiedField === 'key' ? 'Copied' : 'Copy'}
               </Button>
             </div>
 
-            <div className="devices__mode-selector" role="tablist" aria-label="Integration snippet format" style={{ alignSelf: 'flex-start' }}>
+            <div
+              className="devices__mode-selector virtual-device-modal__snippet-tabs"
+              role="tablist"
+              aria-label="Integration snippet format"
+            >
               {(['curl', 'python', 'mqtt'] as const).map((tab) => (
                 <button
                   key={tab}
@@ -311,41 +253,20 @@ export function VirtualDeviceModal({ isOpen, onClose, locations, onCreated }: Re
               ))}
             </div>
 
-            <div style={{ position: 'relative' }}>
-              <pre
-                style={{
-                  margin: 0,
-                  padding: 12,
-                  borderRadius: 8,
-                  background: 'var(--bg-subtle, rgba(255,255,255,0.04))',
-                  border: '1px solid var(--border-subtle)',
-                  fontSize: 12,
-                  lineHeight: 1.5,
-                  overflowX: 'auto',
-                  fontFamily: 'var(--font-mono, monospace)',
-                }}
-              >
-                {snippets?.[snippetTab]}
-              </pre>
+            <div className="virtual-device-modal__snippet-wrap">
+              <pre className="virtual-device-modal__snippet">{snippets?.[snippetTab]}</pre>
               <button
                 type="button"
-                className="devices__control-btn"
-                style={{ position: 'absolute', top: 8, right: 8, display: 'inline-flex', alignItems: 'center', gap: 4 }}
+                className="devices__control-btn virtual-device-modal__snippet-copy"
                 onClick={() => snippets && void handleCopy(snippetTab, snippets[snippetTab])}
               >
                 {copiedField === snippetTab ? <IconCheck aria-hidden="true" size={13} /> : <IconCopy aria-hidden="true" size={13} />}
                 {copiedField === snippetTab ? 'Copied' : 'Copy'}
               </button>
             </div>
-
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
-              <Button variant="primary" onClick={resetAndClose}>
-                Done
-              </Button>
-            </div>
           </>
         )}
       </div>
-    </div>
+    </Modal>
   );
 }
