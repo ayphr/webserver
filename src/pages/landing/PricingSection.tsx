@@ -61,7 +61,7 @@ const formatSeats = (features: PlanFeatures): string =>
   features.maxUsers === 1 ? '1 user' : `Up to ${features.maxUsers} users`;
 
 const getSimpleHighlights = (features: PlanFeatures): string[] => [
-  `${formatCompactNumber(features.sharedMaxDataPointsPerUser)} data points / user`,
+  `${formatCompactNumber(features.sharedMaxDataPointsPerUser)} data points`,
   `${formatRetention(features.dataRetentionDays)} retention`,
   `${features.maxDevices} devices · ${features.maxLocations} location${features.maxLocations === 1 ? '' : 's'}`,
   `Iris ${formatVariants(features)}`,
