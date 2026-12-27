@@ -34,25 +34,43 @@ export type AlertCondition = {
   tolerance?: number;
 };
 
+export type AlertKind = 'sql' | 'connectivity';
+
 export type DeviceAlert = {
   id: string;
   serial: number;
   teamId: string;
   name: string;
   enabled: boolean;
+  /** Alert evaluation mode. Defaults to 'sql' when omitted. */
+  kind?: AlertKind;
   /** Standard read-only SQLite SQL query against `readings`; fires when at least one row is returned. */
   query?: string;
   /** Legacy condition-builder fields kept optional for backward compatibility. */
   logic?: AlertLogic;
   conditions?: AlertCondition[];
+  /** Minutes without an upload before a connectivity alert treats the device as offline. */
+  offlineThresholdMinutes?: number;
+  /** Send a notification when the device goes offline. Defaults to true. */
+  notifyOffline?: boolean;
+  /** Send a recovery notification when the device returns online after an offline alert. Defaults to true. */
+  notifyOnline?: boolean;
+  /** Repeat offline notifications every repeatIntervalMinutes while the device remains offline. Defaults to false. */
+  repeatWhileOffline?: boolean;
+  /** Timestamp when the device was first detected offline for the current outage. */
+  offlineSince?: Date | null;
+  /** Timestamp when the offline alert was last sent for the current outage. */
+  offlineNotifiedAt?: Date | null;
+  /** Timestamp when the device most recently recovered from an offline outage. */
+  lastRecoveredAt?: Date | null;
   integrationIds: string[];
   /** Minutes between repeated notifications while the alert stays firing. */
   repeatIntervalMinutes: number;
-  /** Whether the rule matched the most recently evaluated reading. */
+  /** Whether the rule matched the most recently evaluated reading (or device is offline). */
   firing: boolean;
   lastTriggeredAt?: Date;
   lastNotifiedAt?: Date;
-  /** Webhook delivery is suppressed until this instant. */
+  /** Webhook/SMS delivery is suppressed until this instant. */
   mutedUntil?: Date | null;
   createdAt: Date;
   updatedAt: Date;
@@ -69,9 +87,14 @@ export type AlertPayload = {
 export type AlertCreateRequest = {
   name: string;
   enabled?: boolean;
+  kind?: AlertKind;
   query?: string;
   logic?: AlertLogic;
   conditions?: AlertCondition[];
+  offlineThresholdMinutes?: number;
+  notifyOffline?: boolean;
+  notifyOnline?: boolean;
+  repeatWhileOffline?: boolean;
   integrationIds: string[];
   repeatIntervalMinutes: number;
   mutedUntil?: Date | null;

@@ -126,3 +126,16 @@ export async function getSmsUsage(
     ...period,
   };
 }
+
+export async function resetSmsUsage(
+  teamId: string,
+  now: Date = new Date(),
+): Promise<void> {
+  const { periodKey } = getCurrentSmsPeriod(now);
+  const collection = await getCollection('smsUsage');
+  trackMongoOperation('updateOne', SMS_USAGE_COLLECTION);
+  await collection.updateOne(
+    { teamId, periodKey },
+    { $set: { used: 0, updatedAt: now } },
+  );
+}

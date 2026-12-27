@@ -1,5 +1,5 @@
-import type { CreditBalance, User } from '@common';
-import { getCreditPeriodStart, PLAN_NAMES, resolveCreditBalance } from '@common';
+import type { CreditBalance, Team, User } from '@common';
+import { getCreditPeriodStart, getPlanFeatures, PLAN_NAMES, resolveCreditBalance, TRIAL_TEAM_CREDITS_CAP } from '@common';
 import { getUserFromUuid } from './db';
 import { getTeamById, getTeamForUser, getTeamSharedSeats } from './db/teams';
 import { getCollection, trackMongoOperation, TEAMS_COLLECTION } from './db/internal';
@@ -13,6 +13,25 @@ const log = createLogger('credits');
 
 type CreditUser = Pick<User, 'uuid' | 'teamId'>;
 
+function resolveTeamCreditBalance(
+  team: Team | null,
+  tier: Parameters<typeof resolveCreditBalance>[0],
+  now: Date,
+  seats: number,
+): CreditBalance {
+  const planAllowance = getPlanFeatures(tier).sharedMonthlyCreditsPerUser;
+  const monthlyAllowanceOverride = team?.subscriptionStatus === 'trialing'
+    ? Math.min(planAllowance, TRIAL_TEAM_CREDITS_CAP)
+    : undefined;
+  return resolveCreditBalance(
+    tier,
+    team?.credits,
+    now,
+    seats,
+    monthlyAllowanceOverride !== undefined ? { monthlyAllowanceOverride } : undefined,
+  );
+}
+
 async function getTeamContext(user: CreditUser) {
   const team = await getTeamForUser(user as unknown as User);
   const manager = team ? await getUserFromUuid(team.managerUuid) : null;
@@ -24,7 +43,7 @@ async function getTeamContext(user: CreditUser) {
 /** Resolves the credit balance for an already-loaded user. */
 export async function getCreditBalance(user: CreditUser, now: Date = new Date()): Promise<CreditBalance> {
   const { team, seats, tier } = await getTeamContext(user);
-  return resolveCreditBalance(tier, team?.credits, now, seats);
+  return resolveTeamCreditBalance(team, tier, now, seats);
 }
 
 /** Loads a user and resolves their credit balance. */
@@ -67,7 +86,7 @@ async function applyCreditMutation(
   const { team, seats, tier } = await getTeamContext(user);
   if (!team) return null;
 
-  const balance = resolveCreditBalance(tier, team.credits, now, seats);
+  const balance = resolveTeamCreditBalance(team, tier, now, seats);
   const requested = Number.isFinite(amount) ? Math.max(0, amount) : 0;
   if (requested <= 0) return { credits: balance, changed: false };
 
@@ -85,7 +104,7 @@ async function applyCreditMutation(
   if (!outcome.changed || !outcome.team) {
     return { credits: balance, changed: false };
   }
-  const updatedBalance = resolveCreditBalance(tier, outcome.team.credits, now, seats);
+  const updatedBalance = resolveTeamCreditBalance(outcome.team, tier, now, seats);
   publishDataUpdateToScope(team.id, 'credits');
 
   if (kind === 'charge' && updatedBalance.monthlyAllowance > 0) {
@@ -187,7 +206,7 @@ export async function grantAdditionalCreditsToTeam(
   const manager = await getUserFromUuid(team.managerUuid);
   const seats = manager ? await getTeamSharedSeats(team, manager) : 1;
   const tier = (team.tier ?? 'free') as Parameters<typeof resolveCreditBalance>[0];
-  const balance = resolveCreditBalance(tier, team.credits, now, seats);
+  const balance = resolveTeamCreditBalance(team, tier, now, seats);
   const requested = Number.isFinite(amount) ? Math.max(0, amount) : 0;
   if (requested <= 0) return { credits: balance, changed: false };
 
@@ -208,7 +227,7 @@ export async function grantAdditionalCreditsToTeam(
   }
   publishDataUpdateToScope(team.id, 'credits');
   return {
-    credits: resolveCreditBalance(tier, outcome.team.credits, now, seats),
+    credits: resolveTeamCreditBalance(outcome.team, tier, now, seats),
     changed: true,
   };
 }

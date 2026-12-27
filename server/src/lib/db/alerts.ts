@@ -7,6 +7,12 @@ export async function getAlertsForSerial(serial: number, teamId: string): Promis
   return alerts.find({ serial, teamId }).sort({ createdAt: -1 }).toArray();
 }
 
+export async function getEnabledConnectivityAlerts(): Promise<DeviceAlert[]> {
+  const alerts = await getCollection('alerts');
+  trackMongoOperation('find', ALERTS_COLLECTION);
+  return alerts.find({ kind: 'connectivity', enabled: true }).toArray();
+}
+
 export async function getAlertById(id: string): Promise<DeviceAlert | null> {
   const alerts = await getCollection('alerts');
   trackMongoOperation('findOne', ALERTS_COLLECTION);

@@ -1,4 +1,4 @@
-import type { PlanFeatures, Team, User } from '@common';
+import { TRIAL_SMS_LIMIT, type PlanFeatures, type Team, type User } from '@common';
 import { getPlanFeatures } from '@common';
 import { json } from './http';
 import { getTeamContext } from './teamContext';
@@ -16,7 +16,11 @@ export function teamSupportsAlertsAndWebhooks(team: Team | null): boolean {
 }
 
 export function getTeamSmsLimit(team: Team | null): number {
-  return getTeamPlanFeatures(team).smsAlertingPerMonth;
+  const planLimit = getTeamPlanFeatures(team).smsAlertingPerMonth;
+  if (team?.subscriptionStatus === 'trialing') {
+    return Math.min(planLimit, TRIAL_SMS_LIMIT);
+  }
+  return planLimit;
 }
 
 export function getTeamMaxSmsNumbers(team: Team | null): number {

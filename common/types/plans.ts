@@ -13,6 +13,10 @@ export const PLAN_NAMES: Record<PlanTier, string> = {
 export const BUSINESS_INCLUDED_USERS = 15;
 export const BUSINESS_EXTRA_USER_PRICE_AUD = 5;
 export const BUSINESS_EXTRA_USER_YEARLY_PRICE_AUD = 60;
+/** Team credit allowance cap while a subscription is on a free trial. */
+export const TRIAL_TEAM_CREDITS_CAP = 40;
+/** Monthly SMS alert cap while a subscription is on a free trial. */
+export const TRIAL_SMS_LIMIT = 5;
 
 export type PlanFeatures = {
   sharedMaxDataPointsPerUser: number;

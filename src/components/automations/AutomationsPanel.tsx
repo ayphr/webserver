@@ -21,6 +21,7 @@ import {
   IconSend,
   IconSparkles,
   IconTrash,
+  IconWifiOff,
 } from '@tabler/icons-react';
 import {
   ACTIVITY_RETENTION_DAYS,
@@ -38,7 +39,7 @@ import { useDevicesMine } from '../../lib/query/hooks/useDevices';
 import type { AutomationsSection } from '../../lib/dashboardRoutes';
 import { Button, ConfirmDialog, SkeletonRows, Tooltip } from '../common';
 import { IntegrationsPanel } from '../integrations';
-import { UnifiedRuleModal, type AlertDraft, type RuleModalTarget } from './UnifiedRuleModal';
+import { UnifiedRuleModal, type AlertDraft, type RuleModalTarget, type SaveAlertPayload } from './UnifiedRuleModal';
 import { RuleDetailsModal } from './RuleDetailsModal';
 import './AutomationsPanel.css';
 
@@ -274,13 +275,7 @@ export function AutomationsPanel({
 
   const handleSaveAlert = async (
     serial: number,
-    payload: {
-      name: string;
-      query: string;
-      integrationIds: string[];
-      repeatIntervalMinutes: number;
-      enabled: boolean;
-    },
+    payload: SaveAlertPayload,
     editingId?: string,
   ) => {
     if (editingId) {
@@ -520,8 +515,13 @@ export function AutomationsPanel({
                   >
                     <div className="automations-panel__card-top">
                       <div className="automations-panel__card-title-group">
-                        <span className="automations-panel__kind-icon" title="Device alert">
-                          <IconGauge size={15} strokeWidth={1.5} />
+                        <span
+                          className="automations-panel__kind-icon"
+                          title={alert.kind === 'connectivity' ? 'Device status alert' : 'Device alert'}
+                        >
+                          {alert.kind === 'connectivity'
+                            ? <IconWifiOff size={15} strokeWidth={1.5} />
+                            : <IconGauge size={15} strokeWidth={1.5} />}
                         </span>
                         <span className="automations-panel__card-title">{alert.name}</span>
                         <span className="automations-panel__device-tag">
@@ -529,7 +529,9 @@ export function AutomationsPanel({
                           {dev ? ` · ${dev.name}` : ''}
                         </span>
                         {alert.firing && (
-                          <span className="automations-panel__pill automations-panel__pill--error">Firing</span>
+                          <span className="automations-panel__pill automations-panel__pill--error">
+                            {alert.kind === 'connectivity' ? 'Offline' : 'Firing'}
+                          </span>
                         )}
                         {!alert.firing && muted && (
                           <span className="automations-panel__pill">Muted</span>
@@ -586,7 +588,20 @@ export function AutomationsPanel({
                     </div>
 
                     <div className="automations-panel__conditions">
-                      {alert.query ? (
+                      {alert.kind === 'connectivity' ? (
+                        <>
+                          {alert.notifyOffline !== false && (
+                            <span className="automations-panel__cond-chip">
+                              Offline &gt; {alert.offlineThresholdMinutes ?? 15}m
+                            </span>
+                          )}
+                          {alert.notifyOnline !== false && (
+                            <span className="automations-panel__cond-chip">
+                              Back online
+                            </span>
+                          )}
+                        </>
+                      ) : alert.query ? (
                         <button
                           type="button"
                           className="automations-panel__sql-chip"
@@ -633,7 +648,11 @@ export function AutomationsPanel({
                       </div>
 
                       <div className="automations-panel__meta">
-                        <span>Every {alert.repeatIntervalMinutes}m</span>
+                        <span>
+                          {alert.kind === 'connectivity' && !alert.repeatWhileOffline
+                            ? 'Once per outage'
+                            : `Every ${alert.repeatIntervalMinutes}m`}
+                        </span>
                         <span className={alert.firing ? 'automations-panel__meta-error' : ''}>
                           {alert.firing
                             ? `Fired ${formatRelative(alert.lastTriggeredAt)}`

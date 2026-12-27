@@ -30,6 +30,7 @@ import {
   ALERT_OPERATORS,
   validateAlertSqlQuery,
   type AlertCondition,
+  type AlertKind,
   type AlertLogic,
   type AlertMetric,
   type AlertOperator,
@@ -39,7 +40,21 @@ import {
 } from '@common';
 
 const MAX_INTEGRATIONS_PER_ALERT = 20;
+const DEFAULT_OFFLINE_THRESHOLD_MINUTES = 15;
 const alertTestLimiter = createRateLimiter(60 * 1000, 5, 'alert-test');
+
+function parseAlertKind(value: unknown): AlertKind | null {
+  if (value === undefined) return 'sql';
+  if (value === 'sql' || value === 'connectivity') return value;
+  return null;
+}
+
+function parseOfflineThresholdMinutes(value: unknown): number | null {
+  if (value === undefined) return DEFAULT_OFFLINE_THRESHOLD_MINUTES;
+  if (typeof value !== 'number' || !Number.isInteger(value)) return null;
+  if (value < ALERT_MIN_REPEAT_MINUTES || value > ALERT_MAX_REPEAT_MINUTES) return null;
+  return value;
+}
 
 function parseLogic(value: unknown): AlertLogic | null {
   if (typeof value !== 'string') return null;
@@ -155,7 +170,9 @@ async function validateIntegrationIds(
 }
 
 function computeFiring(alert: DeviceAlert, device: DeviceDocument, latest: DataPoint | null): boolean {
-  if (!alert.enabled || !latest) return false;
+  if (!alert.enabled) return false;
+  if (alert.kind === 'connectivity') return Boolean(alert.firing);
+  if (!latest) return false;
   return evaluateAlert(alert, device, latest);
 }
 
@@ -192,22 +209,8 @@ const handleCreateAlert = requireAuth(async (request, user: User, params) => {
   const name = parseName(body?.name);
   if (!name) return json({ error: 'invalid name' }, 400);
 
-  let query: string | undefined;
-  let logic: AlertLogic | undefined;
-  let conditions: AlertCondition[] | undefined;
-
-  if (body?.query !== undefined) {
-    const parsedQuery = parseAlertQuery(body.query);
-    if (!parsedQuery.ok) return json({ error: parsedQuery.error }, 400);
-    query = parsedQuery.query;
-  } else {
-    const parsedLogic = parseLogic(body?.logic);
-    if (!parsedLogic) return json({ error: 'query is required' }, 400);
-    const parsedConditions = parseConditions(body?.conditions);
-    if (!parsedConditions) return json({ error: 'invalid conditions' }, 400);
-    logic = parsedLogic;
-    conditions = parsedConditions;
-  }
+  const kind = parseAlertKind(body?.kind);
+  if (!kind) return json({ error: 'invalid alert kind' }, 400);
 
   const integrationIds = parseIntegrationIds(body?.integrationIds ?? []);
   if (!integrationIds) return json({ error: 'invalid integrations' }, 400);
@@ -229,22 +232,81 @@ const handleCreateAlert = requireAuth(async (request, user: User, params) => {
   }
 
   const now = new Date();
-  const alert: DeviceAlert = {
-    id: crypto.randomUUID(),
-    serial: scope.serial,
-    teamId: scope.scopeUuid,
-    name,
-    enabled,
-    ...(query !== undefined ? { query } : {}),
-    ...(logic !== undefined ? { logic } : {}),
-    ...(conditions !== undefined ? { conditions } : {}),
-    integrationIds: validIntegrationIds,
-    repeatIntervalMinutes,
-    firing: false,
-    mutedUntil,
-    createdAt: now,
-    updatedAt: now,
-  };
+  let alert: DeviceAlert;
+
+  if (kind === 'connectivity') {
+    const offlineThresholdMinutes = parseOfflineThresholdMinutes(body?.offlineThresholdMinutes);
+    if (offlineThresholdMinutes === null) return json({ error: 'invalid offline threshold' }, 400);
+
+    const notifyOffline = body?.notifyOffline === undefined ? true : body.notifyOffline;
+    if (typeof notifyOffline !== 'boolean') return json({ error: 'invalid notifyOffline' }, 400);
+
+    const notifyOnline = body?.notifyOnline === undefined ? true : body.notifyOnline;
+    if (typeof notifyOnline !== 'boolean') return json({ error: 'invalid notifyOnline' }, 400);
+
+    if (!notifyOffline && !notifyOnline) {
+      return json({ error: 'Enable offline and/or back online notifications' }, 400);
+    }
+
+    const repeatWhileOffline = body?.repeatWhileOffline === undefined ? false : body.repeatWhileOffline;
+    if (typeof repeatWhileOffline !== 'boolean') return json({ error: 'invalid repeatWhileOffline' }, 400);
+
+    alert = {
+      id: crypto.randomUUID(),
+      serial: scope.serial,
+      teamId: scope.scopeUuid,
+      name,
+      enabled,
+      kind: 'connectivity',
+      offlineThresholdMinutes,
+      notifyOffline,
+      notifyOnline,
+      repeatWhileOffline,
+      offlineSince: null,
+      offlineNotifiedAt: null,
+      integrationIds: validIntegrationIds,
+      repeatIntervalMinutes,
+      firing: false,
+      mutedUntil,
+      createdAt: now,
+      updatedAt: now,
+    };
+  } else {
+    let query: string | undefined;
+    let logic: AlertLogic | undefined;
+    let conditions: AlertCondition[] | undefined;
+
+    if (body?.query !== undefined) {
+      const parsedQuery = parseAlertQuery(body.query);
+      if (!parsedQuery.ok) return json({ error: parsedQuery.error }, 400);
+      query = parsedQuery.query;
+    } else {
+      const parsedLogic = parseLogic(body?.logic);
+      if (!parsedLogic) return json({ error: 'query is required' }, 400);
+      const parsedConditions = parseConditions(body?.conditions);
+      if (!parsedConditions) return json({ error: 'invalid conditions' }, 400);
+      logic = parsedLogic;
+      conditions = parsedConditions;
+    }
+
+    alert = {
+      id: crypto.randomUUID(),
+      serial: scope.serial,
+      teamId: scope.scopeUuid,
+      name,
+      enabled,
+      kind: 'sql',
+      ...(query !== undefined ? { query } : {}),
+      ...(logic !== undefined ? { logic } : {}),
+      ...(conditions !== undefined ? { conditions } : {}),
+      integrationIds: validIntegrationIds,
+      repeatIntervalMinutes,
+      firing: false,
+      mutedUntil,
+      createdAt: now,
+      updatedAt: now,
+    };
+  }
 
   const created = await createAlert(alert);
   publishDataUpdateToScope(scope.scopeUuid, 'alerts', scope.serial);
@@ -274,6 +336,7 @@ const handleUpdateAlert = requireAuth(async (request, user: User, params) => {
 
   const body = await readJsonBody(request);
   const updates: Partial<DeviceAlert> = {};
+  const existingKind: AlertKind = existing.kind === 'connectivity' ? 'connectivity' : 'sql';
 
   if (body?.name !== undefined) {
     const name = parseName(body.name);
@@ -281,28 +344,63 @@ const handleUpdateAlert = requireAuth(async (request, user: User, params) => {
     updates.name = name;
   }
 
+  if (body?.kind !== undefined) {
+    const requestedKind = parseAlertKind(body.kind);
+    if (!requestedKind) return json({ error: 'invalid alert kind' }, 400);
+    if (requestedKind !== existingKind) {
+      return json({ error: 'cannot change alert kind' }, 400);
+    }
+  }
+
   let rulesChanged = false;
   const unsetFields: Array<keyof DeviceAlert> = [];
-  if (body?.query !== undefined) {
-    const parsedQuery = parseAlertQuery(body.query);
-    if (!parsedQuery.ok) return json({ error: parsedQuery.error }, 400);
-    updates.query = parsedQuery.query;
-    unsetFields.push('logic', 'conditions');
-    rulesChanged = true;
-  }
 
-  if (body?.query === undefined && body?.logic !== undefined) {
-    const logic = parseLogic(body.logic);
-    if (!logic) return json({ error: 'invalid logic' }, 400);
-    updates.logic = logic;
-    rulesChanged = true;
-  }
+  if (existingKind === 'connectivity') {
+    if (body?.offlineThresholdMinutes !== undefined) {
+      const offlineThresholdMinutes = parseOfflineThresholdMinutes(body.offlineThresholdMinutes);
+      if (offlineThresholdMinutes === null) return json({ error: 'invalid offline threshold' }, 400);
+      updates.offlineThresholdMinutes = offlineThresholdMinutes;
+      rulesChanged = true;
+    }
+    if (body?.notifyOffline !== undefined) {
+      if (typeof body.notifyOffline !== 'boolean') return json({ error: 'invalid notifyOffline' }, 400);
+      updates.notifyOffline = body.notifyOffline;
+    }
+    if (body?.notifyOnline !== undefined) {
+      if (typeof body.notifyOnline !== 'boolean') return json({ error: 'invalid notifyOnline' }, 400);
+      updates.notifyOnline = body.notifyOnline;
+    }
+    if (body?.repeatWhileOffline !== undefined) {
+      if (typeof body.repeatWhileOffline !== 'boolean') return json({ error: 'invalid repeatWhileOffline' }, 400);
+      updates.repeatWhileOffline = body.repeatWhileOffline;
+    }
+    const nextOffline = updates.notifyOffline ?? existing.notifyOffline ?? true;
+    const nextOnline = updates.notifyOnline ?? existing.notifyOnline ?? true;
+    if (!nextOffline && !nextOnline) {
+      return json({ error: 'Enable offline and/or back online notifications' }, 400);
+    }
+  } else {
+    if (body?.query !== undefined) {
+      const parsedQuery = parseAlertQuery(body.query);
+      if (!parsedQuery.ok) return json({ error: parsedQuery.error }, 400);
+      updates.query = parsedQuery.query;
+      unsetFields.push('logic', 'conditions');
+      rulesChanged = true;
+    }
 
-  if (body?.query === undefined && body?.conditions !== undefined) {
-    const conditions = parseConditions(body.conditions);
-    if (!conditions) return json({ error: 'invalid conditions' }, 400);
-    updates.conditions = conditions;
-    rulesChanged = true;
+    if (body?.query === undefined && body?.logic !== undefined) {
+      const logic = parseLogic(body.logic);
+      if (!logic) return json({ error: 'invalid logic' }, 400);
+      updates.logic = logic;
+      rulesChanged = true;
+    }
+
+    if (body?.query === undefined && body?.conditions !== undefined) {
+      const conditions = parseConditions(body.conditions);
+      if (!conditions) return json({ error: 'invalid conditions' }, 400);
+      updates.conditions = conditions;
+      rulesChanged = true;
+    }
   }
 
   if (body?.integrationIds !== undefined) {
@@ -322,7 +420,13 @@ const handleUpdateAlert = requireAuth(async (request, user: User, params) => {
   if (body?.enabled !== undefined) {
     if (typeof body.enabled !== 'boolean') return json({ error: 'invalid enabled' }, 400);
     updates.enabled = body.enabled;
-    if (!body.enabled) updates.firing = false;
+    if (!body.enabled) {
+      updates.firing = false;
+      if (existingKind === 'connectivity') {
+        updates.offlineSince = null;
+        updates.offlineNotifiedAt = null;
+      }
+    }
   }
 
   if (body?.mutedUntil !== undefined) {
@@ -331,7 +435,13 @@ const handleUpdateAlert = requireAuth(async (request, user: User, params) => {
     updates.mutedUntil = parsedMutedUntil.value;
   }
 
-  if (rulesChanged) updates.firing = false;
+  if (rulesChanged) {
+    updates.firing = false;
+    if (existingKind === 'connectivity') {
+      updates.offlineSince = null;
+      updates.offlineNotifiedAt = null;
+    }
+  }
 
   const updated = await updateAlert(id, updates, unsetFields);
   if (!updated) return json({ error: 'not found' }, 404);
@@ -390,9 +500,12 @@ const handleTestDeviceAlert = requireAuth(async (_request, user: User, params) =
     return json({ error: 'forbidden' }, 403);
   }
 
-  const stats = await getDataPointStats([scope.serial]);
-  const latest = stats.get(scope.serial)?.latest ?? null;
-  if (!latest) return json({ error: 'no readings available' }, 400);
+  let latest: DataPoint | null = null;
+  if (alert.kind !== 'connectivity') {
+    const stats = await getDataPointStats([scope.serial]);
+    latest = stats.get(scope.serial)?.latest ?? null;
+    if (!latest) return json({ error: 'no readings available' }, 400);
+  }
 
   const integrations = await getIntegrationsForTeamId(scope.scopeUuid);
   const results = await sendTestAlert(alert, scope.device, latest, integrations);

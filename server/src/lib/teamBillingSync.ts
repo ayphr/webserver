@@ -1,11 +1,12 @@
 import type Stripe from 'stripe';
-import { PLAN_NAMES, type BillingInterval, type PaidSubscriptionStatus, type Team } from '@common';
+import { getCreditPeriodStart, PLAN_NAMES, type BillingInterval, type PaidSubscriptionStatus, type Team } from '@common';
 import { CLIENT_URL } from '../env';
 import {
   clearUserTeamMembership,
   getTeamById,
   getTeamMembers,
 } from './db/teams';
+import { resetSmsUsage } from './db/smsUsage';
 import { getUserFromUuid } from './db/users';
 import { getCollection, trackMongoOperation, TEAMS_COLLECTION } from './db/internal';
 import { logTeamAudit } from './teamAuditService';
@@ -19,6 +20,7 @@ import {
   resolveTierFromStripeSubscription,
   syncExtraUserAddonQuantity,
 } from './stripe';
+import { publishDataUpdateToScope } from './dataRealtime';
 
 const log = createLogger('team-billing');
 const TIER_ORDER: Record<string, number> = { free: 0, plus: 1, pro: 2, business: 3 };
@@ -53,6 +55,7 @@ export async function syncTeamStripeSubscription(teamId: string, subscription: S
   const trialEnd = typeof subscription.trial_end === 'number' && subscription.trial_end > 0
     ? new Date(subscription.trial_end * 1000)
     : undefined;
+  const trialConverted = previous?.subscriptionStatus === 'trialing' && subscription.status === 'active';
 
   const $set: Record<string, unknown> = {
     ...(tier ? { tier } : {}),
@@ -62,6 +65,7 @@ export async function syncTeamStripeSubscription(teamId: string, subscription: S
     ...(interval ? { billingInterval: interval } : {}),
     ...(item?.current_period_end ? { currentPeriodEnd: new Date(item.current_period_end * 1000) } : {}),
     ...(trialEnd ? { trialEnd } : {}),
+    ...(trialConverted ? { 'credits.monthlyUsed': 0, 'credits.periodStart': getCreditPeriodStart(new Date()) } : {}),
     updatedAt: new Date(),
   };
   const $unset: Record<string, ''> = {};
@@ -69,12 +73,22 @@ export async function syncTeamStripeSubscription(teamId: string, subscription: S
     $unset.trialEnd = '';
     $unset.trialEndingEmailFor = '';
   }
+  if (trialConverted) {
+    $unset['credits.lowCreditsNotifiedPeriod'] = '';
+    $unset['credits.lowCreditsNotifiedLevel'] = '';
+  }
 
   trackMongoOperation('updateOne', TEAMS_COLLECTION);
   await teams.updateOne(
     { id: teamId },
     Object.keys($unset).length > 0 ? { $set, $unset } : { $set },
   );
+
+  if (trialConverted) {
+    await resetSmsUsage(teamId);
+    publishDataUpdateToScope(teamId, 'credits');
+    publishDataUpdateToScope(teamId, 'integrations');
+  }
 
   const updated = await getTeamById(teamId);
   if (updated) {

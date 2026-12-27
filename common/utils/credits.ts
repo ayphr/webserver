@@ -88,6 +88,11 @@ function toNonNegative(value: number | null | undefined): number {
   return Math.max(0, value);
 }
 
+export type ResolveCreditBalanceOptions = {
+  /** Caps the resolved monthly allowance (e.g. during a free trial). */
+  monthlyAllowanceOverride?: number;
+};
+
 /**
  * Resolves the user's current credit balance from their plan and stored credits.
  *
@@ -99,6 +104,7 @@ export function resolveCreditBalance(
   credits: TeamCredits | null | undefined,
   now: Date = new Date(),
   _seats: number = 1,
+  options?: ResolveCreditBalanceOptions,
 ): CreditBalance {
   void _seats;
   const features = getPlanFeatures(plan);
@@ -107,7 +113,10 @@ export function resolveCreditBalance(
     && !Number.isNaN(storedPeriodStart.getTime())
     && isSameZonedMonth(storedPeriodStart, now);
 
-  const monthlyAllowance = toNonNegative(features.sharedMonthlyCreditsPerUser);
+  const planAllowance = toNonNegative(features.sharedMonthlyCreditsPerUser);
+  const monthlyAllowance = options?.monthlyAllowanceOverride !== undefined
+    ? toNonNegative(options.monthlyAllowanceOverride)
+    : planAllowance;
   const monthlyUsed = periodIsCurrent
     ? Math.min(toNonNegative(credits?.monthlyUsed), monthlyAllowance)
     : 0;

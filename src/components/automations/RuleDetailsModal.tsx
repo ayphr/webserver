@@ -12,6 +12,7 @@ import {
   IconBrandSlack,
   IconCheck,
   IconClock,
+  IconDeviceMobile,
   IconPlayerPause,
   IconPlugConnected,
 } from '@tabler/icons-react';
@@ -20,6 +21,7 @@ import { Button, Modal } from '../common';
 function integrationIcon(provider: Integration['provider']) {
   if (provider === 'discord') return <IconBrandDiscord size={13} strokeWidth={1.5} />;
   if (provider === 'slack') return <IconBrandSlack size={13} strokeWidth={1.5} />;
+  if (provider === 'sms') return <IconDeviceMobile size={13} strokeWidth={1.5} />;
   return <IconPlugConnected size={13} strokeWidth={1.5} />;
 }
 
@@ -49,9 +51,10 @@ export function RuleDetailsModal({
   if (!alert) return null;
 
   const integrationById = new Map(integrations.map((i) => [i.id, i]));
+  const isConnectivity = alert.kind === 'connectivity';
   const muted = Boolean(alert.mutedUntil && new Date(alert.mutedUntil).getTime() > Date.now());
   const statusLabel = alert.firing
-    ? 'Firing'
+    ? (isConnectivity ? 'Offline' : 'Firing')
     : muted
       ? 'Muted'
       : alert.enabled
@@ -91,34 +94,72 @@ export function RuleDetailsModal({
         </div>
 
         <div className="rule-details__section">
-          <div className="rule-details__section-head">
-            <span className="rule-builder__label">{alert.query ? 'SQL Query' : 'Conditions'}</span>
-            <span className="rule-details__logic-badge">
-              {alert.query
-                ? 'Standard SQL'
-                : alert.logic === 'and'
-                  ? 'All must match'
-                  : 'Any can match'}
-            </span>
-          </div>
-          {alert.query ? (
-            <pre className="rule-details__sql-block">{alert.query}</pre>
-          ) : (
-            <div className="rule-details__cond-list">
-              {conditions.map((cond, idx) => {
-                const meta = ALERT_METRIC_META[cond.metric];
-                const fullExpr = formatAlertCondition(cond, false);
-                const exprWithoutMetric = fullExpr.startsWith(meta.label)
-                  ? fullExpr.slice(meta.label.length).trim()
-                  : fullExpr;
-                return (
-                  <div key={idx} className="rule-details__cond-row">
-                    <span className="rule-details__cond-metric">{meta.label}</span>
-                    <span className="rule-details__cond-expr">{exprWithoutMetric}</span>
+          {isConnectivity ? (
+            <>
+              <div className="rule-details__section-head">
+                <span className="rule-builder__label">Device status rule</span>
+                <span className="rule-details__logic-badge">Connectivity</span>
+              </div>
+              <div className="rule-details__cond-list">
+                <div className="rule-details__cond-row">
+                  <span className="rule-details__cond-metric">Offline threshold</span>
+                  <span className="rule-details__cond-expr">{alert.offlineThresholdMinutes ?? 15} minutes without upload</span>
+                </div>
+                <div className="rule-details__cond-row">
+                  <span className="rule-details__cond-metric">Notifications</span>
+                  <span className="rule-details__cond-expr">
+                    {[
+                      alert.notifyOffline !== false ? 'Offline' : null,
+                      alert.notifyOnline !== false ? 'Back online' : null,
+                    ].filter(Boolean).join(' & ') || 'None'}
+                  </span>
+                </div>
+                {alert.offlineSince && (
+                  <div className="rule-details__cond-row">
+                    <span className="rule-details__cond-metric">Offline since</span>
+                    <span className="rule-details__cond-expr">{formatLastFired(alert.offlineSince)}</span>
                   </div>
-                );
-              })}
-            </div>
+                )}
+                {alert.lastRecoveredAt && (
+                  <div className="rule-details__cond-row">
+                    <span className="rule-details__cond-metric">Last recovered</span>
+                    <span className="rule-details__cond-expr">{formatLastFired(alert.lastRecoveredAt)}</span>
+                  </div>
+                )}
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="rule-details__section-head">
+                <span className="rule-builder__label">{alert.query ? 'SQL Query' : 'Conditions'}</span>
+                <span className="rule-details__logic-badge">
+                  {alert.query
+                    ? 'Standard SQL'
+                    : alert.logic === 'and'
+                      ? 'All must match'
+                      : 'Any can match'}
+                </span>
+              </div>
+              {alert.query ? (
+                <pre className="rule-details__sql-block">{alert.query}</pre>
+              ) : (
+                <div className="rule-details__cond-list">
+                  {conditions.map((cond, idx) => {
+                    const meta = ALERT_METRIC_META[cond.metric];
+                    const fullExpr = formatAlertCondition(cond, false);
+                    const exprWithoutMetric = fullExpr.startsWith(meta.label)
+                      ? fullExpr.slice(meta.label.length).trim()
+                      : fullExpr;
+                    return (
+                      <div key={idx} className="rule-details__cond-row">
+                        <span className="rule-details__cond-metric">{meta.label}</span>
+                        <span className="rule-details__cond-expr">{exprWithoutMetric}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </>
           )}
         </div>
 
@@ -144,7 +185,11 @@ export function RuleDetailsModal({
 
           <div className="rule-details__kv">
             <span className="rule-details__kv-label">Repeat cooldown</span>
-            <span className="rule-details__kv-value">Every {alert.repeatIntervalMinutes}m</span>
+            <span className="rule-details__kv-value">
+              {isConnectivity && !alert.repeatWhileOffline
+                ? 'Once per outage'
+                : `Every ${alert.repeatIntervalMinutes}m`}
+            </span>
           </div>
         </div>
 
