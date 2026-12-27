@@ -45,6 +45,8 @@ export const TRUST_PROXY = Bun.env.TRUST_PROXY === 'true';
 export const DATA_POINTS_COLLECTION = 'data_points';
 export const USERS_COLLECTION = 'users';
 export const EMAIL_CODES_COLLECTION = 'email_codes';
+export const SMS_CODES_COLLECTION = 'sms_codes';
+export const SMS_USAGE_COLLECTION = 'sms_usage';
 export const PUNISHMENTS_COLLECTION = 'punishments';
 export const DEVICES_COLLECTION = 'devices';
 export const DEVICE_PAIRINGS_COLLECTION = 'device_pairings';
@@ -116,6 +118,13 @@ export const VAPID_SUBJECT = Bun.env.VAPID_SUBJECT || '';
 
 export const EMAIL_CODE_TTL_MINUTES = envNumber('EMAIL_CODE_TTL_MINUTES', 10);
 export const EMAIL_CODE_TTL_MS = EMAIL_CODE_TTL_MINUTES * 60 * 1000;
+
+export const SMS_CODE_TTL_MINUTES = envNumber('SMS_CODE_TTL_MINUTES', 10);
+export const SMS_CODE_TTL_MS = SMS_CODE_TTL_MINUTES * 60 * 1000;
+
+export const MOBILE_MESSAGE_USER = Bun.env.MOBILE_MESSAGE_USER || '';
+export const MOBILE_MESSAGE_PASS = Bun.env.MOBILE_MESSAGE_PASS || '';
+export const MOBILE_MESSAGE_SENDER = Bun.env.MOBILE_MESSAGE_SENDER || '';
 
 export const STRIPE_TRIAL_DAYS = envNumber('STRIPE_TRIAL_DAYS', 7);
 
@@ -287,7 +296,7 @@ export function validateEnvironment(source: EnvSource = Bun.env): EnvironmentVal
     errors.push('API_PORT and METRICS_PORT must be different');
   }
 
-  for (const name of ['MONGO_MAX_POOL_SIZE', 'PAIRING_CODE_TTL_MINUTES', 'EMAIL_CODE_TTL_MINUTES', 'STRIPE_TRIAL_DAYS']) {
+  for (const name of ['MONGO_MAX_POOL_SIZE', 'PAIRING_CODE_TTL_MINUTES', 'EMAIL_CODE_TTL_MINUTES', 'SMS_CODE_TTL_MINUTES', 'STRIPE_TRIAL_DAYS']) {
     checkPositiveInteger(name);
   }
 
@@ -393,6 +402,18 @@ export function validateEnvironment(source: EnvSource = Bun.env): EnvironmentVal
   }
   if (webAuthn.origins.length === 0) {
     warnings.push('No WebAuthn origins resolved; passkeys are disabled');
+  }
+
+  const smsVars = [
+    ['MOBILE_MESSAGE_USER', source.MOBILE_MESSAGE_USER],
+    ['MOBILE_MESSAGE_PASS', source.MOBILE_MESSAGE_PASS],
+    ['MOBILE_MESSAGE_SENDER', source.MOBILE_MESSAGE_SENDER],
+  ] as const;
+  const setSmsVars = smsVars.filter(([, value]) => Boolean(value));
+  if (setSmsVars.length > 0 && setSmsVars.length < smsVars.length) {
+    errors.push('MOBILE_MESSAGE_USER, MOBILE_MESSAGE_PASS, and MOBILE_MESSAGE_SENDER must all be set to enable SMS alerting');
+  } else if (setSmsVars.length === 0) {
+    warnings.push('MOBILE_MESSAGE_USER/PASS/SENDER not set; SMS alerting is disabled');
   }
 
   for (const [name, value] of Object.entries({

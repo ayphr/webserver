@@ -4,6 +4,7 @@ import { json } from './http';
 import { getTeamContext } from './teamContext';
 
 const ALERTS_PLAN_ERROR = 'Alerts and webhooks require a Plus or team plan';
+const SMS_PLAN_ERROR = 'SMS alerting requires a Pro or Business plan';
 
 /** Plan features for the scope a user is operating in (their team, or free). */
 export function getTeamPlanFeatures(team: Team | null): PlanFeatures {
@@ -14,8 +15,27 @@ export function teamSupportsAlertsAndWebhooks(team: Team | null): boolean {
   return getTeamPlanFeatures(team).alertsAndWebhooks;
 }
 
+export function getTeamSmsLimit(team: Team | null): number {
+  return getTeamPlanFeatures(team).smsAlertingPerMonth;
+}
+
+export function getTeamMaxSmsNumbers(team: Team | null): number {
+  return getTeamPlanFeatures(team).maxSmsNumbers;
+}
+
+export function teamSupportsSmsAlerting(team: Team | null): boolean {
+  const features = getTeamPlanFeatures(team);
+  return features.smsAlertingPerMonth > 0 && features.maxSmsNumbers > 0;
+}
+
 /** Shared 403 guard for every alerts/integrations endpoint. */
 export async function requireAlertsAndWebhooksPlan(user: User): Promise<Response | null> {
   const { team } = await getTeamContext(user);
   return teamSupportsAlertsAndWebhooks(team) ? null : json({ error: ALERTS_PLAN_ERROR }, 403);
+}
+
+/** Shared 403 guard for SMS alerting endpoints. */
+export async function requireSmsAlertingPlan(user: User): Promise<Response | null> {
+  const { team } = await getTeamContext(user);
+  return teamSupportsSmsAlerting(team) ? null : json({ error: SMS_PLAN_ERROR }, 403);
 }

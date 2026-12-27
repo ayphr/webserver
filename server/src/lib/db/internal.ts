@@ -26,6 +26,8 @@ import {
   DEVICE_LOGS_COLLECTION,
   DEVICE_LOG_MAX_AGE_SECONDS,
   EMAIL_CODES_COLLECTION,
+  SMS_CODES_COLLECTION,
+  SMS_USAGE_COLLECTION,
   NOTIFICATIONS_COLLECTION,
   NOTIFICATION_PREFERENCES_COLLECTION,
   PUSH_SUBSCRIPTIONS_COLLECTION,
@@ -126,6 +128,26 @@ export type EmailCode = {
   used?: boolean;
 };
 
+export type SmsCode = {
+  codeHash: string;
+  integrationId: string;
+  teamId: string;
+  phoneNumber: string;
+  createdAt: Date;
+  expiresAt: Date;
+  attempts: number;
+  used?: boolean;
+  usedAt?: Date;
+};
+
+export type SmsUsageDocument = {
+  teamId: string;
+  periodKey: string;
+  used: number;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
 export type DomainVerification = {
   id: string;
   userUuid: string;
@@ -170,6 +192,8 @@ export interface Collections {
   deviceTokens: Collection<DeviceUploadToken>;
   deviceLogs: Collection<DeviceLog>;
   emailCodes: Collection<EmailCode>;
+  smsCodes: Collection<SmsCode>;
+  smsUsage: Collection<SmsUsageDocument>;
   teams: Collection<Team>;
   teamAuditLogs: Collection<TeamAuditLog>;
   teamMonthlyStats: Collection<TeamMonthlyRollup>;
@@ -475,6 +499,8 @@ export async function setupCollections(db: Db): Promise<Collections> {
     deviceTokens: db.collection<DeviceUploadToken>(DEVICE_TOKENS_COLLECTION),
     deviceLogs: db.collection<DeviceLog>(DEVICE_LOGS_COLLECTION),
     emailCodes: db.collection<EmailCode>(EMAIL_CODES_COLLECTION),
+    smsCodes: db.collection<SmsCode>(SMS_CODES_COLLECTION),
+    smsUsage: db.collection<SmsUsageDocument>(SMS_USAGE_COLLECTION),
     teams: db.collection<Team>(TEAMS_COLLECTION),
     teamAuditLogs: db.collection<TeamAuditLog>(TEAM_AUDIT_LOGS_COLLECTION),
     teamMonthlyStats: db.collection<TeamMonthlyRollup>(TEAM_MONTHLY_STATS_COLLECTION),
@@ -525,6 +551,10 @@ export async function setupCollections(db: Db): Promise<Collections> {
     [EMAIL_CODES_COLLECTION, () => cols.emailCodes.createIndex({ codeHash: 1 }, { unique: true })],
     [EMAIL_CODES_COLLECTION, () => cols.emailCodes.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 })],
     [EMAIL_CODES_COLLECTION, () => cols.emailCodes.createIndex({ email: 1, purpose: 1, userUuid: 1 })],
+    [SMS_CODES_COLLECTION, () => cols.smsCodes.createIndex({ integrationId: 1, teamId: 1, codeHash: 1 }, { unique: true })],
+    [SMS_CODES_COLLECTION, () => cols.smsCodes.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 })],
+    [SMS_CODES_COLLECTION, () => cols.smsCodes.createIndex({ integrationId: 1, teamId: 1, createdAt: -1 })],
+    [SMS_USAGE_COLLECTION, () => cols.smsUsage.createIndex({ teamId: 1, periodKey: 1 }, { unique: true })],
     [LOCATIONS_COLLECTION, () => cols.locations.createIndex({ id: 1 }, { unique: true })],
     [LOCATIONS_COLLECTION, () => cols.locations.createIndex({ teamId: 1 })],
     [LOCATIONS_COLLECTION, () => ensureDefaultLocationIndex(cols.locations)],

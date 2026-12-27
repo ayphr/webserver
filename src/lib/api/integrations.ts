@@ -1,4 +1,12 @@
-import type { IntegrationListPayload, IntegrationPayload, IntegrationCreateRequest, IntegrationUpdateRequest, IntegrationTestPayload } from '@common';
+import type {
+  IntegrationListPayload,
+  IntegrationPayload,
+  IntegrationCreateRequest,
+  IntegrationUpdateRequest,
+  IntegrationTestPayload,
+  SmsSendCodePayload,
+  SmsUsageSummary,
+} from '@common';
 import type { RequestClient } from './client';
 import { API_PATHS, apiPath } from './generated/routes';
 
@@ -7,6 +15,13 @@ export function createIntegrationsApi(client: RequestClient) {
     async listMine() {
       const response = await client.requestJson<IntegrationListPayload>(apiPath(API_PATHS.getIntegrations));
       return response.integrations;
+    },
+    async listMineWithUsage() {
+      return await client.requestJson<IntegrationListPayload>(apiPath(API_PATHS.getIntegrations));
+    },
+    async getSmsUsage() {
+      const response = await client.requestJson<{ smsUsage: SmsUsageSummary }>(apiPath(API_PATHS.getIntegrationsSmsUsage));
+      return response.smsUsage;
     },
     async create(input: IntegrationCreateRequest) {
       const response = await client.requestJson<IntegrationPayload>(apiPath(API_PATHS.postIntegrations), {
@@ -36,6 +51,18 @@ export function createIntegrationsApi(client: RequestClient) {
         method: 'POST',
       });
       return response;
+    },
+    async sendSmsCode(id: string) {
+      return await client.requestJson<SmsSendCodePayload>(apiPath(API_PATHS.postIntegrationsIdSmsSendCode, { id: id }), {
+        method: 'POST',
+      });
+    },
+    async verifySmsCode(id: string, code: string) {
+      const response = await client.requestJson<IntegrationPayload>(apiPath(API_PATHS.postIntegrationsIdSmsVerify, { id: id }), {
+        method: 'POST',
+        body: { code },
+      });
+      return response.integration;
     },
   };
 }

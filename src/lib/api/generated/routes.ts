@@ -865,6 +865,11 @@ export const API_ROUTES = [
   },
   {
     method: 'GET',
+    path: '/api/v1/integrations/sms/usage',
+    operationId: 'getIntegrationsSmsUsage',
+  },
+  {
+    method: 'GET',
     path: '/api/v1/integrations/:id',
     operationId: 'getIntegrationsId',
   },
@@ -882,6 +887,16 @@ export const API_ROUTES = [
     method: 'POST',
     path: '/api/v1/integrations/:id/test',
     operationId: 'postIntegrationsIdTest',
+  },
+  {
+    method: 'POST',
+    path: '/api/v1/integrations/:id/sms/send-code',
+    operationId: 'postIntegrationsIdSmsSendCode',
+  },
+  {
+    method: 'POST',
+    path: '/api/v1/integrations/:id/sms/verify',
+    operationId: 'postIntegrationsIdSmsVerify',
   },
   {
     method: 'GET',
@@ -1224,10 +1239,13 @@ export const API_PATHS = {
   deleteForecastsId: '/api/v1/forecasts/:id',
   getIntegrations: '/api/v1/integrations',
   postIntegrations: '/api/v1/integrations',
+  getIntegrationsSmsUsage: '/api/v1/integrations/sms/usage',
   getIntegrationsId: '/api/v1/integrations/:id',
   patchIntegrationsId: '/api/v1/integrations/:id',
   deleteIntegrationsId: '/api/v1/integrations/:id',
   postIntegrationsIdTest: '/api/v1/integrations/:id/test',
+  postIntegrationsIdSmsSendCode: '/api/v1/integrations/:id/sms/send-code',
+  postIntegrationsIdSmsVerify: '/api/v1/integrations/:id/sms/verify',
   getProfileMe: '/api/v1/profile/me',
   getProfileCountries: '/api/v1/profile/countries',
   patchProfileCountry: '/api/v1/profile/country',

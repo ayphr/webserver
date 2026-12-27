@@ -120,6 +120,9 @@ import {
   handleIntegrationUpdate,
   handleIntegrationDelete,
   handleIntegrationTest,
+  handleSmsUsageGet,
+  handleSmsSendCode,
+  handleSmsVerifyCode,
 } from './routes/integrations';
 import { handleAvatarDelete, handleAvatarGet, handleAvatarUpload } from './routes/avatars';
 import { handleUserByUuid, handleMe as handleUsersMe, handleUsernameChange } from './routes/users';
@@ -406,10 +409,13 @@ const ROUTES: readonly RouteDefinition[] = [
 
   { method: 'GET', path: '/api/integrations', handle: handleIntegrationsListMine },
   { method: 'POST', path: '/api/integrations', handle: handleIntegrationCreate },
+  { method: 'GET', path: '/api/integrations/sms/usage', handle: handleSmsUsageGet },
   { method: 'GET', path: '/api/integrations/:id', handle: handleIntegrationGet },
   { method: 'PATCH', path: '/api/integrations/:id', handle: handleIntegrationUpdate },
   { method: 'DELETE', path: '/api/integrations/:id', handle: handleIntegrationDelete },
   { method: 'POST', path: '/api/integrations/:id/test', handle: handleIntegrationTest },
+  { method: 'POST', path: '/api/integrations/:id/sms/send-code', handle: handleSmsSendCode },
+  { method: 'POST', path: '/api/integrations/:id/sms/verify', handle: handleSmsVerifyCode },
 
   { method: 'GET', path: '/api/profile/me', handle: handleProfileMe },
   { method: 'GET', path: '/api/profile/countries', handle: handleCountries },

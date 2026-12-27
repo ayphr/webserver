@@ -5,16 +5,19 @@ import type {
   DataPoint,
   DeviceAlert,
   Integration,
+  Team,
 } from '@common';
 import { evaluateAlertConditions, formatAlertCondition, validateAlertSqlQuery } from '@common';
 import { getAlertsForSerial, getIntegrationsForTeamId, updateAlert } from './db';
 import { getCollection, trackMongoOperation, ALERTS_COLLECTION } from './db/internal';
+import { claimSmsQuota, refundSmsQuota } from './db/smsUsage';
 import type { DeviceDocument } from './db';
 import { getTeamById } from './db/teams';
-import { teamSupportsAlertsAndWebhooks } from './planAccess';
+import { getTeamSmsLimit, teamSupportsAlertsAndWebhooks, teamSupportsSmsAlerting } from './planAccess';
 import { executeSqlQuery } from './sqlExecutor';
 import { createLogger } from './logger';
 import { postToPinnedWebhook } from './webhookUrl';
+import { countSmsParts, sendSms, toGsm7Text } from './sms';
 import { isAutomationsEnabled } from './systemControls';
 import { publishDataUpdateToScope } from './dataRealtime';
 
@@ -131,6 +134,16 @@ function readingSummary(reading: DataPoint): string {
   ].join(' · ');
 }
 
+function buildSmsMessage(
+  alert: DeviceAlert,
+  device: DeviceDocument,
+  reading: DataPoint,
+): string {
+  const deviceName = device.name?.trim() || `Device ${device.serial}`;
+  const raw = `Ayphr Alert: ${alert.name} (${deviceName}). T:${reading.temperature.toFixed(1)}C H:${reading.humidity.toFixed(0)}% P:${reading.airPressure.toFixed(0)}hPa`;
+  return toGsm7Text(raw).slice(0, 160);
+}
+
 function buildPayload(
   integration: Integration,
   alert: DeviceAlert,
@@ -184,7 +197,47 @@ async function sendToIntegration(
   alert: DeviceAlert,
   device: DeviceDocument,
   reading: DataPoint,
+  team: Team | null = null,
 ): Promise<DeliveryResult> {
+  if (integration.provider === 'sms') {
+    if (!teamSupportsSmsAlerting(team)) {
+      return { ok: false, error: 'SMS alerting requires a Pro or Business plan' };
+    }
+    if (!integration.smsVerified || !integration.phoneNumber) {
+      return { ok: false, error: 'SMS phone number is not verified' };
+    }
+    const message = buildSmsMessage(alert, device, reading);
+    const parts = Math.max(1, countSmsParts(message));
+    const limit = getTeamSmsLimit(team);
+    const claim = await claimSmsQuota(integration.teamId, limit, parts);
+    if (!claim.ok) {
+      log.warn(
+        { integrationId: integration.id, alertId: alert.id, teamId: integration.teamId, used: claim.used, limit },
+        'SMS monthly quota reached',
+      );
+      return { ok: false, error: 'Monthly SMS alert limit reached' };
+    }
+
+    const smsResult = await sendSms({
+      to: integration.phoneNumber,
+      message,
+      customRef: `${alert.id}:${device.serial}`,
+    });
+    if (!smsResult.ok) {
+      await refundSmsQuota(integration.teamId, parts, claim.periodKey);
+      log.warn(
+        { integrationId: integration.id, alertId: alert.id, error: smsResult.error, status: smsResult.status },
+        'alert SMS delivery failed',
+      );
+      return { ok: false, error: smsResult.error, ...(smsResult.status !== undefined ? { status: smsResult.status } : {}) };
+    }
+    return { ok: true, status: smsResult.status };
+  }
+
+  if (!integration.webhookUrl) {
+    return { ok: false, error: 'missing webhook url' };
+  }
+
   // Revalidate at send time and connect to the validated IP. Stored
   // integrations may be stale or their DNS may have been rebound since they
   // were created.
@@ -213,6 +266,7 @@ export async function sendTestAlert(
   reading: DataPoint,
   integrations: Integration[],
 ): Promise<AlertTestResult[]> {
+  const team = await getTeamById(device.teamId);
   const enabledById = new Map(
     integrations.filter((integration) => integration.enabled).map((integration) => [integration.id, integration]),
   );
@@ -223,7 +277,7 @@ export async function sendTestAlert(
   return Promise.all(
     targets.map(async (integration) => ({
       integrationId: integration.id,
-      ...(await sendToIntegration(integration, alert, device, reading)),
+      ...(await sendToIntegration(integration, alert, device, reading, team)),
     })),
   );
 }
@@ -305,7 +359,7 @@ export async function evaluateAlertsForDevice(
       if (!claimed) return;
 
       await Promise.all(
-        targets.map((integration) => sendToIntegration(integration, alert, device, latest)),
+        targets.map((integration) => sendToIntegration(integration, alert, device, latest, team)),
       );
     }),
   );

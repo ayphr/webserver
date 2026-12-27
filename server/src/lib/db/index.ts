@@ -16,6 +16,8 @@ export * from './sessions';
 export * from './browserJars';
 export * from './domainVerifications';
 export * from './emailCodes';
+export * from './smsCodes';
+export * from './smsUsage';
 export * from './notifications';
 export * from './pushSubscriptions';
 export * from './assistant';

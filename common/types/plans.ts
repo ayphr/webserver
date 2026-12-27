@@ -31,8 +31,10 @@ export type PlanFeatures = {
   extraUserAddonYearlyPriceAud?: number;
   forecasts: boolean;
   alertsAndWebhooks: boolean;
-  /** Included high-priority SMS alerts per month (not yet implemented as a feature). */
+  /** Included high-priority SMS alerts per calendar month (UTC). */
   smsAlertingPerMonth: number;
+  /** Maximum verified SMS phone numbers a team can configure. */
+  maxSmsNumbers: number;
   /** Automated reporting support (not yet implemented as a feature). */
   automatedReports: boolean;
   dataFillMaxPoints: number;
@@ -53,6 +55,7 @@ export const PLAN_FEATURES: Record<PlanTier, PlanFeatures> = {
     forecasts: false,
     alertsAndWebhooks: false,
     smsAlertingPerMonth: 0,
+    maxSmsNumbers: 0,
     automatedReports: false,
     dataFillMaxPoints: 1000,
   },
@@ -70,6 +73,7 @@ export const PLAN_FEATURES: Record<PlanTier, PlanFeatures> = {
     forecasts: false,
     alertsAndWebhooks: true,
     smsAlertingPerMonth: 0,
+    maxSmsNumbers: 0,
     automatedReports: false,
     dataFillMaxPoints: 10_000,
   },
@@ -87,6 +91,7 @@ export const PLAN_FEATURES: Record<PlanTier, PlanFeatures> = {
     forecasts: true,
     alertsAndWebhooks: true,
     smsAlertingPerMonth: 50,
+    maxSmsNumbers: 1,
     automatedReports: true,
     dataFillMaxPoints: 500_000,
   },
@@ -106,6 +111,7 @@ export const PLAN_FEATURES: Record<PlanTier, PlanFeatures> = {
     forecasts: true,
     alertsAndWebhooks: true,
     smsAlertingPerMonth: 200,
+    maxSmsNumbers: 5,
     automatedReports: true,
     dataFillMaxPoints: 5_000_000,
   },
