@@ -325,12 +325,18 @@ export function setTotalUsers(count: number) {
 
 /** Records the sensor distribution of every accepted upload batch. */
 export function observeTelemetryValues(
-  points: ReadonlyArray<{ temperature: number; humidity: number; airPressure: number }>,
+  points: ReadonlyArray<{ temperature: number | null; humidity: number | null; airPressure: number | null }>,
 ) {
   for (const point of points) {
-    telemetryTemperature.observe(point.temperature);
-    telemetryHumidity.observe(point.humidity);
-    telemetryAirPressure.observe(point.airPressure);
+    if (typeof point.temperature === 'number' && Number.isFinite(point.temperature)) {
+      telemetryTemperature.observe(point.temperature);
+    }
+    if (typeof point.humidity === 'number' && Number.isFinite(point.humidity)) {
+      telemetryHumidity.observe(point.humidity);
+    }
+    if (typeof point.airPressure === 'number' && Number.isFinite(point.airPressure)) {
+      telemetryAirPressure.observe(point.airPressure);
+    }
   }
 }
 

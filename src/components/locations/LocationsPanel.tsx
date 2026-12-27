@@ -236,9 +236,9 @@ export const LocationsPanel = ({
       const readings = locDevices
         .map((d) => d.latestDataPoint)
         .filter((p): p is NonNullable<DeviceSummary['latestDataPoint']> => Boolean(p));
-      const avgTemp = average(readings.map((p) => p.temperature));
-      const avgHum = average(readings.map((p) => p.humidity));
-      const avgPress = average(readings.map((p) => p.airPressure));
+      const avgTemp = average(readings.map((p) => p.temperature).filter((v): v is number => v !== null));
+      const avgHum = average(readings.map((p) => p.humidity).filter((v): v is number => v !== null));
+      const avgPress = average(readings.map((p) => p.airPressure).filter((v): v is number => v !== null));
       let lastActive = 0;
       let onlineCount = 0;
       let staleCount = 0;
@@ -252,8 +252,10 @@ export const LocationsPanel = ({
 
         const point = device.latestDataPoint;
         if (point && locDevices.length >= 2) {
-          const tempOutlier = avgTemp !== null && Math.abs(point.temperature - avgTemp) >= TEMP_OUTLIER_DELTA_C;
-          const humOutlier = avgHum !== null && Math.abs(point.humidity - avgHum) >= HUMIDITY_OUTLIER_DELTA;
+          const tempOutlier =
+            avgTemp !== null && point.temperature !== null && Math.abs(point.temperature - avgTemp) >= TEMP_OUTLIER_DELTA_C;
+          const humOutlier =
+            avgHum !== null && point.humidity !== null && Math.abs(point.humidity - avgHum) >= HUMIDITY_OUTLIER_DELTA;
           if (tempOutlier || humOutlier) anomalyCount += 1;
         }
       }
@@ -516,9 +518,9 @@ export const LocationsPanel = ({
     const readings = locationDevices
       .map((device) => device.latestDataPoint)
       .filter((point): point is NonNullable<DeviceSummary['latestDataPoint']> => Boolean(point));
-    const temps = readings.map((p) => p.temperature);
-    const hums = readings.map((p) => p.humidity);
-    const pressures = readings.map((p) => p.airPressure);
+    const temps = readings.map((p) => p.temperature).filter((v): v is number => v !== null);
+    const hums = readings.map((p) => p.humidity).filter((v): v is number => v !== null);
+    const pressures = readings.map((p) => p.airPressure).filter((v): v is number => v !== null);
     const avgTemperature = average(temps);
     const avgHumidity = average(hums);
     const avgPressure = average(pressures);
@@ -531,11 +533,11 @@ export const LocationsPanel = ({
         const point = device.latestDataPoint;
         if (!point) continue;
         const reasons: string[] = [];
-        if (avgTemperature !== null && Math.abs(point.temperature - avgTemperature) >= TEMP_OUTLIER_DELTA_C) {
+        if (avgTemperature !== null && point.temperature !== null && Math.abs(point.temperature - avgTemperature) >= TEMP_OUTLIER_DELTA_C) {
           const delta = convertTemp(point.temperature) - convertTemp(avgTemperature);
           reasons.push(`${delta > 0 ? '+' : ''}${delta.toFixed(1)}°${tempUnit} vs mean`);
         }
-        if (avgHumidity !== null && Math.abs(point.humidity - avgHumidity) >= HUMIDITY_OUTLIER_DELTA) {
+        if (avgHumidity !== null && point.humidity !== null && Math.abs(point.humidity - avgHumidity) >= HUMIDITY_OUTLIER_DELTA) {
           const delta = point.humidity - avgHumidity;
           reasons.push(`${delta > 0 ? '+' : ''}${delta.toFixed(1)}% humidity vs mean`);
         }
@@ -593,11 +595,11 @@ export const LocationsPanel = ({
       const stale = isDeviceStale(device, nowMs);
       const online = isOnline(device);
       const tempDelta =
-        point && stats.avgTemperature !== null
+        point && point.temperature !== null && stats.avgTemperature !== null
           ? Number((convertTemp(point.temperature) - convertTemp(stats.avgTemperature)).toFixed(2))
           : null;
       const humDelta =
-        point && stats.avgHumidity !== null
+        point && point.humidity !== null && stats.avgHumidity !== null
           ? Number((point.humidity - stats.avgHumidity).toFixed(2))
           : null;
       return {
@@ -606,12 +608,12 @@ export const LocationsPanel = ({
         name: deviceLabel(device),
         status: online ? 'online' : stale ? 'stale' : 'offline',
         lastUploadAt: device.lastUploadAt ? new Date(device.lastUploadAt).toISOString() : '',
-        temperature: point ? Number(convertTemp(point.temperature).toFixed(2)) : null,
+        temperature: point && point.temperature !== null ? Number(convertTemp(point.temperature).toFixed(2)) : null,
         temperatureUnit: `°${tempUnit}`,
         temperatureDeltaFromMean: tempDelta,
-        humidityPercent: point ? Number(point.humidity.toFixed(2)) : null,
+        humidityPercent: point && point.humidity !== null ? Number(point.humidity.toFixed(2)) : null,
         humidityDeltaFromMean: humDelta,
-        airPressureHpa: point ? Number(point.airPressure.toFixed(1)) : null,
+        airPressureHpa: point && point.airPressure !== null ? Number(point.airPressure.toFixed(1)) : null,
       };
     });
     const dateStamp = new Date().toISOString().slice(0, 10);
@@ -1061,7 +1063,7 @@ export const LocationsPanel = ({
                   const stale = isDeviceStale(device, nowMs);
                   const point = device.latestDataPoint;
                   const tempDelta =
-                    point && stats.avgTemperature !== null && locationDevices.length >= 2
+                    point && point.temperature !== null && stats.avgTemperature !== null && locationDevices.length >= 2
                       ? convertTemp(point.temperature) - convertTemp(stats.avgTemperature)
                       : null;
                   return (
@@ -1076,9 +1078,14 @@ export const LocationsPanel = ({
                             <span className="locations__device-name">{deviceLabel(device)}</span>
                             <span className="locations__device-serial">#{device.serial}</span>
                           </div>
-                          {point && (
+                          {point && (point.temperature !== null || point.humidity !== null) && (
                             <span className="locations__device-reading">
-                              {formatTemp(point.temperature, { space: true })} · {point.humidity.toFixed(1)}%
+                              {[
+                                point.temperature !== null ? formatTemp(point.temperature, { space: true }) : null,
+                                point.humidity !== null ? `${point.humidity.toFixed(1)}%` : null,
+                              ]
+                                .filter(Boolean)
+                                .join(' · ')}
                               {tempDelta !== null && Math.abs(tempDelta) >= TEMP_OUTLIER_DELTA_C && (
                                 <span className="locations__alert-badge">
                                   {tempDelta > 0 ? '+' : ''}

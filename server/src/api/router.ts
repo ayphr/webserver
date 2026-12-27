@@ -65,6 +65,7 @@ import {
   handleStaffControlsUpdate,
 } from './routes/staffControls';
 import {
+  handleCreateVirtualDevice,
   handleDeviceDataFill,
   handleFetchPairingToken,
   handleGetBySerial,
@@ -78,8 +79,10 @@ import {
   handleDeviceDeleteDataPoints,
   handleDeviceUpdate,
   handleDeviceUnlink,
+  handleIngest,
   handleLink,
   handleListMine,
+  handleRotateVirtualDeviceKey,
   handleUploadActivity,
   handleRequestPairing,
   handleUpload,
@@ -357,6 +360,9 @@ const ROUTES: readonly RouteDefinition[] = [
   { method: 'POST', path: '/api/devices/pair', handle: handleRequestPairing },
   { method: 'GET', path: '/api/devices/pair/:code', handle: handleFetchPairingToken },
   { method: 'POST', path: '/api/devices/link', handle: handleLink },
+  { method: 'POST', path: '/api/devices/virtual', handle: handleCreateVirtualDevice },
+  { method: 'POST', path: '/api/devices/:serial/virtual/rotate-key', handle: handleRotateVirtualDeviceKey },
+  { method: 'POST', path: '/api/ingest', handle: handleIngest },
   { method: 'POST', path: '/api/devices/data', handle: handleUpload },
   { method: 'GET', path: '/api/devices', handle: handleListMine },
   { method: 'GET', path: '/api/devices/mine', handle: handleListMine },

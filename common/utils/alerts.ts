@@ -53,35 +53,42 @@ export function getAlertMetricValue(
   reading: Pick<DataPoint, 'temperature' | 'humidity' | 'airPressure'>,
   metric: AlertMetric,
 ): number {
+  const { temperature: t, humidity: h, airPressure: p } = reading;
   switch (metric) {
     case 'temperature':
-      return reading.temperature;
+      return typeof t === 'number' ? t : Number.NaN;
     case 'humidity':
-      return reading.humidity;
+      return typeof h === 'number' ? h : Number.NaN;
     case 'airPressure':
-      return reading.airPressure;
-    case 'vpd':
-      return P.vapourPressureDeficit(reading.temperature, reading.humidity);
-    case 'absoluteHumidity':
-      return P.absoluteHumidity(reading.temperature, reading.humidity);
-    case 'actualVapourPressure':
-      return P.actualVapourPressure(reading.temperature, reading.humidity);
+      return typeof p === 'number' ? p : Number.NaN;
     case 'saturatedVapourPressure':
-      return P.saturationVapourPressure(reading.temperature);
+      return typeof t === 'number' ? P.saturationVapourPressure(t) : Number.NaN;
+    case 'vpd':
+      return typeof t === 'number' && typeof h === 'number' ? P.vapourPressureDeficit(t, h) : Number.NaN;
+    case 'absoluteHumidity':
+      return typeof t === 'number' && typeof h === 'number' ? P.absoluteHumidity(t, h) : Number.NaN;
+    case 'actualVapourPressure':
+      return typeof t === 'number' && typeof h === 'number' ? P.actualVapourPressure(t, h) : Number.NaN;
     case 'dewPoint':
-      return P.dewPointTemperature(reading.temperature, reading.humidity);
+      return typeof t === 'number' && typeof h === 'number' ? P.dewPointTemperature(t, h) : Number.NaN;
     case 'wetBulb':
-      return P.wetBulbTemperature(reading.temperature, reading.humidity);
-    case 'humidityRatio':
-      return P.humidityRatio(reading.temperature, reading.humidity, reading.airPressure);
-    case 'moistAirDensity':
-      return P.moistAirDensity(reading.temperature, reading.humidity, reading.airPressure);
-    case 'enthalpy':
-      return P.enthalpy(reading.temperature, reading.humidity, reading.airPressure);
+      return typeof t === 'number' && typeof h === 'number' ? P.wetBulbTemperature(t, h) : Number.NaN;
     case 'apparentTemp':
-      return P.apparentTemperature(reading.temperature, reading.humidity);
+      return typeof t === 'number' && typeof h === 'number' ? P.apparentTemperature(t, h) : Number.NaN;
     case 'dewPointDeficit':
-      return P.dewPointDeficit(reading.temperature, reading.humidity);
+      return typeof t === 'number' && typeof h === 'number' ? P.dewPointDeficit(t, h) : Number.NaN;
+    case 'humidityRatio':
+      return typeof t === 'number' && typeof h === 'number' && typeof p === 'number'
+        ? P.humidityRatio(t, h, p)
+        : Number.NaN;
+    case 'moistAirDensity':
+      return typeof t === 'number' && typeof h === 'number' && typeof p === 'number'
+        ? P.moistAirDensity(t, h, p)
+        : Number.NaN;
+    case 'enthalpy':
+      return typeof t === 'number' && typeof h === 'number' && typeof p === 'number'
+        ? P.enthalpy(t, h, p)
+        : Number.NaN;
     default:
       return Number.NaN;
   }

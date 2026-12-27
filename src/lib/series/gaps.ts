@@ -95,7 +95,7 @@ function decimateSegmentLttb(
  */
 export function buildSeriesDataWithGaps(
   sortedPoints: ReadonlyArray<{ time: number; point: DataPoint }>,
-  getValue: (point: DataPoint) => number,
+  getValue: (point: DataPoint) => number | null,
   gapThreshold: number | undefined,
   maxTotalPoints = DEFAULT_MAX_TOTAL_POINTS,
 ): SeriesPoint[] {
@@ -120,7 +120,7 @@ export function buildSeriesDataWithGaps(
       }
     }
     const y = getValue(point);
-    if (Number.isFinite(y)) {
+    if (typeof y === 'number' && Number.isFinite(y)) {
       currentSegment.push({ x: time, y });
       totalFinitePoints += 1;
     } else {

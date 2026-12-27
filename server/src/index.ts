@@ -4,6 +4,7 @@ import { getRedis, closeRedis } from './lib/redis';
 import { createLogger } from './lib/logger';
 import { API_PORT, assertValidEnvironment, METRICS_PORT, REDIS_URL } from './env';
 import { startServerLifecycle } from './lib/serverLifecycle';
+import { startMqttBroker } from './lib/mqttBroker';
 
 const log = createLogger('server');
 const envValidation = assertValidEnvironment();
@@ -23,6 +24,10 @@ if (REDIS_URL) {
 
 const httpServer = setupServer(API_PORT, () => log.info({ port: API_PORT }, 'API server listening'));
 const metricsServer = setupMetricsServer(METRICS_PORT, () => log.info({ port: METRICS_PORT }, 'metrics server listening'));
+const mqttBrokerPromise = startMqttBroker().catch((error) => {
+  log.error({ error }, 'failed to start MQTT broker');
+  return null;
+});
 
 const stopServerLifecycle = startServerLifecycle();
 
@@ -35,6 +40,8 @@ async function shutdown(signal: string) {
   log.info({ signal }, 'shutting down');
 
   stopServerLifecycle();
+  const mqttBroker = await mqttBrokerPromise;
+  if (mqttBroker) await mqttBroker.stop();
   await httpServer.stop();
   await metricsServer.stop();
   await closeRedis();

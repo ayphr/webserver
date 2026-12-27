@@ -3,6 +3,7 @@ import { randomBytes, randomInt } from 'node:crypto';
 import { getUserFromRequest, requireAuth } from '../auth';
 import { featureDisabledResponse, isQueriesEnabled } from '../../lib/systemControls';
 import {
+  createDevice,
   createDevicePairing,
   createDeviceToken,
   ensureDefaultLocation,
@@ -64,7 +65,22 @@ import {
   type User,
   getPlanFeatures,
 } from '@common';
-import { parseDataPoints, parseName, parseSerial, parseTimestamp, getDeviceToken } from '../../lib/deviceValidation';
+import {
+  parseCustomMetrics,
+  parseDataPoints,
+  parseIngestReadings,
+  parseName,
+  parseSerial,
+  parseTimestamp,
+  getDeviceToken,
+} from '../../lib/deviceValidation';
+import {
+  allocateVirtualSerial,
+  extractApiKeyFromRequest,
+  generateVirtualApiKey,
+  getMqttConnectionInfo,
+  getVirtualApiKeyPrefix,
+} from '../../lib/virtualDeviceService';
 import { pruneOwnerDataPoints } from './deviceRetention';
 import {
   generateSyntheticDataPointBatches,
@@ -821,7 +837,7 @@ const handleUpdateDevice = requireAuth(async (request, user: User, params) => {
   if (device.teamId !== scopeUuid) return json({ error: 'forbidden' }, 403);
 
   const body = await readJsonBody(request);
-  const patch: { name?: string; locationId?: string } = {};
+  const patch: { name?: string; locationId?: string; customMetrics?: NonNullable<ReturnType<typeof parseCustomMetrics>> } = {};
 
   if (body?.name !== undefined) {
     const name = parseName(body.name);
@@ -838,6 +854,14 @@ const handleUpdateDevice = requireAuth(async (request, user: User, params) => {
       }
       patch.locationId = location.id;
     }
+  }
+
+  if (body?.customMetrics !== undefined) {
+    const customMetrics = parseCustomMetrics(body.customMetrics);
+    if (!customMetrics) {
+      return json({ error: 'invalid custom metrics (max 25, unique alphanumeric keys)' }, 400);
+    }
+    patch.customMetrics = customMetrics;
   }
 
   const updated = await updateDevice(serial, scopeUuid, patch);
@@ -1001,11 +1025,220 @@ const handleRevokeDeviceToken = requireAuth(async (_request, user: User, params)
   return new Response(null, { status: 204 });
 });
 
+const handleCreateVirtualDevice = requireAuth(async (request, user: User) => {
+  const scopeUuid = await getTeamScopeUuid(user);
+  const scopeUsername = await getTeamScopeUsername(user);
+  const team = await getTeamForUser(user);
+
+  if (team && getTeamMemberRole(user, team) !== 'manager') {
+    return json({ error: 'Forbidden' }, 403);
+  }
+
+  const manager = team ? await getUserFromUuid(team.managerUuid) : null;
+  const seats = team && manager ? await getTeamSharedSeats(team, manager) : undefined;
+  const features = getPlanFeatures(team?.tier ?? 'free', seats);
+
+  const existingDevices = await getDevicesForTeamId(scopeUuid);
+  if (existingDevices.length >= features.maxDevices) {
+    return json({ error: 'device limit reached for your plan' }, 409);
+  }
+
+  const body = await readJsonBody(request);
+  const name = parseName(body?.name);
+  if (!name) return json({ error: 'invalid name' }, 400);
+
+  let locationId: string | undefined;
+  if (typeof body?.locationId === 'string' && body.locationId.trim()) {
+    const location = await getLocationById(body.locationId.trim());
+    if (location?.teamId !== scopeUuid) {
+      return json({ error: 'invalid location' }, 400);
+    }
+    locationId = location.id;
+  } else {
+    const defaultLoc = await ensureDefaultLocation(scopeUuid, scopeUsername);
+    locationId = defaultLoc.id;
+  }
+
+  let customMetrics = undefined;
+  if (body?.customMetrics !== undefined) {
+    const parsed = parseCustomMetrics(body.customMetrics);
+    if (!parsed) {
+      return json({ error: 'invalid custom metrics (max 25, unique alphanumeric keys)' }, 400);
+    }
+    customMetrics = parsed;
+  }
+
+  const serial = await allocateVirtualSerial();
+  const apiKey = generateVirtualApiKey();
+  const apiKeyPrefix = getVirtualApiKeyPrefix(apiKey);
+  const tokenHash = hashToken(apiKey);
+  const now = new Date();
+
+  const device = await createDevice({
+    serial,
+    name,
+    teamId: scopeUuid,
+    ownerUsername: scopeUsername,
+    ...(locationId ? { locationId } : {}),
+    registeredAt: now,
+    kind: 'virtual',
+    apiKeyPrefix,
+    ...(customMetrics ? { customMetrics } : {}),
+    tokenHash,
+    tokenCreatedAt: now,
+  });
+
+  await createDeviceToken({
+    id: crypto.randomUUID(),
+    serial,
+    teamId: scopeUuid,
+    tokenHash,
+    createdAt: now,
+    location: {},
+    active: true,
+    userAgent: 'virtual-api-key',
+  });
+
+  deviceClaimsTotal.inc({ event: 'claimed' });
+  publishDataUpdateToScope(scopeUuid, 'devices', serial);
+
+  return json(
+    {
+      device: toPublicDevice(device),
+      apiKey,
+      mqtt: getMqttConnectionInfo(serial),
+    },
+    201,
+  );
+});
+
+const handleRotateVirtualDeviceKey = requireAuth(async (_request, user: User, params) => {
+  const serial = parseSerial(params.serial);
+  if (serial === null) return json({ error: 'invalid serial' }, 400);
+
+  const scopeUuid = await getTeamScopeUuid(user);
+  const team = await getTeamForUser(user);
+  if (team && getTeamMemberRole(user, team) !== 'manager') {
+    return json({ error: 'Forbidden' }, 403);
+  }
+
+  const device = await getDeviceBySerial(serial);
+  if (!device) return json({ error: 'not found' }, 404);
+  if (device.teamId !== scopeUuid) return json({ error: 'forbidden' }, 403);
+  if (device.kind !== 'virtual') {
+    return json({ error: 'only virtual devices support API key rotation' }, 400);
+  }
+
+  const existingTokens = await getDeviceTokensForSerial(serial, scopeUuid);
+  for (const tok of existingTokens) {
+    if (tok.active) {
+      await revokeDeviceToken(tok.id, scopeUuid, serial);
+    }
+  }
+
+  const apiKey = generateVirtualApiKey();
+  const apiKeyPrefix = getVirtualApiKeyPrefix(apiKey);
+  const tokenHash = hashToken(apiKey);
+  const now = new Date();
+
+  await updateDevice(serial, scopeUuid, { apiKeyPrefix, tokenHash, tokenCreatedAt: now });
+  await createDeviceToken({
+    id: crypto.randomUUID(),
+    serial,
+    teamId: scopeUuid,
+    tokenHash,
+    createdAt: now,
+    location: {},
+    active: true,
+    userAgent: 'virtual-api-key',
+  });
+
+  queueDeviceLog({
+    serial,
+    teamId: scopeUuid,
+    event: 'token_revoked',
+    level: 'info',
+    message: 'Virtual device API key was rotated',
+  });
+
+  publishDataUpdateToScope(scopeUuid, 'devices', serial);
+
+  return json({
+    apiKey,
+    apiKeyPrefix,
+    mqtt: getMqttConnectionInfo(serial),
+  });
+});
+
+async function handleIngest(request: Request): Promise<Response> {
+  const clientIp = getClientIp(request);
+  const ipCheck = await deviceUploadLimiter.check(`ip:${clientIp}`);
+  if (!ipCheck.allowed) {
+    queueDeviceLog({
+      event: 'rate_limited',
+      level: 'warning',
+      message: 'BYO ingest rejected: rate limit exceeded',
+      details: { clientIp, scope: 'ip' },
+    });
+    return tooManyRequests(ipCheck.retryAfterMs);
+  }
+
+  const endTimer = telemetryUploadDuration.startTimer();
+
+  try {
+    const apiKey = extractApiKeyFromRequest(request);
+    if (!apiKey) return json({ error: 'missing API key' }, 401);
+
+    const body = await readJsonBody(request);
+    const points = parseIngestReadings(body);
+    if (!points) {
+      return json({ error: 'invalid reading payload' }, 400);
+    }
+
+    const result = await uploadDeviceTelemetry({
+      token: apiKey,
+      points,
+      metadata: null,
+      userAgent: request.headers.get('user-agent') ?? 'http-ingest',
+    });
+
+    if (result.kind === 'missing-token') return json({ error: 'missing API key' }, 401);
+    if (result.kind === 'invalid-device') return json({ error: 'invalid reading payload' }, 400);
+    if (result.kind === 'device-not-linked') return json({ error: 'invalid API key' }, 401);
+    if (result.kind === 'token-revoked') return json({ error: 'API key revoked' }, 401);
+
+    telemetryRecordsAcceptedTotal.inc(result.pointCount);
+    telemetryRecordsPersistedTotal.inc(result.accepted);
+    telemetryUploadBatchSize.observe(result.pointCount);
+    observeTelemetryValues(points);
+
+    return json({
+      accepted: result.accepted,
+      serial: result.device.serial,
+      receivedAt: new Date().toISOString(),
+    });
+  } catch (error) {
+    telemetryUploadErrorsTotal.inc();
+    queueDeviceLog({
+      event: 'upload_error',
+      level: 'error',
+      message: 'BYO ingest failed: unexpected server error',
+      details: { error: error instanceof Error ? error.message : String(error) },
+    });
+    throw error;
+  } finally {
+    endTimer();
+  }
+}
+
 export {
+  handleCreateVirtualDevice,
   handleDeviceDataFill,
   handleFetchPairingToken,
+  handleIngest,
   handleLink,
   handleListMine,
+  handleRotateVirtualDeviceKey,
   handleUploadActivity,
   handleGetBySerial,
   handleDeviceLogs,

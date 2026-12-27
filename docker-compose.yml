@@ -44,6 +44,10 @@ services:
     restart: unless-stopped
     env_file:
       - .env
+    ports:
+      - '${MQTT_PORT:-8883}:${MQTT_PORT:-8883}'
+    volumes:
+      - '${MQTT_ACME_HOST_PATH:-/etc/dokploy/traefik/dynamic/acme.json}:/etc/dokploy/acme.json:ro'
     healthcheck:
       test:
         - CMD-SHELL

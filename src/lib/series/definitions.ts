@@ -15,7 +15,8 @@ export type SeriesId =
   | 'moistAirDensity'
   | 'enthalpy'
   | 'apparentTemp'
-  | 'dewPointDeficit';
+  | 'dewPointDeficit'
+  | `custom:${string}`;
 
 /** Distinct markers keep series distinguishable without relying on colour. */
 export type SeriesPointStyle =
@@ -42,8 +43,36 @@ export type SeriesDefinition = {
   pointStyle: SeriesPointStyle;
   defaultEnabled: boolean;
   isCalculated: boolean;
-  getValue: (point: DataPoint) => number;
+  getValue: (point: DataPoint) => number | null;
 };
+
+function hasFinite(value: number | null | undefined): value is number {
+  return typeof value === 'number' && Number.isFinite(value);
+}
+
+function withTemp(
+  fn: (temperature: number) => number,
+): (point: DataPoint) => number | null {
+  return (p) => (hasFinite(p.temperature) ? fn(p.temperature) : null);
+}
+
+function withTempHumidity(
+  fn: (temperature: number, humidity: number) => number,
+): (point: DataPoint) => number | null {
+  return (p) =>
+    hasFinite(p.temperature) && hasFinite(p.humidity)
+      ? fn(p.temperature, p.humidity)
+      : null;
+}
+
+function withTempHumidityPressure(
+  fn: (temperature: number, humidity: number, airPressure: number) => number,
+): (point: DataPoint) => number | null {
+  return (p) =>
+    hasFinite(p.temperature) && hasFinite(p.humidity) && hasFinite(p.airPressure)
+      ? fn(p.temperature, p.humidity, p.airPressure)
+      : null;
+}
 
 export const SERIES_DEFINITIONS: SeriesDefinition[] = [
   {
@@ -56,7 +85,7 @@ export const SERIES_DEFINITIONS: SeriesDefinition[] = [
     pointStyle: 'circle',
     defaultEnabled: true,
     isCalculated: false,
-    getValue: (p) => p.temperature,
+    getValue: (p) => (hasFinite(p.temperature) ? p.temperature : null),
   },
   {
     id: 'humidity',
@@ -68,7 +97,7 @@ export const SERIES_DEFINITIONS: SeriesDefinition[] = [
     pointStyle: 'rect',
     defaultEnabled: true,
     isCalculated: false,
-    getValue: (p) => p.humidity,
+    getValue: (p) => (hasFinite(p.humidity) ? p.humidity : null),
   },
   {
     id: 'pressure',
@@ -80,7 +109,7 @@ export const SERIES_DEFINITIONS: SeriesDefinition[] = [
     pointStyle: 'triangle',
     defaultEnabled: true,
     isCalculated: false,
-    getValue: (p) => p.airPressure,
+    getValue: (p) => (hasFinite(p.airPressure) ? p.airPressure : null),
   },
   {
     id: 'vpd',
@@ -92,7 +121,7 @@ export const SERIES_DEFINITIONS: SeriesDefinition[] = [
     pointStyle: 'rectRot',
     defaultEnabled: false,
     isCalculated: true,
-    getValue: (p) => P.vapourPressureDeficit(p.temperature, p.humidity),
+    getValue: withTempHumidity(P.vapourPressureDeficit),
   },
   {
     id: 'absoluteHumidity',
@@ -104,7 +133,7 @@ export const SERIES_DEFINITIONS: SeriesDefinition[] = [
     pointStyle: 'cross',
     defaultEnabled: false,
     isCalculated: true,
-    getValue: (p) => P.absoluteHumidity(p.temperature, p.humidity),
+    getValue: withTempHumidity(P.absoluteHumidity),
   },
   {
     id: 'actualVapourPressure',
@@ -116,7 +145,7 @@ export const SERIES_DEFINITIONS: SeriesDefinition[] = [
     pointStyle: 'star',
     defaultEnabled: false,
     isCalculated: true,
-    getValue: (p) => P.actualVapourPressure(p.temperature, p.humidity),
+    getValue: withTempHumidity(P.actualVapourPressure),
   },
   {
     id: 'saturatedVapourPressure',
@@ -128,7 +157,7 @@ export const SERIES_DEFINITIONS: SeriesDefinition[] = [
     pointStyle: 'line',
     defaultEnabled: false,
     isCalculated: true,
-    getValue: (p) => P.saturationVapourPressure(p.temperature),
+    getValue: withTemp(P.saturationVapourPressure),
   },
   {
     id: 'dewPoint',
@@ -140,7 +169,7 @@ export const SERIES_DEFINITIONS: SeriesDefinition[] = [
     pointStyle: 'dash',
     defaultEnabled: false,
     isCalculated: true,
-    getValue: (p) => P.dewPointTemperature(p.temperature, p.humidity),
+    getValue: withTempHumidity(P.dewPointTemperature),
   },
   {
     id: 'wetBulb',
@@ -152,7 +181,7 @@ export const SERIES_DEFINITIONS: SeriesDefinition[] = [
     pointStyle: 'rectRounded',
     defaultEnabled: false,
     isCalculated: true,
-    getValue: (p) => P.wetBulbTemperature(p.temperature, p.humidity),
+    getValue: withTempHumidity(P.wetBulbTemperature),
   },
   {
     id: 'humidityRatio',
@@ -164,7 +193,7 @@ export const SERIES_DEFINITIONS: SeriesDefinition[] = [
     pointStyle: 'crossRot',
     defaultEnabled: false,
     isCalculated: true,
-    getValue: (p) => P.humidityRatio(p.temperature, p.humidity, p.airPressure),
+    getValue: withTempHumidityPressure(P.humidityRatio),
   },
   {
     id: 'moistAirDensity',
@@ -176,7 +205,7 @@ export const SERIES_DEFINITIONS: SeriesDefinition[] = [
     pointStyle: 'triangle',
     defaultEnabled: false,
     isCalculated: true,
-    getValue: (p) => P.moistAirDensity(p.temperature, p.humidity, p.airPressure),
+    getValue: withTempHumidityPressure(P.moistAirDensity),
   },
   {
     id: 'enthalpy',
@@ -188,7 +217,7 @@ export const SERIES_DEFINITIONS: SeriesDefinition[] = [
     pointStyle: 'circle',
     defaultEnabled: false,
     isCalculated: true,
-    getValue: (p) => P.enthalpy(p.temperature, p.humidity, p.airPressure),
+    getValue: withTempHumidityPressure(P.enthalpy),
   },
   {
     id: 'apparentTemp',
@@ -200,7 +229,7 @@ export const SERIES_DEFINITIONS: SeriesDefinition[] = [
     pointStyle: 'star',
     defaultEnabled: false,
     isCalculated: true,
-    getValue: (p) => P.apparentTemperature(p.temperature, p.humidity),
+    getValue: withTempHumidity(P.apparentTemperature),
   },
   {
     id: 'dewPointDeficit',
@@ -212,16 +241,66 @@ export const SERIES_DEFINITIONS: SeriesDefinition[] = [
     pointStyle: 'rect',
     defaultEnabled: false,
     isCalculated: true,
-    getValue: (p) => P.dewPointDeficit(p.temperature, p.humidity),
+    getValue: withTempHumidity(P.dewPointDeficit),
   },
 ];
 
-export function getSeriesDefinition(id: SeriesId): SeriesDefinition | undefined {
-  return SERIES_DEFINITIONS.find((s) => s.id === id);
+const CUSTOM_SERIES_COLORS = [
+  'var(--accent-blue-solid)',
+  'var(--accent-teal-solid)',
+  'var(--accent-orange-solid)',
+  'var(--accent-indigo-solid)',
+  'var(--accent-cyan-solid)',
+  'var(--accent-amber-solid)',
+];
+
+const CUSTOM_POINT_STYLES: SeriesPointStyle[] = [
+  'circle',
+  'rect',
+  'triangle',
+  'rectRot',
+  'cross',
+  'star',
+];
+
+export function buildCustomSeriesDefinitions(
+  customMetrics: Array<{ key: string; label?: string; unit?: string }> | undefined,
+): SeriesDefinition[] {
+  if (!customMetrics || customMetrics.length === 0) return [];
+  return customMetrics.map((metric, index) => {
+    const shortLabel = metric.label?.trim() || metric.key;
+    const unit = metric.unit?.trim() || '';
+    return {
+      id: `custom:${metric.key}`,
+      label: unit ? `${shortLabel} (${unit})` : shortLabel,
+      shortLabel,
+      unit,
+      color: CUSTOM_SERIES_COLORS[index % CUSTOM_SERIES_COLORS.length]!,
+      dash: [],
+      pointStyle: CUSTOM_POINT_STYLES[index % CUSTOM_POINT_STYLES.length]!,
+      defaultEnabled: true,
+      isCalculated: false,
+      getValue: (p) => {
+        const raw = p.metrics?.[metric.key];
+        return hasFinite(raw) ? raw : null;
+      },
+    };
+  });
 }
 
-export function getSeriesValue(id: SeriesId, point: DataPoint): number {
-  const def = getSeriesDefinition(id);
-  if (!def) return NaN;
+export function getSeriesDefinition(
+  id: SeriesId,
+  customDefs: readonly SeriesDefinition[] = [],
+): SeriesDefinition | undefined {
+  return SERIES_DEFINITIONS.find((s) => s.id === id) ?? customDefs.find((s) => s.id === id);
+}
+
+export function getSeriesValue(
+  id: SeriesId,
+  point: DataPoint,
+  customDefs: readonly SeriesDefinition[] = [],
+): number | null {
+  const def = getSeriesDefinition(id, customDefs);
+  if (!def) return null;
   return def.getValue(point);
 }

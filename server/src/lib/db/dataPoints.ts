@@ -20,19 +20,33 @@ export async function upsertDataPoints(deviceSerial: number, points: DataPoint[]
   if (points.length === 0) return 0;
 
   const dataPoints = await getCollection('dataPoints');
-  const operations = points.map((point) => ({
-    updateOne: {
-      filter: { deviceSerial, timestamp: point.timestamp },
-      update: {
-        $set: {
-          temperature: point.temperature,
-          humidity: point.humidity,
-          airPressure: point.airPressure,
-        },
+  const operations = points.map((point) => {
+    const setFields: Record<string, unknown> = {};
+    if (point.temperature !== null && point.temperature !== undefined) {
+      setFields.temperature = point.temperature;
+    }
+    if (point.humidity !== null && point.humidity !== undefined) {
+      setFields.humidity = point.humidity;
+    }
+    if (point.airPressure !== null && point.airPressure !== undefined) {
+      setFields.airPressure = point.airPressure;
+    }
+    if (point.metrics) {
+      for (const [key, value] of Object.entries(point.metrics)) {
+        if (value !== null && value !== undefined) {
+          setFields[`metrics.${key}`] = value;
+        }
+      }
+    }
+
+    return {
+      updateOne: {
+        filter: { deviceSerial, timestamp: point.timestamp },
+        update: { $set: setFields },
+        upsert: true,
       },
-      upsert: true,
-    },
-  }));
+    };
+  });
 
   trackMongoOperation('bulkWrite', DATA_POINTS_COLLECTION);
   const result = await dataPoints.bulkWrite(operations);
@@ -279,7 +293,9 @@ export const toDataPointRangeSummary = (
       const stats = row[metric];
       const first = row.firstReading?.[metric];
       const last = row.lastReading?.[metric];
-      if (!stats || first === undefined || last === undefined) return [metric, null];
+      if (!stats || typeof first !== 'number' || typeof last !== 'number' || typeof stats.min !== 'number' || typeof stats.max !== 'number' || typeof stats.average !== 'number') {
+        return [metric, null];
+      }
       return [metric, {
         min: stats.min,
         max: stats.max,
@@ -418,13 +434,12 @@ export async function getDataPointsForDevice(
   }
 
   const max = options?.maxPoints ?? 1200;
+  const projection = { _id: 0, timestamp: 1, temperature: 1, humidity: 1, airPressure: 1, metrics: 1 };
 
   trackMongoOperation('find', DATA_POINTS_COLLECTION);
   if (totalCount <= max) {
     const docs = await dataPoints
-      .find(filter, {
-        projection: { _id: 0, timestamp: 1, temperature: 1, humidity: 1, airPressure: 1 },
-      })
+      .find(filter, { projection })
       .sort({ timestamp: 1 })
       .toArray();
     return {
@@ -435,9 +450,7 @@ export async function getDataPointsForDevice(
 
   if (totalCount <= 10000) {
     const docs = await dataPoints
-      .find(filter, {
-        projection: { _id: 0, timestamp: 1, temperature: 1, humidity: 1, airPressure: 1 },
-      })
+      .find(filter, { projection })
       .sort({ timestamp: 1 })
       .toArray();
     return { points: sampleDataPoints(docs, max), totalCount };
@@ -528,7 +541,7 @@ export async function getDataPointsForQuery(
   }
 
   const max = Math.max(1, options?.maxPoints ?? 50_000);
-  const projection = { _id: 0, timestamp: 1, temperature: 1, humidity: 1, airPressure: 1 };
+  const projection = { _id: 0, timestamp: 1, temperature: 1, humidity: 1, airPressure: 1, metrics: 1 };
 
   trackMongoOperation('find', DATA_POINTS_COLLECTION);
   const docs = totalCount <= max
@@ -567,7 +580,7 @@ export async function getDataPointsForExport(
   if (totalCount === 0) return { points: [], totalCount: 0, truncated: false };
 
   const max = Math.max(1, options.maxPoints ?? MAX_DATA_POINT_EXPORT);
-  const projection = { _id: 0, timestamp: 1, temperature: 1, humidity: 1, airPressure: 1 };
+  const projection = { _id: 0, timestamp: 1, temperature: 1, humidity: 1, airPressure: 1, metrics: 1 };
 
   trackMongoOperation('find', DATA_POINTS_COLLECTION);
   const docs = totalCount <= max

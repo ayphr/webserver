@@ -91,6 +91,17 @@ export const SYSTEM_CONTROLS_COLLECTION = 'system_controls';
 export const API_PORT = envNumber('API_PORT', 7233);
 export const METRICS_PORT = envNumber('METRICS_PORT', 7234);
 
+export const MQTT_ENABLED = Bun.env.MQTT_ENABLED !== 'false';
+export const MQTT_HOST = Bun.env.MQTT_HOST?.trim() || '0.0.0.0';
+export const MQTT_PORT = envNumber('MQTT_PORT', 1883);
+export const MQTT_PUBLIC_HOST = Bun.env.MQTT_PUBLIC_HOST?.trim() || '';
+export const MQTT_PUBLIC_TLS = Bun.env.MQTT_PUBLIC_TLS === 'true';
+export const MQTT_PUBLIC_PORT = envNumber('MQTT_PUBLIC_PORT', MQTT_PUBLIC_TLS ? 8883 : MQTT_PORT);
+export const MQTT_TLS_ACME_PATH = Bun.env.MQTT_TLS_ACME_PATH?.trim() || '';
+export const MQTT_TLS_DOMAIN = Bun.env.MQTT_TLS_DOMAIN?.trim() || MQTT_PUBLIC_HOST;
+export const MQTT_TLS_CERT_PATH = Bun.env.MQTT_TLS_CERT_PATH?.trim() || '';
+export const MQTT_TLS_KEY_PATH = Bun.env.MQTT_TLS_KEY_PATH?.trim() || '';
+
 export const PAIRING_CODE_TTL_MINUTES = envNumber('PAIRING_CODE_TTL_MINUTES', 5);
 export const PAIRING_CODE_TTL_MS = PAIRING_CODE_TTL_MINUTES * 60 * 1000;
 
@@ -294,6 +305,28 @@ export function validateEnvironment(source: EnvSource = Bun.env): EnvironmentVal
   const metricsPort = checkPort('METRICS_PORT', 7234);
   if (apiPort === metricsPort) {
     errors.push('API_PORT and METRICS_PORT must be different');
+  }
+
+  if (source.MQTT_ENABLED !== undefined && source.MQTT_ENABLED !== '' && source.MQTT_ENABLED !== 'true' && source.MQTT_ENABLED !== 'false') {
+    errors.push(`Invalid env MQTT_ENABLED: ${source.MQTT_ENABLED} (expected true or false)`);
+  }
+  if (source.MQTT_PUBLIC_TLS !== undefined && source.MQTT_PUBLIC_TLS !== '' && source.MQTT_PUBLIC_TLS !== 'true' && source.MQTT_PUBLIC_TLS !== 'false') {
+    errors.push(`Invalid env MQTT_PUBLIC_TLS: ${source.MQTT_PUBLIC_TLS} (expected true or false)`);
+  }
+  const mqttPort = checkPort('MQTT_PORT', 1883);
+  if (source.MQTT_ENABLED !== 'false' && (mqttPort === apiPort || mqttPort === metricsPort)) {
+    errors.push('MQTT_PORT must be different from API_PORT and METRICS_PORT');
+  }
+  if (source.MQTT_PUBLIC_PORT !== undefined && source.MQTT_PUBLIC_PORT !== '') {
+    checkPort('MQTT_PUBLIC_PORT', source.MQTT_PUBLIC_TLS === 'true' ? 8883 : mqttPort);
+  }
+  const mqttTlsCert = source.MQTT_TLS_CERT_PATH?.trim() || '';
+  const mqttTlsKey = source.MQTT_TLS_KEY_PATH?.trim() || '';
+  if ((mqttTlsCert || mqttTlsKey) && (!mqttTlsCert || !mqttTlsKey)) {
+    errors.push('MQTT_TLS_CERT_PATH and MQTT_TLS_KEY_PATH must both be set when using PEM files');
+  }
+  if (source.MQTT_TLS_ACME_PATH?.trim() && !(source.MQTT_TLS_DOMAIN?.trim() || source.MQTT_PUBLIC_HOST?.trim())) {
+    errors.push('MQTT_TLS_DOMAIN or MQTT_PUBLIC_HOST must be set when MQTT_TLS_ACME_PATH is configured');
   }
 
   for (const name of ['MONGO_MAX_POOL_SIZE', 'PAIRING_CODE_TTL_MINUTES', 'EMAIL_CODE_TTL_MINUTES', 'SMS_CODE_TTL_MINUTES', 'STRIPE_TRIAL_DAYS']) {

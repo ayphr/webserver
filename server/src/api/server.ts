@@ -84,6 +84,7 @@ const CSRF_EXEMPT_PREFIXES = [
   '/api/v1/subscriptions/stripe/webhook',
   '/api/v1/devices/data',
   '/api/v1/devices/pair',
+  '/api/v1/ingest',
 ];
 
 function isMutatingMethod(method: string): boolean {

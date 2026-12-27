@@ -210,11 +210,16 @@ export function evaluateAlert(
 }
 
 function readingSummary(reading: DataPoint): string {
-  return [
-    `Temperature ${reading.temperature.toFixed(1)} °C`,
-    `Humidity ${reading.humidity.toFixed(1)} %`,
-    `Pressure ${reading.airPressure.toFixed(0)} hPa`,
-  ].join(' · ');
+  const parts: string[] = [];
+  if (typeof reading.temperature === 'number') parts.push(`Temperature ${reading.temperature.toFixed(1)} °C`);
+  if (typeof reading.humidity === 'number') parts.push(`Humidity ${reading.humidity.toFixed(1)} %`);
+  if (typeof reading.airPressure === 'number') parts.push(`Pressure ${reading.airPressure.toFixed(0)} hPa`);
+  if (reading.metrics) {
+    for (const [k, v] of Object.entries(reading.metrics)) {
+      if (typeof v === 'number') parts.push(`${k} ${v.toFixed(1)}`);
+    }
+  }
+  return parts.length > 0 ? parts.join(' · ') : 'Partial reading';
 }
 
 function buildSmsMessage(
@@ -223,7 +228,11 @@ function buildSmsMessage(
   reading: DataPoint,
 ): string {
   const deviceName = device.name?.trim() || `Device ${device.serial}`;
-  const raw = `Ayphr Alert: ${alert.name} (${deviceName}). T:${reading.temperature.toFixed(1)}C H:${reading.humidity.toFixed(0)}% P:${reading.airPressure.toFixed(0)}hPa`;
+  const metrics: string[] = [];
+  if (typeof reading.temperature === 'number') metrics.push(`T:${reading.temperature.toFixed(1)}C`);
+  if (typeof reading.humidity === 'number') metrics.push(`H:${reading.humidity.toFixed(0)}%`);
+  if (typeof reading.airPressure === 'number') metrics.push(`P:${reading.airPressure.toFixed(0)}hPa`);
+  const raw = `Ayphr Alert: ${alert.name} (${deviceName}). ${metrics.join(' ')}`.trim();
   return toGsm7Text(raw).slice(0, 160);
 }
 

@@ -1,4 +1,5 @@
 import type {
+  CustomMetricDefinition,
   DeviceDataPointsPayload,
   DeviceLinkPayload,
   DeviceListPayload,
@@ -16,6 +17,9 @@ import type {
   DeviceUnlinkPayload,
   DeviceUpdatePayload,
   DeviceUploadActivityPayload,
+  VirtualDeviceCreatePayload,
+  VirtualDeviceCreateRequest,
+  VirtualDeviceRotateKeyPayload,
 } from '@common';
 import type { RequestClient } from './client';
 import { API_PATHS, apiPath } from './generated/routes';
@@ -126,12 +130,24 @@ export function createDevicesApi(client: RequestClient) {
         body: { ...input, serials },
       });
     },
-    async update(serial: number, input: { name?: string; locationId?: string }) {
+    async update(serial: number, input: { name?: string; locationId?: string; customMetrics?: CustomMetricDefinition[] }) {
       const response = await client.requestJson<DeviceUpdatePayload>(apiPath(API_PATHS.patchDevicesSerial, { serial: serial }), {
         method: 'PATCH',
         body: input,
       });
       return response.device;
+    },
+    async createVirtual(input: VirtualDeviceCreateRequest) {
+      return client.requestJson<VirtualDeviceCreatePayload>(apiPath(API_PATHS.postDevicesVirtual), {
+        method: 'POST',
+        body: input,
+      });
+    },
+    async rotateVirtualKey(serial: number) {
+      return client.requestJson<VirtualDeviceRotateKeyPayload>(
+        apiPath(API_PATHS.postDevicesSerialVirtualRotateKey, { serial: serial }),
+        { method: 'POST' },
+      );
     },
     async unlink(serial: number) {
       return client.requestJson<DeviceUnlinkPayload>(apiPath(API_PATHS.deleteDevicesSerial, { serial: serial }), {

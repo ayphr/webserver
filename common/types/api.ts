@@ -1,4 +1,4 @@
-import type { DataPoint, Device, DeviceSummary, DeviceUploadTokenInfo, DeviceUptime } from './device';
+import type { CustomMetricDefinition, DataPoint, Device, DeviceSummary, DeviceUploadTokenInfo, DeviceUptime } from './device';
 import type { Location } from './location';
 import type { CountryOption } from '../utils/country';
 import type { Punishment } from './punishment';
@@ -176,6 +176,7 @@ export type DeviceQueryPayload = {
 export type DeviceUpdateRequest = {
   name?: string;
   locationId?: string;
+  customMetrics?: CustomMetricDefinition[];
 };
 
 export type DeviceUpdatePayload = {
@@ -185,6 +186,38 @@ export type DeviceUpdatePayload = {
 export type DeviceUnlinkPayload = {
   unlinked: boolean;
   serial: number;
+};
+
+export type VirtualDeviceMqttInfo = {
+  enabled: boolean;
+  host: string;
+  port: number;
+  tls: boolean;
+  topic: string;
+};
+
+export type VirtualDeviceCreateRequest = {
+  name: string;
+  locationId?: string;
+  customMetrics?: CustomMetricDefinition[];
+};
+
+export type VirtualDeviceCreatePayload = {
+  device: Device;
+  apiKey: string;
+  mqtt: VirtualDeviceMqttInfo;
+};
+
+export type VirtualDeviceRotateKeyPayload = {
+  apiKey: string;
+  apiKeyPrefix: string;
+  mqtt: VirtualDeviceMqttInfo;
+};
+
+export type IngestPayload = {
+  accepted: number;
+  serial: number;
+  receivedAt: string;
 };
 
 export type DeviceTokenListPayload = {

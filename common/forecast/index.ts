@@ -59,12 +59,18 @@ export async function forecastFromHistory(
   const total = points.length;
   for (let i = 0; i < points.length; i += 1) {
     const point = points[i]!;
-    engine.ingest({
-      timestamp: point.timestamp.getTime(),
-      temperature: point.temperature,
-      humidity: point.humidity,
-      pressure: point.airPressure,
-    });
+    if (
+      typeof point.temperature === 'number'
+      && typeof point.humidity === 'number'
+      && typeof point.airPressure === 'number'
+    ) {
+      engine.ingest({
+        timestamp: point.timestamp.getTime(),
+        temperature: point.temperature,
+        humidity: point.humidity,
+        pressure: point.airPressure,
+      });
+    }
     if (options.onProgress && (i % 16 === 0 || i === points.length - 1)) {
       options.onProgress((i + 1) / Math.max(total, 1));
       // Yield to the event loop so the UI can paint progress.

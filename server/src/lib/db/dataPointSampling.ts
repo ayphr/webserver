@@ -1,12 +1,21 @@
 import type { DataPoint } from '@common';
 import type { DataPointDocument } from './internal';
 
-export function toDataPoint(document: Pick<DataPointDocument, 'timestamp' | 'temperature' | 'humidity' | 'airPressure'>): DataPoint {
+export function toDataPoint(
+  document: Pick<DataPointDocument, 'timestamp' | 'temperature' | 'humidity' | 'airPressure' | 'metrics'>,
+): DataPoint {
   return {
     timestamp: document.timestamp,
-    temperature: document.temperature,
-    humidity: document.humidity,
-    airPressure: document.airPressure,
+    temperature: typeof document.temperature === 'number' && Number.isFinite(document.temperature)
+      ? document.temperature
+      : null,
+    humidity: typeof document.humidity === 'number' && Number.isFinite(document.humidity)
+      ? document.humidity
+      : null,
+    airPressure: typeof document.airPressure === 'number' && Number.isFinite(document.airPressure)
+      ? document.airPressure
+      : null,
+    ...(document.metrics && typeof document.metrics === 'object' ? { metrics: document.metrics } : {}),
   };
 }
 

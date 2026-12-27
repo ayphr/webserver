@@ -42,11 +42,11 @@ const round = (value: number, digits = 1): number => {
 };
 
 const summarizeField = (
-  points: Array<{ timestamp: Date; temperature: number; humidity: number; airPressure: number }>,
+  points: Array<{ timestamp: Date; temperature: number | null; humidity: number | null; airPressure: number | null }>,
   key: 'temperature' | 'humidity' | 'airPressure',
 ): QueryAuthorFieldSummary | undefined => {
   if (points.length === 0) return undefined;
-  const values = points.map((point) => point[key]).filter(Number.isFinite);
+  const values = points.map((point) => point[key]).filter((v): v is number => typeof v === 'number' && Number.isFinite(v));
   if (values.length === 0) return undefined;
   return {
     min: round(Math.min(...values)),
@@ -135,7 +135,13 @@ export async function loadQueryAuthorDeviceData(
           temperature: summarizeField(points, 'temperature'),
           humidity: summarizeField(points, 'humidity'),
           airPressure: summarizeField(points, 'airPressure'),
-          sample: pickEvenly(points, MAX_SAMPLED_POINTS).map((point) => ({
+          sample: pickEvenly(
+            points.filter(
+              (p): p is typeof p & { temperature: number; humidity: number; airPressure: number } =>
+                typeof p.temperature === 'number' && typeof p.humidity === 'number' && typeof p.airPressure === 'number',
+            ),
+            MAX_SAMPLED_POINTS,
+          ).map((point) => ({
             at: point.timestamp.toISOString(),
             temperature: round(point.temperature),
             humidity: round(point.humidity),

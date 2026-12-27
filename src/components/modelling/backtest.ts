@@ -46,7 +46,7 @@ function toMs(d: Date | string | number): number {
   return d instanceof Date ? d.getTime() : new Date(d).getTime();
 }
 
-function metricValue(p: DataPoint, metric: BacktestMetric): number {
+function metricValue(p: DataPoint, metric: BacktestMetric): number | null {
   if (metric === 'pressure') return p.airPressure;
   return p[metric];
 }
@@ -113,10 +113,12 @@ export async function runWalkForwardBacktest(
     }
   }
 
-  const actualSeries = sorted.map((p) => ({
-    ts: toMs(p.timestamp),
-    value: metricValue(p, metric),
-  }));
+  const actualSeries = sorted
+    .map((p) => ({
+      ts: toMs(p.timestamp),
+      value: metricValue(p, metric),
+    }))
+    .filter((entry): entry is { ts: number; value: number } => typeof entry.value === 'number' && Number.isFinite(entry.value));
 
   const horizons = forecastHorizons(horizonMinutes * 60, FORECAST_STEP_SECONDS);
   const windows: BacktestWindowResult[] = [];

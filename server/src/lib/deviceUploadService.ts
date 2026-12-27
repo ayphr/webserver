@@ -6,11 +6,13 @@ import {
   getDeviceByTokenHash,
   getDeviceTokenByHash,
   invalidateDeviceStatsForOwner,
+  updateDevice,
   updateDeviceLastUpload,
   updateDeviceTokenLastUsed,
   upsertDataPoints,
   type DeviceDocument,
 } from './db';
+import { mergeDiscoveredCustomMetrics } from './virtualDeviceService';
 import { hashToken } from './tokens';
 import { resolveLocationFromClient } from './session';
 import { pruneOwnerDataPoints } from '../api/routes/deviceRetention';
@@ -109,6 +111,14 @@ export async function uploadDeviceTelemetry(params: {
     updateDeviceLastUpload(device.serial, now),
     updateDeviceTokenLastUsed(tokenRecord.id, now, location, userAgent),
   ]);
+
+  if (device.kind === 'virtual') {
+    const mergedMetrics = mergeDiscoveredCustomMetrics(device.customMetrics, points);
+    if (mergedMetrics) {
+      device.customMetrics = mergedMetrics;
+      await updateDevice(device.serial, device.teamId, { customMetrics: mergedMetrics });
+    }
+  }
 
   device.lastUploadAt = now;
   await cacheDevice(device);

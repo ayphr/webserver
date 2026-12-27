@@ -1,6 +1,20 @@
 import type { PaginationMeta, PaginationQuery } from './pagination';
 import type { SessionLocation } from './session';
 
+export type DeviceKind = 'hardware' | 'virtual';
+
+export type CustomMetricDefinition = {
+  key: string;
+  label?: string;
+  unit?: string;
+};
+
+/** Reserved high serial range for virtual devices (fits in existing 0..0xFFFFFFFF). */
+export const VIRTUAL_SERIAL_MIN = 0xF000_0000;
+export const VIRTUAL_SERIAL_MAX = 0xFFFF_FFFF;
+export const MAX_CUSTOM_METRICS_PER_DEVICE = 25;
+export const CUSTOM_METRIC_KEY_REGEX = /^[a-zA-Z][a-zA-Z0-9_]{0,31}$/;
+
 export type Device = {
   serial: number;
   name?: string;
@@ -10,13 +24,21 @@ export type Device = {
   registeredAt: Date;
   lastUploadAt?: Date;
   metadata?: Record<string, unknown>;
+  /** Absent on legacy hardware devices. */
+  kind?: DeviceKind;
+  /** Safe display prefix for virtual device API keys (never the full key). */
+  apiKeyPrefix?: string;
+  /** Custom numeric metric definitions for virtual devices. */
+  customMetrics?: CustomMetricDefinition[];
 };
 
 export type DataPoint = {
   timestamp: Date;
-  temperature: number;
-  humidity: number;
-  airPressure: number;
+  temperature: number | null;
+  humidity: number | null;
+  airPressure: number | null;
+  /** Optional custom metric values keyed by metric name. */
+  metrics?: Record<string, number | null>;
 };
 
 export type DeviceSummary = Device & {
@@ -99,10 +121,11 @@ export type DeviceTokenSummary = DeviceUploadTokenInfo;
  * nearest second before storing.
  */
 export type DataPointInput = {
-  timestamp: string | number;
-  temperature: number;
-  humidity: number;
-  airPressure: number;
+  timestamp?: string | number;
+  temperature?: number | null;
+  humidity?: number | null;
+  airPressure?: number | null;
+  metrics?: Record<string, number | null>;
 };
 
 export type DeviceUploadRequest = {

@@ -26,7 +26,7 @@ describe('device data service', () => {
     expect(batches.map((batch) => batch.length)).toEqual([3, 3, 1]);
     const points = batches.flat();
     expect(points).toHaveLength(7);
-    expect(points.every((point) => point.humidity >= 15 && point.humidity <= 99)).toBe(true);
-    expect(points.every((point) => point.airPressure >= 980 && point.airPressure <= 1042)).toBe(true);
+    expect(points.every((point) => point.humidity !== null && point.humidity >= 15 && point.humidity <= 99)).toBe(true);
+    expect(points.every((point) => point.airPressure !== null && point.airPressure >= 980 && point.airPressure <= 1042)).toBe(true);
   });
 });

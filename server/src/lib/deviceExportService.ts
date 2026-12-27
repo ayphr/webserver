@@ -53,9 +53,9 @@ export function dataPointsToCsv(points: DataPoint[]): string {
     lines.push(
       [
         new Date(point.timestamp).toISOString(),
-        point.temperature,
-        point.humidity,
-        point.airPressure,
+        point.temperature ?? '',
+        point.humidity ?? '',
+        point.airPressure ?? '',
       ]
         .map(csvCell)
         .join(','),

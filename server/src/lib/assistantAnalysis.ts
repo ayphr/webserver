@@ -137,15 +137,21 @@ export const findMetricAnomalies = (
     if (index < minimumHistory) return;
     const history = points.slice(Math.max(0, index - lookback), index);
     METRICS.forEach((metric) => {
-      const baseline = median(history.map((item) => item[metric]));
-      const mad = median(history.map((item) => Math.abs(item[metric] - baseline)));
+      const current = point[metric];
+      if (typeof current !== 'number' || !Number.isFinite(current)) return;
+      const historyValues = history
+        .map((item) => item[metric])
+        .filter((value): value is number => typeof value === 'number' && Number.isFinite(value));
+      if (historyValues.length < minimumHistory) return;
+      const baseline = median(historyValues);
+      const mad = median(historyValues.map((value) => Math.abs(value - baseline)));
       if (mad === 0) return;
-      const score = (point[metric] - baseline) / (1.4826 * mad);
+      const score = (current - baseline) / (1.4826 * mad);
       if (Math.abs(score) >= 3.5) {
         anomalies.push({
           timestamp: point.timestamp.toISOString(),
           metric,
-          value: point[metric],
+          value: current,
           score: round(score, 2),
         });
       }

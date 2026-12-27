@@ -278,20 +278,34 @@ export function applyOffsetsToHistory(
   }
 
   return points.map((p) => {
-    const nextTemp = p.temperature + offsets.temperatureC;
-    const nextPressure = Math.max(100, p.airPressure + offsets.pressureHpa);
+    const nextTemp = p.temperature !== null ? p.temperature + offsets.temperatureC : null;
+    const nextPressure = p.airPressure !== null ? Math.max(100, p.airPressure + offsets.pressureHpa) : null;
 
     if (mode === 'bias') {
       return {
         ...p,
         temperature: nextTemp,
-        humidity: clamp(p.humidity + offsets.humidityPct, 0, 100),
+        humidity: p.humidity !== null ? clamp(p.humidity + offsets.humidityPct, 0, 100) : null,
         airPressure: nextPressure,
       };
     }
 
     // Psychrometric coupled mode: preserve absolute moisture (mixing ratio) when temperature
     // shifts, then apply any explicit humidity adjustment within physical saturation limits.
+    if (
+      p.temperature === null ||
+      p.humidity === null ||
+      p.airPressure === null ||
+      nextTemp === null ||
+      nextPressure === null
+    ) {
+      return {
+        ...p,
+        temperature: nextTemp,
+        humidity: p.humidity !== null ? clamp(p.humidity + offsets.humidityPct, 0, 100) : null,
+        airPressure: nextPressure,
+      };
+    }
     const w0 = computeMixingRatio(p.temperature, p.humidity, p.airPressure);
     const rhAtNewTemp = relativeHumidityFromMixingRatio(nextTemp, w0, nextPressure);
     const nextHumidity = clamp(rhAtNewTemp + offsets.humidityPct, 0, 100);
@@ -412,7 +426,9 @@ export function computeAccuracyStats(
       ts: p.timestamp.getTime(),
       value: metric === 'pressure' ? p.airPressure : p[metric],
     }))
+    .filter((entry): entry is { ts: number; value: number } => entry.value !== null && Number.isFinite(entry.value))
     .sort((a, b) => a.ts - b.ts);
+  if (sortedActual.length === 0) return null;
 
   let count = 0;
   let absSum = 0;

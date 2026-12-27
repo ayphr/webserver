@@ -63,6 +63,11 @@ export function fuseSiblingHistories(
   const combinedSiblings: Array<{ ts: number; temperature: number; humidity: number; airPressure: number }> = [];
   for (const list of validSiblings) {
     for (const p of list) {
+      if (
+        typeof p.temperature !== 'number'
+        || typeof p.humidity !== 'number'
+        || typeof p.airPressure !== 'number'
+      ) continue;
       combinedSiblings.push({
         ts: toMs(p.timestamp),
         temperature: p.temperature,
@@ -100,6 +105,11 @@ export function fuseSiblingHistories(
     let presSum = 0;
     let matches = 0;
     for (const p of sortedPrimary) {
+      if (
+        typeof p.temperature !== 'number'
+        || typeof p.humidity !== 'number'
+        || typeof p.airPressure !== 'number'
+      ) continue;
       const near = findNearest(toMs(p.timestamp));
       if (!near) continue;
       tempSum += p.temperature - near.temperature;

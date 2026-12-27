@@ -11,9 +11,11 @@ import {
   IconDroplet,
   IconFileDownload,
   IconGauge,
+  IconKey,
   IconMapPin,
   IconMaximize,
   IconMinimize,
+  IconPlus,
   IconSearch,
   IconThermometer,
   IconTrash,
@@ -21,7 +23,7 @@ import {
   IconWifiOff,
 } from '@tabler/icons-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { formatDuration, getPlanFeaturesForUser, type CreditBalance, type DataPoint, type DeviceSummary, type DeviceUptime } from '@common';
+import { formatDuration, getPlanFeaturesForUser, type CreditBalance, type CustomMetricDefinition, type DataPoint, type DeviceSummary, type DeviceUptime, type VirtualDeviceRotateKeyPayload } from '@common';
 import { api } from '../../lib/api';
 import { realtimeStream } from '../../lib/realtimeStream';
 import { useTemperatureUnit } from '../../context';
@@ -37,7 +39,7 @@ import { useDismiss } from '../../hooks/useDismiss';
 import { Button, Card, ConfirmDialog, createTabKeyDownHandler, Input, Pagination, Select, ToggleDropdown, Tooltip } from '../common';
 import { LineGraph, GraphLoader } from '../graphs';
 import type { LineGraphScale } from '../graphs/types';
-import { SERIES_DEFINITIONS, type SeriesId, useEnabledSeries, getSeriesDefinition } from '../../lib/series';
+import { buildCustomSeriesDefinitions, SERIES_DEFINITIONS, type SeriesId, useEnabledSeries, getSeriesDefinition } from '../../lib/series';
 import { DEVICE_PERIODS, type DevicePeriod } from '../../lib/devicePeriod';
 import { CHART_COLORS, createLineGraphConfig, resolveCssColor } from '../../lib/chartTheme';
 import { buildSeriesDataWithGaps, computeGapThresholdFromSorted } from '../../lib/series/gaps';
@@ -46,6 +48,7 @@ import { DeviceExportModal } from './DeviceExportModal';
 import { DataFillModal } from './DataFillModal';
 import { TokensTab } from './TokensTab';
 import { DeviceLogsTab } from './DeviceLogsTab';
+import { buildSnippets, VirtualDeviceModal } from './VirtualDeviceModal';
 import '../common/Tabs.css';
 import './DevicesPanel.css';
 
@@ -133,20 +136,42 @@ function TelemetryChips({ reading }: Readonly<{ reading: DataPoint | null }>) {
     return <span className="devices__no-data">No telemetry data recorded</span>;
   }
 
+  const hasTemp = typeof reading.temperature === 'number' && Number.isFinite(reading.temperature);
+  const hasHumidity = typeof reading.humidity === 'number' && Number.isFinite(reading.humidity);
+  const hasPressure = typeof reading.airPressure === 'number' && Number.isFinite(reading.airPressure);
+  const customEntries = reading.metrics
+    ? Object.entries(reading.metrics).filter((entry): entry is [string, number] => typeof entry[1] === 'number' && Number.isFinite(entry[1]))
+    : [];
+
+  if (!hasTemp && !hasHumidity && !hasPressure && customEntries.length === 0) {
+    return <span className="devices__no-data">No telemetry data recorded</span>;
+  }
+
   return (
     <div className="devices__telemetry-chips">
-      <div className="devices__telemetry-chip">
-        <IconThermometer aria-hidden="true" size={14} strokeWidth={2} />
-        <span>{formatTemp(reading.temperature, { space: true })}</span>
-      </div>
-      <div className="devices__telemetry-chip">
-        <IconDroplet aria-hidden="true" size={14} strokeWidth={2} />
-        <span>{reading.humidity.toFixed(1)} %</span>
-      </div>
-      <div className="devices__telemetry-chip">
-        <IconGauge aria-hidden="true" size={14} strokeWidth={2} />
-        <span>{reading.airPressure.toFixed(0)} hPa</span>
-      </div>
+      {hasTemp && (
+        <div className="devices__telemetry-chip">
+          <IconThermometer aria-hidden="true" size={14} strokeWidth={2} />
+          <span>{formatTemp(reading.temperature!, { space: true })}</span>
+        </div>
+      )}
+      {hasHumidity && (
+        <div className="devices__telemetry-chip">
+          <IconDroplet aria-hidden="true" size={14} strokeWidth={2} />
+          <span>{reading.humidity!.toFixed(1)} %</span>
+        </div>
+      )}
+      {hasPressure && (
+        <div className="devices__telemetry-chip">
+          <IconGauge aria-hidden="true" size={14} strokeWidth={2} />
+          <span>{reading.airPressure!.toFixed(0)} hPa</span>
+        </div>
+      )}
+      {!hasTemp && !hasHumidity && !hasPressure && customEntries.slice(0, 3).map(([key, value]) => (
+        <div className="devices__telemetry-chip" key={key}>
+          <span>{key}: {value.toFixed(1)}</span>
+        </div>
+      ))}
     </div>
   );
 }
@@ -249,6 +274,10 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, headerActionsEl 
   const view: 'list' | 'detail' = selectedSerial === null ? 'list' : 'detail';
   const [isExportOpen, setIsExportOpen] = useState(false);
   const [isDataFillOpen, setIsDataFillOpen] = useState(false);
+  const [isCreateVirtualOpen, setIsCreateVirtualOpen] = useState(false);
+  const [isRotatingKey, setIsRotatingKey] = useState(false);
+  const [rotatedKey, setRotatedKey] = useState<VirtualDeviceRotateKeyPayload | null>(null);
+  const [settingsCustomMetrics, setSettingsCustomMetrics] = useState<CustomMetricDefinition[]>([]);
   const [error, setError] = useState<string | null>(null);
 
   const devicesData = devicesQuery.data;
@@ -512,13 +541,16 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, headerActionsEl 
   // Sync settings form fields when selected device changes
   const selectedDeviceName = selectedDevice?.name?.trim() || '';
   const selectedDeviceLocationId = selectedDevice?.locationId || '';
+  const selectedDeviceCustomMetrics = selectedDevice?.customMetrics;
   useEffect(() => {
     if (selectedSerial === null) return;
      
     setSettingsName(selectedDeviceName);
     setSettingsLocationId(selectedDeviceLocationId);
+    setSettingsCustomMetrics(selectedDeviceCustomMetrics ? selectedDeviceCustomMetrics.map((m) => ({ ...m })) : []);
+    setRotatedKey(null);
     setSaveSuccess(false);
-  }, [selectedSerial, selectedDeviceName, selectedDeviceLocationId]);
+  }, [selectedSerial, selectedDeviceName, selectedDeviceLocationId, selectedDeviceCustomMetrics]);
 
   const hasSelectedDevice = Boolean(selectedDevice);
 
@@ -604,9 +636,20 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, headerActionsEl 
     setError(null);
     setSaveSuccess(false);
     try {
+      const cleanedMetrics = selectedDevice.kind === 'virtual'
+        ? settingsCustomMetrics
+          .map((m) => ({
+            key: m.key.trim(),
+            ...(m.label?.trim() ? { label: m.label.trim() } : {}),
+            ...(m.unit?.trim() ? { unit: m.unit.trim() } : {}),
+          }))
+          .filter((m) => m.key.length > 0)
+        : undefined;
+
       const updated = await api.devices.update(selectedDevice.serial, {
         name: settingsName.trim() || undefined,
         locationId: settingsLocationId || undefined,
+        ...(cleanedMetrics !== undefined ? { customMetrics: cleanedMetrics } : {}),
       });
       queryClient.setQueryData<DeviceSummary[]>(queryKeys.devicesMine(), (current = []) =>
         current.map((d) => (d.serial === updated.serial ? { ...d, ...updated } : d)),
@@ -637,23 +680,31 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, headerActionsEl 
     }
   };
 
-  // Enabled series definitions (resolved)
+  // Enabled series definitions (resolved, including any custom metrics on this device)
+  const customSeriesDefs = useMemo(
+    () => buildCustomSeriesDefinitions(selectedDevice?.customMetrics),
+    [selectedDevice?.customMetrics],
+  );
+  const allSeriesDefs = useMemo(
+    () => [...SERIES_DEFINITIONS, ...customSeriesDefs],
+    [customSeriesDefs],
+  );
   const enabledDefs = useMemo(
     () =>
       enabledSeries
-        .map((id) => getSeriesDefinition(id))
+        .map((id) => getSeriesDefinition(id, customSeriesDefs))
         .filter((d): d is NonNullable<ReturnType<typeof getSeriesDefinition>> => Boolean(d)),
-    [enabledSeries],
+    [enabledSeries, customSeriesDefs],
   );
 
-  const seriesLabels = SERIES_DEFINITIONS.map((s) => s.label);
+  const seriesLabels = allSeriesDefs.map((s) => s.label);
   const enabledLabels = enabledSeries
-    .map((id) => getSeriesDefinition(id)?.label)
+    .map((id) => getSeriesDefinition(id, customSeriesDefs)?.label)
     .filter((l): l is string => Boolean(l));
 
   const handleSeriesChange = (labels: string[]) => {
     const ids = labels
-      .map((label) => SERIES_DEFINITIONS.find((s) => s.label === label)?.id)
+      .map((label) => allSeriesDefs.find((s) => s.label === label)?.id)
       .filter((id): id is SeriesId => Boolean(id));
     setEnabledSeries(ids);
   };
@@ -675,7 +726,7 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, headerActionsEl 
       let validCount = 0;
       for (const p of dataPoints) {
         const v = def.getValue(p);
-        if (!Number.isFinite(v)) continue;
+        if (typeof v !== 'number' || !Number.isFinite(v)) continue;
         if (v < min) min = v;
         if (v > max) max = v;
         sum += v;
@@ -686,7 +737,7 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, headerActionsEl 
         min: validCount > 0 ? min : 0,
         max: validCount > 0 ? max : 0,
         avg: validCount > 0 ? sum / validCount : 0,
-        count: dataPoints.length,
+        count: validCount,
       };
     });
   }, [graphMode, dataPoints, enabledDefs]);
@@ -925,11 +976,46 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, headerActionsEl 
           </div>
         )}
 
+        {headerActionsEl
+          ? createPortal(
+            <Button
+              variant="secondary"
+              disabled={planFeatures !== null && devices.length >= planFeatures.maxDevices}
+              onClick={() => setIsCreateVirtualOpen(true)}
+            >
+              <IconPlus aria-hidden="true" size={16} strokeWidth={1.75} />
+              New virtual device
+            </Button>,
+            headerActionsEl,
+          )
+          : (
+            <div className="devices__toolbar">
+              <div className="devices__actions">
+                <Button
+                  variant="secondary"
+                  disabled={planFeatures !== null && devices.length >= planFeatures.maxDevices}
+                  onClick={() => setIsCreateVirtualOpen(true)}
+                >
+                  <IconPlus aria-hidden="true" size={16} strokeWidth={1.75} />
+                  New virtual device
+                </Button>
+              </div>
+            </div>
+          )}
+
         {devices.length === 0 ? (
           <div className="devices__empty">
             <IconDatabase aria-hidden="true" size={28} strokeWidth={1.5} />
             <h3>No devices yet</h3>
-            <p>Use &quot;Add device&quot; to open ayphr.com/link and enter the code shown on your device.</p>
+            <p>Use &quot;Add device&quot; to link hardware or create a virtual device to push telemetry via HTTP/MQTT.</p>
+            <Button
+              variant="primary"
+              disabled={planFeatures !== null && devices.length >= planFeatures.maxDevices}
+              onClick={() => setIsCreateVirtualOpen(true)}
+            >
+              <IconPlus aria-hidden="true" size={16} strokeWidth={1.75} />
+              New virtual device
+            </Button>
           </div>
         ) : filteredDevices.length === 0 ? (
           <div className="devices__empty">
@@ -966,6 +1052,9 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, headerActionsEl 
                       </button>
                         {device.name?.trim() && (
                           <Tooltip content={`Device serial number: ${device.serial}`}><span className="devices__serial-pill">#{device.serial}</span></Tooltip>
+                        )}
+                        {device.kind === 'virtual' && (
+                          <span className="devices__serial-pill">Virtual</span>
                         )}
                       </div>
                     <Tooltip content={online ? 'Online' : 'Offline'}>
@@ -1012,6 +1101,17 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, headerActionsEl 
           </div>
         )}
         <Pagination page={currentDevicePage} totalPages={deviceTotalPages} onPageChange={setDevicePage} />
+        <VirtualDeviceModal
+          isOpen={isCreateVirtualOpen}
+          onClose={() => setIsCreateVirtualOpen(false)}
+          locations={locations}
+          onCreated={(device) => {
+            queryClient.setQueryData<DeviceSummary[]>(queryKeys.devicesMine(), (current = []) => [
+              { ...device, dataPointCount: 0, latestDataPoint: null },
+              ...current,
+            ]);
+          }}
+        />
       </div>
     );
   }
@@ -1098,6 +1198,9 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, headerActionsEl 
             <Tooltip content={`Device serial number: ${selectedDevice.serial}`}>
               <span className="devices__serial-pill">#{selectedDevice.serial}</span>
             </Tooltip>
+            {selectedDevice.kind === 'virtual' && (
+              <span className="devices__serial-pill">Virtual</span>
+            )}
           </div>
           <Tooltip content={online ? 'Online' : 'Offline'}>
             <span
@@ -1494,7 +1597,7 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, headerActionsEl 
                                   const prec = precisionFor(def);
                                   return (
                                     <td key={def.id} className="is-numeric">
-                                      {Number.isFinite(val) ? val.toFixed(prec) : '—'}
+                                      {typeof val === 'number' && Number.isFinite(val) ? val.toFixed(prec) : '—'}
                                     </td>
                                   );
                                 })}
@@ -1585,6 +1688,119 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, headerActionsEl 
                 )}
               </div>
             </div>
+
+            {selectedDevice.kind === 'virtual' && (
+              <div className="devices__settings-section">
+                <h4 className="devices__settings-title">Virtual Device API Key &amp; MQTT</h4>
+                <p className="devices__settings-desc">
+                  Active key prefix: <code>{selectedDevice.apiKeyPrefix ?? 'ayphr_vk_…'}</code>. Rotate to revoke the old key and generate a new one (shown once).
+                </p>
+
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                  <Button
+                    variant="secondary"
+                    isLoading={isRotatingKey}
+                    onClick={() => {
+                      void (async () => {
+                        setIsRotatingKey(true);
+                        setError(null);
+                        try {
+                          const res = await api.devices.rotateVirtualKey(selectedDevice.serial);
+                          setRotatedKey(res);
+                          queryClient.setQueryData<DeviceSummary[]>(queryKeys.devicesMine(), (current = []) =>
+                            current.map((d) => (d.serial === selectedDevice.serial ? { ...d, apiKeyPrefix: res.apiKeyPrefix } : d)),
+                          );
+                        } catch (err) {
+                          setError(err instanceof Error ? err.message : 'Failed to rotate API key');
+                        } finally {
+                          setIsRotatingKey(false);
+                        }
+                      })();
+                    }}
+                  >
+                    <IconKey aria-hidden="true" size={16} strokeWidth={1.75} />
+                    Rotate API key
+                  </Button>
+                </div>
+
+                {rotatedKey && (() => {
+                  const snips = buildSnippets(
+                    selectedDevice.serial,
+                    rotatedKey.apiKey,
+                    rotatedKey.mqtt,
+                    selectedDevice.customMetrics ?? [],
+                  );
+                  return (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 12 }}>
+                      <span className="devices__field-label">New API key (copy now — shown once)</span>
+                      <Input
+                        value={rotatedKey.apiKey}
+                        readOnly
+                        aria-label="New API key"
+                        style={{ fontFamily: 'var(--font-mono, monospace)', fontSize: 13 }}
+                      />
+                      <pre
+                        style={{
+                          margin: 0,
+                          padding: 12,
+                          borderRadius: 8,
+                          background: 'var(--bg-subtle, rgba(255,255,255,0.04))',
+                          border: '1px solid var(--border-subtle)',
+                          fontSize: 12,
+                          lineHeight: 1.5,
+                          overflowX: 'auto',
+                          fontFamily: 'var(--font-mono, monospace)',
+                        }}
+                      >
+                        {snips.curl}
+                      </pre>
+                    </div>
+                  );
+                })()}
+
+                <div className="devices__field" style={{ gap: 8, marginTop: 16 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <span className="devices__field-label">Custom Metrics</span>
+                    <Button
+                      variant="secondary"
+                      onClick={() => setSettingsCustomMetrics((prev) => [...prev, { key: '', label: '', unit: '' }])}
+                    >
+                      <IconPlus aria-hidden="true" size={14} strokeWidth={2} />
+                      Add metric
+                    </Button>
+                  </div>
+                  {settingsCustomMetrics.map((row, idx) => (
+                    <div key={idx} style={{ display: 'grid', gridTemplateColumns: '1.2fr 1.2fr 0.8fr auto', gap: 8 }}>
+                      <Input
+                        value={row.key}
+                        onChange={(e) => setSettingsCustomMetrics((prev) => prev.map((m, i) => (i === idx ? { ...m, key: e.target.value } : m)))}
+                        placeholder="key"
+                        aria-label="Custom metric key"
+                      />
+                      <Input
+                        value={row.label ?? ''}
+                        onChange={(e) => setSettingsCustomMetrics((prev) => prev.map((m, i) => (i === idx ? { ...m, label: e.target.value } : m)))}
+                        placeholder="Label"
+                        aria-label="Custom metric label"
+                      />
+                      <Input
+                        value={row.unit ?? ''}
+                        onChange={(e) => setSettingsCustomMetrics((prev) => prev.map((m, i) => (i === idx ? { ...m, unit: e.target.value } : m)))}
+                        placeholder="Unit"
+                        aria-label="Custom metric unit"
+                      />
+                      <Button
+                        variant="secondary"
+                        onClick={() => setSettingsCustomMetrics((prev) => prev.filter((_, i) => i !== idx))}
+                        aria-label="Remove metric"
+                      >
+                        <IconTrash aria-hidden="true" size={14} strokeWidth={1.75} />
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
 
             <div className="devices__danger-zone">
               <h4 className="devices__danger-title">Danger Zone</h4>

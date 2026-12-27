@@ -194,7 +194,14 @@ export async function markDevicePairingFetched(code: string) {
 export async function updateDevice(
   serial: number,
   teamId: string,
-  patch: { name?: string; locationId?: string },
+  patch: {
+    name?: string;
+    locationId?: string;
+    apiKeyPrefix?: string;
+    tokenHash?: string;
+    tokenCreatedAt?: Date;
+    customMetrics?: Device['customMetrics'];
+  },
 ): Promise<DeviceDocument | null> {
   const devices = await getCollection('devices');
   const updateFields: Record<string, unknown> = {};
@@ -204,6 +211,18 @@ export async function updateDevice(
   }
   if (patch.locationId !== undefined) {
     updateFields.locationId = patch.locationId;
+  }
+  if (patch.apiKeyPrefix !== undefined) {
+    updateFields.apiKeyPrefix = patch.apiKeyPrefix;
+  }
+  if (patch.tokenHash !== undefined) {
+    updateFields.tokenHash = patch.tokenHash;
+  }
+  if (patch.tokenCreatedAt !== undefined) {
+    updateFields.tokenCreatedAt = patch.tokenCreatedAt;
+  }
+  if (patch.customMetrics !== undefined) {
+    updateFields.customMetrics = patch.customMetrics;
   }
 
   if (Object.keys(updateFields).length === 0) {

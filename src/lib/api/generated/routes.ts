@@ -620,6 +620,21 @@ export const API_ROUTES = [
   },
   {
     method: 'POST',
+    path: '/api/v1/devices/virtual',
+    operationId: 'postDevicesVirtual',
+  },
+  {
+    method: 'POST',
+    path: '/api/v1/devices/:serial/virtual/rotate-key',
+    operationId: 'postDevicesSerialVirtualRotateKey',
+  },
+  {
+    method: 'POST',
+    path: '/api/v1/ingest',
+    operationId: 'postIngest',
+  },
+  {
+    method: 'POST',
     path: '/api/v1/devices/data',
     operationId: 'postDevicesData',
   },
@@ -1190,6 +1205,9 @@ export const API_PATHS = {
   postDevicesPair: '/api/v1/devices/pair',
   getDevicesPairCode: '/api/v1/devices/pair/:code',
   postDevicesLink: '/api/v1/devices/link',
+  postDevicesVirtual: '/api/v1/devices/virtual',
+  postDevicesSerialVirtualRotateKey: '/api/v1/devices/:serial/virtual/rotate-key',
+  postIngest: '/api/v1/ingest',
   postDevicesData: '/api/v1/devices/data',
   getDevices: '/api/v1/devices',
   getDevicesMine: '/api/v1/devices/mine',
