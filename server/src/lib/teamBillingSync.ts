@@ -21,7 +21,7 @@ import {
 } from './stripe';
 
 const log = createLogger('team-billing');
-const TIER_ORDER: Record<string, number> = { free: 0, plus: 1, pro: 2, ultra: 3 };
+const TIER_ORDER: Record<string, number> = { free: 0, plus: 1, pro: 2, business: 3 };
 const TRIAL_ENDING_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 function billingSettingsUrl(): string {
@@ -173,12 +173,12 @@ export async function syncTeamMemberSubscriptions(team: Team): Promise<void> {
       const started = previousExtraUsers === 0;
       await sendManagerBillingEmail(team, {
         subject: started
-          ? 'Extra-seat billing started on your Ayphr Ultra plan'
-          : 'Extra-seat billing updated on your Ayphr Ultra plan',
+          ? 'Extra-seat billing started on your Ayphr Business plan'
+          : 'Extra-seat billing updated on your Ayphr Business plan',
         heading: started ? 'Extra seats added' : 'Extra seats updated',
         intro: started
-          ? `${team.name ?? 'Your team'} now has ${seats} members, which exceeds the 15 included seats on Ultra. Extra-seat billing has started at ${rate} per additional seat.`
-          : `${team.name ?? 'Your team'} now has ${seats} members (${extraUsers} extra seat${extraUsers === 1 ? '' : 's'} above the 15 included on Ultra).`,
+          ? `${team.name ?? 'Your team'} now has ${seats} members, which exceeds the 15 included seats on Business. Extra-seat billing has started at ${rate} per additional seat.`
+          : `${team.name ?? 'Your team'} now has ${seats} members (${extraUsers} extra seat${extraUsers === 1 ? '' : 's'} above the 15 included on Business).`,
         details: [
           { label: 'Total members', value: String(seats) },
           { label: 'Extra seats', value: `${extraUsers} × ${rate}` },

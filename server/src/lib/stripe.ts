@@ -167,11 +167,11 @@ export async function changeTeamStripeSubscription(
     { id: item.id, price: priceId, quantity: Math.max(1, quantity) },
   ];
 
-  // Keep extra-user addon items on the same billing interval (or remove when leaving Ultra)
+  // Keep extra-user addon items on the same billing interval (or remove when leaving Business)
   // in the same Stripe update call so Stripe never rejects a mixed-interval subscription.
   const addonItem = current.items.data.find((subItem) => isExtraUserAddonItem(subItem));
   if (addonItem) {
-    if (targetTier && targetTier !== 'ultra') {
+    if (targetTier && targetTier !== 'business') {
       items.push({ id: addonItem.id, deleted: true });
     } else if (targetInterval) {
       const addonPriceId = getExtraUserAddonPriceId(targetInterval);
@@ -227,7 +227,7 @@ export async function updateSubscriptionQuantity(
 }
 
 /**
- * Syncs the Ultra extra-user addon subscription line item to match `extraUsers`.
+ * Syncs the Business extra-user addon subscription line item to match `extraUsers`.
  * Removes the addon item when `extraUsers` drops to 0.
  */
 export async function syncExtraUserAddonQuantity(

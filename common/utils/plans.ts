@@ -12,10 +12,12 @@ const LEGACY_TIER_MAP: Record<string, PlanTier> = {
   lite: 'free',
   plus: 'plus',
   pro: 'pro',
-  ultra: 'ultra',
+  ultra: 'business',
+  business: 'business',
   'team-lite': 'plus',
   'team-plus': 'pro',
-  'team-ultra': 'ultra',
+  'team-ultra': 'business',
+  'team-business': 'business',
 };
 
 export function normalizePlanTier(tier: unknown): PlanTier {

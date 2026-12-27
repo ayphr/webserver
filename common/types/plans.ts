@@ -7,12 +7,12 @@ export const PLAN_NAMES: Record<PlanTier, string> = {
   free: 'Free',
   plus: 'Plus',
   pro: 'Pro',
-  ultra: 'Ultra',
+  business: 'Business',
 };
 
-export const ULTRA_INCLUDED_USERS = 15;
-export const ULTRA_EXTRA_USER_PRICE_AUD = 5;
-export const ULTRA_EXTRA_USER_YEARLY_PRICE_AUD = 60;
+export const BUSINESS_INCLUDED_USERS = 15;
+export const BUSINESS_EXTRA_USER_PRICE_AUD = 5;
+export const BUSINESS_EXTRA_USER_YEARLY_PRICE_AUD = 60;
 
 export type PlanFeatures = {
   sharedMaxDataPointsPerUser: number;
@@ -31,6 +31,10 @@ export type PlanFeatures = {
   extraUserAddonYearlyPriceAud?: number;
   forecasts: boolean;
   alertsAndWebhooks: boolean;
+  /** Included high-priority SMS alerts per month (not yet implemented as a feature). */
+  smsAlertingPerMonth: number;
+  /** Automated reporting support (not yet implemented as a feature). */
+  automatedReports: boolean;
   dataFillMaxPoints: number;
 };
 
@@ -48,12 +52,14 @@ export const PLAN_FEATURES: Record<PlanTier, PlanFeatures> = {
     maxUsers: 1,
     forecasts: false,
     alertsAndWebhooks: false,
+    smsAlertingPerMonth: 0,
+    automatedReports: false,
     dataFillMaxPoints: 1000,
   },
   plus: {
     sharedMaxDataPointsPerUser: 500_000,
     dataRetentionDays: 365,
-    maxDevices: 2,
+    maxDevices: 5,
     maxLocations: 1,
     sharedMonthlyCreditsPerUser: 0,
     sharedMaxAdditionalCredits: 200,
@@ -63,38 +69,44 @@ export const PLAN_FEATURES: Record<PlanTier, PlanFeatures> = {
     maxUsers: 1,
     forecasts: false,
     alertsAndWebhooks: true,
+    smsAlertingPerMonth: 0,
+    automatedReports: false,
     dataFillMaxPoints: 10_000,
   },
   pro: {
     sharedMaxDataPointsPerUser: 10_000_000,
-    dataRetentionDays: 365,
+    dataRetentionDays: 730,
     maxDevices: 15,
     maxLocations: 3,
-    sharedMonthlyCreditsPerUser: 500,
+    sharedMonthlyCreditsPerUser: 250,
     sharedMaxAdditionalCredits: 1000,
     queryCostCredits: 0,
-    boostedQueryCostCredits: 0.25,
+    boostedQueryCostCredits: 0.5,
     availableAssistantVariants: ['lite', 'standard'],
     maxUsers: 5,
     forecasts: true,
     alertsAndWebhooks: true,
+    smsAlertingPerMonth: 50,
+    automatedReports: true,
     dataFillMaxPoints: 500_000,
   },
-  ultra: {
+  business: {
     sharedMaxDataPointsPerUser: 50_000_000,
     dataRetentionDays: 1095,
     maxDevices: 50,
-    maxLocations: 10,
-    sharedMonthlyCreditsPerUser: 2500,
+    maxLocations: 15,
+    sharedMonthlyCreditsPerUser: 750,
     sharedMaxAdditionalCredits: 5000,
     queryCostCredits: 0,
-    boostedQueryCostCredits: 0.15,
+    boostedQueryCostCredits: 0.5,
     availableAssistantVariants: ['lite', 'standard', 'ultra'],
-    maxUsers: ULTRA_INCLUDED_USERS,
-    extraUserAddonPriceAud: ULTRA_EXTRA_USER_PRICE_AUD,
-    extraUserAddonYearlyPriceAud: ULTRA_EXTRA_USER_YEARLY_PRICE_AUD,
+    maxUsers: BUSINESS_INCLUDED_USERS,
+    extraUserAddonPriceAud: BUSINESS_EXTRA_USER_PRICE_AUD,
+    extraUserAddonYearlyPriceAud: BUSINESS_EXTRA_USER_YEARLY_PRICE_AUD,
     forecasts: true,
     alertsAndWebhooks: true,
+    smsAlertingPerMonth: 200,
+    automatedReports: true,
     dataFillMaxPoints: 5_000_000,
   },
 };

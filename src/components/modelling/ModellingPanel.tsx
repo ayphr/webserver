@@ -1263,7 +1263,7 @@ export function ModellingPanel({
   if (locked) {
     return (
       <div className="modelling__locked">
-        <h2 className="modelling__locked-title">Modelling requires Pro or Ultra</h2>
+        <h2 className="modelling__locked-title">Modelling requires Pro or Business</h2>
         <p className="modelling__locked-desc">
           Run custom-horizon forecasts, compare what-if scenarios, save team-shared runs and presets,
           inspect arbitrator model weights, and analyze derived psychrometric metrics.

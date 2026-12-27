@@ -22,7 +22,7 @@ const ROLE_OPTIONS = [
   { value: 'manager', label: 'Manager' },
 ];
 
-const PAID_TIERS: SubscriptionTier[] = ['plus', 'pro', 'ultra'];
+const PAID_TIERS: SubscriptionTier[] = ['plus', 'pro', 'business'];
 const TEAM_LIMIT = 3;
 
 const INTERVAL_OPTIONS = [

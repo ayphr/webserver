@@ -12,13 +12,13 @@ import './PricingSection.css';
 
 type PricingView = 'simple' | 'detailed';
 
-const PLAN_TIERS: readonly PlanTier[] = ['free', 'plus', 'pro', 'ultra'];
+const PLAN_TIERS: readonly PlanTier[] = ['free', 'plus', 'pro', 'business'];
 
 const PLAN_TAGLINES: Record<PlanTier, string> = {
   free: 'Try Ayphr with a couple of sensors.',
   plus: 'Longer history and automated alerts.',
   pro: 'Teams, forecasts, and bigger fleets.',
-  ultra: 'Full scale, privacy, and Iris Ultra.',
+  business: 'Full scale, privacy, and Iris Ultra.',
 };
 
 const PLAN_BADGE: Partial<Record<PlanTier, string>> = {
@@ -27,9 +27,9 @@ const PLAN_BADGE: Partial<Record<PlanTier, string>> = {
 
 const PLAN_PRICES_AUD: Record<PlanTier, { monthly: string | null; yearly: string | null }> = {
   free: { monthly: null, yearly: null },
-  plus: { monthly: '$4.99', yearly: '$49.99' },
-  pro: { monthly: '$14.99', yearly: '$149.99' },
-  ultra: { monthly: '$34.99', yearly: '$349.99' },
+  plus: { monthly: '$7.00', yearly: '$70.00' },
+  pro: { monthly: '$29.00', yearly: '$290.00' },
+  business: { monthly: '$69.00', yearly: '$690.00' },
 };
 
 const formatCompactNumber = (value: number): string => {
@@ -73,7 +73,7 @@ const VARIANT_DETAIL: Record<PlanTier, string> = {
   free: 'Lite',
   plus: 'Lite',
   pro: 'Lite, Standard',
-  ultra: 'Lite, Standard, Ultra',
+  business: 'Lite, Standard, Ultra',
 };
 
 const BooleanCell = ({ value }: { value: boolean }) =>
@@ -176,8 +176,27 @@ const COMPARISON_ROWS: ComparisonRow[] = [
   {
     key: 'automations',
     title: 'Automations',
-    description: 'Create alerts, Iris workflows, and manage external integrations',
+    description: 'Create alerts and Iris workflows, and manage external integrations',
     render: (_t, f) => <BooleanCell value={f.alertsAndWebhooks} />,
+  },
+  {
+    key: 'sms-alerting',
+    title: 'SMS Alerting',
+    description: 'Get high-priority alerts via SMS',
+    render: (_t, f) =>
+      f.smsAlertingPerMonth > 0 ? (
+        `${f.smsAlertingPerMonth}/month`
+      ) : (
+        <span className="lp-pricing__bool lp-pricing__bool--no" aria-label="Not included">
+          <IconMinus size={15} stroke={1.75} aria-hidden="true" />
+        </span>
+      ),
+  },
+  {
+    key: 'automated-reports',
+    title: 'Automated Reports',
+    description: 'Set up automated reporting',
+    render: (_t, f) => <BooleanCell value={f.automatedReports} />,
   },
   {
     key: 'forecasts',

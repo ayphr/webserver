@@ -3,7 +3,7 @@ import { PLAN_FEATURES } from '@common';
 
 /**
  * Pure plan user-limit calculation.
- * Ultra supports unlimited extra users billed via the monthly addon above `maxUsers` (15).
+ * Business supports unlimited extra users billed via the monthly addon above `maxUsers` (15).
  */
 export function getTeamSeatLimit(team: Team, _memberCount?: number): number {
   const features = PLAN_FEATURES[team.tier];

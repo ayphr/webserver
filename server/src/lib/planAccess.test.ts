@@ -13,10 +13,10 @@ function teamWithTier(tier: Team['tier']): Team {
 }
 
 describe('teamSupportsAlertsAndWebhooks', () => {
-  it('allows Plus, Pro, and Ultra', () => {
+  it('allows Plus, Pro, and Business', () => {
     expect(teamSupportsAlertsAndWebhooks(teamWithTier('plus'))).toBe(true);
     expect(teamSupportsAlertsAndWebhooks(teamWithTier('pro'))).toBe(true);
-    expect(teamSupportsAlertsAndWebhooks(teamWithTier('ultra'))).toBe(true);
+    expect(teamSupportsAlertsAndWebhooks(teamWithTier('business'))).toBe(true);
   });
 
   it('denies free and users without a team', () => {

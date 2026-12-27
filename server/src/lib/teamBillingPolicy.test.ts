@@ -15,19 +15,19 @@ function team(overrides: Partial<Team> = {}): Team {
 }
 
 describe('teamBillingPolicy', () => {
-  test('uses plan maxUsers for seat limit and allows extra users on ultra', () => {
+  test('uses plan maxUsers for seat limit and allows extra users on business', () => {
     expect(getTeamSeatLimit(team({ tier: 'free' }), 4)).toBe(1);
     expect(getTeamSeatLimit(team({ tier: 'plus', seats: 2, stripeSubscriptionId: 'sub-1' }), 4)).toBe(1);
     expect(getTeamSeatLimit(team({ tier: 'pro', seats: 2, stripeSubscriptionId: 'sub-1' }), 4)).toBe(5);
-    expect(getTeamSeatLimit(team({ tier: 'ultra' }), 10)).toBe(Number.POSITIVE_INFINITY);
+    expect(getTeamSeatLimit(team({ tier: 'business' }), 10)).toBe(Number.POSITIVE_INFINITY);
   });
 
-  test('computes billable extra users only for ultra above 15 members', () => {
+  test('computes billable extra users only for business above 15 members', () => {
     expect(getExtraUserCount(team({ tier: 'free' }), 3)).toBe(0);
     expect(getExtraUserCount(team({ tier: 'plus' }), 3)).toBe(0);
     expect(getExtraUserCount(team({ tier: 'pro' }), 6)).toBe(0);
-    expect(getExtraUserCount(team({ tier: 'ultra' }), 15)).toBe(0);
-    expect(getExtraUserCount(team({ tier: 'ultra' }), 18)).toBe(3);
+    expect(getExtraUserCount(team({ tier: 'business' }), 15)).toBe(0);
+    expect(getExtraUserCount(team({ tier: 'business' }), 18)).toBe(3);
   });
 
   test('uses memberCount for getSharedSeatCount', () => {
