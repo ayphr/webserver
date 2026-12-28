@@ -9,7 +9,7 @@ COPY public ./public
 COPY src ./src
 COPY common ./common
 
-ARG VITE_API_BASE_URL
+ARG VITE_API_BASE_URL=https://api.ayphr.com
 ENV VITE_API_BASE_URL=${VITE_API_BASE_URL}
 
 RUN npm run build
