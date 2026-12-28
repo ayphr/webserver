@@ -39,11 +39,11 @@ services:
         reservations:
           memory: 1G
     build:
-      context: ..
+      context: .
       dockerfile: server/Dockerfile
     restart: unless-stopped
     env_file:
-      - .env
+      - server/.env
     ports:
       - '${MQTT_PORT:-8883}:${MQTT_PORT:-8883}'
     volumes:
@@ -112,8 +112,8 @@ services:
       - '--storage.tsdb.wal-compression'
       - '--web.listen-address=:80'
     volumes:
-      - ../monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
-      - ../monitoring/prometheus/web.config.yml:/etc/prometheus/web.config.yml:ro
+      - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/prometheus/web.config.yml:/etc/prometheus/web.config.yml:ro
       - prometheus_data:/prometheus
     depends_on:
       server:
@@ -121,7 +121,7 @@ services:
     develop:
       watch:
         - action: sync+restart
-          path: ../monitoring/prometheus/prometheus.yml
+          path: ./monitoring/prometheus/prometheus.yml
           target: /etc/prometheus/prometheus.yml
 
   grafana:
@@ -141,18 +141,18 @@ services:
       ALERT_WEBHOOK_URL: '${ALERT_WEBHOOK_URL:-}'
     volumes:
       - grafana_data:/var/lib/grafana
-      - ../monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
-      - ../monitoring/grafana/dashboards:/etc/grafana/dashboards:ro
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/etc/grafana/dashboards:ro
     depends_on:
       prometheus:
         condition: service_started
     develop:
       watch:
         - action: sync+restart
-          path: ../monitoring/grafana/provisioning
+          path: ./monitoring/grafana/provisioning
           target: /etc/grafana/provisioning
         - action: sync+restart
-          path: ../monitoring/grafana/dashboards
+          path: ./monitoring/grafana/dashboards
           target: /var/lib/grafana/dashboards
 
 volumes:
