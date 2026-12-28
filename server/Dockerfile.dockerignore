@@ -1,0 +1,42 @@
+# Keep the server Docker build context small: the server image only needs
+# server/ and common/, so everything else (including the frontend node_modules)
+# is excluded from the context sent to the daemon.
+**/node_modules
+**/dist
+**/.git
+**/.env
+**/*.log
+**/certs
+
+.git
+.gitignore
+.github
+.superpowers
+.worktrees
+.env
+.env.*
+dist
+node_modules
+monitoring
+public
+src
+docs
+requests
+index.html
+netlify.toml
+nginx.conf
+Dockerfile
+Dockerfile.dockerignore
+package.json
+package-lock.json
+vite.config.ts
+tsconfig.json
+tsconfig.app.json
+tsconfig.node.json
+tsconfig.test.json
+test-setup.ts
+bunfig.toml
+eslint.config.js
+docker-compose.yml
+README.md
+LICENSE

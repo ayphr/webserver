@@ -1,0 +1,27 @@
+# Keep the frontend Docker build context small: the web image needs root
+# frontend sources, public/, and common/, but not server/ or monitoring/.
+**/node_modules
+**/dist
+**/.git
+**/.env
+**/*.log
+**/certs
+
+.git
+.gitignore
+.github
+.superpowers
+.worktrees
+.env
+.env.*
+dist
+node_modules
+server
+monitoring
+docs
+requests
+netlify.toml
+docker-compose.yml
+README.md
+LICENSE
+*.tsbuildinfo

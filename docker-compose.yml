@@ -1,161 +1,17 @@
 services:
-  mongodb:
-    container_name: ayphr-mongodb
-    image: mongo:7
-    restart: unless-stopped
-    environment:
-      MONGO_INITDB_ROOT_USERNAME: ${MONGO_USERNAME}
-      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD}
-    command: ['mongod', '--wiredTigerCacheSizeGB', '1']
-    healthcheck:
-      test: ['CMD-SHELL', "mongosh --quiet --eval 'db.adminCommand({ ping: 1 }).ok' | grep 1"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-      start_period: 20s
-    deploy:
-      resources:
-        limits:
-          cpus: '2.0'
-          memory: 2G
-        reservations:
-          memory: 1G
-    ulimits:
-      nofile:
-        soft: 65536
-        hard: 65536
-    volumes:
-      - mongo_data:/data/db
-
-  server:
-    container_name: ayphr-server
-    init: true
-    stop_grace_period: 30s
-    deploy:
-      resources:
-        limits:
-          cpus: '2.0'
-          memory: 2G
-        reservations:
-          memory: 1G
+  web:
+    container_name: ayphr-web
     build:
       context: .
-      dockerfile: server/Dockerfile
+      dockerfile: Dockerfile
+      args:
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-}
     restart: unless-stopped
-    env_file:
-      - .env
-    ports:
-      - '${MQTT_PORT:-8883}:${MQTT_PORT:-8883}'
-    volumes:
-      - '${MQTT_ACME_HOST_PATH:-/etc/dokploy/traefik/dynamic/acme.json}:/etc/dokploy/acme.json:ro'
+    expose:
+      - '80'
     healthcheck:
-      test:
-        - CMD-SHELL
-        - >-
-          bun -e "fetch('http://127.0.0.1:' + (process.env.API_PORT || 80)
-          + '/api/v1/ready').then(r => process.exit(r.ok ? 0 :
-          1)).catch(() => process.exit(1))"
-      interval: 10s
+      test: ['CMD-SHELL', 'wget -q -O /dev/null http://127.0.0.1/ || exit 1']
+      interval: 30s
       timeout: 5s
-      retries: 5
-      start_period: 30s
-    ulimits:
-      nofile:
-        soft: 65536
-        hard: 65536
-    depends_on:
-      mongodb:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
-
-  redis:
-    container_name: ayphr-redis
-    image: redis:7-alpine
-    restart: unless-stopped
-    command:
-      - redis-server
-      - --save
-      - ''
-      - --appendonly
-      - 'no'
-      - --maxmemory
-      - 512mb
-      - --maxmemory-policy
-      - allkeys-lru
-    healthcheck:
-      test: ['CMD', 'redis-cli', 'ping']
-      interval: 10s
-      timeout: 5s
-      retries: 5
+      retries: 3
       start_period: 10s
-    deploy:
-      resources:
-        limits:
-          cpus: '1.0'
-          memory: 1G
-        reservations:
-          memory: 256M
-    ulimits:
-      nofile:
-        soft: 65536
-        hard: 65536
-
-  prometheus:
-    image: prom/prometheus:v3.5.0
-    container_name: ayphr-prometheus
-    restart: unless-stopped
-    command:
-      - '--config.file=/etc/prometheus/prometheus.yml'
-      - '--web.config.file=/etc/prometheus/web.config.yml'
-      - '--storage.tsdb.retention.time=7d'
-      - '--storage.tsdb.wal-compression'
-      - '--web.listen-address=:80'
-    volumes:
-      - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
-      - ./monitoring/prometheus/web.config.yml:/etc/prometheus/web.config.yml:ro
-      - prometheus_data:/prometheus
-    depends_on:
-      server:
-        condition: service_healthy
-    develop:
-      watch:
-        - action: sync+restart
-          path: ./monitoring/prometheus/prometheus.yml
-          target: /etc/prometheus/prometheus.yml
-
-  grafana:
-    image: grafana/grafana:12.1.1
-    container_name: ayphr-grafana
-    restart: unless-stopped
-    environment:
-      GF_USERS_ALLOW_SIGN_UP: 'false'
-      GF_SERVER_HTTP_PORT: '2435'
-      GF_SERVER_ROOT_URL: '${GRAFANA_ROOT_URL}'
-      GF_AUTH_ANONYMOUS_ENABLED: 'false'
-      GF_SECURITY_ADMIN_USER: '${GRAFANA_ADMIN_USER}'
-      GF_SECURITY_ADMIN_PASSWORD: '${GRAFANA_ADMIN_PASSWORD}'
-      GF_AUTH_LOGIN_MAXIMUM_INACTIVE_LIFETIME_DURATION: '365d'
-      GF_AUTH_LOGIN_MAXIMUM_LIFETIME_DURATION: '365d'
-      PROMETHEUS_PASSWORD: '${PROMETHEUS_PASSWORD}'
-      ALERT_WEBHOOK_URL: '${ALERT_WEBHOOK_URL:-}'
-    volumes:
-      - grafana_data:/var/lib/grafana
-      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
-      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
-    depends_on:
-      prometheus:
-        condition: service_started
-    develop:
-      watch:
-        - action: sync+restart
-          path: ./monitoring/grafana/provisioning
-          target: /etc/grafana/provisioning
-        - action: sync+restart
-          path: ./monitoring/grafana/dashboards
-          target: /var/lib/grafana/dashboards
-
-volumes:
-  mongo_data: {}
-  prometheus_data: {}
-  grafana_data: {}
