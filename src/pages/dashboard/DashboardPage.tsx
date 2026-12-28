@@ -1476,7 +1476,7 @@ export const DashboardPage = () => {
                     onQueryLocation={(serials, locationName) => {
                       setQueryDraftSeed({
                         serials,
-                        query: `-- Location: ${locationName}\nSELECT timestamp, temperature, humidity, airPressure\nFROM data\nORDER BY timestamp DESC\nLIMIT 100`,
+                        query: `-- Location: ${locationName}\nSELECT timestamp, temperature, humidity, airPressure\nFROM readings\nORDER BY timestamp DESC\nLIMIT 100`,
                         token: Date.now(),
                       });
                       navigateToDashboard({ tab: 'queries' });
@@ -1485,7 +1485,7 @@ export const DashboardPage = () => {
                       setAlertDraft({
                         serial: serials[0],
                         name: `${locationName} alert`,
-                        query: 'SELECT * FROM data WHERE temperature > 30 LIMIT 1',
+                        query: 'SELECT * FROM readings WHERE temperature > 30 LIMIT 1',
                       });
                       navigateToDashboard({ tab: 'automations' });
                     }}

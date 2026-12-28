@@ -75,17 +75,17 @@ const STARTER_TEMPLATES: ReadonlyArray<{ id: string; label: string; query: strin
   {
     id: 'latest-100',
     label: 'Latest 100 readings',
-    query: 'SELECT timestamp, temperature, humidity, airPressure\nFROM data\nORDER BY timestamp DESC\nLIMIT 100',
+    query: 'SELECT timestamp, temperature, humidity, airPressure\nFROM readings\nORDER BY timestamp DESC\nLIMIT 100',
   },
   {
     id: 'hourly-avg',
     label: 'Hourly avg temp',
-    query: "SELECT DATE_TRUNC('hour', timestamp) AS hour, AVG(temperature) AS avg_temp, AVG(humidity) AS avg_humidity\nFROM data\nGROUP BY hour\nORDER BY hour DESC\nLIMIT 48",
+    query: "SELECT strftime('%Y-%m-%d %H:00:00Z', timestamp) AS hour, ROUND(AVG(temperature), 2) AS avg_temp, ROUND(AVG(humidity), 2) AS avg_humidity\nFROM readings\nGROUP BY hour\nORDER BY hour DESC\nLIMIT 48",
   },
   {
     id: 'anomalies',
     label: 'Anomalies / spikes',
-    query: 'SELECT timestamp, temperature, humidity, airPressure\nFROM data\nWHERE temperature > 30 OR temperature < 5 OR humidity > 85\nORDER BY timestamp DESC\nLIMIT 100',
+    query: 'SELECT timestamp, temperature, humidity, airPressure\nFROM readings\nWHERE temperature > 30 OR temperature < 5 OR humidity > 85\nORDER BY timestamp DESC\nLIMIT 100',
   },
 ];
 
