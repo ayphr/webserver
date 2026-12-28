@@ -38,8 +38,8 @@ export type TeamBusiestDay = {
 };
 
 /**
- * Persisted monthly rollup snapshot per (teamId, year, month) so Year in Review
- * and Team Stats keep accurate extremes and totals even after old raw data
+ * Persisted monthly rollup snapshot per (teamId, year, month) so Team Stats
+ * keeps accurate extremes and totals even after old raw data
  * points are pruned by plan retention.
  */
 export type TeamMonthlyRollup = {
@@ -123,36 +123,6 @@ export type TeamStatsPayload = {
   topDevice: TeamDeviceStat | null;
   longestRunningDevice: TeamDeviceStat | null;
   devices: TeamDeviceStat[];
-  monthlyCounts: TeamMonthlyCount[];
-  activity: TeamPlatformActivity;
-};
-
-export type TeamYearInReviewPayload = {
-  teamId: string;
-  teamName: string;
-  year: number;
-  timezone: string;
-  generatedAt: string;
-  availableYears: number[];
-  coverage: {
-    from: string | null;
-    to: string | null;
-    monthsCovered: string[];
-    monthsActive: number;
-  };
-  totalDataPoints: number;
-  activeDays: number;
-  avgPerDay: number;
-  busiestDay: TeamBusiestDay | null;
-  metrics: {
-    temperature: TeamMetricSummary;
-    humidity: TeamMetricSummary;
-    airPressure: TeamMetricSummary;
-  };
-  warmestMonth: { month: string; average: number } | null;
-  coolestMonth: { month: string; average: number } | null;
-  topDevice: TeamDeviceStat | null;
-  topLocation: TeamLocationStat | null;
   monthlyCounts: TeamMonthlyCount[];
   activity: TeamPlatformActivity;
 };

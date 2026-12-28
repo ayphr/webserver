@@ -25,7 +25,6 @@ import {
 } from '../../lib/db/teams';
 import {
   getTeamStats,
-  getTeamYearInReview,
   isTeamStatsPeriod,
 } from '../../lib/db/teamStats';
 import { InviteAcceptanceError } from '../../lib/teamInviteService';
@@ -518,23 +517,8 @@ const handleTeamStats = requireAuth(async (request, user: User) => {
   return json(stats);
 });
 
-const handleTeamYearInReview = requireAuth(async (request, user: User) => {
-  const team = await getTeamForUser(user);
-  if (!team) return json({ error: 'No team found' }, 404);
-
-  const params = new URL(request.url).searchParams;
-  const currentYear = new Date().getUTCFullYear();
-  const rawYear = parsePositiveInt(params.get('year'), currentYear);
-  const year = rawYear >= 2020 && rawYear <= currentYear + 1 ? rawYear : currentYear;
-  const timezone = params.get('timezone') ?? undefined;
-
-  const review = await getTeamYearInReview(team, year, timezone);
-  return json(review);
-});
-
 export {
   handleTeamStats,
-  handleTeamYearInReview,
   handleTeamMe,
   handleTeamUpdate,
   handleTeamDelete,

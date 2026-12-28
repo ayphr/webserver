@@ -52,12 +52,6 @@
   outline-offset: 2px;
 }
 
-.team-stats__yir-controls {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
 .team-stats__kpi-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));

@@ -3,16 +3,13 @@ import { useQuery } from '@tanstack/react-query';
 import {
   IconDroplet,
   IconGauge,
-  IconSparkles,
   IconTemperature,
 } from '@tabler/icons-react';
 import type { TeamStatExtreme, TeamStatsPeriod } from '@common';
 import { api } from '../../lib/api';
 import { useTemperatureUnit } from '../../context';
 import { formatDisplayDate } from '../../lib/date';
-import { formatMonthLabel, formatMonthShort, getActiveYearInReviewYear } from '../../lib/yearInReview';
-import { Button, SkeletonCards } from '../common';
-import { YearInReviewModal } from './YearInReviewModal';
+import { SkeletonCards } from '../common';
 import './TeamStatsPanel.css';
 
 const PERIODS: Array<{ id: TeamStatsPeriod; label: string }> = [
@@ -21,6 +18,29 @@ const PERIODS: Array<{ id: TeamStatsPeriod; label: string }> = [
   { id: 'year', label: 'This year' },
   { id: 'all', label: 'All time' },
 ];
+
+function formatMonthLabel(monthKey: string): string {
+  const [yearStr, monthStr] = monthKey.split('-');
+  const year = Number(yearStr);
+  const month = Number(monthStr);
+  if (!Number.isFinite(year) || !Number.isFinite(month)) return monthKey;
+  return new Date(Date.UTC(year, month - 1, 15)).toLocaleDateString(undefined, {
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+}
+
+function formatMonthShort(monthKey: string): string {
+  const [yearStr, monthStr] = monthKey.split('-');
+  const year = Number(yearStr);
+  const month = Number(monthStr);
+  if (!Number.isFinite(year) || !Number.isFinite(month)) return monthKey;
+  return new Date(Date.UTC(year, month - 1, 15)).toLocaleDateString(undefined, {
+    month: 'short',
+    timeZone: 'UTC',
+  });
+}
 
 function formatExtremeMeta(extreme: TeamStatExtreme | null): string {
   if (!extreme) return 'No readings';
@@ -32,9 +52,6 @@ function formatExtremeMeta(extreme: TeamStatExtreme | null): string {
 export function TeamStatsPanel() {
   const { format: formatTemp } = useTemperatureUnit();
   const [period, setPeriod] = useState<TeamStatsPeriod>('year');
-  const [isReviewOpen, setIsReviewOpen] = useState(false);
-
-  const currentYear = getActiveYearInReviewYear() ?? new Date().getFullYear();
   const timezone = typeof Intl !== 'undefined'
     ? Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
     : 'UTC';
@@ -78,13 +95,6 @@ export function TeamStatsPanel() {
               {item.label}
             </button>
           ))}
-        </div>
-
-        <div className="team-stats__yir-controls">
-          <Button variant="secondary" onClick={() => setIsReviewOpen(true)}>
-            <IconSparkles size={16} />
-            {currentYear} Year in Review
-          </Button>
         </div>
       </div>
 
@@ -292,12 +302,6 @@ export function TeamStatsPanel() {
           </div>
         </div>
       </section>
-
-      <YearInReviewModal
-        isOpen={isReviewOpen}
-        year={currentYear}
-        onClose={() => setIsReviewOpen(false)}
-      />
     </div>
   );
 }

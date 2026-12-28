@@ -475,16 +475,6 @@ export const API_ROUTES = [
   },
   {
     method: 'GET',
-    path: '/api/v1/team/year-in-review',
-    operationId: 'getTeamYearInReview',
-  },
-  {
-    method: 'GET',
-    path: '/api/v1/teams/year-in-review',
-    operationId: 'getTeamsYearInReview',
-  },
-  {
-    method: 'GET',
     path: '/api/v1/team/audit',
     operationId: 'getTeamAudit',
   },
@@ -1206,8 +1196,6 @@ export const API_PATHS = {
   deleteTeamsMembersUuid: '/api/v1/teams/members/:uuid',
   getTeamStats: '/api/v1/team/stats',
   getTeamsStats: '/api/v1/teams/stats',
-  getTeamYearInReview: '/api/v1/team/year-in-review',
-  getTeamsYearInReview: '/api/v1/teams/year-in-review',
   getTeamAudit: '/api/v1/team/audit',
   getTeamsAudit: '/api/v1/teams/audit',
   getTeamAuditLogs: '/api/v1/team/audit-logs',

@@ -13,7 +13,6 @@ import type {
   TeamStatExtreme,
   TeamStatsPayload,
   TeamStatsPeriod,
-  TeamYearInReviewPayload,
 } from '@common';
 import {
   ALERTS_COLLECTION,
@@ -29,7 +28,6 @@ import {
   TEAM_STATS_CACHE_TTL_SECONDS,
   getCollection,
   teamStatsCacheKey,
-  teamYearInReviewCacheKey,
   trackMongoOperation,
   type DeviceDocument,
 } from './internal';
@@ -800,7 +798,7 @@ const creditMonthPartsFormatter = new Intl.DateTimeFormat('en-CA', {
 
 /**
  * Atomically increments the persistent monthly `creditsSpent` counter for a
- * team in `CREDIT_TIMEZONE` so `year`, `all`, and Year in Review stats stay
+ * team in `CREDIT_TIMEZONE` so `year` and `all` stats stay
  * accurate after `credit_transactions` documents expire at 90 days.
  */
 export async function incrementTeamCreditsSpent(
@@ -959,65 +957,6 @@ export async function getTeamStats(
       activity,
     };
   }
-
-  await cacheSet(TEAM_STATS_CACHE, key, payload, TEAM_STATS_CACHE_TTL_SECONDS);
-  return payload;
-}
-
-export async function getTeamYearInReview(
-  team: Team,
-  year: number,
-  rawTimezone?: string,
-): Promise<TeamYearInReviewPayload> {
-  const timezone = normalizeTimezone(rawTimezone);
-  const key = teamYearInReviewCacheKey(team.id, year, timezone);
-  const cached = await cacheGet<TeamYearInReviewPayload>(TEAM_STATS_CACHE, key);
-  if (cached) return cached;
-
-  const now = new Date();
-  const { devices, locationsCount } = await loadTeamDevicesAndLocations(team.id);
-  const [allRollups, activity] = await Promise.all([
-    refreshTeamMonthlyRollups(team.id, devices, timezone, year),
-    loadPlatformActivity(
-      team.id,
-      devices.length,
-      locationsCount,
-      {
-        since: new Date(Date.UTC(year, 0, 1)),
-        until: new Date(Date.UTC(year + 1, 0, 1) - 1),
-      },
-      false,
-    ),
-  ]);
-  const yearRollups = allRollups.filter((r) => r.year === year);
-  const availableYears = [...new Set([now.getUTCFullYear(), ...allRollups.map((r) => r.year)])].sort((a, b) => b - a);
-  const merged = mergeMonthlyRollups(yearRollups, devices);
-
-  const payload: TeamYearInReviewPayload = {
-    teamId: team.id,
-    teamName: team.name ?? 'Team',
-    year,
-    timezone,
-    generatedAt: now.toISOString(),
-    availableYears,
-    coverage: {
-      from: merged.from,
-      to: merged.to,
-      monthsCovered: merged.monthsCovered,
-      monthsActive: merged.monthsCovered.length,
-    },
-    totalDataPoints: merged.totalDataPoints,
-    activeDays: merged.activeDays,
-    avgPerDay: merged.avgPerDay,
-    busiestDay: merged.busiestDay,
-    metrics: merged.metrics,
-    warmestMonth: merged.warmestMonth,
-    coolestMonth: merged.coolestMonth,
-    topDevice: merged.topDevice,
-    topLocation: merged.topLocation,
-    monthlyCounts: merged.monthlyCounts,
-    activity: { ...activity, creditsSpent: merged.creditsSpent },
-  };
 
   await cacheSet(TEAM_STATS_CACHE, key, payload, TEAM_STATS_CACHE_TTL_SECONDS);
   return payload;

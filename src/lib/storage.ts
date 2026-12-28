@@ -19,7 +19,6 @@ export const STORAGE_KEYS = {
   deviceShowGrid: 'ayphr:device:showGrid',
   deviceEnabledSeries: 'ayphr:device:enabledSeries',
   acceptedInvite: 'ayphr:accepted-invite',
-  yearInReviewDismissed: 'ayphr:year-in-review:dismissed',
 } as const;
 
 export type StorageArea = 'local' | 'session';
