@@ -692,6 +692,12 @@ export function GraphAnnotationsOverlay({
           onPointerMove={handleStagePointerMove}
           onPointerUp={handleStagePointerUp}
         >
+          {filter.annotateMode && (
+            <div className="graph-ann__hint-pill" role="status">
+              Click to drop a pin, or drag to mark a range · Esc to exit
+            </div>
+          )}
+
           {annotationsQuery.isError && (
             <div className="graph-ann__fetch-error" role="status">
               Couldn&apos;t load annotations

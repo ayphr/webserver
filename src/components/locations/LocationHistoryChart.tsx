@@ -5,6 +5,7 @@ import {
   IconAlertCircle,
   IconDownload,
   IconMaximize,
+  IconMessagePlus,
   IconMinimize,
 } from '@tabler/icons-react';
 import type { DeviceSummary } from '@common';
@@ -18,9 +19,9 @@ import {
   type ChartTooltipItem,
 } from '../../lib/chartTheme';
 import { slugifyFilename } from '../../lib/export';
-import { GraphAnnotationsOverlay, GraphAnnotationsToolbar, LineGraph, useGraphAnnotationsPrefs } from '../graphs';
+import { GraphAnnotationsOverlay, LineGraph, useGraphAnnotationsPrefs } from '../graphs';
 import type { LineGraphAxisData } from '../graphs/types';
-import { Tooltip } from '../common';
+import { ToggleDropdown, Tooltip } from '../common';
 import '../devices/DevicesPanel.css';
 
 type PeriodKey = '1h' | '24h' | '7d' | '30d';
@@ -74,7 +75,6 @@ export const LocationHistoryChart = ({ locationId, locationName, devices }: Prop
   const [metric, setMetric] = useState<MetricKey>('temperature');
   const [isFullscreen, setIsFullscreen] = useState(false);
   const annPrefs = useGraphAnnotationsPrefs();
-  const [annCounts, setAnnCounts] = useState({ comments: 0, alerts: 0, events: 0 });
   const bodyRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<Chart<'line'> | undefined>(undefined);
 
@@ -290,6 +290,27 @@ export const LocationHistoryChart = ({ locationId, locationName, devices }: Prop
         </div>
 
         <div className="devices__graphs-controls-right">
+          <div className="devices__layers-selector">
+            <ToggleDropdown
+              buttonLabel="Visibility"
+              options={['Annotations', 'Comments', 'Alerts', 'Events']}
+              value={[
+                ...(annPrefs.visible ? ['Annotations'] : []),
+                ...(annPrefs.showComments ? ['Comments'] : []),
+                ...(annPrefs.showAlerts ? ['Alerts'] : []),
+                ...(annPrefs.showEvents ? ['Events'] : []),
+              ]}
+              onChange={(labels) => {
+                annPrefs.setVisibility({
+                  visible: labels.includes('Annotations'),
+                  showComments: labels.includes('Comments'),
+                  showAlerts: labels.includes('Alerts'),
+                  showEvents: labels.includes('Events'),
+                });
+              }}
+              placeholder="Visibility"
+            />
+          </div>
           <div className="locations__history-metrics" role="group" aria-label="Time period">
             {PERIODS.map((item) => (
               <button
@@ -306,26 +327,24 @@ export const LocationHistoryChart = ({ locationId, locationName, devices }: Prop
         </div>
       </div>
 
-      <GraphAnnotationsToolbar
-        visible={annPrefs.visible}
-        onToggleVisible={annPrefs.toggleVisible}
-        showComments={annPrefs.showComments}
-        onToggleComments={annPrefs.toggleComments}
-        showAlerts={annPrefs.showAlerts}
-        onToggleAlerts={annPrefs.toggleAlerts}
-        showEvents={annPrefs.showEvents}
-        onToggleEvents={annPrefs.toggleEvents}
-        annotateMode={annPrefs.annotateMode}
-        onToggleAnnotateMode={annPrefs.toggleAnnotateMode}
-        counts={annCounts}
-      />
-
       <div
         ref={bodyRef}
         className={`devices__graphs-body${isFullscreen ? ' is-fullscreen' : ''}`}
       >
         <div className="devices__chart-card locations__history-card">
           <div className="devices__graph-top-actions">
+            <Tooltip content={annPrefs.annotateMode ? 'Exit annotate mode' : 'Annotate graph'}>
+              <button
+                type="button"
+                className={`devices__fullscreen-btn${annPrefs.annotateMode ? ' is-active' : ''}`}
+                aria-label={annPrefs.annotateMode ? 'Exit annotate mode' : 'Annotate graph'}
+                aria-pressed={annPrefs.annotateMode}
+                onClick={annPrefs.toggleAnnotateMode}
+                disabled={totalPoints === 0}
+              >
+                <IconMessagePlus size={16} strokeWidth={1.75} aria-hidden="true" />
+              </button>
+            </Tooltip>
             <Tooltip content="Download chart PNG">
               <button
                 type="button"
@@ -381,7 +400,6 @@ export const LocationHistoryChart = ({ locationId, locationName, devices }: Prop
                   annotateMode: annPrefs.annotateMode,
                 }}
                 onExitAnnotateMode={annPrefs.exitAnnotateMode}
-                onCountsChange={setAnnCounts}
               >
                 <LineGraph
                   ref={chartRef}

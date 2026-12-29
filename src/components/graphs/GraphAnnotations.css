@@ -127,6 +127,23 @@
   cursor: crosshair;
 }
 
+.graph-ann__hint-pill {
+  position: absolute;
+  top: 4px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-xs);
+  padding: 3px 9px;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 8;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+}
+
 .graph-ann__fetch-error {
   position: absolute;
   left: 12px;

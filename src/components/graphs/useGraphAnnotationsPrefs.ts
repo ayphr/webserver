@@ -40,6 +40,8 @@ export function useGraphAnnotationsPrefs() {
     showAlerts: prefs.showAlerts,
     showEvents: prefs.showEvents,
     annotateMode,
+    setVisibility: (next: Partial<StoredAnnotationPrefs>) =>
+      setPrefs((p) => ({ ...p, ...next })),
     toggleVisible: () => setPrefs((p) => ({ ...p, visible: !p.visible })),
     toggleComments: () => setPrefs((p) => ({ ...p, showComments: !p.showComments })),
     toggleAlerts: () => setPrefs((p) => ({ ...p, showAlerts: !p.showAlerts })),

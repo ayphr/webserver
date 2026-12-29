@@ -14,6 +14,7 @@ import {
   IconKey,
   IconMapPin,
   IconMaximize,
+  IconMessagePlus,
   IconMinimize,
   IconPlus,
   IconSearch,
@@ -38,7 +39,7 @@ import { formatDeviceRelativeTime, isDeviceOnline } from '../../lib/deviceActivi
 import { exportGraph, type GraphExportFormat } from '../../lib/graphExport';
 import { useDismiss } from '../../hooks/useDismiss';
 import { Button, Card, ConfirmDialog, createTabKeyDownHandler, Input, Pagination, Select, ToggleDropdown, Tooltip } from '../common';
-import { GraphAnnotationsOverlay, GraphAnnotationsToolbar, LineGraph, GraphLoader, useGraphAnnotationsPrefs } from '../graphs';
+import { GraphAnnotationsOverlay, LineGraph, GraphLoader, useGraphAnnotationsPrefs } from '../graphs';
 import type { LineGraphScale } from '../graphs/types';
 import { buildCustomSeriesDefinitions, SERIES_DEFINITIONS, type SeriesId, useEnabledSeries, getSeriesDefinition } from '../../lib/series';
 import { DEVICE_PERIODS, type DevicePeriod } from '../../lib/devicePeriod';
@@ -310,20 +311,7 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, headerActionsEl 
   const [isGraphExportMenuOpen, setIsGraphExportMenuOpen] = useState(false);
   const [isExportingGraph, setIsExportingGraph] = useState(false);
   const annPrefs = useGraphAnnotationsPrefs();
-  const [annCounts, setAnnCounts] = useState({ comments: 0, alerts: 0, events: 0 });
-  const separateCountsRef = useRef<Map<string, { comments: number; alerts: number; events: number }>>(new Map());
-  const updateSeparateCounts = useCallback((metricId: string, next: { comments: number; alerts: number; events: number }) => {
-    separateCountsRef.current.set(metricId, next);
-    let comments = 0;
-    let alerts = 0;
-    let events = 0;
-    for (const entry of separateCountsRef.current.values()) {
-      comments = Math.max(comments, entry.comments);
-      alerts = Math.max(alerts, entry.alerts);
-      events = Math.max(events, entry.events);
-    }
-    setAnnCounts({ comments, alerts, events });
-  }, []);
+
   const combinedChartRef = useRef<Chart<'line'> | undefined>(undefined);
   const separateChartRefs = useRef<Map<string, { current: Chart<'line'> | undefined }>>(new Map());
   const getSeparateChartRef = (id: string) => {
@@ -1352,6 +1340,28 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, headerActionsEl 
                 />
               </div>
 
+              <div className="devices__layers-selector">
+                <ToggleDropdown
+                  buttonLabel="Visibility"
+                  options={['Annotations', 'Comments', 'Alerts', 'Events']}
+                  value={[
+                    ...(annPrefs.visible ? ['Annotations'] : []),
+                    ...(annPrefs.showComments ? ['Comments'] : []),
+                    ...(annPrefs.showAlerts ? ['Alerts'] : []),
+                    ...(annPrefs.showEvents ? ['Events'] : []),
+                  ]}
+                  onChange={(labels) => {
+                    annPrefs.setVisibility({
+                      visible: labels.includes('Annotations'),
+                      showComments: labels.includes('Comments'),
+                      showAlerts: labels.includes('Alerts'),
+                      showEvents: labels.includes('Events'),
+                    });
+                  }}
+                  placeholder="Visibility"
+                />
+              </div>
+
               <div className="devices__mode-selector" role="group" aria-label="Graph display mode">
                 <button
                   type="button"
@@ -1411,27 +1421,26 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, headerActionsEl 
               </div>
             ) : (
               <>
-              {(graphMode === 'combined' || graphMode === 'separate') && (
-                <GraphAnnotationsToolbar
-                  visible={annPrefs.visible}
-                  onToggleVisible={annPrefs.toggleVisible}
-                  showComments={annPrefs.showComments}
-                  onToggleComments={annPrefs.toggleComments}
-                  showAlerts={annPrefs.showAlerts}
-                  onToggleAlerts={annPrefs.toggleAlerts}
-                  showEvents={annPrefs.showEvents}
-                  onToggleEvents={annPrefs.toggleEvents}
-                  annotateMode={annPrefs.annotateMode}
-                  onToggleAnnotateMode={annPrefs.toggleAnnotateMode}
-                  counts={annCounts}
-                />
-              )}
+
               <div
                 ref={graphBodyRef}
                 className={`devices__graphs-body ${isGraphFullscreen ? 'is-fullscreen' : ''}`}
               >
                 {(canExportGraphImage || canFullscreenGraph) && (
                   <div className="devices__graph-top-actions">
+                    {(graphMode === 'combined' || graphMode === 'separate') && (
+                      <Tooltip content={annPrefs.annotateMode ? 'Exit annotate mode' : 'Annotate graph'}>
+                        <button
+                          type="button"
+                          className={`devices__fullscreen-btn${annPrefs.annotateMode ? ' is-active' : ''}`}
+                          onClick={annPrefs.toggleAnnotateMode}
+                          aria-label={annPrefs.annotateMode ? 'Exit annotate mode' : 'Annotate graph'}
+                          aria-pressed={annPrefs.annotateMode}
+                        >
+                          <IconMessagePlus aria-hidden="true" size={16} strokeWidth={1.75} />
+                        </button>
+                      </Tooltip>
+                    )}
                     {canFullscreenGraph && (
                       <Tooltip content={isGraphFullscreen ? 'Exit fullscreen' : 'View graph fullscreen'}>
                         <button
@@ -1559,7 +1568,6 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, headerActionsEl 
                           annotateMode: annPrefs.annotateMode,
                         }}
                         onExitAnnotateMode={annPrefs.exitAnnotateMode}
-                        onCountsChange={setAnnCounts}
                       >
                         <LineGraph ref={combinedChartRef} data={combinedData} config={combinedConfig} />
                       </GraphAnnotationsOverlay>
@@ -1599,7 +1607,6 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, headerActionsEl 
                                 annotateMode: annPrefs.annotateMode,
                               }}
                               onExitAnnotateMode={annPrefs.exitAnnotateMode}
-                              onCountsChange={(c) => updateSeparateCounts(def.id, c)}
                             >
                               <LineGraph ref={chartRef} data={data} config={config} />
                             </GraphAnnotationsOverlay>

@@ -412,6 +412,12 @@
   outline-offset: 2px;
 }
 
+.devices__fullscreen-btn.is-active {
+  color: #60a5fa;
+  background: color-mix(in srgb, var(--bg-card) 86%, #60a5fa 14%);
+  border-color: color-mix(in srgb, #60a5fa 45%, transparent);
+}
+
 .devices__graphs-controls {
   display: flex;
   align-items: center;
