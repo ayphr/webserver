@@ -306,6 +306,7 @@ export type SupportTicketMessageDocument = {
   authorUuid: string;
   authorUsername: string;
   authorRole: 'user' | 'staff';
+  kind?: 'message' | 'event';
   body: string;
   isInternalNote: boolean;
   attachmentIds: string[];

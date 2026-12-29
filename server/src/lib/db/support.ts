@@ -305,6 +305,7 @@ export async function listSupportTicketMessages(
     authorUsername: doc.authorUsername,
     authorAvatarUrl: avatars.get(doc.authorUuid),
     authorRole: doc.authorRole,
+    kind: doc.kind ?? 'message',
     body: doc.body,
     isInternalNote: doc.isInternalNote,
     attachments: (doc.attachmentIds ?? [])

@@ -98,6 +98,7 @@ export type SupportTicketMessage = {
   authorUsername: string;
   authorAvatarUrl?: string;
   authorRole: 'user' | 'staff';
+  kind?: 'message' | 'event';
   body: string;
   isInternalNote: boolean;
   attachments: SupportTicketAttachment[];

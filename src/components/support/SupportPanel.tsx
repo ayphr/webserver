@@ -201,8 +201,8 @@ export function SupportPanel({ initialTicketId = null, onTicketChange }: Props) 
     const detail = detailQuery.data;
     const ticket = detail?.ticket;
     const messages = detail?.messages ?? [];
-    const openingMessage = messages[0] ?? null;
-    const replies = messages.slice(1);
+    const openingMessage = messages.find((m) => m.kind !== 'event') ?? null;
+    const replies = messages.filter((m) => m !== openingMessage && m.kind !== 'event');
     const isClosed = ticket?.status === 'closed';
     const planLabel = ticket ? planPriorityLabel(ticket.planTier) : null;
     const bytesUsed = detail?.attachmentBytesUsed ?? 0;
@@ -291,12 +291,13 @@ export function SupportPanel({ initialTicketId = null, onTicketChange }: Props) 
 
               <div className="ticket-view__divider" />
 
-              <div className="ticket-view__activity-header">
-                <span>Activity</span>
-                {replies.length > 0 && (
-                  <span className="ticket-view__activity-count">{replies.length}</span>
-                )}
-              </div>
+              <div className="ticket-view__activity">
+                <div className="ticket-view__activity-header">
+                  <span>Activity</span>
+                  {replies.length > 0 && (
+                    <span className="ticket-view__activity-count">{replies.length}</span>
+                  )}
+                </div>
 
               {replies.length > 0 && (
                 <div className="ticket-view__timeline">
@@ -435,6 +436,7 @@ export function SupportPanel({ initialTicketId = null, onTicketChange }: Props) 
                   )}
                 </div>
               )}
+              </div>
             </div>
 
             <aside className="ticket-view__sidebar" aria-label="Ticket properties">

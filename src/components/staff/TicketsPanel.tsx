@@ -22,6 +22,7 @@ import {
   IconFlag,
   IconLock,
   IconPaperclip,
+  IconPencil,
   IconSparkles,
   IconTag,
   IconTrash,
@@ -51,6 +52,7 @@ import {
   priorityBadgeClass,
   validatePendingFiles,
 } from '../support/supportFormat';
+import { LabelsMenu, PropertyMenu } from '../support/TicketMenus';
 import '../support/Support.css';
 
 type Props = {
@@ -81,6 +83,23 @@ function renderPriorityIcon(priority: SupportTicketPriority) {
   return <IconFlag size={15} strokeWidth={1.5} className="ticket-view__prop-icon" />;
 }
 
+function renderEventIcon(body: string) {
+  const lower = body.toLowerCase();
+  if (lower.includes('subject') || lower.includes('title')) {
+    return <IconPencil size={13} strokeWidth={1.6} />;
+  }
+  if (lower.includes('priority')) {
+    return <IconFlag size={13} strokeWidth={1.6} />;
+  }
+  if (lower.includes('assign')) {
+    return <IconUserCircle size={13} strokeWidth={1.6} />;
+  }
+  if (lower.includes('label')) {
+    return <IconTag size={13} strokeWidth={1.6} />;
+  }
+  return <IconCircleDashed size={13} strokeWidth={1.6} />;
+}
+
 export function TicketsPanel({ currentUserUuid, initialTicketId = null, onTicketChange }: Props) {
   const queryClient = useQueryClient();
   const [view, setView] = useState<StaffTicketView>('untriaged');
@@ -105,7 +124,7 @@ export function TicketsPanel({ currentUserUuid, initialTicketId = null, onTicket
 
   // Editable metadata state
   const [subjectDraft, setSubjectDraft] = useState('');
-  const [isEditingLabels, setIsEditingLabels] = useState(false);
+  const [isEditingSubject, setIsEditingSubject] = useState(false);
   const [metaError, setMetaError] = useState<string | null>(null);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [isBulkCloseOpen, setIsBulkCloseOpen] = useState(false);
@@ -118,7 +137,7 @@ export function TicketsPanel({ currentUserUuid, initialTicketId = null, onTicket
     setComposerError(null);
     setMetaError(null);
     setIsInternalNote(false);
-    setIsEditingLabels(false);
+    setIsEditingSubject(false);
     onTicketChange?.(id);
   };
 
@@ -279,8 +298,8 @@ export function TicketsPanel({ currentUserUuid, initialTicketId = null, onTicket
     const detail = detailQuery.data;
     const ticket = detail?.ticket;
     const messages = detail?.messages ?? [];
-    const openingMessage = messages[0] ?? null;
-    const replies = messages.slice(1);
+    const openingMessage = messages.find((m) => m.kind !== 'event') ?? null;
+    const activityItems = messages.filter((m) => m !== openingMessage);
     const isClosed = ticket?.status === 'closed';
     const planLabel = ticket ? planPriorityLabel(ticket.planTier) : null;
 
@@ -293,6 +312,7 @@ export function TicketsPanel({ currentUserUuid, initialTicketId = null, onTicket
     };
 
     const commitSubject = () => {
+      setIsEditingSubject(false);
       if (!ticket) return;
       const trimmed = subjectDraft.trim();
       if (trimmed.length >= 3 && trimmed !== ticket.subject) {
@@ -351,23 +371,42 @@ export function TicketsPanel({ currentUserUuid, initialTicketId = null, onTicket
         ) : ticket && (
           <div className="ticket-view__layout">
             <div className="ticket-view__main">
-              <input
-                type="text"
-                className="ticket-view__title-input"
-                aria-label="Ticket subject"
-                value={subjectDraft}
-                maxLength={SUPPORT_SUBJECT_MAX_LENGTH}
-                onChange={(e) => setSubjectDraft(e.target.value)}
-                onBlur={commitSubject}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    e.currentTarget.blur();
-                  } else if (e.key === 'Escape') {
-                    setSubjectDraft(ticket.subject);
-                    e.currentTarget.blur();
-                  }
-                }}
-              />
+              {isEditingSubject ? (
+                <input
+                  type="text"
+                  autoFocus
+                  className="ticket-view__title-input"
+                  aria-label="Ticket subject"
+                  value={subjectDraft}
+                  maxLength={SUPPORT_SUBJECT_MAX_LENGTH}
+                  onChange={(e) => setSubjectDraft(e.target.value)}
+                  onBlur={commitSubject}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.currentTarget.blur();
+                    } else if (e.key === 'Escape') {
+                      setSubjectDraft(ticket.subject);
+                      setIsEditingSubject(false);
+                    }
+                  }}
+                />
+              ) : (
+                <div className="ticket-view__title-row">
+                  <h2 className="ticket-view__title">{ticket.subject}</h2>
+                  <button
+                    type="button"
+                    className="ticket-view__edit-btn"
+                    aria-label="Edit subject"
+                    title="Edit subject"
+                    onClick={() => {
+                      setSubjectDraft(ticket.subject);
+                      setIsEditingSubject(true);
+                    }}
+                  >
+                    <IconPencil size={15} strokeWidth={1.6} />
+                  </button>
+                </div>
+              )}
 
               {openingMessage && (
                 <div className="ticket-view__description">
@@ -413,167 +452,176 @@ export function TicketsPanel({ currentUserUuid, initialTicketId = null, onTicket
 
               <div className="ticket-view__divider" />
 
-              <div className="ticket-view__activity-header">
-                <span>Activity</span>
-                {replies.length > 0 && (
-                  <span className="ticket-view__activity-count">{replies.length}</span>
-                )}
-              </div>
-
-              {replies.length > 0 && (
-                <div className="ticket-view__timeline">
-                  {replies.map((msg) => (
-                    <div
-                      key={msg.id}
-                      className={`ticket-view__comment${msg.isInternalNote ? ' ticket-view__comment--internal' : ''}`}
-                    >
-                      <div className="ticket-view__comment-avatar">
-                        <Avatar
-                          username={msg.authorUsername}
-                          avatarUrl={msg.authorAvatarUrl}
-                          size={22}
-                        />
-                      </div>
-                      <div className="ticket-view__comment-content">
-                        <div className="ticket-view__comment-header">
-                          <span className="ticket-view__author-name">{msg.authorUsername}</span>
-                          {msg.isInternalNote ? (
-                            <span className="support__badge support__badge--internal">
-                              <IconLock size={11} strokeWidth={1.75} />
-                              Internal note
-                            </span>
-                          ) : msg.authorRole === 'staff' ? (
-                            <span className="support__badge support__badge--staff">Staff</span>
-                          ) : null}
-                          <span>{formatSupportDate(msg.createdAt)}</span>
-                        </div>
-                        <div className="ticket-view__body">
-                          <NotificationMarkdown content={msg.body} />
-                        </div>
-                        {msg.attachments.length > 0 && (
-                          <div className="support__attachments">
-                            {msg.attachments.map((att) => (
-                              att.deletedAt ? (
-                                <span key={att.id} className="support__attachment support__attachment--removed">
-                                  <IconPaperclip size={14} strokeWidth={1.5} />
-                                  <span className="support__attachment-name">{att.name}</span>
-                                  <span>Removed after {SUPPORT_ATTACHMENT_RETENTION_DAYS} days</span>
-                                </span>
-                              ) : (
-                                <a
-                                  key={att.id}
-                                  className="support__attachment"
-                                  href={api.support.attachmentUrl(ticket.id, att.id)}
-                                  target="_blank"
-                                  rel="noreferrer"
-                                >
-                                  <IconPaperclip size={14} strokeWidth={1.5} />
-                                  <span className="support__attachment-name">{att.name}</span>
-                                  <span>{formatBytes(att.size)}</span>
-                                </a>
-                              )
-                            ))}
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  ))}
+              <div className="ticket-view__activity">
+                <div className="ticket-view__activity-header">
+                  <span>Activity</span>
+                  {activityItems.length > 0 && (
+                    <span className="ticket-view__activity-count">{activityItems.length}</span>
+                  )}
                 </div>
-              )}
 
-              <div className={`ticket-view__composer${isInternalNote ? ' ticket-view__composer--internal' : ''}`}>
-                <div className="ticket-view__composer-row">
-                  <Avatar
-                    username={staffUsersQuery.data?.users.find((u) => u.uuid === currentUserUuid)?.username ?? 'Staff'}
-                    avatarUrl={staffUsersQuery.data?.users.find((u) => u.uuid === currentUserUuid)?.avatarUrl}
-                    size={22}
-                  />
-                  <textarea
-                    rows={1}
-                    className="ticket-view__composer-input"
-                    placeholder={isInternalNote ? 'Add an internal note (staff only)…' : 'Leave a comment…'}
-                    value={messageBody}
-                    onChange={(e) => setMessageBody(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && messageBody.trim() && !messageMutation.isPending) {
-                        e.preventDefault();
-                        messageMutation.mutate();
-                      }
-                    }}
-                    disabled={messageMutation.isPending}
-                  />
-                  <div className="ticket-view__composer-actions">
-                    <button
-                      type="button"
-                      className={`ticket-view__composer-icon${isInternalNote ? ' is-active' : ''}`}
-                      aria-label="Toggle internal note"
-                      aria-pressed={isInternalNote}
-                      title={isInternalNote ? 'Internal note (visible only to staff)' : 'Switch to internal note'}
-                      disabled={isClosed || messageMutation.isPending}
-                      onClick={() => setIsInternalNote((prev) => !prev)}
-                    >
-                      <IconLock size={15} strokeWidth={1.6} />
-                    </button>
-                    <input
-                      ref={fileRef}
-                      type="file"
-                      multiple
-                      accept={SUPPORT_ATTACHMENT_ACCEPT}
-                      hidden
-                      onChange={(e) => {
-                        handlePickFiles(e.target.files);
-                        e.target.value = '';
-                      }}
-                    />
-                    <button
-                      type="button"
-                      className="ticket-view__composer-icon"
-                      aria-label="Attach files"
-                      title="Attach files"
-                      onClick={() => fileRef.current?.click()}
-                      disabled={messageMutation.isPending}
-                    >
-                      <IconPaperclip size={16} strokeWidth={1.5} />
-                    </button>
-                    <button
-                      type="button"
-                      className={`ticket-view__send-btn${messageBody.trim() ? ' is-ready' : ''}`}
-                      aria-label={isInternalNote ? 'Save internal note' : 'Send reply'}
-                      disabled={!messageBody.trim() || messageMutation.isPending}
-                      onClick={() => messageMutation.mutate()}
-                    >
-                      <IconArrowUp size={15} strokeWidth={2} />
-                    </button>
-                  </div>
-                </div>
-                {(isInternalNote || pendingFiles.length > 0 || composerError) && (
-                  <div className="ticket-view__composer-meta">
-                    {isInternalNote && (
-                      <span className="ticket-view__composer-hint">
-                        <IconLock size={11} strokeWidth={1.75} />
-                        {isClosed ? 'Closed ticket — internal notes only' : 'Internal note — visible only to staff'}
-                      </span>
-                    )}
-                    {pendingFiles.length > 0 && (
-                      <div className="support__file-list">
-                        {pendingFiles.map((file, idx) => (
-                          <span key={`${file.name}-${idx}`} className="support__file-pill">
-                            <span>{file.name} ({formatBytes(file.size)})</span>
-                            <button
-                              type="button"
-                              className="support__file-remove"
-                              aria-label={`Remove ${file.name}`}
-                              onClick={() => setPendingFiles(pendingFiles.filter((_, i) => i !== idx))}
-                            >
-                              <IconX size={13} strokeWidth={1.5} />
-                            </button>
+                {activityItems.length > 0 && (
+                  <div className="ticket-view__timeline">
+                    {activityItems.map((msg) => (
+                      msg.kind === 'event' ? (
+                        <div key={msg.id} className="ticket-view__event">
+                          <span className="ticket-view__event-icon" aria-hidden="true">
+                            {renderEventIcon(msg.body)}
                           </span>
-                        ))}
-                      </div>
-                    )}
-                    {composerError && <p className="support__error" role="alert">{composerError}</p>}
+                          <span className="ticket-view__event-text">
+                            <span className="ticket-view__event-author">{msg.authorUsername}</span>{' '}
+                            {msg.body} · {formatSupportDate(msg.createdAt)}
+                          </span>
+                        </div>
+                      ) : (
+                        <div
+                          key={msg.id}
+                          className={`ticket-view__comment${msg.isInternalNote ? ' ticket-view__comment--internal' : ''}`}
+                        >
+                          <div className="ticket-view__comment-avatar">
+                            <Avatar
+                              username={msg.authorUsername}
+                              avatarUrl={msg.authorAvatarUrl}
+                              size={22}
+                            />
+                          </div>
+                          <div className="ticket-view__comment-content">
+                            <div className="ticket-view__comment-header">
+                              <span className="ticket-view__author-name">{msg.authorUsername}</span>
+                              {msg.isInternalNote ? (
+                                <span className="support__badge support__badge--internal">
+                                  <IconLock size={11} strokeWidth={1.75} />
+                                  Internal note
+                                </span>
+                              ) : msg.authorRole === 'staff' ? (
+                                <span className="support__badge support__badge--staff">Staff</span>
+                              ) : null}
+                              <span>{formatSupportDate(msg.createdAt)}</span>
+                            </div>
+                            <div className="ticket-view__body">
+                              <NotificationMarkdown content={msg.body} />
+                            </div>
+                            {msg.attachments.length > 0 && (
+                              <div className="support__attachments">
+                                {msg.attachments.map((att) => (
+                                  att.deletedAt ? (
+                                    <span key={att.id} className="support__attachment support__attachment--removed">
+                                      <IconPaperclip size={14} strokeWidth={1.5} />
+                                      <span className="support__attachment-name">{att.name}</span>
+                                      <span>Removed after {SUPPORT_ATTACHMENT_RETENTION_DAYS} days</span>
+                                    </span>
+                                  ) : (
+                                    <a
+                                      key={att.id}
+                                      className="support__attachment"
+                                      href={api.support.attachmentUrl(ticket.id, att.id)}
+                                      target="_blank"
+                                      rel="noreferrer"
+                                    >
+                                      <IconPaperclip size={14} strokeWidth={1.5} />
+                                      <span className="support__attachment-name">{att.name}</span>
+                                      <span>{formatBytes(att.size)}</span>
+                                    </a>
+                                  )
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      )
+                    ))}
                   </div>
                 )}
+
+                <div className={`ticket-view__composer${isInternalNote ? ' ticket-view__composer--internal' : ''}`}>
+                  <div className="ticket-view__composer-row">
+                    <Avatar
+                      username={staffUsersQuery.data?.users.find((u) => u.uuid === currentUserUuid)?.username ?? 'Staff'}
+                      avatarUrl={staffUsersQuery.data?.users.find((u) => u.uuid === currentUserUuid)?.avatarUrl}
+                      size={22}
+                    />
+                    <textarea
+                      rows={1}
+                      className="ticket-view__composer-input"
+                      placeholder={isInternalNote ? 'Add an internal note (staff only)…' : 'Leave a comment…'}
+                      value={messageBody}
+                      onChange={(e) => setMessageBody(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && messageBody.trim() && !messageMutation.isPending) {
+                          e.preventDefault();
+                          messageMutation.mutate();
+                        }
+                      }}
+                      disabled={messageMutation.isPending}
+                    />
+                    <div className="ticket-view__composer-actions">
+                      <button
+                        type="button"
+                        className={`ticket-view__note-toggle${isInternalNote ? ' is-active' : ''}`}
+                        aria-label={isClosed ? 'Closed ticket — internal notes only' : 'Toggle internal note'}
+                        aria-pressed={isInternalNote}
+                        title={isClosed ? 'Closed ticket — internal notes only' : isInternalNote ? 'Internal note (visible only to staff)' : 'Switch to internal note'}
+                        disabled={isClosed || messageMutation.isPending}
+                        onClick={() => setIsInternalNote((prev) => !prev)}
+                      >
+                        <IconLock size={13} strokeWidth={1.7} />
+                        <span>{isInternalNote ? 'Internal' : 'Note'}</span>
+                      </button>
+                      <input
+                        ref={fileRef}
+                        type="file"
+                        multiple
+                        accept={SUPPORT_ATTACHMENT_ACCEPT}
+                        hidden
+                        onChange={(e) => {
+                          handlePickFiles(e.target.files);
+                          e.target.value = '';
+                        }}
+                      />
+                      <button
+                        type="button"
+                        className="ticket-view__composer-icon"
+                        aria-label="Attach files"
+                        title="Attach files"
+                        onClick={() => fileRef.current?.click()}
+                        disabled={messageMutation.isPending}
+                      >
+                        <IconPaperclip size={16} strokeWidth={1.5} />
+                      </button>
+                      <button
+                        type="button"
+                        className={`ticket-view__send-btn${messageBody.trim() ? ' is-ready' : ''}${isInternalNote ? ' is-internal' : ''}`}
+                        aria-label={isInternalNote ? 'Save internal note' : 'Send reply'}
+                        disabled={!messageBody.trim() || messageMutation.isPending}
+                        onClick={() => messageMutation.mutate()}
+                      >
+                        <IconArrowUp size={15} strokeWidth={2} />
+                      </button>
+                    </div>
+                  </div>
+                  {(pendingFiles.length > 0 || composerError) && (
+                    <div className="ticket-view__composer-meta">
+                      {pendingFiles.length > 0 && (
+                        <div className="support__file-list">
+                          {pendingFiles.map((file, idx) => (
+                            <span key={`${file.name}-${idx}`} className="support__file-pill">
+                              <span>{file.name} ({formatBytes(file.size)})</span>
+                              <button
+                                type="button"
+                                className="support__file-remove"
+                                aria-label={`Remove ${file.name}`}
+                                onClick={() => setPendingFiles(pendingFiles.filter((_, i) => i !== idx))}
+                              >
+                                <IconX size={13} strokeWidth={1.5} />
+                              </button>
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                      {composerError && <p className="support__error" role="alert">{composerError}</p>}
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
 
@@ -581,37 +629,31 @@ export function TicketsPanel({ currentUserUuid, initialTicketId = null, onTicket
               <div className="ticket-view__section">
                 <span className="ticket-view__section-title">Properties</span>
                 <div className="ticket-view__props">
-                  <div className="ticket-view__prop ticket-view__prop--interactive">
-                    {renderStatusIcon(ticket.status)}
-                    <Select
-                      fullWidth
-                      aria-label="Status"
-                      className="ticket-view__prop-select"
-                      value={ticket.status}
-                      disabled={isClosed || updateMutation.isPending}
-                      onChange={(e) => updateMutation.mutate({ status: e.target.value as SupportTicketStatus })}
-                      options={(['open', 'pending_staff', 'pending_user', 'closed'] as const).map((s) => ({
-                        value: s,
-                        label: SUPPORT_TICKET_STATUS_NAMES[s],
-                      }))}
-                    />
-                  </div>
+                  <PropertyMenu
+                    icon={renderStatusIcon(ticket.status)}
+                    value={ticket.status}
+                    label={SUPPORT_TICKET_STATUS_NAMES[ticket.status]}
+                    ariaLabel="Status"
+                    disabled={isClosed || updateMutation.isPending}
+                    onSelect={(val) => updateMutation.mutate({ status: val as SupportTicketStatus })}
+                    options={(['open', 'pending_staff', 'pending_user', 'closed'] as const).map((s) => ({
+                      value: s,
+                      label: SUPPORT_TICKET_STATUS_NAMES[s],
+                    }))}
+                  />
 
-                  <div className="ticket-view__prop ticket-view__prop--interactive">
-                    {renderPriorityIcon(ticket.priority)}
-                    <Select
-                      fullWidth
-                      aria-label="Priority"
-                      className="ticket-view__prop-select"
-                      value={ticket.priority}
-                      disabled={updateMutation.isPending}
-                      onChange={(e) => updateMutation.mutate({ priority: e.target.value as SupportTicketPriority })}
-                      options={(['urgent', 'high', 'normal', 'low'] as const).map((p) => ({
-                        value: p,
-                        label: SUPPORT_TICKET_PRIORITY_NAMES[p],
-                      }))}
-                    />
-                  </div>
+                  <PropertyMenu
+                    icon={renderPriorityIcon(ticket.priority)}
+                    value={ticket.priority}
+                    label={SUPPORT_TICKET_PRIORITY_NAMES[ticket.priority]}
+                    ariaLabel="Priority"
+                    disabled={updateMutation.isPending}
+                    onSelect={(val) => updateMutation.mutate({ priority: val as SupportTicketPriority })}
+                    options={(['urgent', 'high', 'normal', 'low'] as const).map((p) => ({
+                      value: p,
+                      label: SUPPORT_TICKET_PRIORITY_NAMES[p],
+                    }))}
+                  />
 
                   {planLabel && (
                     <div className="ticket-view__prop">
@@ -624,8 +666,8 @@ export function TicketsPanel({ currentUserUuid, initialTicketId = null, onTicket
                     </div>
                   )}
 
-                  <div className="ticket-view__prop ticket-view__prop--interactive">
-                    {ticket.assigneeUsername ? (
+                  <PropertyMenu
+                    icon={ticket.assigneeUsername ? (
                       <Avatar
                         username={ticket.assigneeUsername}
                         avatarUrl={ticket.assigneeAvatarUrl ?? undefined}
@@ -634,16 +676,13 @@ export function TicketsPanel({ currentUserUuid, initialTicketId = null, onTicket
                     ) : (
                       <IconUserCircle size={16} strokeWidth={1.5} className="ticket-view__prop-icon" />
                     )}
-                    <Select
-                      fullWidth
-                      aria-label="Assignee"
-                      className="ticket-view__prop-select"
-                      value={ticket.assigneeUuid ?? ''}
-                      disabled={updateMutation.isPending}
-                      onChange={(e) => updateMutation.mutate({ assigneeUuid: e.target.value || null })}
-                      options={[{ value: '', label: 'Unassigned' }, ...staffOptions]}
-                    />
-                  </div>
+                    value={ticket.assigneeUuid ?? ''}
+                    label={ticket.assigneeUsername ?? 'Unassigned'}
+                    ariaLabel="Assignee"
+                    disabled={updateMutation.isPending}
+                    onSelect={(val) => updateMutation.mutate({ assigneeUuid: val || null })}
+                    options={[{ value: '', label: 'Unassigned' }, ...staffOptions]}
+                  />
                 </div>
               </div>
 
@@ -686,42 +725,15 @@ export function TicketsPanel({ currentUserUuid, initialTicketId = null, onTicket
                     ))}
                   </div>
                 )}
-                {isEditingLabels ? (
-                  <div className="ticket-view__labels">
-                    {SUPPORT_TICKET_LABELS.map((label) => {
-                      const active = ticket.labels.includes(label);
-                      return (
-                        <button
-                          key={label}
-                          type="button"
-                          className={`ticket-view__label-pill ticket-view__label-pill--btn${active ? ' is-active' : ''}`}
-                          aria-pressed={active}
-                          disabled={updateMutation.isPending}
-                          onClick={() => toggleLabel(label)}
-                        >
-                          <span className="ticket-view__label-dot" />
-                          {SUPPORT_TICKET_LABEL_NAMES[label]}
-                        </button>
-                      );
-                    })}
-                    <button
-                      type="button"
-                      className="ticket-view__add-label"
-                      onClick={() => setIsEditingLabels(false)}
-                    >
-                      Done
-                    </button>
-                  </div>
-                ) : (
-                  <button
-                    type="button"
-                    className="ticket-view__add-label"
-                    onClick={() => setIsEditingLabels(true)}
-                  >
-                    <IconTag size={14} strokeWidth={1.5} />
-                    <span>{ticket.labels.length > 0 ? 'Edit labels' : 'Add label'}</span>
-                  </button>
-                )}
+                <LabelsMenu
+                  options={SUPPORT_TICKET_LABELS.map((l) => ({
+                    value: l,
+                    label: SUPPORT_TICKET_LABEL_NAMES[l],
+                  }))}
+                  selected={ticket.labels}
+                  disabled={updateMutation.isPending}
+                  onToggle={toggleLabel}
+                />
               </div>
 
               {metaError && <p className="support__error" role="alert">{metaError}</p>}

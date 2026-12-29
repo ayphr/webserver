@@ -577,8 +577,15 @@
 .ticket-view__main {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 0;
   min-width: 0;
+}
+
+.ticket-view__title-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 14px;
 }
 
 .ticket-view__title {
@@ -591,30 +598,45 @@
   overflow-wrap: anywhere;
 }
 
-.ticket-view__title-input {
-  width: 100%;
-  padding: 2px 6px;
-  margin: -2px -6px;
-  border: 1px solid transparent;
+.ticket-view__edit-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  margin-top: 2px;
+  flex-shrink: 0;
+  padding: 0;
+  border: none;
   border-radius: var(--radius-control);
   background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: color var(--motion-fast) ease, background-color var(--motion-fast) ease;
+}
+
+.ticket-view__edit-btn:hover {
+  color: var(--text-primary);
+  background: var(--bg-card-hover);
+}
+
+.ticket-view__title-input {
+  width: 100%;
+  margin-bottom: 14px;
+  padding: 2px 8px;
+  border: 1px solid var(--border-focus);
+  border-radius: var(--radius-control);
+  background: var(--bg-input);
   color: var(--text-primary);
   font-family: var(--font-family-base);
   font-size: 24px;
   font-weight: 600;
   line-height: 1.28;
   letter-spacing: -0.02em;
-  transition: background-color var(--motion-fast) ease, border-color var(--motion-fast) ease;
-}
-
-.ticket-view__title-input:hover {
-  background: var(--surface-hover-subtle);
 }
 
 .ticket-view__title-input:focus {
   outline: none;
-  background: var(--bg-input);
-  border-color: var(--border-focus);
 }
 
 .ticket-view__description {
@@ -678,13 +700,19 @@
 .ticket-view__divider {
   height: 1px;
   background: var(--border-subtle);
-  margin: 2px 0;
+  margin: 28px 0 20px;
+}
+
+/* Strictly grouped Activity section: subtitle -> timeline -> reply input */
+.ticket-view__activity {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
 }
 
 .ticket-view__activity-header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 8px;
   font-size: 13.5px;
   font-weight: 600;
@@ -697,7 +725,6 @@
   color: var(--text-muted);
 }
 
-/* Linear-style vertical activity timeline */
 .ticket-view__timeline {
   position: relative;
   display: flex;
@@ -709,11 +736,15 @@
   content: "";
   position: absolute;
   left: 11px;
-  top: 14px;
-  bottom: 14px;
+  top: 12px;
+  bottom: 12px;
   width: 1px;
   background: var(--border-subtle);
   pointer-events: none;
+}
+
+.ticket-view__timeline:not(:has(> :nth-child(2)))::before {
+  display: none;
 }
 
 .ticket-view__comment {
@@ -768,10 +799,45 @@
   color: var(--text-primary);
 }
 
+/* Staff-only compact metadata event line */
+.ticket-view__event {
+  position: relative;
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  min-height: 24px;
+}
+
+.ticket-view__event-icon {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: var(--bg-base);
+  color: var(--text-muted);
+}
+
+.ticket-view__event-text {
+  font-size: 12.5px;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+.ticket-view__event-author {
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+
 /* Compact Linear-style single-row reply bar */
 .ticket-view__composer {
   display: flex;
   flex-direction: column;
+  margin-top: 4px;
   border: 1px solid var(--border-subtle);
   border-radius: 10px;
   background: var(--bg-card);
@@ -783,8 +849,12 @@
 }
 
 .ticket-view__composer--internal {
-  border-color: rgba(245, 158, 11, 0.35);
-  background: rgba(245, 158, 11, 0.04);
+  border-color: rgba(245, 158, 11, 0.42);
+  background: rgba(245, 158, 11, 0.05);
+}
+
+.ticket-view__composer--internal:focus-within {
+  border-color: rgba(245, 158, 11, 0.65);
 }
 
 .ticket-view__composer-row {
@@ -821,8 +891,42 @@
 .ticket-view__composer-actions {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
   flex-shrink: 0;
+}
+
+.ticket-view__note-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 9px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--border-subtle);
+  background: transparent;
+  color: var(--text-muted);
+  font-family: var(--font-family-base);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: color var(--motion-fast) ease, background-color var(--motion-fast) ease, border-color var(--motion-fast) ease;
+}
+
+.ticket-view__note-toggle:hover:not(:disabled) {
+  color: var(--text-primary);
+  background: var(--bg-card-hover);
+  border-color: var(--border-hover);
+}
+
+.ticket-view__note-toggle.is-active {
+  color: var(--text-warning);
+  border-color: rgba(245, 158, 11, 0.45);
+  background: rgba(245, 158, 11, 0.14);
+}
+
+.ticket-view__note-toggle:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
 }
 
 .ticket-view__composer-icon {
@@ -843,11 +947,6 @@
 .ticket-view__composer-icon:hover:not(:disabled) {
   color: var(--text-primary);
   background: var(--bg-card-hover);
-}
-
-.ticket-view__composer-icon.is-active {
-  color: var(--text-warning);
-  background: rgba(245, 158, 11, 0.14);
 }
 
 .ticket-view__composer-icon:disabled {
@@ -875,8 +974,13 @@
   color: var(--bg-base);
 }
 
+.ticket-view__send-btn.is-ready.is-internal {
+  background: var(--text-warning);
+  color: var(--bg-base);
+}
+
 .ticket-view__send-btn:disabled {
-  opacity: 0.55;
+  opacity: 0.5;
   cursor: not-allowed;
 }
 
@@ -887,14 +991,7 @@
   padding: 0 12px 10px 44px;
 }
 
-.ticket-view__composer-hint {
-  font-size: 11.5px;
-  color: var(--text-warning);
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-}
-
+/* Right sidebar */
 .ticket-view__sidebar {
   display: flex;
   flex-direction: column;
@@ -920,24 +1017,91 @@
 .ticket-view__props {
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
   gap: 2px;
 }
 
+/* Non-interactive static property row */
 .ticket-view__prop {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 10px;
-  min-height: 32px;
-  padding: 2px 6px;
-  margin: 0 -6px;
-  border-radius: var(--radius-control);
+  gap: 9px;
+  min-height: 30px;
+  padding: 3px 6px;
+  margin-left: -6px;
   font-size: 13px;
   color: var(--text-primary);
-  transition: background-color var(--motion-fast) ease;
+  max-width: 100%;
 }
 
-.ticket-view__prop--interactive:hover {
+/* Content-hugging interactive pill — completely transparent at rest,
+   fades smoothly into a pill ONLY around icon + text on hover/open. */
+.ticket-view__prop-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  max-width: 100%;
+  min-height: 30px;
+  padding: 4px 8px;
+  margin-left: -8px;
+  border: none;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--text-primary);
+  font-family: var(--font-family-base);
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--motion-fast) ease, color var(--motion-fast) ease;
+}
+
+.ticket-view__prop-pill:hover:not(:disabled),
+.ticket-view__prop-pill:focus-visible,
+.ticket-view__prop-pill.is-open {
   background: var(--bg-card-hover);
+  outline: none;
+}
+
+.ticket-view__prop-pill:disabled {
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+.ticket-view__prop-pill-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.ticket-view__prop-pill-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ticket-view__prop-pill-label--muted {
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
+.ticket-view__prop-pill-chevron {
+  flex-shrink: 0;
+  color: var(--text-muted);
+  opacity: 0;
+  transition: opacity var(--motion-fast) ease, transform var(--motion-fast) var(--ease-out-expo);
+}
+
+.ticket-view__prop-pill:hover:not(:disabled) .ticket-view__prop-pill-chevron,
+.ticket-view__prop-pill:focus-visible .ticket-view__prop-pill-chevron,
+.ticket-view__prop-pill.is-open .ticket-view__prop-pill-chevron {
+  opacity: 0.9;
+}
+
+.ticket-view__prop-pill-chevron.is-open {
+  transform: rotate(180deg);
 }
 
 .ticket-view__prop-icon {
@@ -972,7 +1136,6 @@
 
 .ticket-view__prop-value {
   min-width: 0;
-  flex: 1;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -982,49 +1145,6 @@
 .ticket-view__prop-value--muted {
   color: var(--text-muted);
   font-weight: 400;
-}
-
-/* Flatten the custom Select trigger inside the Properties sidebar */
-.ticket-view__prop .select-wrapper {
-  flex: 1;
-  min-width: 0;
-  gap: 0;
-}
-
-.select.ticket-view__prop-select {
-  min-height: 28px;
-  padding: 2px 2px 2px 0;
-  border: none;
-  border-radius: var(--radius-control);
-  background-color: transparent;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--text-primary);
-}
-
-.select.ticket-view__prop-select:hover:not(:disabled),
-.select.ticket-view__prop-select:focus-visible,
-.select.ticket-view__prop-select.select--open,
-.select.ticket-view__prop-select:disabled {
-  background-color: transparent;
-  border: none;
-  box-shadow: none;
-}
-
-.select.ticket-view__prop-select:disabled {
-  color: var(--text-secondary);
-  opacity: 0.7;
-}
-
-.select.ticket-view__prop-select .select__chevron {
-  opacity: 0;
-  transition: opacity var(--motion-fast) ease, transform var(--motion-fast) var(--ease-out-expo);
-}
-
-.ticket-view__prop--interactive:hover .select.ticket-view__prop-select .select__chevron,
-.select.ticket-view__prop-select.select--open .select__chevron,
-.select.ticket-view__prop-select:focus-visible .select__chevron {
-  opacity: 0.85;
 }
 
 .ticket-view__labels {
@@ -1063,27 +1183,6 @@
   background: var(--status-success-soft);
   border-color: var(--status-success-border);
   color: var(--text-success);
-}
-
-.ticket-view__add-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 3px 6px;
-  margin-left: -6px;
-  border: none;
-  border-radius: var(--radius-control);
-  background: transparent;
-  color: var(--text-muted);
-  font-family: var(--font-family-base);
-  font-size: 12.5px;
-  cursor: pointer;
-  transition: color var(--motion-fast) ease, background-color var(--motion-fast) ease;
-}
-
-.ticket-view__add-label:hover {
-  color: var(--text-primary);
-  background: var(--bg-card-hover);
 }
 
 .ticket-view__list-author {

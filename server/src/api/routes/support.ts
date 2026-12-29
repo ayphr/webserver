@@ -7,7 +7,10 @@ import {
   SUPPORT_SUBJECT_MAX_LENGTH,
   SUPPORT_SUBJECT_MIN_LENGTH,
   SUPPORT_SUSPENDED_MAX_OPEN_TICKETS,
+  SUPPORT_TICKET_LABEL_NAMES,
+  SUPPORT_TICKET_PRIORITY_NAMES,
   SUPPORT_TICKET_PRIORITY_RANK,
+  SUPPORT_TICKET_STATUS_NAMES,
   isSupportTicketLabel,
   isSupportTicketPriority,
   isSupportTicketStatus,
@@ -637,6 +640,56 @@ const handleStaffTicketUpdate = requireRole('staff', async (request, staffUser, 
   if (!updated) return json({ error: 'ticket not found' }, 404);
 
   staffActionsTotal.inc({ action: closingNow ? 'ticket_close' : 'ticket_update' });
+
+  const eventBodies: string[] = [];
+  if (updates.subject !== undefined && updates.subject !== ticket.subject) {
+    eventBodies.push(`changed subject to "${updates.subject}"`);
+  }
+  if (updates.status !== undefined && updates.status !== ticket.status) {
+    eventBodies.push(`moved from ${SUPPORT_TICKET_STATUS_NAMES[ticket.status]} to ${SUPPORT_TICKET_STATUS_NAMES[updates.status]}`);
+  }
+  if (updates.priority !== undefined && updates.priority !== ticket.priority) {
+    const prevRank = SUPPORT_TICKET_PRIORITY_RANK[ticket.priority];
+    const nextRank = SUPPORT_TICKET_PRIORITY_RANK[updates.priority];
+    const verb = nextRank > prevRank ? 'raised' : 'lowered';
+    eventBodies.push(`${verb} priority from ${SUPPORT_TICKET_PRIORITY_NAMES[ticket.priority]} to ${SUPPORT_TICKET_PRIORITY_NAMES[updates.priority]}`);
+  }
+  if (updates.assigneeUuid !== undefined && updates.assigneeUuid !== ticket.assigneeUuid) {
+    if (updates.assigneeUsername) {
+      eventBodies.push(updates.assigneeUuid === staffUser.uuid ? 'self-assigned the ticket' : `assigned to ${updates.assigneeUsername}`);
+    } else {
+      eventBodies.push('unassigned the ticket');
+    }
+  }
+  if (updates.labels !== undefined) {
+    const prevSet = new Set(ticket.labels);
+    const nextSet = new Set(updates.labels);
+    for (const label of updates.labels) {
+      if (!prevSet.has(label)) eventBodies.push(`added label ${SUPPORT_TICKET_LABEL_NAMES[label]}`);
+    }
+    for (const label of ticket.labels) {
+      if (!nextSet.has(label)) eventBodies.push(`removed label ${SUPPORT_TICKET_LABEL_NAMES[label]}`);
+    }
+  }
+  if (eventBodies.length > 0) {
+    const baseTime = Date.now();
+    await Promise.all(
+      eventBodies.map((eventBody, idx) =>
+        createSupportTicketMessage({
+          id: newSupportId(),
+          ticketId: updated.id,
+          authorUuid: staffUser.uuid,
+          authorUsername: staffUser.username,
+          authorRole: 'staff',
+          kind: 'event',
+          body: eventBody,
+          isInternalNote: true,
+          attachmentIds: [],
+          createdAt: new Date(baseTime + idx),
+        }),
+      ),
+    );
+  }
 
   if (newAssigneeUuid && newAssigneeUuid !== staffUser.uuid) {
     void notifyStaffOfAssignment(updated, newAssigneeUuid, staffUser.username).catch((error) => {
