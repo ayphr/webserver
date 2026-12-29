@@ -98,7 +98,16 @@ export function NotificationsPanel({ onNavigate, onUnreadChange }: Readonly<Noti
 
   const handleTabsKeyDown = createTabKeyDownHandler<NotificationFilter>(handleTabChange);
 
-  const handleSelect = (notification: UserNotification) => {
+  const handleSelect = async (notification: UserNotification) => {
+    if (!notification.read) {
+      try {
+        const unreadCount = await api.notifications.markRead(notification.id);
+        onUnreadChange?.(unreadCount);
+        await queryClient.invalidateQueries({ queryKey: ['notifications'] });
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Failed to mark notification as read');
+      }
+    }
     const link = notification.link ?? '/dashboard/notifications';
     const target = new URL(link, globalThis.location.origin);
     const tab = target.searchParams.get('tab');
@@ -193,6 +202,11 @@ export function NotificationsPanel({ onNavigate, onUnreadChange }: Readonly<Noti
               <li key={notification.id}>
                 <article
                   className={`notifications-panel__item ${notification.read ? '' : 'notifications-panel__item--unread'}`}
+                  onClick={(e) => {
+                    if (e.target instanceof Element && e.target.closest('button, a')) return;
+                    if (globalThis.getSelection()?.toString()) return;
+                    void handleSelect(notification);
+                  }}
                 >
                   <span className="notifications-panel__icon">
                     <NotificationIcon type={notification.type} />
@@ -202,7 +216,7 @@ export function NotificationsPanel({ onNavigate, onUnreadChange }: Readonly<Noti
                       <button
                         type="button"
                         className="notifications-panel__open"
-                        onClick={() => handleSelect(notification)}
+                        onClick={() => void handleSelect(notification)}
                         aria-label={`Open notification: ${notification.title}`}
                       >
                         {notification.title}

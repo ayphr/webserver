@@ -316,9 +316,18 @@ export const DashboardPage = () => {
   const openNotificationToast = useCallback(
     (notification: RealtimeNotification) => {
       dismissNotificationToast(notification.id);
+      if (!notification.id.startsWith('policy-')) {
+        void api.notifications
+          .markRead(notification.id)
+          .then((unreadCount) => {
+            setUnreadNotifications(unreadCount);
+            void queryClient.invalidateQueries({ queryKey: ['notifications'] });
+          })
+          .catch(() => {});
+      }
       navigate('/dashboard/notifications');
     },
-    [dismissNotificationToast, navigate],
+    [dismissNotificationToast, navigate, queryClient, setUnreadNotifications],
   );
 
   useEffect(() => {
