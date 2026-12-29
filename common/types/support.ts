@@ -96,6 +96,7 @@ export type SupportTicketMessage = {
   ticketId: string;
   authorUuid: string;
   authorUsername: string;
+  authorAvatarUrl?: string;
   authorRole: 'user' | 'staff';
   body: string;
   isInternalNote: boolean;
@@ -108,6 +109,7 @@ export type SupportTicket = {
   ticketNumber: number;
   userUuid: string;
   userUsername: string;
+  userAvatarUrl?: string;
   subject: string;
   status: SupportTicketStatus;
   priority: SupportTicketPriority;
@@ -116,6 +118,7 @@ export type SupportTicket = {
   labels: SupportTicketLabel[];
   assigneeUuid?: string | null;
   assigneeUsername?: string | null;
+  assigneeAvatarUrl?: string | null;
   triagedAt?: Date | null;
   triagedByUuid?: string | null;
   lastMessageAt: Date;

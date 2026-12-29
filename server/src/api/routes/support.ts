@@ -39,6 +39,7 @@ import {
   updateSupportTicketById,
 } from '../../lib/db/support';
 import { json, parsePositiveInt, readJsonBody } from '../../lib/http';
+import { buildAvatarUrl } from '../../lib/avatars';
 import { createLogger } from '../../lib/logger';
 import { staffActionsTotal } from '../../lib/metrics';
 import {
@@ -332,7 +333,7 @@ const handleSupportTicketCreate = requireAuth(async (request, user) => {
     log.warn({ error, ticketId }, 'failed to notify staff of new support ticket');
   });
 
-  return json({ ticket }, 201);
+  return json({ ticket: { ...ticket, userAvatarUrl: buildAvatarUrl(user) } }, 201);
 }, { allowSuspended: true });
 
 const handleSupportTicketGet = requireAuth(async (_request, user, params) => {

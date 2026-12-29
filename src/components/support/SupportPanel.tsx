@@ -5,20 +5,29 @@ import {
   SUPPORT_ATTACHMENT_RETENTION_DAYS,
   SUPPORT_SUBJECT_MAX_LENGTH,
   SUPPORT_TICKET_LABEL_NAMES,
+  SUPPORT_TICKET_PRIORITY_NAMES,
   SUPPORT_TICKET_STATUS_NAMES,
+  type SupportTicketPriority,
   type SupportTicketStatus,
 } from '@common';
 import {
+  IconAlertCircle,
   IconArrowLeft,
+  IconCircleCheck,
+  IconCircleDashed,
+  IconClock,
+  IconFlag,
   IconLock,
   IconPaperclip,
   IconPlus,
   IconSend,
+  IconSparkles,
+  IconUserCircle,
   IconX,
 } from '@tabler/icons-react';
 import { api } from '../../lib/api';
 import { queryKeys } from '../../lib/query/keys';
-import { Button, ConfirmDialog, Input, Modal, Pagination, UsernameDisplay } from '../common';
+import { Avatar, Button, ConfirmDialog, Input, Modal, Pagination } from '../common';
 import '../common/Tabs.css';
 import { NotificationMarkdown } from '../notifications/NotificationMarkdown';
 import {
@@ -39,6 +48,26 @@ type Props = {
 
 const PAGE_SIZE = 15;
 
+function renderStatusIcon(status: SupportTicketStatus) {
+  if (status === 'closed') {
+    return <IconCircleCheck size={15} strokeWidth={1.75} className="ticket-view__prop-icon ticket-view__prop-icon--closed" />;
+  }
+  if (status === 'pending_staff' || status === 'pending_user') {
+    return <IconClock size={15} strokeWidth={1.75} className="ticket-view__prop-icon ticket-view__prop-icon--pending" />;
+  }
+  return <IconCircleDashed size={15} strokeWidth={1.75} className="ticket-view__prop-icon ticket-view__prop-icon--open" />;
+}
+
+function renderPriorityIcon(priority: SupportTicketPriority) {
+  if (priority === 'urgent') {
+    return <IconAlertCircle size={15} strokeWidth={1.75} className="ticket-view__prop-icon ticket-view__prop-icon--urgent" />;
+  }
+  if (priority === 'high') {
+    return <IconFlag size={15} strokeWidth={1.75} className="ticket-view__prop-icon ticket-view__prop-icon--high" />;
+  }
+  return <IconFlag size={15} strokeWidth={1.5} className="ticket-view__prop-icon" />;
+}
+
 export function SupportPanel({ initialTicketId = null, onTicketChange }: Props) {
   const queryClient = useQueryClient();
   const [statusTab, setStatusTab] = useState<StatusTab>('open');
@@ -48,6 +77,7 @@ export function SupportPanel({ initialTicketId = null, onTicketChange }: Props) 
   useEffect(() => {
     setSelectedTicketId(initialTicketId);
   }, [initialTicketId]);
+
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [isCloseConfirmOpen, setIsCloseConfirmOpen] = useState(false);
 
@@ -171,51 +201,38 @@ export function SupportPanel({ initialTicketId = null, onTicketChange }: Props) 
     const detail = detailQuery.data;
     const ticket = detail?.ticket;
     const messages = detail?.messages ?? [];
+    const openingMessage = messages[0] ?? null;
+    const replies = messages.slice(1);
     const isClosed = ticket?.status === 'closed';
     const planLabel = ticket ? planPriorityLabel(ticket.planTier) : null;
     const bytesUsed = detail?.attachmentBytesUsed ?? 0;
 
     return (
-      <div className="support">
-        <div className="support__detail-header">
-          <div className="support__toolbar-group">
-            <Button variant="secondary" onClick={() => selectTicket(null)}>
-              <IconArrowLeft size={16} strokeWidth={1.5} />
-              Back
-            </Button>
-            {ticket && (
-              <div className="support__detail-heading">
-                <h2 className="support__detail-title">
-                  <span className="support__ticket-num">#{ticket.ticketNumber}</span>{' '}
-                  {ticket.subject}
-                </h2>
-                <div className="support__badges">
-                  <span className={`support__badge support__badge--${ticket.status}`}>
-                    {SUPPORT_TICKET_STATUS_NAMES[ticket.status as SupportTicketStatus]}
-                  </span>
-                  {planLabel && (
-                    <span className={`support__badge support__badge--${ticket.planTier}`}>
-                      {planLabel} priority
-                    </span>
-                  )}
-                  {ticket.labels.map((label) => (
-                    <span key={label} className="support__badge">
-                      {SUPPORT_TICKET_LABEL_NAMES[label]}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            )}
+      <div className="ticket-view">
+        <div className="ticket-view__topbar">
+          <div className="ticket-view__breadcrumb">
+            <button type="button" className="ticket-view__back" onClick={() => selectTicket(null)}>
+              <IconArrowLeft size={15} strokeWidth={1.75} />
+              Support
+            </button>
+            {ticket && <span className="ticket-view__id">#{ticket.ticketNumber}</span>}
           </div>
           {ticket && !isClosed && (
-            <Button variant="secondary" onClick={() => setIsCloseConfirmOpen(true)}>
-              Close ticket
-            </Button>
+            <div className="ticket-view__actions">
+              <button
+                type="button"
+                className="ticket-view__icon-btn"
+                onClick={() => setIsCloseConfirmOpen(true)}
+              >
+                <IconCircleCheck size={14} strokeWidth={1.75} />
+                Close ticket
+              </button>
+            </div>
           )}
         </div>
 
         {detailQuery.isError && (
-          <div className="support__notice support__notice--error" role="alert">
+          <div className="support__notice support__notice--error" role="alert" style={{ marginTop: 16 }}>
             <span>{detailQuery.error instanceof Error ? detailQuery.error.message : 'Failed to load ticket'}</span>
             <Button variant="secondary" type="button" onClick={() => void detailQuery.refetch()}>
               Retry
@@ -224,124 +241,262 @@ export function SupportPanel({ initialTicketId = null, onTicketChange }: Props) 
         )}
 
         {detailQuery.isLoading ? (
-          <div className="support__empty">Loading ticket…</div>
+          <div className="support__empty" style={{ marginTop: 16 }}>Loading ticket…</div>
         ) : ticket && (
-          <div className="support__thread">
-            {messages.map((msg) => (
-              <div
-                key={msg.id}
-                className={`support__message${msg.authorRole === 'staff' ? ' support__message--staff' : ''}`}
-              >
-                <div className="support__message-header">
-                  <div className="support__message-author">
-                    <UsernameDisplay username={msg.authorUsername} avatarSize={22} />
-                    {msg.authorRole === 'staff' && (
-                      <span className="support__badge support__badge--staff">Staff</span>
-                    )}
+          <div className="ticket-view__layout">
+            <div className="ticket-view__main">
+              <h2 className="ticket-view__title">{ticket.subject}</h2>
+
+              {openingMessage && (
+                <div className="ticket-view__description">
+                  <div className="ticket-view__body">
+                    <NotificationMarkdown content={openingMessage.body} />
                   </div>
-                  <span>{formatSupportDate(msg.createdAt)}</span>
-                </div>
-                <div className="support__message-body">
-                  <NotificationMarkdown content={msg.body} />
-                </div>
-                {msg.attachments.length > 0 && (
-                  <div className="support__attachments">
-                    {msg.attachments.map((att) => (
-                      att.deletedAt ? (
-                        <span key={att.id} className="support__attachment support__attachment--removed">
-                          <IconPaperclip size={14} strokeWidth={1.5} />
-                          <span className="support__attachment-name">{att.name}</span>
-                          <span>Removed after {SUPPORT_ATTACHMENT_RETENTION_DAYS} days</span>
-                        </span>
-                      ) : (
-                        <a
-                          key={att.id}
-                          className="support__attachment"
-                          href={api.support.attachmentUrl(ticket.id, att.id)}
-                          target="_blank"
-                          rel="noreferrer"
-                        >
-                          <IconPaperclip size={14} strokeWidth={1.5} />
-                          <span className="support__attachment-name">{att.name}</span>
-                          <span>{formatBytes(att.size)}</span>
-                        </a>
-                      )
-                    ))}
+                  {openingMessage.attachments.length > 0 && (
+                    <div className="support__attachments">
+                      {openingMessage.attachments.map((att) => (
+                        att.deletedAt ? (
+                          <span key={att.id} className="support__attachment support__attachment--removed">
+                            <IconPaperclip size={14} strokeWidth={1.5} />
+                            <span className="support__attachment-name">{att.name}</span>
+                            <span>Removed after {SUPPORT_ATTACHMENT_RETENTION_DAYS} days</span>
+                          </span>
+                        ) : (
+                          <a
+                            key={att.id}
+                            className="support__attachment"
+                            href={api.support.attachmentUrl(ticket.id, att.id)}
+                            target="_blank"
+                            rel="noreferrer"
+                          >
+                            <IconPaperclip size={14} strokeWidth={1.5} />
+                            <span className="support__attachment-name">{att.name}</span>
+                            <span>{formatBytes(att.size)}</span>
+                          </a>
+                        )
+                      ))}
+                    </div>
+                  )}
+                  <div className="ticket-view__desc-meta">
+                    <Avatar
+                      username={openingMessage.authorUsername}
+                      avatarUrl={openingMessage.authorAvatarUrl ?? ticket.userAvatarUrl}
+                      size={20}
+                    />
+                    <span className="ticket-view__author-name">{openingMessage.authorUsername}</span>
+                    <span>opened this ticket · {formatSupportDate(openingMessage.createdAt)}</span>
                   </div>
+                </div>
+              )}
+
+              <div className="ticket-view__divider" />
+
+              <div className="ticket-view__activity-header">
+                <span>Activity</span>
+                {replies.length > 0 && (
+                  <span className="ticket-view__activity-count">{replies.length}</span>
                 )}
               </div>
-            ))}
 
-            {isClosed ? (
-              <div className="support__notice">
-                <IconLock size={16} strokeWidth={1.5} />
-                <span>This ticket is closed and cannot be reopened. Open a new ticket if you need further help.</span>
+              {replies.length > 0 && (
+                <div className="ticket-view__timeline">
+                  {replies.map((msg) => (
+                    <div key={msg.id} className="ticket-view__comment">
+                      <Avatar
+                        username={msg.authorUsername}
+                        avatarUrl={msg.authorAvatarUrl}
+                        size={26}
+                      />
+                      <div className="ticket-view__comment-content">
+                        <div className="ticket-view__comment-header">
+                          <span className="ticket-view__author-name">{msg.authorUsername}</span>
+                          {msg.authorRole === 'staff' && (
+                            <span className="support__badge support__badge--staff">Staff</span>
+                          )}
+                          <span>{formatSupportDate(msg.createdAt)}</span>
+                        </div>
+                        <div className="ticket-view__body">
+                          <NotificationMarkdown content={msg.body} />
+                        </div>
+                        {msg.attachments.length > 0 && (
+                          <div className="support__attachments">
+                            {msg.attachments.map((att) => (
+                              att.deletedAt ? (
+                                <span key={att.id} className="support__attachment support__attachment--removed">
+                                  <IconPaperclip size={14} strokeWidth={1.5} />
+                                  <span className="support__attachment-name">{att.name}</span>
+                                  <span>Removed after {SUPPORT_ATTACHMENT_RETENTION_DAYS} days</span>
+                                </span>
+                              ) : (
+                                <a
+                                  key={att.id}
+                                  className="support__attachment"
+                                  href={api.support.attachmentUrl(ticket.id, att.id)}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                >
+                                  <IconPaperclip size={14} strokeWidth={1.5} />
+                                  <span className="support__attachment-name">{att.name}</span>
+                                  <span>{formatBytes(att.size)}</span>
+                                </a>
+                              )
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {isClosed ? (
+                <div className="support__notice">
+                  <IconLock size={15} strokeWidth={1.5} />
+                  <span>This ticket is closed and cannot be reopened. Open a new ticket if you need further help.</span>
+                </div>
+              ) : (
+                <div className="ticket-view__composer">
+                  <textarea
+                    className="ticket-view__composer-input"
+                    placeholder="Write a reply (Markdown supported)…"
+                    value={replyBody}
+                    onChange={(e) => setReplyBody(e.target.value)}
+                    disabled={replyMutation.isPending}
+                  />
+                  {replyFiles.length > 0 && (
+                    <div className="ticket-view__composer-files">
+                      <div className="support__file-list">
+                        {replyFiles.map((file, idx) => (
+                          <span key={`${file.name}-${idx}`} className="support__file-pill">
+                            <span>{file.name} ({formatBytes(file.size)})</span>
+                            <button
+                              type="button"
+                              className="support__file-remove"
+                              aria-label={`Remove ${file.name}`}
+                              onClick={() => setReplyFiles(replyFiles.filter((_, i) => i !== idx))}
+                            >
+                              <IconX size={13} strokeWidth={1.5} />
+                            </button>
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                  {replyError && (
+                    <div className="ticket-view__composer-error">
+                      <p className="support__error" role="alert">{replyError}</p>
+                    </div>
+                  )}
+                  <div className="ticket-view__composer-footer">
+                    <div className="support__toolbar-group">
+                      <input
+                        ref={replyFileRef}
+                        type="file"
+                        multiple
+                        accept={SUPPORT_ATTACHMENT_ACCEPT}
+                        hidden
+                        onChange={(e) => {
+                          handlePickFiles(e.target.files, replyFiles, setReplyFiles, setReplyError);
+                          e.target.value = '';
+                        }}
+                      />
+                      <button
+                        type="button"
+                        className="ticket-view__attach-btn"
+                        onClick={() => replyFileRef.current?.click()}
+                        disabled={replyMutation.isPending}
+                      >
+                        <IconPaperclip size={15} strokeWidth={1.5} />
+                        Attach
+                      </button>
+                      <span className="support__label">
+                        {formatBytes(bytesUsed)} / {formatBytes(SUPPORT_ATTACHMENT_MAX_TICKET_BYTES)}
+                      </span>
+                    </div>
+                    <Button
+                      variant="primary"
+                      isLoading={replyMutation.isPending}
+                      disabled={!replyBody.trim() || replyMutation.isPending}
+                      onClick={() => replyMutation.mutate()}
+                    >
+                      <IconSend size={14} strokeWidth={1.75} />
+                      Reply
+                    </Button>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <aside className="ticket-view__sidebar" aria-label="Ticket properties">
+              <div className="ticket-view__section">
+                <span className="ticket-view__section-title">Properties</span>
+                <div className="ticket-view__props">
+                  <div className="ticket-view__prop">
+                    {renderStatusIcon(ticket.status)}
+                    <span className="ticket-view__prop-value">
+                      {SUPPORT_TICKET_STATUS_NAMES[ticket.status]}
+                    </span>
+                  </div>
+                  <div className="ticket-view__prop">
+                    {renderPriorityIcon(ticket.priority)}
+                    <span className="ticket-view__prop-value">
+                      {SUPPORT_TICKET_PRIORITY_NAMES[ticket.priority]}
+                    </span>
+                  </div>
+                  {planLabel && (
+                    <div className="ticket-view__prop">
+                      <IconSparkles size={15} strokeWidth={1.75} className={`ticket-view__prop-icon ticket-view__prop-icon--${ticket.planTier === 'business' ? 'urgent' : 'high'}`} />
+                      <span className="ticket-view__prop-value">{planLabel} priority</span>
+                    </div>
+                  )}
+                  <div className="ticket-view__prop">
+                    {ticket.assigneeUsername ? (
+                      <>
+                        <Avatar
+                          username={ticket.assigneeUsername}
+                          avatarUrl={ticket.assigneeAvatarUrl ?? undefined}
+                          size={18}
+                        />
+                        <span className="ticket-view__prop-value">{ticket.assigneeUsername}</span>
+                      </>
+                    ) : (
+                      <>
+                        <IconUserCircle size={16} strokeWidth={1.5} className="ticket-view__prop-icon" />
+                        <span className="ticket-view__prop-value ticket-view__prop-value--muted">Unassigned</span>
+                      </>
+                    )}
+                  </div>
+                  <div className="ticket-view__prop">
+                    <Avatar
+                      username={ticket.userUsername}
+                      avatarUrl={ticket.userAvatarUrl}
+                      size={18}
+                    />
+                    <span className="ticket-view__prop-value">{ticket.userUsername}</span>
+                  </div>
+                  <div className="ticket-view__prop">
+                    <IconClock size={15} strokeWidth={1.5} className="ticket-view__prop-icon" />
+                    <span className="ticket-view__prop-value ticket-view__prop-value--muted">
+                      Updated {formatSupportDate(ticket.lastMessageAt)}
+                    </span>
+                  </div>
+                </div>
               </div>
-            ) : (
-              <div className="support__composer">
-                <textarea
-                  className="support__textarea"
-                  placeholder="Write a reply (Markdown supported)…"
-                  value={replyBody}
-                  onChange={(e) => setReplyBody(e.target.value)}
-                  disabled={replyMutation.isPending}
-                />
-                {replyFiles.length > 0 && (
-                  <div className="support__file-list">
-                    {replyFiles.map((file, idx) => (
-                      <span key={`${file.name}-${idx}`} className="support__file-pill">
-                        <span>{file.name} ({formatBytes(file.size)})</span>
-                        <button
-                          type="button"
-                          className="support__file-remove"
-                          aria-label={`Remove ${file.name}`}
-                          onClick={() => setReplyFiles(replyFiles.filter((_, i) => i !== idx))}
-                        >
-                          <IconX size={13} strokeWidth={1.5} />
-                        </button>
+
+              {ticket.labels.length > 0 && (
+                <div className="ticket-view__section">
+                  <span className="ticket-view__section-title">Labels</span>
+                  <div className="ticket-view__labels">
+                    {ticket.labels.map((label) => (
+                      <span key={label} className="ticket-view__label-pill">
+                        <span className="ticket-view__label-dot" />
+                        {SUPPORT_TICKET_LABEL_NAMES[label]}
                       </span>
                     ))}
                   </div>
-                )}
-                {replyError && <p className="support__error" role="alert">{replyError}</p>}
-                <div className="support__composer-actions">
-                  <div className="support__toolbar-group">
-                    <input
-                      ref={replyFileRef}
-                      type="file"
-                      multiple
-                      accept={SUPPORT_ATTACHMENT_ACCEPT}
-                      hidden
-                      onChange={(e) => {
-                        handlePickFiles(e.target.files, replyFiles, setReplyFiles, setReplyError);
-                        e.target.value = '';
-                      }}
-                    />
-                    <Button
-                      variant="secondary"
-                      type="button"
-                      onClick={() => replyFileRef.current?.click()}
-                      disabled={replyMutation.isPending}
-                    >
-                      <IconPaperclip size={16} strokeWidth={1.5} />
-                      Attach files
-                    </Button>
-                    <span className="support__label">
-                      {formatBytes(bytesUsed)} / {formatBytes(SUPPORT_ATTACHMENT_MAX_TICKET_BYTES)} used
-                    </span>
-                  </div>
-                  <Button
-                    variant="primary"
-                    isLoading={replyMutation.isPending}
-                    disabled={!replyBody.trim() || replyMutation.isPending}
-                    onClick={() => replyMutation.mutate()}
-                  >
-                    <IconSend size={16} strokeWidth={1.5} />
-                    Send reply
-                  </Button>
                 </div>
-              </div>
-            )}
+              )}
+            </aside>
           </div>
         )}
 
@@ -441,6 +596,19 @@ export function SupportPanel({ initialTicketId = null, onTicketChange }: Props) 
                     </div>
                     <div className="support__row-meta">
                       <span>Updated {formatSupportDate(ticket.lastMessageAt)}</span>
+                      {ticket.assigneeUsername && (
+                        <>
+                          <span>·</span>
+                          <span className="ticket-view__list-author">
+                            <Avatar
+                              username={ticket.assigneeUsername}
+                              avatarUrl={ticket.assigneeAvatarUrl ?? undefined}
+                              size={16}
+                            />
+                            <span>{ticket.assigneeUsername}</span>
+                          </span>
+                        </>
+                      )}
                       {ticket.labels.map((label) => (
                         <span key={label} className="support__badge">
                           {SUPPORT_TICKET_LABEL_NAMES[label]}

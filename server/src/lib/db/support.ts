@@ -14,10 +14,12 @@ import {
   SUPPORT_TICKET_MESSAGES_COLLECTION,
   getCollection,
   normalizeDateValues,
+  USERS_COLLECTION,
   trackMongoOperation,
   type SupportTicketAttachmentDocument,
   type SupportTicketMessageDocument,
 } from './internal';
+import { buildAvatarUrl } from '../avatars';
 
 const DEFAULT_PAGE_SIZE = 20;
 const MAX_PAGE_SIZE = 100;
@@ -48,6 +50,31 @@ function normalizePaging(page?: number, pageSize?: number) {
   return { page: safePage, pageSize: safePageSize, skip: (safePage - 1) * safePageSize };
 }
 
+async function buildAvatarMap(uuids: Array<string | null | undefined>): Promise<Map<string, string | undefined>> {
+  const unique = [...new Set(uuids.filter((u): u is string => typeof u === 'string' && u.length > 0))];
+  if (unique.length === 0) return new Map();
+  const users = await getCollection('users');
+  trackMongoOperation('find', USERS_COLLECTION);
+  const docs = await users
+    .find({ uuid: { $in: unique } }, { projection: { uuid: 1, avatar: 1 } })
+    .toArray();
+  const map = new Map<string, string | undefined>();
+  for (const doc of docs) {
+    map.set(doc.uuid, buildAvatarUrl(doc));
+  }
+  return map;
+}
+
+async function hydrateTickets(tickets: SupportTicket[]): Promise<SupportTicket[]> {
+  if (tickets.length === 0) return tickets;
+  const avatars = await buildAvatarMap(tickets.flatMap((t) => [t.userUuid, t.assigneeUuid]));
+  return tickets.map((ticket) => ({
+    ...ticket,
+    userAvatarUrl: avatars.get(ticket.userUuid),
+    assigneeAvatarUrl: ticket.assigneeUuid ? (avatars.get(ticket.assigneeUuid) ?? null) : null,
+  }));
+}
+
 export async function getNextSupportTicketNumber(): Promise<number> {
   const counters = await getCollection('supportCounters');
   trackMongoOperation('findOneAndUpdate', SUPPORT_COUNTERS_COLLECTION);
@@ -71,7 +98,10 @@ export async function createSupportTicket(ticket: SupportTicket): Promise<Suppor
 export async function getSupportTicketById(id: string): Promise<SupportTicket | null> {
   const collection = await getCollection('supportTickets');
   trackMongoOperation('findOne', SUPPORT_TICKETS_COLLECTION);
-  return collection.findOne({ id });
+  const ticket = await collection.findOne({ id });
+  if (!ticket) return null;
+  const [hydrated] = await hydrateTickets([ticket]);
+  return hydrated ?? ticket;
 }
 
 export async function updateSupportTicketById(
@@ -81,11 +111,14 @@ export async function updateSupportTicketById(
   const collection = await getCollection('supportTickets');
   const normalized = normalizeDateValues({ ...updates, updatedAt: new Date() });
   trackMongoOperation('findOneAndUpdate', SUPPORT_TICKETS_COLLECTION);
-  return collection.findOneAndUpdate(
+  const updated = await collection.findOneAndUpdate(
     { id },
     { $set: normalized },
     { returnDocument: 'after' },
   );
+  if (!updated) return null;
+  const [hydrated] = await hydrateTickets([updated]);
+  return hydrated ?? updated;
 }
 
 export async function deleteSupportTicketById(id: string): Promise<boolean> {
@@ -131,7 +164,7 @@ export async function listSupportTicketsForUser(
   ]);
 
   return {
-    tickets,
+    tickets: await hydrateTickets(tickets),
     total,
     page,
     pageSize,
@@ -194,7 +227,7 @@ export async function listSupportTicketsForStaff(
   ]);
 
   return {
-    tickets,
+    tickets: await hydrateTickets(tickets),
     total,
     page,
     pageSize,
@@ -263,12 +296,14 @@ export async function listSupportTicketMessages(
   ]);
 
   const byId = new Map(attachmentDocs.map((a) => [a.id, toPublicAttachment(a)]));
+  const avatars = await buildAvatarMap(docs.map((doc) => doc.authorUuid));
 
   return docs.map((doc) => ({
     id: doc.id,
     ticketId: doc.ticketId,
     authorUuid: doc.authorUuid,
     authorUsername: doc.authorUsername,
+    authorAvatarUrl: avatars.get(doc.authorUuid),
     authorRole: doc.authorRole,
     body: doc.body,
     isInternalNote: doc.isInternalNote,
