@@ -18,6 +18,7 @@ import {
   IconLifebuoy,
   IconGripVertical,
   IconX,
+  IconUserPlus,
 } from '@tabler/icons-react';
 import { useDroppable } from '@dnd-kit/core';
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
@@ -976,9 +977,9 @@ export const Sidebar: React.FC<Props> = ({
                 <IconCoin size={16} strokeWidth={1.5} />
                 <span>Credits{credits ? ` · ${formatCredits(credits.available)}` : ''}</span>
               </button>
-              <button type="button" role="menuitem" className="n-sidebar__accountMenuItem sq-pill" onClick={() => { onChange('support'); setIsAccountMenuOpen(false); }}>
-                <IconLifebuoy size={16} strokeWidth={1.5} />
-                <span>Support</span>
+              <button type="button" role="menuitem" className="n-sidebar__accountMenuItem sq-pill" onClick={() => { onChange('team'); setIsAccountMenuOpen(false); }}>
+                <IconUserPlus size={16} strokeWidth={1.5} />
+                <span>Team</span>
               </button>
               {onOpenKeyboardShortcuts && (
                 <button

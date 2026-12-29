@@ -26,8 +26,8 @@ const PAID_TIERS: SubscriptionTier[] = ['plus', 'pro', 'business'];
 const TEAM_LIMIT = 3;
 
 const INTERVAL_OPTIONS = [
-  { value: 'month', label: 'Monthly' },
   { value: 'year', label: 'Yearly' },
+  { value: 'month', label: 'Monthly' },
 ];
 
 function formatPlanPrice(plan: SubscriptionPlan): string {
@@ -90,7 +90,7 @@ export function TeamPanel({ isManager = false, userUuid, initialTab, onTabChange
   const [switchTeamId, setSwitchTeamId] = useState<string | null>(null);
   const [isCreating, setIsCreating] = useState(false);
   const [subscription, setSubscription] = useState<TeamSubscriptionPayload | null>(null);
-  const [billingInterval, setBillingInterval] = useState<BillingInterval>('month');
+  const [billingInterval, setBillingInterval] = useState<BillingInterval>('year');
   const [subscriptionError, setSubscriptionError] = useState<string | null>(null);
   const [checkoutTier, setCheckoutTier] = useState<SubscriptionTier | null>(null);
   const [isOpeningPortal, setIsOpeningPortal] = useState(false);
@@ -474,13 +474,6 @@ export function TeamPanel({ isManager = false, userUuid, initialTab, onTabChange
         ))}
       </div>
 
-      <div
-        className="team-panel__tab-panel"
-        role="tabpanel"
-        id={`${tabIdPrefix}-panel-${activeTab}`}
-        aria-labelledby={`${tabIdPrefix}-tab-${activeTab}`}
-        tabIndex={0}
-      >
       {activeTab === 'members' && (
         <>
           <section className="team-panel__section team-panel__section--plain">
