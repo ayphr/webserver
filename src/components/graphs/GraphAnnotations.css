@@ -288,6 +288,13 @@
 
 .graph-ann__pin--avatar .avatar {
   border-radius: 999px;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.graph-ann__pin svg {
+  pointer-events: none;
 }
 
 /* Hover preview tooltip (bordered squircle via squircle.css) */

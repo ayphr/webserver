@@ -476,6 +476,7 @@ export function GraphAnnotationsOverlay({
 
   useDismiss(popoverRef, closePopover, {
     enabled: hasOpenPopover,
+    isInside: (target) => target instanceof Element && Boolean(target.closest('.graph-ann__pin')),
   });
 
   const clusters = useMemo<PinCluster[]>(() => {
@@ -785,6 +786,7 @@ export function GraphAnnotationsOverlay({
                 }
                 onMouseEnter={() => setHoveredCluster(cluster)}
                 onMouseLeave={() => setHoveredCluster((prev) => (prev?.id === cluster.id ? null : prev))}
+                onPointerDown={(e) => e.stopPropagation()}
                 onClick={(e) => {
                   e.stopPropagation();
                   setHoveredCluster(null);
