@@ -942,9 +942,8 @@ export const FinalCta = () => (
   </section>
 );
 
-export const SiteFooter = ({ tier = 'desktop' }: { tier?: ViewportTier }) => {
+export const SiteFooter = () => {
   const year = new Date().getFullYear();
-  const isPhone = tier === 'phone';
 
   return (
     <footer className="lp-footer">
@@ -956,6 +955,7 @@ export const SiteFooter = ({ tier = 'desktop' }: { tier?: ViewportTier }) => {
               <span>Ayphr</span>
             </Link>
             <p className="lp-footer__tagline">Sensor data, without the plumbing.</p>
+            <p className="lp-footer__copyright">© {year} Ayphr</p>
           </div>
 
           <nav className="lp-footer__links" aria-label="Footer">
@@ -976,29 +976,15 @@ export const SiteFooter = ({ tier = 'desktop' }: { tier?: ViewportTier }) => {
               </a>
               <Link to="/link">Connect a device</Link>
               <Link to="/auth/login">Sign in</Link>
+              <Link to="/auth/register">Create account</Link>
             </div>
-            {!isPhone && (
-              <div>
-                <p className="lp-footer__label">Policies</p>
-                <Link to="/policies/terms">Terms</Link>
-                <Link to="/policies/privacy">Privacy</Link>
-                <Link to="/policies/refunds">Refunds</Link>
-              </div>
-            )}
-          </nav>
-        </div>
-
-        <div className="lp-footer__bottom">
-          <p>© {year} Ayphr</p>
-          {isPhone ? (
-            <div className="lp-footer__policies-inline">
+            <div>
+              <p className="lp-footer__label">Policies</p>
               <Link to="/policies/terms">Terms</Link>
               <Link to="/policies/privacy">Privacy</Link>
               <Link to="/policies/refunds">Refunds</Link>
             </div>
-          ) : (
-            <Link to="/auth/register">Create account</Link>
-          )}
+          </nav>
         </div>
       </div>
     </footer>

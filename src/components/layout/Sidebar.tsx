@@ -15,7 +15,6 @@ import {
   IconArrowsExchange,
   IconSearch,
   IconLayoutSidebar,
-  IconLifebuoy,
   IconGripVertical,
   IconX,
   IconUserPlus,

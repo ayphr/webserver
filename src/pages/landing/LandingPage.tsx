@@ -290,7 +290,7 @@ export const LandingPage = () => {
       </main>
 
       <Reveal>
-        <SiteFooter tier={tier} />
+        <SiteFooter />
       </Reveal>
     </div>
   );

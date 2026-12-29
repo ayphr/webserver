@@ -809,7 +809,6 @@ export function TeamPanel({ isManager = false, userUuid, initialTab, onTabChange
           <Button variant="danger" onClick={() => setConfirmation({ title: 'Leave team?', message: `Leave ${team.name ?? 'this team'}?`, action: () => void handleLeaveTeam() })}>Leave team</Button>
         </section>
       )}
-      </div>
 
       <Modal
         isOpen={isInviteOpen}

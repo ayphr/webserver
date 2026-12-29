@@ -133,24 +133,11 @@ const COMPARISON_ROWS: ComparisonRow[] = [
     render: (_t, f) => formatCompactNumber(f.sharedMaxAdditionalCredits),
   },
   {
-    key: 'query-cost',
-    title: 'Query Cost in Credits',
-    description: (
-      <>
-        <span>Used only for Boost queries</span>
-        <span className="lp-pricing__feature-note">cu = Compute Units</span>
-      </>
-    ),
-    render: (_t, f) => (
-      <div className="lp-pricing__cell-stack">
-        <span className="lp-pricing__cell-line">
-          <em>Standard:</em> {f.queryCostCredits === 0 ? 'Free' : `${f.queryCostCredits}/cu`}
-        </span>
-        <span className="lp-pricing__cell-line">
-          <em>Boost:</em> {f.boostedQueryCostCredits}/cu
-        </span>
-      </div>
-    ),
+    key: 'support-priority',
+    title: 'Support priority',
+    description: 'Queue priority for support tickets',
+    render: (_t, f) =>
+      f.supportPriority.charAt(0).toUpperCase() + f.supportPriority.slice(1),
   },
   {
     key: 'assistant-variants',
