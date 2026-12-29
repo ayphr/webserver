@@ -180,11 +180,11 @@ export async function listSupportTicketsForStaff(
   const { page, pageSize, skip } = normalizePaging(query.page, query.pageSize);
 
   const filter: Filter<SupportTicket> = {};
-  const view = query.view ?? 'untriaged';
+  const view = query.view ?? 'unassigned';
 
-  if (view === 'untriaged') {
+  if (view === 'unassigned') {
     filter.status = { $ne: 'closed' };
-    filter.$or = [{ triagedAt: null }, { triagedAt: { $exists: false } }];
+    filter.$or = [{ assigneeUuid: null }, { assigneeUuid: { $exists: false } }, { assigneeUuid: '' }];
   } else if (view === 'mine') {
     filter.status = { $ne: 'closed' };
     filter.assigneeUuid = staffUuid;
@@ -238,9 +238,9 @@ export async function listSupportTicketsForStaff(
 export async function getStaffTicketsSummary(staffUuid: string): Promise<StaffTicketsSummary> {
   const collection = await getCollection('supportTickets');
   const openFilter: Filter<SupportTicket> = { status: { $ne: 'closed' } };
-  const untriagedFilter: Filter<SupportTicket> = {
+  const unassignedFilter: Filter<SupportTicket> = {
     status: { $ne: 'closed' },
-    $or: [{ triagedAt: null }, { triagedAt: { $exists: false } }],
+    $or: [{ assigneeUuid: null }, { assigneeUuid: { $exists: false } }, { assigneeUuid: '' }],
   };
   const mineFilter: Filter<SupportTicket> = {
     status: { $ne: 'closed' },
@@ -249,21 +249,22 @@ export async function getStaffTicketsSummary(staffUuid: string): Promise<StaffTi
   const badgeFilter: Filter<SupportTicket> = {
     status: { $ne: 'closed' },
     $or: [
-      { triagedAt: null },
-      { triagedAt: { $exists: false } },
+      { assigneeUuid: null },
+      { assigneeUuid: { $exists: false } },
+      { assigneeUuid: '' },
       { assigneeUuid: staffUuid },
     ],
   };
 
   trackMongoOperation('countDocuments', SUPPORT_TICKETS_COLLECTION);
-  const [untriaged, assignedToMe, open, badgeCount] = await Promise.all([
-    collection.countDocuments(untriagedFilter),
+  const [unassigned, assignedToMe, open, badgeCount] = await Promise.all([
+    collection.countDocuments(unassignedFilter),
     collection.countDocuments(mineFilter),
     collection.countDocuments(openFilter),
     collection.countDocuments(badgeFilter),
   ]);
 
-  return { untriaged, assignedToMe, open, badgeCount };
+  return { unassigned, assignedToMe, open, badgeCount };
 }
 
 export async function createSupportTicketMessage(

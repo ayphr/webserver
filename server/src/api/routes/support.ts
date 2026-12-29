@@ -568,9 +568,9 @@ const handleStaffTicketsSummary = requireRole('staff', async (_request, staffUse
 
 const handleStaffTicketsList = requireRole('staff', async (request, staffUser) => {
   const params = new URL(request.url).searchParams;
-  const viewParam = params.get('view') ?? 'untriaged';
-  if (viewParam !== 'untriaged' && viewParam !== 'mine' && viewParam !== 'all' && viewParam !== 'closed') {
-    return json({ error: 'view must be untriaged, mine, all, or closed' }, 400);
+  const viewParam = params.get('view') ?? 'unassigned';
+  if (viewParam !== 'unassigned' && viewParam !== 'mine' && viewParam !== 'all' && viewParam !== 'closed') {
+    return json({ error: 'view must be unassigned, mine, all, or closed' }, 400);
   }
 
   const statusParam = params.get('status');

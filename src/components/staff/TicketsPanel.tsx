@@ -103,7 +103,7 @@ function renderEventIcon(body: string) {
 
 export function TicketsPanel({ currentUserUuid, initialTicketId = null, onTicketChange }: Props) {
   const queryClient = useQueryClient();
-  const [view, setView] = useState<StaffTicketView>('untriaged');
+  const [view, setView] = useState<StaffTicketView>('unassigned');
   const [search, setSearch] = useState('');
   const [labelFilter, setLabelFilter] = useState<SupportTicketLabel | ''>('');
   const [priorityFilter, setPriorityFilter] = useState<SupportTicketPriority | ''>('');
@@ -762,7 +762,7 @@ export function TicketsPanel({ currentUserUuid, initialTicketId = null, onTicket
       <div className="support__toolbar">
         <div className="ui-tabs" role="tablist" aria-label="Staff ticket queue">
           {([
-            ['untriaged', `Untriaged${summary ? ` (${summary.untriaged})` : ''}`],
+            ['unassigned', `Unassigned${summary ? ` (${summary.unassigned})` : ''}`],
             ['mine', `My tickets${summary ? ` (${summary.assignedToMe})` : ''}`],
             ['all', `All${summary ? ` (${summary.open})` : ''}`],
             ['closed', 'Closed'],

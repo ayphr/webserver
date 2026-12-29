@@ -142,7 +142,7 @@ export type SupportTicketListQuery = PaginationQuery & {
   status?: 'open' | 'closed' | 'all' | SupportTicketStatus;
 };
 
-export type StaffTicketView = 'untriaged' | 'mine' | 'all' | 'closed';
+export type StaffTicketView = 'unassigned' | 'mine' | 'all' | 'closed';
 
 export type StaffTicketListQuery = PaginationQuery & {
   view?: StaffTicketView;
@@ -158,7 +158,7 @@ export type SupportTicketListPayload = {
 } & PaginationMeta;
 
 export type StaffTicketsSummary = {
-  untriaged: number;
+  unassigned: number;
   assignedToMe: number;
   open: number;
   badgeCount: number;
