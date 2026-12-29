@@ -240,6 +240,10 @@
   gap: 4px;
 }
 
+.devices__card-lastseen.is-offline {
+  color: var(--text-danger);
+}
+
 @media (max-width: 720px) {
   .devices__card {
     align-items: flex-start;
@@ -279,14 +283,15 @@
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 8px 16px;
 }
 
 .devices__title-group {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   flex-wrap: wrap;
+  min-width: 0;
 }
 
 .devices__detail-title {
@@ -326,6 +331,10 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
+}
+
+.devices__detail-meta .is-offline {
+  color: var(--text-danger);
 }
 
 .devices__detail-telemetry {
@@ -422,8 +431,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 8px 12px;
+  flex-wrap: nowrap;
+  gap: 8px;
   overflow: visible;
 }
 
@@ -431,13 +440,31 @@
 .devices__mode-selector {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  flex: 0 0 auto;
   max-width: 100%;
   background: var(--bg-card);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
-  padding: 4px;
+  padding: 3px;
   gap: 2px;
+}
+
+.devices__graphs-controls .toggle-dropdown {
+  flex: 0 0 auto;
+}
+
+.devices__graphs-controls .toggle-dropdown__toggle {
+  width: auto;
+  padding: 5px 10px;
+  font-size: 13px;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.devices__graphs-controls .toggle-dropdown__menu {
+  width: max-content;
+  min-width: 160px;
 }
 
 .devices__graphs-body {
@@ -621,7 +648,7 @@
   font-family: var(--font-family-base);
   font-size: 13px;
   font-weight: 400;
-  padding: 4px 12px;
+  padding: 4px 10px;
   border-radius: var(--radius-sm);
   cursor: pointer;
   transition: color var(--motion-fast) var(--ease-out-expo), background-color var(--motion-fast) var(--ease-out-expo), border-color var(--motion-fast) var(--ease-out-expo);
@@ -892,12 +919,10 @@
   white-space: nowrap;
 }
 
-.devices__series-selector {
-  min-width: 192px;
-}
-
+.devices__series-selector,
 .devices__layers-selector {
-  min-width: 160px;
+  flex: 0 0 auto;
+  min-width: 0;
 }
 
 .devices__selection-overlay {
@@ -1025,7 +1050,15 @@
   .devices__graphs-controls {
     flex-direction: column;
     align-items: stretch;
+    flex-wrap: wrap;
     gap: 8px;
+  }
+  .devices__period-selector,
+  .devices__mode-selector {
+    flex-wrap: wrap;
+  }
+  .devices__graphs-controls .toggle-dropdown__toggle {
+    width: 100%;
   }
   .devices__detail-header {
     flex-direction: column;

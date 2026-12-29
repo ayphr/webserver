@@ -20,8 +20,6 @@ import {
   IconSearch,
   IconThermometer,
   IconTrash,
-  IconWifi,
-  IconWifiOff,
 } from '@tabler/icons-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Chart } from 'chart.js';
@@ -1045,14 +1043,6 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, headerActionsEl 
                           <span className="devices__serial-pill">Virtual</span>
                         )}
                       </div>
-                    <Tooltip content={online ? 'Online' : 'Offline'}>
-                      <span
-                        className={`devices__connection-icon ${online ? 'is-online' : 'is-offline'}`}
-                        aria-label={online ? 'Online' : 'Offline'}
-                      >
-                        {online ? <IconWifi aria-hidden="true" size={18} strokeWidth={1.75} /> : <IconWifiOff aria-hidden="true" size={18} strokeWidth={1.75} />}
-                      </span>
-                    </Tooltip>
                   </div>
 
                   <div className="devices__card-telemetry">
@@ -1078,7 +1068,7 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, headerActionsEl 
                         Unassigned location
                       </span>
                     )}
-                    <span className="devices__card-lastseen">
+                    <span className={`devices__card-lastseen${online ? '' : ' is-offline'}`}>
                       <IconClock aria-hidden="true" size={13} strokeWidth={1.75} />
                       {formatDeviceRelativeTime(device.lastUploadAt)}
                     </span>
@@ -1190,17 +1180,7 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, headerActionsEl 
               <span className="devices__serial-pill">Virtual</span>
             )}
           </div>
-          <Tooltip content={online ? 'Online' : 'Offline'}>
-            <span
-              className={`devices__connection-icon ${online ? 'is-online' : 'is-offline'}`}
-              aria-label={online ? 'Online' : 'Offline'}
-            >
-              {online ? <IconWifi aria-hidden="true" size={18} strokeWidth={1.75} /> : <IconWifiOff aria-hidden="true" size={18} strokeWidth={1.75} />}
-            </span>
-          </Tooltip>
-        </div>
 
-        <div className="devices__detail-data-row">
           <div className="devices__detail-meta">
             {selectedLocation ? (
               <button
@@ -1234,7 +1214,7 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, headerActionsEl 
               </span>{' '}
               data points
             </span>
-            <span>
+            <span className={online ? undefined : 'is-offline'}>
               <IconClock aria-hidden="true" size={14} strokeWidth={1.75} />
               {online
                 ? uptime?.online
