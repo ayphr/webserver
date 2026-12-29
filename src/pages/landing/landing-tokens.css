@@ -58,7 +58,7 @@ body:has(.landing-page),
   /* Typography */
   --lp-font-sans: 'Ayphr Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
   --lp-font-display: 'Ayphr Display', var(--lp-font-sans);
-  --lp-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  --lp-font-mono: 'Ayphr Mono', ui-monospace, SFMono-Regular, monospace;
 
   /* Radii (nested scale) */
   --lp-radius-sm: 6px;

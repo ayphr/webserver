@@ -12,9 +12,19 @@
   font-display: swap;
 }
 
+@font-face {
+  font-family: 'Ayphr Mono';
+  src:
+    url('./assets/fonts/AyphrMono-VF.woff2') format('woff2'),
+    url('./assets/fonts/AyphrMono-VF.ttf') format('truetype');
+  font-weight: 300 900;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
   --font-family-base: 'Ayphr Sans', sans-serif;
-  --font-family-mono: 'JetBrains Mono', monospace;
+  --font-family-mono: 'Ayphr Mono', monospace;
 
   /* Neutral graphite palette */
   --bg-deep: #0b0c0e;

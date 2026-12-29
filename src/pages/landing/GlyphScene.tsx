@@ -72,7 +72,7 @@ const buildAtlas = (step: number, color: string) => {
   atlas.height = step;
   const pen = atlas.getContext('2d');
   if (!pen) return null;
-  pen.font = `600 ${Math.round(step * 1.06)}px "JetBrains Mono", ui-monospace, monospace`;
+  pen.font = `600 ${Math.round(step * 1.06)}px "Ayphr Mono", ui-monospace, monospace`;
   pen.textAlign = 'center';
   pen.textBaseline = 'middle';
   pen.fillStyle = color;

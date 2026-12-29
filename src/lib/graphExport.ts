@@ -64,7 +64,7 @@ function buildCompositeCanvas(
   ctx.fillText(title, padding, padding + 16);
 
   ctx.fillStyle = '#a1a1a6';
-  ctx.font = '400 12px "JetBrains Mono", monospace';
+  ctx.font = '400 12px "Ayphr Mono", monospace';
   ctx.fillText(subtitle, padding, padding + 34);
 
   let y = padding + headerHeight;

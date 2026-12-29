@@ -18,7 +18,7 @@ const COLORS = {
 };
 
 const FONT_BASE = "'Ayphr Sans', -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
-const FONT_MONO = "'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace";
+const FONT_MONO = "'Ayphr Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace";
 const emailMarkdown = new MarkdownIt({ html: false, breaks: true });
 
 emailMarkdown.renderer.rules.paragraph_open = () =>
