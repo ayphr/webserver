@@ -23,7 +23,6 @@ import {
 import { api } from '../../lib/api';
 import { queryKeys } from '../../lib/query/keys';
 import {
-  AppBanner,
   BulkActionBar,
   Button,
   Checkbox,
@@ -34,6 +33,7 @@ import {
   UsernameDisplay,
   useBulkSelection,
 } from '../common';
+import '../common/Tabs.css';
 import { NotificationMarkdown } from '../notifications/NotificationMarkdown';
 import {
   SUPPORT_ATTACHMENT_ACCEPT,
@@ -61,6 +61,10 @@ export function TicketsPanel({ currentUserUuid, initialTicketId = null, onTicket
   const [priorityFilter, setPriorityFilter] = useState<SupportTicketPriority | ''>('');
   const [page, setPage] = useState(1);
   const [selectedTicketId, setSelectedTicketId] = useState<string | null>(initialTicketId);
+
+  useEffect(() => {
+    setSelectedTicketId(initialTicketId);
+  }, [initialTicketId]);
   const selection = useBulkSelection<string>();
 
   // Composer state
@@ -186,6 +190,10 @@ export function TicketsPanel({ currentUserUuid, initialTicketId = null, onTicket
       selectTicket(null);
       invalidateAll();
     },
+    onError: (err) => {
+      setIsDeleteOpen(false);
+      setMetaError(err instanceof Error ? err.message : 'Failed to delete ticket');
+    },
   });
 
   const handleBulkClose = async () => {
@@ -301,13 +309,12 @@ export function TicketsPanel({ currentUserUuid, initialTicketId = null, onTicket
         </div>
 
         {detailQuery.isError && (
-          <AppBanner
-            variant="absolute"
-            title="Could not load ticket"
-            message={detailQuery.error instanceof Error ? detailQuery.error.message : 'Failed to load ticket'}
-            actionLabel="Retry"
-            onAction={() => void detailQuery.refetch()}
-          />
+          <div className="support__notice support__notice--error" role="alert">
+            <span>{detailQuery.error instanceof Error ? detailQuery.error.message : 'Failed to load ticket'}</span>
+            <Button variant="secondary" type="button" onClick={() => void detailQuery.refetch()}>
+              Retry
+            </Button>
+          </div>
         )}
 
         {detailQuery.isLoading ? (
@@ -372,7 +379,7 @@ export function TicketsPanel({ currentUserUuid, initialTicketId = null, onTicket
                       type="button"
                       role="tab"
                       aria-selected={!isInternalNote}
-                      className={`ui-tabs__btn${!isInternalNote ? ' active' : ''}`}
+                      className={`ui-tab${!isInternalNote ? ' ui-tab--active' : ''}`}
                       disabled={isClosed}
                       onClick={() => setIsInternalNote(false)}
                     >
@@ -382,7 +389,7 @@ export function TicketsPanel({ currentUserUuid, initialTicketId = null, onTicket
                       type="button"
                       role="tab"
                       aria-selected={isInternalNote}
-                      className={`ui-tabs__btn${isInternalNote ? ' active' : ''}`}
+                      className={`ui-tab${isInternalNote ? ' ui-tab--active' : ''}`}
                       onClick={() => setIsInternalNote(true)}
                     >
                       Internal note
@@ -438,7 +445,7 @@ export function TicketsPanel({ currentUserUuid, initialTicketId = null, onTicket
                         e.target.value = '';
                       }}
                     />
-                    <Button variant="secondary" onClick={() => fileRef.current?.click()} disabled={messageMutation.isPending}>
+                    <Button variant="secondary" type="button" onClick={() => fileRef.current?.click()} disabled={messageMutation.isPending}>
                       <IconPaperclip size={16} strokeWidth={1.5} />
                       Attach files
                     </Button>
@@ -579,7 +586,7 @@ export function TicketsPanel({ currentUserUuid, initialTicketId = null, onTicket
               type="button"
               role="tab"
               aria-selected={view === id}
-              className={`ui-tabs__btn${view === id ? ' active' : ''}`}
+              className={`ui-tab${view === id ? ' ui-tab--active' : ''}`}
               onClick={() => {
                 setView(id);
                 setPage(1);
@@ -635,13 +642,12 @@ export function TicketsPanel({ currentUserUuid, initialTicketId = null, onTicket
       </div>
 
       {listQuery.isError && (
-        <AppBanner
-          variant="absolute"
-          title="Could not load tickets"
-          message={listQuery.error instanceof Error ? listQuery.error.message : 'Failed to load tickets'}
-          actionLabel="Retry"
-          onAction={() => void listQuery.refetch()}
-        />
+        <div className="support__notice support__notice--error" role="alert">
+          <span>{listQuery.error instanceof Error ? listQuery.error.message : 'Failed to load tickets'}</span>
+          <Button variant="secondary" type="button" onClick={() => void listQuery.refetch()}>
+            Retry
+          </Button>
+        </div>
       )}
 
       {tickets.length > 0 && view !== 'closed' && (

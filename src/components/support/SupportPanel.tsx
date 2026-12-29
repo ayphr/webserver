@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   SUPPORT_ATTACHMENT_MAX_TICKET_BYTES,
@@ -18,7 +18,8 @@ import {
 } from '@tabler/icons-react';
 import { api } from '../../lib/api';
 import { queryKeys } from '../../lib/query/keys';
-import { AppBanner, Button, ConfirmDialog, Input, Modal, Pagination, UsernameDisplay } from '../common';
+import { Button, ConfirmDialog, Input, Modal, Pagination, UsernameDisplay } from '../common';
+import '../common/Tabs.css';
 import { NotificationMarkdown } from '../notifications/NotificationMarkdown';
 import {
   SUPPORT_ATTACHMENT_ACCEPT,
@@ -43,6 +44,10 @@ export function SupportPanel({ initialTicketId = null, onTicketChange }: Props) 
   const [statusTab, setStatusTab] = useState<StatusTab>('open');
   const [page, setPage] = useState(1);
   const [selectedTicketId, setSelectedTicketId] = useState<string | null>(initialTicketId);
+
+  useEffect(() => {
+    setSelectedTicketId(initialTicketId);
+  }, [initialTicketId]);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [isCloseConfirmOpen, setIsCloseConfirmOpen] = useState(false);
 
@@ -135,6 +140,10 @@ export function SupportPanel({ initialTicketId = null, onTicketChange }: Props) 
       void queryClient.invalidateQueries({ queryKey: queryKeys.supportTicket(selectedTicketId!) });
       void queryClient.invalidateQueries({ queryKey: ['support', 'tickets'] });
     },
+    onError: (err) => {
+      setIsCloseConfirmOpen(false);
+      setReplyError(err instanceof Error ? err.message : 'Failed to close ticket');
+    },
   });
 
   const openLimit = listQuery.data?.openLimit ?? null;
@@ -206,13 +215,12 @@ export function SupportPanel({ initialTicketId = null, onTicketChange }: Props) 
         </div>
 
         {detailQuery.isError && (
-          <AppBanner
-            variant="absolute"
-            title="Could not load ticket"
-            message={detailQuery.error instanceof Error ? detailQuery.error.message : 'Failed to load ticket'}
-            actionLabel="Retry"
-            onAction={() => void detailQuery.refetch()}
-          />
+          <div className="support__notice support__notice--error" role="alert">
+            <span>{detailQuery.error instanceof Error ? detailQuery.error.message : 'Failed to load ticket'}</span>
+            <Button variant="secondary" type="button" onClick={() => void detailQuery.refetch()}>
+              Retry
+            </Button>
+          </div>
         )}
 
         {detailQuery.isLoading ? (
@@ -311,6 +319,7 @@ export function SupportPanel({ initialTicketId = null, onTicketChange }: Props) 
                     />
                     <Button
                       variant="secondary"
+                      type="button"
                       onClick={() => replyFileRef.current?.click()}
                       disabled={replyMutation.isPending}
                     >
@@ -364,7 +373,7 @@ export function SupportPanel({ initialTicketId = null, onTicketChange }: Props) 
               type="button"
               role="tab"
               aria-selected={statusTab === tab}
-              className={`ui-tabs__btn${statusTab === tab ? ' active' : ''}`}
+              className={`ui-tab${statusTab === tab ? ' ui-tab--active' : ''}`}
               onClick={() => {
                 setStatusTab(tab);
                 setPage(1);
@@ -395,13 +404,12 @@ export function SupportPanel({ initialTicketId = null, onTicketChange }: Props) 
       )}
 
       {listQuery.isError && (
-        <AppBanner
-          variant="absolute"
-          title="Could not load support tickets"
-          message={listQuery.error instanceof Error ? listQuery.error.message : 'Failed to load tickets'}
-          actionLabel="Retry"
-          onAction={() => void listQuery.refetch()}
-        />
+        <div className="support__notice support__notice--error" role="alert">
+          <span>{listQuery.error instanceof Error ? listQuery.error.message : 'Failed to load tickets'}</span>
+          <Button variant="secondary" type="button" onClick={() => void listQuery.refetch()}>
+            Retry
+          </Button>
+        </div>
       )}
 
       {listQuery.isLoading ? (
@@ -465,15 +473,21 @@ export function SupportPanel({ initialTicketId = null, onTicketChange }: Props) 
       <Modal
         isOpen={isCreateOpen}
         title="Open support ticket"
+        confirmText="Submit ticket"
+        cancelText="Cancel"
+        confirmDisabled={subject.trim().length < 3 || !body.trim() || createMutation.isPending}
         onClose={() => setIsCreateOpen(false)}
+        onConfirm={async () => {
+          if (subject.trim().length < 3 || !body.trim()) return false;
+          try {
+            await createMutation.mutateAsync();
+            return true;
+          } catch {
+            return false;
+          }
+        }}
       >
-        <form
-          className="support"
-          onSubmit={(e) => {
-            e.preventDefault();
-            createMutation.mutate();
-          }}
-        >
+        <div className="support">
           <div className="support__field">
             <label className="support__label" htmlFor="support-subject">Subject</label>
             <Input
@@ -483,6 +497,7 @@ export function SupportPanel({ initialTicketId = null, onTicketChange }: Props) 
               maxLength={SUPPORT_SUBJECT_MAX_LENGTH}
               onChange={(e) => setSubject(e.target.value)}
               required
+              fullWidth
             />
           </div>
           <div className="support__field">
@@ -534,20 +549,7 @@ export function SupportPanel({ initialTicketId = null, onTicketChange }: Props) 
             )}
           </div>
           {createError && <p className="support__error" role="alert">{createError}</p>}
-          <div className="support__composer-actions">
-            <Button variant="secondary" type="button" onClick={() => setIsCreateOpen(false)}>
-              Cancel
-            </Button>
-            <Button
-              variant="primary"
-              type="submit"
-              isLoading={createMutation.isPending}
-              disabled={subject.trim().length < 3 || !body.trim()}
-            >
-              Submit ticket
-            </Button>
-          </div>
-        </form>
+        </div>
       </Modal>
     </div>
   );

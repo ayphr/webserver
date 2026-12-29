@@ -43,7 +43,7 @@ function sizeBudgets(): Plugin {
 export default defineConfig({
   resolve: {
     alias: {
-      '@common': path.resolve(__dirname, 'common'),
+      '@common': path.resolve(import.meta.dirname, 'common'),
     },
   },
   plugins: [
