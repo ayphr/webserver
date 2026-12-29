@@ -15,13 +15,13 @@ import {
 import {
   IconAlertCircle,
   IconArrowLeft,
+  IconArrowUp,
   IconCircleCheck,
   IconCircleDashed,
   IconClock,
   IconFlag,
   IconLock,
   IconPaperclip,
-  IconSend,
   IconSparkles,
   IconTag,
   IconTrash,
@@ -427,11 +427,13 @@ export function TicketsPanel({ currentUserUuid, initialTicketId = null, onTicket
                       key={msg.id}
                       className={`ticket-view__comment${msg.isInternalNote ? ' ticket-view__comment--internal' : ''}`}
                     >
-                      <Avatar
-                        username={msg.authorUsername}
-                        avatarUrl={msg.authorAvatarUrl}
-                        size={26}
-                      />
+                      <div className="ticket-view__comment-avatar">
+                        <Avatar
+                          username={msg.authorUsername}
+                          avatarUrl={msg.authorAvatarUrl}
+                          size={22}
+                        />
+                      </div>
                       <div className="ticket-view__comment-content">
                         <div className="ticket-view__comment-header">
                           <span className="ticket-view__author-name">{msg.authorUsername}</span>
@@ -479,72 +481,39 @@ export function TicketsPanel({ currentUserUuid, initialTicketId = null, onTicket
                 </div>
               )}
 
-              <div className="ticket-view__composer">
-                <div className="ticket-view__composer-tabs" role="tablist" aria-label="Message visibility">
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={!isInternalNote}
-                    className={`ticket-view__composer-tab${!isInternalNote ? ' is-active' : ''}`}
-                    disabled={isClosed}
-                    onClick={() => setIsInternalNote(false)}
-                  >
-                    Reply to user
-                  </button>
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={isInternalNote}
-                    className={`ticket-view__composer-tab is-internal${isInternalNote ? ' is-active' : ''}`}
-                    onClick={() => setIsInternalNote(true)}
-                  >
-                    Internal note
-                  </button>
-                </div>
-
-                {isClosed && (
-                  <div className="ticket-view__inline-notice">
-                    <IconLock size={14} strokeWidth={1.5} />
-                    <span>Closed ticket — you can still add internal notes or edit properties.</span>
-                  </div>
-                )}
-
-                <textarea
-                  className="ticket-view__composer-input"
-                  placeholder={isInternalNote ? 'Write an internal note visible only to staff…' : 'Write a reply to the user (Markdown supported)…'}
-                  value={messageBody}
-                  onChange={(e) => setMessageBody(e.target.value)}
-                  disabled={messageMutation.isPending}
-                />
-
-                {pendingFiles.length > 0 && (
-                  <div className="ticket-view__composer-files">
-                    <div className="support__file-list">
-                      {pendingFiles.map((file, idx) => (
-                        <span key={`${file.name}-${idx}`} className="support__file-pill">
-                          <span>{file.name} ({formatBytes(file.size)})</span>
-                          <button
-                            type="button"
-                            className="support__file-remove"
-                            aria-label={`Remove ${file.name}`}
-                            onClick={() => setPendingFiles(pendingFiles.filter((_, i) => i !== idx))}
-                          >
-                            <IconX size={13} strokeWidth={1.5} />
-                          </button>
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {composerError && (
-                  <div className="ticket-view__composer-error">
-                    <p className="support__error" role="alert">{composerError}</p>
-                  </div>
-                )}
-
-                <div className="ticket-view__composer-footer">
-                  <div>
+              <div className={`ticket-view__composer${isInternalNote ? ' ticket-view__composer--internal' : ''}`}>
+                <div className="ticket-view__composer-row">
+                  <Avatar
+                    username={staffUsersQuery.data?.users.find((u) => u.uuid === currentUserUuid)?.username ?? 'Staff'}
+                    avatarUrl={staffUsersQuery.data?.users.find((u) => u.uuid === currentUserUuid)?.avatarUrl}
+                    size={22}
+                  />
+                  <textarea
+                    rows={1}
+                    className="ticket-view__composer-input"
+                    placeholder={isInternalNote ? 'Add an internal note (staff only)…' : 'Leave a comment…'}
+                    value={messageBody}
+                    onChange={(e) => setMessageBody(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && messageBody.trim() && !messageMutation.isPending) {
+                        e.preventDefault();
+                        messageMutation.mutate();
+                      }
+                    }}
+                    disabled={messageMutation.isPending}
+                  />
+                  <div className="ticket-view__composer-actions">
+                    <button
+                      type="button"
+                      className={`ticket-view__composer-icon${isInternalNote ? ' is-active' : ''}`}
+                      aria-label="Toggle internal note"
+                      aria-pressed={isInternalNote}
+                      title={isInternalNote ? 'Internal note (visible only to staff)' : 'Switch to internal note'}
+                      disabled={isClosed || messageMutation.isPending}
+                      onClick={() => setIsInternalNote((prev) => !prev)}
+                    >
+                      <IconLock size={15} strokeWidth={1.6} />
+                    </button>
                     <input
                       ref={fileRef}
                       type="file"
@@ -558,24 +527,53 @@ export function TicketsPanel({ currentUserUuid, initialTicketId = null, onTicket
                     />
                     <button
                       type="button"
-                      className="ticket-view__attach-btn"
+                      className="ticket-view__composer-icon"
+                      aria-label="Attach files"
+                      title="Attach files"
                       onClick={() => fileRef.current?.click()}
                       disabled={messageMutation.isPending}
                     >
-                      <IconPaperclip size={15} strokeWidth={1.5} />
-                      Attach
+                      <IconPaperclip size={16} strokeWidth={1.5} />
+                    </button>
+                    <button
+                      type="button"
+                      className={`ticket-view__send-btn${messageBody.trim() ? ' is-ready' : ''}`}
+                      aria-label={isInternalNote ? 'Save internal note' : 'Send reply'}
+                      disabled={!messageBody.trim() || messageMutation.isPending}
+                      onClick={() => messageMutation.mutate()}
+                    >
+                      <IconArrowUp size={15} strokeWidth={2} />
                     </button>
                   </div>
-                  <Button
-                    variant="primary"
-                    isLoading={messageMutation.isPending}
-                    disabled={!messageBody.trim() || messageMutation.isPending}
-                    onClick={() => messageMutation.mutate()}
-                  >
-                    <IconSend size={14} strokeWidth={1.75} />
-                    {isInternalNote ? 'Save note' : 'Reply'}
-                  </Button>
                 </div>
+                {(isInternalNote || pendingFiles.length > 0 || composerError) && (
+                  <div className="ticket-view__composer-meta">
+                    {isInternalNote && (
+                      <span className="ticket-view__composer-hint">
+                        <IconLock size={11} strokeWidth={1.75} />
+                        {isClosed ? 'Closed ticket — internal notes only' : 'Internal note — visible only to staff'}
+                      </span>
+                    )}
+                    {pendingFiles.length > 0 && (
+                      <div className="support__file-list">
+                        {pendingFiles.map((file, idx) => (
+                          <span key={`${file.name}-${idx}`} className="support__file-pill">
+                            <span>{file.name} ({formatBytes(file.size)})</span>
+                            <button
+                              type="button"
+                              className="support__file-remove"
+                              aria-label={`Remove ${file.name}`}
+                              onClick={() => setPendingFiles(pendingFiles.filter((_, i) => i !== idx))}
+                            >
+                              <IconX size={13} strokeWidth={1.5} />
+                            </button>
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                    {composerError && <p className="support__error" role="alert">{composerError}</p>}
+                  </div>
+                )}
               </div>
             </div>
 
@@ -585,32 +583,34 @@ export function TicketsPanel({ currentUserUuid, initialTicketId = null, onTicket
                 <div className="ticket-view__props">
                   <div className="ticket-view__prop ticket-view__prop--interactive">
                     {renderStatusIcon(ticket.status)}
-                    <select
+                    <Select
+                      fullWidth
                       aria-label="Status"
                       className="ticket-view__prop-select"
                       value={ticket.status}
                       disabled={isClosed || updateMutation.isPending}
                       onChange={(e) => updateMutation.mutate({ status: e.target.value as SupportTicketStatus })}
-                    >
-                      {(['open', 'pending_staff', 'pending_user', 'closed'] as const).map((s) => (
-                        <option key={s} value={s}>{SUPPORT_TICKET_STATUS_NAMES[s]}</option>
-                      ))}
-                    </select>
+                      options={(['open', 'pending_staff', 'pending_user', 'closed'] as const).map((s) => ({
+                        value: s,
+                        label: SUPPORT_TICKET_STATUS_NAMES[s],
+                      }))}
+                    />
                   </div>
 
                   <div className="ticket-view__prop ticket-view__prop--interactive">
                     {renderPriorityIcon(ticket.priority)}
-                    <select
+                    <Select
+                      fullWidth
                       aria-label="Priority"
                       className="ticket-view__prop-select"
                       value={ticket.priority}
                       disabled={updateMutation.isPending}
                       onChange={(e) => updateMutation.mutate({ priority: e.target.value as SupportTicketPriority })}
-                    >
-                      {(['urgent', 'high', 'normal', 'low'] as const).map((p) => (
-                        <option key={p} value={p}>{SUPPORT_TICKET_PRIORITY_NAMES[p]}</option>
-                      ))}
-                    </select>
+                      options={(['urgent', 'high', 'normal', 'low'] as const).map((p) => ({
+                        value: p,
+                        label: SUPPORT_TICKET_PRIORITY_NAMES[p],
+                      }))}
+                    />
                   </div>
 
                   {planLabel && (
@@ -634,18 +634,15 @@ export function TicketsPanel({ currentUserUuid, initialTicketId = null, onTicket
                     ) : (
                       <IconUserCircle size={16} strokeWidth={1.5} className="ticket-view__prop-icon" />
                     )}
-                    <select
+                    <Select
+                      fullWidth
                       aria-label="Assignee"
                       className="ticket-view__prop-select"
                       value={ticket.assigneeUuid ?? ''}
                       disabled={updateMutation.isPending}
                       onChange={(e) => updateMutation.mutate({ assigneeUuid: e.target.value || null })}
-                    >
-                      <option value="">Unassigned</option>
-                      {staffOptions.map((opt) => (
-                        <option key={opt.value} value={opt.value}>{opt.label}</option>
-                      ))}
-                    </select>
+                      options={[{ value: '', label: 'Unassigned' }, ...staffOptions]}
+                    />
                   </div>
                 </div>
               </div>

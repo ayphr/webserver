@@ -13,6 +13,7 @@ import {
 import {
   IconAlertCircle,
   IconArrowLeft,
+  IconArrowUp,
   IconCircleCheck,
   IconCircleDashed,
   IconClock,
@@ -20,7 +21,6 @@ import {
   IconLock,
   IconPaperclip,
   IconPlus,
-  IconSend,
   IconSparkles,
   IconUserCircle,
   IconX,
@@ -302,11 +302,13 @@ export function SupportPanel({ initialTicketId = null, onTicketChange }: Props) 
                 <div className="ticket-view__timeline">
                   {replies.map((msg) => (
                     <div key={msg.id} className="ticket-view__comment">
-                      <Avatar
-                        username={msg.authorUsername}
-                        avatarUrl={msg.authorAvatarUrl}
-                        size={26}
-                      />
+                      <div className="ticket-view__comment-avatar">
+                        <Avatar
+                          username={msg.authorUsername}
+                          avatarUrl={msg.authorAvatarUrl}
+                          size={22}
+                        />
+                      </div>
                       <div className="ticket-view__comment-content">
                         <div className="ticket-view__comment-header">
                           <span className="ticket-view__author-name">{msg.authorUsername}</span>
@@ -356,39 +358,27 @@ export function SupportPanel({ initialTicketId = null, onTicketChange }: Props) 
                 </div>
               ) : (
                 <div className="ticket-view__composer">
-                  <textarea
-                    className="ticket-view__composer-input"
-                    placeholder="Write a reply (Markdown supported)…"
-                    value={replyBody}
-                    onChange={(e) => setReplyBody(e.target.value)}
-                    disabled={replyMutation.isPending}
-                  />
-                  {replyFiles.length > 0 && (
-                    <div className="ticket-view__composer-files">
-                      <div className="support__file-list">
-                        {replyFiles.map((file, idx) => (
-                          <span key={`${file.name}-${idx}`} className="support__file-pill">
-                            <span>{file.name} ({formatBytes(file.size)})</span>
-                            <button
-                              type="button"
-                              className="support__file-remove"
-                              aria-label={`Remove ${file.name}`}
-                              onClick={() => setReplyFiles(replyFiles.filter((_, i) => i !== idx))}
-                            >
-                              <IconX size={13} strokeWidth={1.5} />
-                            </button>
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                  {replyError && (
-                    <div className="ticket-view__composer-error">
-                      <p className="support__error" role="alert">{replyError}</p>
-                    </div>
-                  )}
-                  <div className="ticket-view__composer-footer">
-                    <div className="support__toolbar-group">
+                  <div className="ticket-view__composer-row">
+                    <Avatar
+                      username={ticket.userUsername}
+                      avatarUrl={ticket.userAvatarUrl}
+                      size={22}
+                    />
+                    <textarea
+                      rows={1}
+                      className="ticket-view__composer-input"
+                      placeholder="Leave a comment…"
+                      value={replyBody}
+                      onChange={(e) => setReplyBody(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && replyBody.trim() && !replyMutation.isPending) {
+                          e.preventDefault();
+                          replyMutation.mutate();
+                        }
+                      }}
+                      disabled={replyMutation.isPending}
+                    />
+                    <div className="ticket-view__composer-actions">
                       <input
                         ref={replyFileRef}
                         type="file"
@@ -402,27 +392,47 @@ export function SupportPanel({ initialTicketId = null, onTicketChange }: Props) 
                       />
                       <button
                         type="button"
-                        className="ticket-view__attach-btn"
+                        className="ticket-view__composer-icon"
+                        aria-label="Attach files"
+                        title={`Attach files (${formatBytes(bytesUsed)} / ${formatBytes(SUPPORT_ATTACHMENT_MAX_TICKET_BYTES)} used)`}
                         onClick={() => replyFileRef.current?.click()}
                         disabled={replyMutation.isPending}
                       >
-                        <IconPaperclip size={15} strokeWidth={1.5} />
-                        Attach
+                        <IconPaperclip size={16} strokeWidth={1.5} />
                       </button>
-                      <span className="support__label">
-                        {formatBytes(bytesUsed)} / {formatBytes(SUPPORT_ATTACHMENT_MAX_TICKET_BYTES)}
-                      </span>
+                      <button
+                        type="button"
+                        className={`ticket-view__send-btn${replyBody.trim() ? ' is-ready' : ''}`}
+                        aria-label="Send reply"
+                        disabled={!replyBody.trim() || replyMutation.isPending}
+                        onClick={() => replyMutation.mutate()}
+                      >
+                        <IconArrowUp size={15} strokeWidth={2} />
+                      </button>
                     </div>
-                    <Button
-                      variant="primary"
-                      isLoading={replyMutation.isPending}
-                      disabled={!replyBody.trim() || replyMutation.isPending}
-                      onClick={() => replyMutation.mutate()}
-                    >
-                      <IconSend size={14} strokeWidth={1.75} />
-                      Reply
-                    </Button>
                   </div>
+                  {(replyFiles.length > 0 || replyError) && (
+                    <div className="ticket-view__composer-meta">
+                      {replyFiles.length > 0 && (
+                        <div className="support__file-list">
+                          {replyFiles.map((file, idx) => (
+                            <span key={`${file.name}-${idx}`} className="support__file-pill">
+                              <span>{file.name} ({formatBytes(file.size)})</span>
+                              <button
+                                type="button"
+                                className="support__file-remove"
+                                aria-label={`Remove ${file.name}`}
+                                onClick={() => setReplyFiles(replyFiles.filter((_, i) => i !== idx))}
+                              >
+                                <IconX size={13} strokeWidth={1.5} />
+                              </button>
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                      {replyError && <p className="support__error" role="alert">{replyError}</p>}
+                    </div>
+                  )}
                 </div>
               )}
             </div>
