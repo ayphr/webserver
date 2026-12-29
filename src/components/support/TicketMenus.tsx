@@ -226,6 +226,7 @@ export function LabelsMenu<T extends string>({
   const id = useId();
   const menuId = `${id}-labels`;
   const [isOpen, setIsOpen] = useState(false);
+  const [highlightedIndex, setHighlightedIndex] = useState(0);
   const [menuPos, setMenuPos] = useState<{ top: number; left: number; openUp: boolean } | null>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -329,8 +330,9 @@ export function LabelsMenu<T extends string>({
               bottom: menuPos.openUp ? window.innerHeight - menuPos.top : undefined,
             }}
           >
-            {options.map((option) => {
+            {options.map((option, idx) => {
               const isSelected = selected.includes(option.value);
+              const isHighlighted = idx === highlightedIndex;
               return (
                 <button
                   key={option.value}
@@ -338,8 +340,9 @@ export function LabelsMenu<T extends string>({
                   role="menuitemcheckbox"
                   aria-checked={isSelected}
                   disabled={disabled}
-                  className={`select-menu__option${isSelected ? ' select-menu__option--selected' : ''}`}
+                  className={`select-menu__option${isSelected ? ' select-menu__option--selected' : ''}${isHighlighted ? ' select-menu__option--highlighted' : ''}`}
                   onClick={() => onToggle(option.value)}
+                  onMouseEnter={() => setHighlightedIndex(idx)}
                 >
                   <span className="select-menu__label" style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
                     <span className="ticket-view__label-dot" style={{ opacity: isSelected ? 1 : 0.45 }} />
