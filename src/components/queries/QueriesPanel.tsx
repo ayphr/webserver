@@ -1231,7 +1231,7 @@ export const QueriesPanel = ({ user, credits, onCreditsChange, onNavigate, onSav
                         aria-label="Search results"
                         className="queries-panel__search-input"
                         type="search"
-                        placeholder="Search rows"
+                        placeholder="Search rows…"
                         value={search}
                         onChange={(event) => handleSearchChange(event.target.value)}
                       />

@@ -60,6 +60,12 @@ export function PropertyMenu({
 
   useEffect(() => {
     if (!isOpen) return;
+    const optionEl = menuRef.current?.querySelectorAll<HTMLElement>('[role="option"]')[highlightedIndex];
+    optionEl?.scrollIntoView({ block: 'nearest' });
+  }, [isOpen, highlightedIndex]);
+
+  useEffect(() => {
+    if (!isOpen) return;
     const handlePointerDown = (e: MouseEvent) => {
       const target = e.target as Node;
       if (triggerRef.current?.contains(target) || menuRef.current?.contains(target)) return;
@@ -168,30 +174,32 @@ export function PropertyMenu({
               bottom: menuPos.openUp ? window.innerHeight - menuPos.top : undefined,
             }}
           >
-            {options.map((option, idx) => {
-              const isSelected = option.value === value;
-              const isHighlighted = idx === highlightedIndex;
-              return (
-                <button
-                  key={option.value}
-                  type="button"
-                  role="option"
-                  aria-selected={isSelected}
-                  className={`select-menu__option${isSelected ? ' select-menu__option--selected' : ''}${isHighlighted ? ' select-menu__option--highlighted' : ''}`}
-                  onMouseEnter={() => setHighlightedIndex(idx)}
-                  onClick={() => {
-                    setIsOpen(false);
-                    if (option.value !== value) onSelect(option.value);
-                    triggerRef.current?.focus();
-                  }}
-                >
-                  <span className="select-menu__label">{option.label}</span>
-                  {isSelected && (
-                    <IconCheck size={14} strokeWidth={1.75} className="select-menu__check" aria-hidden="true" />
-                  )}
-                </button>
-              );
-            })}
+            <div className="select-menu__list">
+              {options.map((option, idx) => {
+                const isSelected = option.value === value;
+                const isHighlighted = idx === highlightedIndex;
+                return (
+                  <button
+                    key={option.value}
+                    type="button"
+                    role="option"
+                    aria-selected={isSelected}
+                    className={`select-menu__option${isSelected ? ' select-menu__option--selected' : ''}${isHighlighted ? ' select-menu__option--highlighted' : ''}`}
+                    onMouseEnter={() => setHighlightedIndex(idx)}
+                    onClick={() => {
+                      setIsOpen(false);
+                      if (option.value !== value) onSelect(option.value);
+                      triggerRef.current?.focus();
+                    }}
+                  >
+                    <span className="select-menu__label">{option.label}</span>
+                    {isSelected && (
+                      <IconCheck size={14} strokeWidth={1.75} className="select-menu__check" aria-hidden="true" />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
           </div>,
           document.body,
         )}
@@ -240,6 +248,12 @@ export function LabelsMenu<T extends string>({
     if (!isOpen) return;
     updatePosition();
   }, [isOpen, updatePosition]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const optionEl = menuRef.current?.querySelectorAll<HTMLElement>('[role="option"]')[highlightedIndex];
+    optionEl?.scrollIntoView({ block: 'nearest' });
+  }, [isOpen, highlightedIndex]);
 
   useEffect(() => {
     if (!isOpen) return;

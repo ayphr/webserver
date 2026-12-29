@@ -40,6 +40,7 @@ import {
   Input,
   Pagination,
   Select,
+  SkeletonRows,
   useBulkSelection,
 } from '../common';
 import '../common/Tabs.css';
@@ -529,16 +530,17 @@ export function TicketsPanel({ currentUserUuid, initialTicketId = null, onTicket
                 )}
 
                 <div className={`ticket-view__composer${isInternalNote ? ' ticket-view__composer--internal' : ''}`}>
-                  <div className="ticket-view__composer-row">
-                    <Avatar
-                      username={staffUsersQuery.data?.users.find((u) => u.uuid === currentUserUuid)?.username ?? 'Staff'}
-                      avatarUrl={staffUsersQuery.data?.users.find((u) => u.uuid === currentUserUuid)?.avatarUrl}
-                      size={22}
-                    />
-                    <textarea
-                      rows={1}
-                      className="ticket-view__composer-input"
-                      placeholder={isInternalNote ? 'Add an internal note (staff only)…' : 'Leave a comment…'}
+            <div className="ticket-view__composer-row">
+              <Avatar
+                username={currentStaff?.username ?? 'Staff'}
+                avatarUrl={currentStaff?.avatarUrl}
+                size={22}
+              />
+              <textarea
+                rows={1}
+                className="ticket-view__composer-input"
+                aria-label={isInternalNote ? 'Internal note' : 'Comment'}
+                placeholder={isInternalNote ? 'Add an internal note (staff only)…' : 'Leave a comment…'}
                       value={messageBody}
                       onChange={(e) => setMessageBody(e.target.value)}
                       onKeyDown={(e) => {
@@ -581,12 +583,13 @@ export function TicketsPanel({ currentUserUuid, initialTicketId = null, onTicket
                         onClick={() => fileRef.current?.click()}
                         disabled={messageMutation.isPending}
                       >
-                        <IconPaperclip size={16} strokeWidth={1.5} />
+                        <IconPaperclip size={16} strokeWidth={1.5} aria-hidden="true" />
                       </button>
                       <button
                         type="button"
                         className={`ticket-view__send-btn${messageBody.trim() ? ' is-ready' : ''}${isInternalNote ? ' is-internal' : ''}`}
                         aria-label={isInternalNote ? 'Save internal note' : 'Send reply'}
+                        title={isInternalNote ? 'Save internal note (⌘/Ctrl+Enter)' : 'Send reply (⌘/Ctrl+Enter)'}
                         disabled={!messageBody.trim() || messageMutation.isPending}
                         onClick={() => messageMutation.mutate()}
                       >
@@ -788,6 +791,7 @@ export function TicketsPanel({ currentUserUuid, initialTicketId = null, onTicket
       <div className="support__toolbar">
         <div className="support__search">
           <Input
+            aria-label="Search tickets"
             placeholder="Search #number, subject, or user…"
             value={search}
             onChange={(e) => {
@@ -855,9 +859,25 @@ export function TicketsPanel({ currentUserUuid, initialTicketId = null, onTicket
       )}
 
       {listQuery.isLoading ? (
-        <div className="support__empty">Loading tickets…</div>
+        <SkeletonRows count={5} height={64} />
       ) : tickets.length === 0 ? (
-        <div className="support__empty">No tickets match this filter.</div>
+        <div className="support__empty">
+          <span>No tickets match this filter.</span>
+          {(search || labelFilter || priorityFilter) && (
+            <Button
+              variant="secondary"
+              type="button"
+              onClick={() => {
+                setSearch('');
+                setLabelFilter('');
+                setPriorityFilter('');
+                setPage(1);
+              }}
+            >
+              Clear filters
+            </Button>
+          )}
+        </div>
       ) : (
         <>
           <div className="support__list">
@@ -867,8 +887,16 @@ export function TicketsPanel({ currentUserUuid, initialTicketId = null, onTicket
               return (
                 <div
                   key={ticket.id}
+                  role="button"
+                  tabIndex={0}
                   className={`support__row support__row--clickable${isSelected ? ' support__row--selected' : ''}`}
                   onClick={() => selectTicket(ticket.id)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      selectTicket(ticket.id);
+                    }
+                  }}
                 >
                   {view !== 'closed' && (
                     <div onClick={(e) => e.stopPropagation()}>

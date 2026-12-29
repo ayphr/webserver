@@ -938,7 +938,7 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, headerActionsEl 
                   setDeviceSearch(event.target.value);
                   setDevicePage(1);
                 }}
-                placeholder="Search by name, serial, location or owner"
+                placeholder="Search by name, serial, location or owner…"
                 aria-label="Search devices"
               />
             </div>

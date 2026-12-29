@@ -267,28 +267,30 @@ export const Select = ({
               bottom: menuPos.openUp ? window.innerHeight - menuPos.top : undefined,
             }}
           >
-            {resolvedOptions.map((option, idx) => {
-              const isSelected = option.value === stringValue;
-              const isHighlighted = idx === highlightedIndex;
-              return (
-                <button
-                  key={`${option.value}-${idx}`}
-                  id={`${listboxId}-opt-${idx}`}
-                  type="button"
-                  role="option"
-                  aria-selected={isSelected}
-                  disabled={option.disabled}
-                  className={`select-menu__option ${isSelected ? 'select-menu__option--selected' : ''} ${isHighlighted ? 'select-menu__option--highlighted' : ''}`}
-                  onMouseEnter={() => setHighlightedIndex(idx)}
-                  onClick={() => !option.disabled && commitValue(option.value)}
-                >
-                  <span className="select-menu__label">{option.label}</span>
-                  {isSelected && (
-                    <IconCheck size={14} strokeWidth={1.75} className="select-menu__check" aria-hidden="true" />
-                  )}
-                </button>
-              );
-            })}
+            <div className="select-menu__list">
+              {resolvedOptions.map((option, idx) => {
+                const isSelected = option.value === stringValue;
+                const isHighlighted = idx === highlightedIndex;
+                return (
+                  <button
+                    key={`${option.value}-${idx}`}
+                    id={`${listboxId}-opt-${idx}`}
+                    type="button"
+                    role="option"
+                    aria-selected={isSelected}
+                    disabled={option.disabled}
+                    className={`select-menu__option ${isSelected ? 'select-menu__option--selected' : ''} ${isHighlighted ? 'select-menu__option--highlighted' : ''}`}
+                    onMouseEnter={() => setHighlightedIndex(idx)}
+                    onClick={() => !option.disabled && commitValue(option.value)}
+                  >
+                    <span className="select-menu__label">{option.label}</span>
+                    {isSelected && (
+                      <IconCheck size={14} strokeWidth={1.75} className="select-menu__check" aria-hidden="true" />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
           </div>,
           document.body,
         )}

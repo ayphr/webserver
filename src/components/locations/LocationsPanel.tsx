@@ -730,7 +730,7 @@ export const LocationsPanel = ({
                 setSearch(event.target.value);
                 setLocationPage(1);
               }}
-              placeholder="Search locations"
+              placeholder="Search locations…"
               aria-label="Search locations"
             />
           </div>
@@ -1147,7 +1147,7 @@ export const LocationsPanel = ({
                     type="search"
                     value={assignSearch}
                     onChange={(event) => setAssignSearch(event.target.value)}
-                    placeholder="Filter devices"
+                    placeholder="Filter devices…"
                     aria-label="Filter devices to assign"
                     fullWidth
                   />

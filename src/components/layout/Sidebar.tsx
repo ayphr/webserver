@@ -559,7 +559,7 @@ export const Sidebar: React.FC<Props> = ({
           ref={searchInputRef}
           type="search"
           className="n-sidebar__search-input"
-          placeholder="Search"
+          placeholder="Search…"
           value={searchQuery}
           onChange={(event) => {
             setSearchQuery(event.target.value);

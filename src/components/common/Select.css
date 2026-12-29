@@ -107,6 +107,15 @@
 
 .select-menu {
   z-index: calc(var(--z-modal) + var(--z-overlay));
+  padding: 1px;
+  overflow: hidden;
+  border-radius: var(--radius-md, 10px);
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--modal-shadow, 0 18px 48px rgba(0, 0, 0, 0.6));
+}
+
+.select-menu__list {
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -114,13 +123,10 @@
   max-height: 248px;
   overflow-y: auto;
   overflow-x: hidden;
-  border-radius: var(--radius-md, 10px);
-  background-color: var(--bg-surface, var(--bg-surface));
-  border: 1px solid var(--border-strong, var(--border-strong));
-  box-shadow: var(--modal-shadow, 0 18px 48px rgba(0, 0, 0, 0.6));
+  overscroll-behavior: contain;
 }
 
-.select-menu--scroll-x {
+.select-menu--scroll-x .select-menu__list {
   overflow-x: auto;
 }
 
@@ -145,7 +151,7 @@
   border: 0;
   border-radius: var(--radius-control);
   background: transparent;
-  color: var(--text-secondary, var(--text-secondary));
+  color: var(--text-secondary);
   font-family: var(--font-family-base);
   font-size: 13px;
   font-weight: 400;
@@ -157,7 +163,7 @@
 
 .select-menu__option:hover:not(:disabled),
 .select-menu__option--highlighted:not(:disabled) {
-  background-color: var(--surface-active-subtle, var(--surface-active-subtle));
+  background-color: var(--surface-active-subtle);
   color: var(--text-primary, var(--text-primary));
 }
 

@@ -27,7 +27,7 @@ import {
 } from '@tabler/icons-react';
 import { api } from '../../lib/api';
 import { queryKeys } from '../../lib/query/keys';
-import { Avatar, Button, ConfirmDialog, Input, Modal, Pagination } from '../common';
+import { Avatar, Button, ConfirmDialog, Input, Modal, Pagination, SkeletonRows } from '../common';
 import '../common/Tabs.css';
 import { NotificationMarkdown } from '../notifications/NotificationMarkdown';
 import {
@@ -588,7 +588,7 @@ export function SupportPanel({ initialTicketId = null, onTicketChange }: Props) 
       )}
 
       {listQuery.isLoading ? (
-        <div className="support__empty">Loading tickets…</div>
+        <SkeletonRows count={4} height={64} />
       ) : tickets.length === 0 ? (
         <div className="support__empty">
           {statusTab === 'open'

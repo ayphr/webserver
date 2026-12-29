@@ -158,7 +158,7 @@ export function TeamAuditPanel() {
             aria-label="Filter audit log"
             className="team-panel__audit-search-input"
             type="search"
-            placeholder="Search actor, target, or action"
+            placeholder="Search actor, target, or action…"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
           />

@@ -874,7 +874,7 @@ export const AssistantSidebar = ({
               className="sidebar-list__edit assistant-sidebar__search-input"
               type="text"
               value={query}
-              placeholder="Search chats"
+              placeholder="Search chats…"
               aria-label="Search chats"
               autoComplete="off"
               onChange={(event) => setQuery(event.target.value)}

@@ -166,6 +166,7 @@ export function TicketThreadCard({
             <textarea
               rows={1}
               className="ticket-view__composer-input"
+              aria-label={isInternal ? 'Internal reply' : 'Reply'}
               placeholder={isInternal ? 'Leave an internal reply…' : 'Leave a reply…'}
               value={body}
               disabled={isSending}
@@ -197,12 +198,13 @@ export function TicketThreadCard({
                 disabled={isSending}
                 onClick={() => fileRef.current?.click()}
               >
-                <IconPaperclip size={15} strokeWidth={1.5} />
+                <IconPaperclip size={15} strokeWidth={1.5} aria-hidden="true" />
               </button>
               <button
                 type="button"
                 className={`ticket-view__send-btn${body.trim() ? ' is-ready' : ''}${isInternal ? ' is-internal' : ''}`}
                 aria-label={isInternal ? 'Send internal reply' : 'Send reply'}
+                title={isInternal ? 'Send internal reply (⌘/Ctrl+Enter)' : 'Send reply (⌘/Ctrl+Enter)'}
                 disabled={!body.trim() || isSending}
                 onClick={() => void submit()}
               >
