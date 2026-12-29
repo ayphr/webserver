@@ -11,7 +11,8 @@ export type NotificationType =
   | 'appeal'
   | 'subscription'
   | 'assistant_task'
-  | 'system';
+  | 'system'
+  | 'support';
 
 /** Notification types users can mute. Mandatory types are always sent. */
 export const CONFIGURABLE_NOTIFICATION_TYPES = [
@@ -29,6 +30,7 @@ export const MANDATORY_NOTIFICATION_TYPES = [
   'punishment',
   'appeal',
   'subscription',
+  'support',
 ] as const satisfies readonly NotificationType[];
 
 /** All notification types, for validation and display. */

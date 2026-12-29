@@ -44,6 +44,8 @@ export type PlanFeatures = {
   /** Maximum number of automated report schedules per team. */
   maxAutomatedReports: number;
   dataFillMaxPoints: number;
+  /** Support queue priority for paid plans (Pro = high, Business = urgent). */
+  supportPriority: 'normal' | 'high' | 'urgent';
 };
 
 export const PLAN_FEATURES: Record<PlanTier, PlanFeatures> = {
@@ -65,6 +67,7 @@ export const PLAN_FEATURES: Record<PlanTier, PlanFeatures> = {
     automatedReports: false,
     maxAutomatedReports: 0,
     dataFillMaxPoints: 1000,
+    supportPriority: 'normal',
   },
   plus: {
     sharedMaxDataPointsPerUser: 500_000,
@@ -84,6 +87,7 @@ export const PLAN_FEATURES: Record<PlanTier, PlanFeatures> = {
     automatedReports: false,
     maxAutomatedReports: 0,
     dataFillMaxPoints: 10_000,
+    supportPriority: 'normal',
   },
   pro: {
     sharedMaxDataPointsPerUser: 10_000_000,
@@ -103,6 +107,7 @@ export const PLAN_FEATURES: Record<PlanTier, PlanFeatures> = {
     automatedReports: true,
     maxAutomatedReports: 3,
     dataFillMaxPoints: 500_000,
+    supportPriority: 'high',
   },
   business: {
     sharedMaxDataPointsPerUser: 50_000_000,
@@ -124,5 +129,6 @@ export const PLAN_FEATURES: Record<PlanTier, PlanFeatures> = {
     automatedReports: true,
     maxAutomatedReports: 10,
     dataFillMaxPoints: 5_000_000,
+    supportPriority: 'urgent',
   },
 };

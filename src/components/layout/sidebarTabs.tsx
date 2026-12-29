@@ -7,6 +7,7 @@ import {
   IconCoin,
   IconDatabase,
   IconLayoutGrid,
+  IconLifebuoy,
   IconMapPin,
   IconMessage,
   IconPlaceholder,
@@ -15,6 +16,7 @@ import {
   IconShieldLock,
   IconSparkle2,
   IconTerminal2,
+  IconTicket,
   IconUser,
   IconUsers,
   IconUsersGroup,
@@ -40,11 +42,13 @@ export const ACCOUNT_NAV_TABS: SidebarTabItem[] = [
   { id: 'settings', name: 'Settings' },
   { id: 'notifications', name: 'Notifications' },
   { id: 'credits', name: 'Credits' },
+  { id: 'support', name: 'Support' },
 ];
 
 export const STAFF_SIDEBAR_TABS: SidebarTabItem[] = [
   { id: 'users', name: 'Users' },
   { id: 'appeals', name: 'Appeals' },
+  { id: 'tickets', name: 'Tickets' },
   { id: 'controls', name: 'Controls' },
 ];
 
@@ -103,6 +107,10 @@ export function sidebarIconFor(id: string) {
       return <IconBell size={16} strokeWidth={1.5} />;
     case 'credits':
       return <IconCoin size={16} strokeWidth={1.5} />;
+    case 'support':
+      return <IconLifebuoy size={16} strokeWidth={1.5} />;
+    case 'tickets':
+      return <IconTicket size={16} strokeWidth={1.5} />;
     default:
       return <IconPlaceholder size={16} strokeWidth={1.5} />;
   }

@@ -2,7 +2,7 @@ import { Collection, Db, type Document } from 'mongodb';
 import { createLogger } from '../logger';
 export * from '../../env';
 import { recordMongoOperation } from '../metrics';
-import { type DataPoint, type Device, type DeviceLog, type Location, type SavedForecastRecord, type SavedQueryRecord, type ForecastPresetRecord, type ForecastThresholdRuleRecord, type Punishment, type Session, type User, type Team, type TeamAuditLog, type TeamInvite, type TeamMonthlyRollup, type Appeal, type UserNotification, type Integration, type DeviceAlert, type DeviceUploadToken, type AssistantMessage, type AssistantMode, type AssistantState, type NotificationPreferences, type PushSubscriptionInput, type CreditTransaction, type PublishedPolicyKey } from '@common';
+import { type DataPoint, type Device, type DeviceLog, type Location, type SavedForecastRecord, type SavedQueryRecord, type ForecastPresetRecord, type ForecastThresholdRuleRecord, type Punishment, type Session, type User, type Team, type TeamAuditLog, type TeamInvite, type TeamMonthlyRollup, type Appeal, type SupportTicket, type UserNotification, type Integration, type DeviceAlert, type DeviceUploadToken, type AssistantMessage, type AssistantMode, type AssistantState, type NotificationPreferences, type PushSubscriptionInput, type CreditTransaction, type PublishedPolicyKey } from '@common';
 
 import {
   DATA_POINTS_COLLECTION,
@@ -43,6 +43,10 @@ import {
   TEAM_MONTHLY_STATS_COLLECTION,
   CREDIT_TRANSACTIONS_COLLECTION,
   APPEALS_COLLECTION,
+  SUPPORT_TICKETS_COLLECTION,
+  SUPPORT_TICKET_MESSAGES_COLLECTION,
+  SUPPORT_TICKET_ATTACHMENTS_COLLECTION,
+  SUPPORT_COUNTERS_COLLECTION,
   RATE_LIMITS_COLLECTION,
   PASSKEYS_COLLECTION,
   WEBAUTHN_CHALLENGES_COLLECTION,
@@ -201,6 +205,10 @@ export interface Collections {
   creditTransactions: Collection<CreditTransaction>;
   teamInvites: Collection<TeamInvite>;
   appeals: Collection<Appeal>;
+  supportTickets: Collection<SupportTicket>;
+  supportTicketMessages: Collection<SupportTicketMessageDocument>;
+  supportTicketAttachments: Collection<SupportTicketAttachmentDocument>;
+  supportCounters: Collection<SupportCounterDocument>;
   notifications: Collection<UserNotification>;
   notificationPreferences: Collection<NotificationPreferencesDocument>;
   pushSubscriptions: Collection<PushSubscriptionDocument>;
@@ -290,6 +298,36 @@ export type AssistantStateDocument = AssistantState & {
   userUuid: string;
   updatedAt: Date;
   streamResults?: Record<string, StreamResultRecord>;
+};
+
+export type SupportTicketMessageDocument = {
+  id: string;
+  ticketId: string;
+  authorUuid: string;
+  authorUsername: string;
+  authorRole: 'user' | 'staff';
+  body: string;
+  isInternalNote: boolean;
+  attachmentIds: string[];
+  createdAt: Date;
+};
+
+export type SupportTicketAttachmentDocument = {
+  id: string;
+  ticketId: string;
+  messageId?: string;
+  uploadedByUuid: string;
+  name: string;
+  mimeType: string;
+  size: number;
+  objectName: string;
+  deletedAt?: Date | null;
+  createdAt: Date;
+};
+
+export type SupportCounterDocument = {
+  _id: string;
+  seq: number;
 };
 
 export type AssistantAttachmentDocument = {
@@ -548,6 +586,10 @@ export async function setupCollections(db: Db): Promise<Collections> {
     creditTransactions: db.collection<CreditTransaction>(CREDIT_TRANSACTIONS_COLLECTION),
     teamInvites: db.collection<TeamInvite>(TEAM_INVITES_COLLECTION),
     appeals: db.collection<Appeal>(APPEALS_COLLECTION),
+    supportTickets: db.collection<SupportTicket>(SUPPORT_TICKETS_COLLECTION),
+    supportTicketMessages: db.collection<SupportTicketMessageDocument>(SUPPORT_TICKET_MESSAGES_COLLECTION),
+    supportTicketAttachments: db.collection<SupportTicketAttachmentDocument>(SUPPORT_TICKET_ATTACHMENTS_COLLECTION),
+    supportCounters: db.collection<SupportCounterDocument>(SUPPORT_COUNTERS_COLLECTION),
     notifications: db.collection<UserNotification>(NOTIFICATIONS_COLLECTION),
     notificationPreferences: db.collection<NotificationPreferencesDocument>(NOTIFICATION_PREFERENCES_COLLECTION),
     pushSubscriptions: db.collection<PushSubscriptionDocument>(PUSH_SUBSCRIPTIONS_COLLECTION),
@@ -656,6 +698,16 @@ export async function setupCollections(db: Db): Promise<Collections> {
     // One appeal per punishment: backs the check in createAppeal.
     [APPEALS_COLLECTION, () => cols.appeals.createIndex({ punishmentId: 1 }, { unique: true })],
     [APPEALS_COLLECTION, () => cols.appeals.createIndex({ status: 1, createdAt: -1 })],
+    [SUPPORT_TICKETS_COLLECTION, () => cols.supportTickets.createIndex({ id: 1 }, { unique: true })],
+    [SUPPORT_TICKETS_COLLECTION, () => cols.supportTickets.createIndex({ ticketNumber: 1 }, { unique: true })],
+    [SUPPORT_TICKETS_COLLECTION, () => cols.supportTickets.createIndex({ userUuid: 1, lastMessageAt: -1 })],
+    [SUPPORT_TICKETS_COLLECTION, () => cols.supportTickets.createIndex({ status: 1, assigneeUuid: 1, priorityRank: -1, lastMessageAt: -1 })],
+    [SUPPORT_TICKETS_COLLECTION, () => cols.supportTickets.createIndex({ triagedAt: 1, status: 1, priorityRank: -1, createdAt: 1 })],
+    [SUPPORT_TICKETS_COLLECTION, () => cols.supportTickets.createIndex({ status: 1, closedAt: 1, attachmentsPurgedAt: 1 })],
+    [SUPPORT_TICKET_MESSAGES_COLLECTION, () => cols.supportTicketMessages.createIndex({ id: 1 }, { unique: true })],
+    [SUPPORT_TICKET_MESSAGES_COLLECTION, () => cols.supportTicketMessages.createIndex({ ticketId: 1, createdAt: 1 })],
+    [SUPPORT_TICKET_ATTACHMENTS_COLLECTION, () => cols.supportTicketAttachments.createIndex({ id: 1 }, { unique: true })],
+    [SUPPORT_TICKET_ATTACHMENTS_COLLECTION, () => cols.supportTicketAttachments.createIndex({ ticketId: 1, createdAt: 1 })],
     [INTEGRATIONS_COLLECTION, () => cols.integrations.createIndex({ id: 1 }, { unique: true })],
     [INTEGRATIONS_COLLECTION, () => cols.integrations.createIndex({ teamId: 1, createdAt: -1 })],
     [TEAMS_COLLECTION, () => cols.teams.createIndex({ id: 1 }, { unique: true })],

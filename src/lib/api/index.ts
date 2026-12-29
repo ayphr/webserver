@@ -18,6 +18,7 @@ import { createReportsApi } from './reports';
 import { createAssistantApi } from './assistant';
 import { createQueriesApi } from './queries';
 import { createPoliciesApi } from './policies';
+import { createSupportApi } from './support';
 import { getSafeRedirect } from '../redirects';
 import { API_PATHS, apiPath } from './generated/routes';
 import { queryClient, queryKeys } from '../query';
@@ -47,6 +48,7 @@ export type AyphrApiClient = RequestClient & {
   assistant: ReturnType<typeof createAssistantApi>;
   queries: ReturnType<typeof createQueriesApi>;
   policies: ReturnType<typeof createPoliciesApi>;
+  support: ReturnType<typeof createSupportApi>;
 };
 
 export function createApiClient(config: ApiClientConfig = {}): AyphrApiClient {
@@ -98,6 +100,7 @@ export function createApiClient(config: ApiClientConfig = {}): AyphrApiClient {
     assistant: createAssistantApi(client),
     queries: createQueriesApi(client),
     policies: createPoliciesApi(client),
+    support: createSupportApi(client),
   };
 }
 

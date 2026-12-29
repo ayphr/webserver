@@ -15,6 +15,7 @@ import {
   IconArrowsExchange,
   IconSearch,
   IconLayoutSidebar,
+  IconLifebuoy,
   IconGripVertical,
   IconX,
 } from '@tabler/icons-react';
@@ -282,6 +283,11 @@ export const Sidebar: React.FC<Props> = ({
     queryFn: () => api.staff.appeals.list(),
     enabled: isStaff,
   });
+  const staffTicketsSummaryQuery = useQuery({
+    queryKey: queryKeys.staffTicketsSummary(),
+    queryFn: () => api.support.staff.summary(),
+    enabled: isStaff,
+  });
   const { controls: systemControls } = useSystemControls();
   const devices = useMemo(() => devicesQuery.data ?? [], [devicesQuery.data]);
   const locations = useMemo(() => locationsQuery.data ?? [], [locationsQuery.data]);
@@ -309,6 +315,7 @@ export const Sidebar: React.FC<Props> = ({
     integrations: integrationsQuery.data?.length ?? 0,
     users: staffSummaryQuery.data?.userCount ?? 0,
     appeals: staffAppealsQuery.data?.length ?? 0,
+    tickets: staffTicketsSummaryQuery.data?.badgeCount ?? 0,
   };
   const onlineCount = devices.filter(isDeviceOnline).length;
   const recentDevices = sidebarPrefs.showRecentActivity && sidebarPrefs.showRecentDevices
@@ -968,6 +975,10 @@ export const Sidebar: React.FC<Props> = ({
               <button type="button" role="menuitem" className="n-sidebar__accountMenuItem sq-pill" onClick={() => { onChange('credits'); setIsAccountMenuOpen(false); }}>
                 <IconCoin size={16} strokeWidth={1.5} />
                 <span>Credits{credits ? ` · ${formatCredits(credits.available)}` : ''}</span>
+              </button>
+              <button type="button" role="menuitem" className="n-sidebar__accountMenuItem sq-pill" onClick={() => { onChange('support'); setIsAccountMenuOpen(false); }}>
+                <IconLifebuoy size={16} strokeWidth={1.5} />
+                <span>Support</span>
               </button>
               {onOpenKeyboardShortcuts && (
                 <button

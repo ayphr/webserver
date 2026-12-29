@@ -432,3 +432,95 @@ export function buildBillingEmail(params: BillingEmailParams): { subject: string
 
   return { subject: params.subject, html, text: textParts.join('\n') };
 }
+
+
+export type SupportEmailParams = {
+  subject: string;
+  heading: string;
+  intro: string;
+  ticketNumber: number;
+  ticketSubject: string;
+  priorityLabel?: string;
+  preview?: string;
+  ctaLabel: string;
+  ctaUrl: string;
+};
+
+export function buildSupportEmail(params: SupportEmailParams): { subject: string; html: string; text: string } {
+  const details: BillingEmailDetail[] = [
+    { label: 'Ticket', value: `#${params.ticketNumber}` },
+    { label: 'Subject', value: params.ticketSubject },
+    ...(params.priorityLabel ? [{ label: 'Priority', value: params.priorityLabel }] : []),
+  ];
+
+  const detailsHtml = `
+    <tr>
+      <td style="padding:16px 32px 0;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:${COLORS.elevated};border:1px solid ${COLORS.borderSubtle};border-radius:10px;">
+          ${details
+            .map(
+              (detail, index) => `
+          <tr>
+            <td style="padding:${index === 0 ? '12px' : '6px'} 16px ${index === details.length - 1 ? '12px' : '6px'};font-family:${FONT_BASE};font-size:13px;color:${COLORS.textMuted};text-align:left;vertical-align:top;">${escapeHtml(detail.label)}</td>
+            <td style="padding:${index === 0 ? '12px' : '6px'} 16px ${index === details.length - 1 ? '12px' : '6px'};font-family:${FONT_BASE};font-size:13px;font-weight:600;color:${COLORS.textPrimary};text-align:right;">${escapeHtml(detail.value)}</td>
+          </tr>`,
+            )
+            .join('')}
+        </table>
+      </td>
+    </tr>`;
+
+  const previewHtml = params.preview
+    ? `
+    <tr>
+      <td style="padding:12px 32px 0;">
+        <div style="padding:12px 16px;background-color:${COLORS.elevated};border-left:3px solid ${COLORS.accentGreen};border-radius:6px;font-family:${FONT_BASE};font-size:13px;line-height:1.5;color:${COLORS.textPrimary};text-align:left;">
+          ${escapeHtml(params.preview)}
+        </div>
+      </td>
+    </tr>`
+    : '';
+
+  const footerText = 'Please do not reply to this email — replies are not monitored. Use the button above to view and respond in Ayphr.';
+
+  const bodyHtml = `
+    <tr>
+      <td style="padding:8px 32px 0;text-align:center;">
+        <h1 style="margin:0 0 8px;font-family:${FONT_BASE};font-size:22px;font-weight:700;letter-spacing:-0.01em;color:${COLORS.textPrimary};">${escapeHtml(params.heading)}</h1>
+        <p style="margin:0;font-family:${FONT_BASE};font-size:14px;line-height:1.6;color:${COLORS.textMuted};">${escapeHtml(params.intro)}</p>
+      </td>
+    </tr>
+    ${detailsHtml}
+    ${previewHtml}
+    <tr>
+      <td style="padding:20px 32px 0;text-align:center;">
+        <a href="${escapeHtml(params.ctaUrl)}" style="display:inline-block;padding:10px 18px;background-color:${COLORS.textPrimary};color:${COLORS.page};font-family:${FONT_BASE};font-size:14px;font-weight:600;text-decoration:none;border-radius:8px;">${escapeHtml(params.ctaLabel)}</a>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:20px 32px 24px;text-align:center;">
+        <p style="margin:0;font-family:${FONT_BASE};font-size:12px;color:${COLORS.textDim};line-height:1.5;">${escapeHtml(footerText)}</p>
+      </td>
+    </tr>
+  `;
+
+  const html = renderLayout({ heading: params.heading, bodyHtml, preview: params.intro });
+
+  const textParts = [
+    params.heading,
+    '',
+    params.intro,
+    '',
+    ...details.map((d) => `${d.label}: ${d.value}`),
+    ...(params.preview ? ['', params.preview] : []),
+    '',
+    `${params.ctaLabel}: ${params.ctaUrl}`,
+    '',
+    footerText,
+    '',
+    'Ayphr',
+    'https://ayphr.com',
+  ];
+
+  return { subject: params.subject, html, text: textParts.join('\n') };
+}

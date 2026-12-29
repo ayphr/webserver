@@ -27,3 +27,4 @@ export * from './forecast';
 export * from './systemControls';
 export * from './realtime';
 export * from './reports';
+export * from './support';

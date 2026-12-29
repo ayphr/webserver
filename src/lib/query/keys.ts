@@ -24,4 +24,10 @@ export const queryKeys = {
   integrationsMine: () => ['integrations', 'mine'] as const,
   staffSummary: () => ['staff', 'summary'] as const,
   staffAppeals: () => ['staff', 'appeals'] as const,
+  supportTickets: (params?: unknown) => ['support', 'tickets', params ?? {}] as const,
+  supportTicket: (id: string) => ['support', 'ticket', id] as const,
+  staffTicketsSummary: () => ['staff', 'tickets', 'summary'] as const,
+  staffTickets: (params?: unknown) => ['staff', 'tickets', params ?? {}] as const,
+  staffTicket: (id: string) => ['staff', 'ticket', id] as const,
+  staffMembers: () => ['staff', 'members'] as const,
 };

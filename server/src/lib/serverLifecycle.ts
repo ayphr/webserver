@@ -13,6 +13,7 @@ import { runDueAssistantAutomations } from './assistantAutomationRunner';
 import { runDueAutomatedReports } from './reports/reportRunner';
 import { evaluateConnectivityAlerts } from './alerts';
 import { sendTrialEndingEmails } from './teamBillingSync';
+import { purgeExpiredSupportAttachments } from './support';
 import { createLogger } from './logger';
 
 const ACTIVE_DEVICE_WINDOW_MS = 24 * 60 * 60 * 1000;
@@ -22,6 +23,7 @@ const DOMAIN_REVERIFY_REFRESH_MS = 5 * 60 * 1000;
 const PROCESS_METRICS_REFRESH_MS = 60_000;
 const TRIAL_ENDING_EMAIL_REFRESH_MS = 30 * 60 * 1000;
 const CONNECTIVITY_ALERTS_REFRESH_MS = 60_000;
+const SUPPORT_ATTACHMENT_CLEANUP_MS = 24 * 60 * 60 * 1000;
 const log = createLogger('server-lifecycle');
 
 async function refreshActiveDevices(): Promise<void> {
@@ -63,6 +65,9 @@ export function startServerLifecycle(): () => void {
   void runBackgroundTask('trial-ending-emails', async () => {
     await sendTrialEndingEmails();
   });
+  void runBackgroundTask('support-attachment-cleanup', async () => {
+    await purgeExpiredSupportAttachments();
+  });
 
   const timers = [
     scheduleBackgroundTask('active-device-refresh', ACTIVE_DEVICE_REFRESH_MS, refreshActiveDevices),
@@ -74,6 +79,9 @@ export function startServerLifecycle(): () => void {
     scheduleBackgroundTask('device-connectivity-alerts', CONNECTIVITY_ALERTS_REFRESH_MS, evaluateConnectivityAlerts),
     scheduleBackgroundTask('trial-ending-emails', TRIAL_ENDING_EMAIL_REFRESH_MS, async () => {
       await sendTrialEndingEmails();
+    }),
+    scheduleBackgroundTask('support-attachment-cleanup', SUPPORT_ATTACHMENT_CLEANUP_MS, async () => {
+      await purgeExpiredSupportAttachments();
     }),
   ];
 

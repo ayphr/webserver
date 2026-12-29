@@ -5,6 +5,7 @@ export * from './users';
 export * from './avatars';
 export * from './punishments';
 export * from './appeals';
+export * from './support';
 export * from './devices';
 export * from './deviceTokens';
 export * from './locations';

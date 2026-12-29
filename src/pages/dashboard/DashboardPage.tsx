@@ -72,6 +72,8 @@ const TeamPanel = lazyWithPreload(() => import('../../components/team/TeamPanel'
 const AutomationsPanel = lazyWithPreload(() => import('../../components/automations').then((m) => ({ default: m.AutomationsPanel })));
 const UsersPanel = lazyWithPreload(() => import('../../components/staff').then((m) => ({ default: m.UsersPanel })));
 const ControlsPanel = lazyWithPreload(() => import('../../components/staff').then((m) => ({ default: m.ControlsPanel })));
+const TicketsPanel = lazyWithPreload(() => import('../../components/staff').then((m) => ({ default: m.TicketsPanel })));
+const SupportPanel = lazyWithPreload(() => import('../../components/support').then((m) => ({ default: m.SupportPanel })));
 const AssistantInput = lazyWithPreload(() => import('../../components/assistant/AssistantInput').then((m) => ({ default: m.AssistantInput })));
 const AssistantSidebar = lazyWithPreload(() => import('../../components/assistant/AssistantSidebar').then((m) => ({ default: m.AssistantSidebar })));
 const AssistantMemoriesPanel = lazyWithPreload(() => import('../../components/assistant/AssistantMemoriesPanel').then((m) => ({ default: m.AssistantMemoriesPanel })));
@@ -336,6 +338,8 @@ export const DashboardPage = () => {
       automations: AutomationsPanel,
       users: UsersPanel,
       controls: ControlsPanel,
+      tickets: TicketsPanel,
+      support: SupportPanel,
     });
   }, []);
 
@@ -917,7 +921,7 @@ export const DashboardPage = () => {
   }, [routeChatId]);
 
   useEffect(() => {
-    if (!isLoading && user && (activePage === 'users' || activePage === 'controls') && user.role !== 'staff') {
+    if (!isLoading && user && (activePage === 'users' || activePage === 'controls' || activePage === 'tickets') && user.role !== 'staff') {
       navigateToDashboard('overview', { replace: true });
     }
   }, [isLoading, user, activePage, navigateToDashboard]);
@@ -1097,6 +1101,8 @@ export const DashboardPage = () => {
     appeal: 'Appeal',
     appeals: 'Appeals',
     controls: 'Controls',
+    support: 'Support',
+    tickets: 'Tickets',
   };
   const mobileHeaderTitle = isCustomisingSidebar
     ? 'Customise sidebar'
@@ -1248,7 +1254,7 @@ export const DashboardPage = () => {
             actionLabel="Sign out"
             onAction={() => void handleLogoutAccount(user.uuid)}
           />
-        ) : isSuspended && activePage !== 'profile' && activePage !== 'settings' && activePage !== 'credits' && activePage !== 'appeal' && activePage !== 'notifications' ? (
+        ) : isSuspended && activePage !== 'profile' && activePage !== 'settings' && activePage !== 'credits' && activePage !== 'appeal' && activePage !== 'notifications' && activePage !== 'support' ? (
           <DashboardPanel title="Account Suspended" description="You are currently under a suspension">
             <SuspendedView
               activeSuspension={activeSuspension}
@@ -1707,6 +1713,51 @@ export const DashboardPage = () => {
               <DashboardPanel title="Controls" description="Manage global platform controls and maintenance mode" className="dashboard-panel--wide">
                 <Suspense fallback={<DashboardContentSkeleton />}>
                   <ControlsPanel />
+                </Suspense>
+              </DashboardPanel>
+            )}
+
+            {activePage === 'support' && (
+              <DashboardPanel
+                title="Support"
+                description="View your support tickets or open a new request"
+                className="dashboard-panel--wide"
+              >
+                <Suspense fallback={<DashboardContentSkeleton />}>
+                  <SupportPanel
+                    initialTicketId={searchParams.get('ticket')}
+                    onTicketChange={(ticketId) => {
+                      setSearchParams((prev) => {
+                        const next = new URLSearchParams(prev);
+                        if (ticketId) next.set('ticket', ticketId);
+                        else next.delete('ticket');
+                        return next;
+                      }, { replace: true });
+                    }}
+                  />
+                </Suspense>
+              </DashboardPanel>
+            )}
+
+            {activePage === 'tickets' && isStaff && (
+              <DashboardPanel
+                title="Tickets"
+                description="Triage, assign, and respond to support tickets"
+                className="dashboard-panel--full"
+              >
+                <Suspense fallback={<DashboardContentSkeleton />}>
+                  <TicketsPanel
+                    currentUserUuid={user.uuid}
+                    initialTicketId={searchParams.get('ticket')}
+                    onTicketChange={(ticketId) => {
+                      setSearchParams((prev) => {
+                        const next = new URLSearchParams(prev);
+                        if (ticketId) next.set('ticket', ticketId);
+                        else next.delete('ticket');
+                        return next;
+                      }, { replace: true });
+                    }}
+                  />
                 </Suspense>
               </DashboardPanel>
             )}
