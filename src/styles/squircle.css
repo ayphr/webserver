@@ -193,7 +193,9 @@
   .ticket-view__edit-btn,
   .ticket-view__prop-pill,
   .ticket-view__composer-icon,
-  .ticket-view__comment--internal {
+  .ticket-view__comment--internal,
+  .graph-ann__chip,
+  .graph-ann__icon-btn {
     --sq-r: 10px;
     --_k: calc(var(--sq-r) * 1.5);
     --_h: calc(var(--sq-r) * 0.45);
@@ -232,8 +234,13 @@
   .ticket-view__back,
   .ticket-view__edit-btn,
   .ticket-view__prop-pill,
-  .ticket-view__composer-icon {
-    --sq-r: 8px;
+  .ticket-view__composer-icon,
+  .graph-ann__chip {
+    --sq-r: 6px;
+  }
+
+  .graph-ann__icon-btn {
+    --sq-r: 6px;
   }
 
   /* ── Site-wide 1px bordered squircle shells (cards, modals, panels, banners & controls) ── */
@@ -308,7 +315,14 @@
   .ticket-view__icon-btn,
   .ticket-view__note-toggle,
   .ticket-view__label-pill,
-  .ticket-view__title-input {
+  .ticket-view__title-input,
+  .graph-ann__toolbar-group,
+  .graph-ann__btn,
+  .graph-ann__label-pick,
+  .graph-ann__cluster-item,
+  .graph-ann__textarea,
+  .graph-ann__tooltip,
+  .graph-ann__popover {
     --sq-r: 12px;
     --sq-bw: 1px;
     --sq-bg: var(--bg-card);
@@ -406,7 +420,14 @@
   .ticket-view__icon-btn::before,
   .ticket-view__note-toggle::before,
   .ticket-view__label-pill::before,
-  .ticket-view__title-input::before {
+  .ticket-view__title-input::before,
+  .graph-ann__toolbar-group::before,
+  .graph-ann__btn::before,
+  .graph-ann__label-pick::before,
+  .graph-ann__cluster-item::before,
+  .graph-ann__textarea::before,
+  .graph-ann__tooltip::before,
+  .graph-ann__popover::before {
     content: '';
     position: absolute;
     inset: var(--sq-bw);
@@ -753,6 +774,82 @@
     --sq-border-color: var(--border-focus);
   }
 
+  .graph-ann__toolbar-group {
+    --sq-r: 10px;
+    --sq-bg: var(--bg-card);
+    --sq-border-color: var(--border-subtle);
+  }
+
+  .graph-ann__btn {
+    --sq-r: 8px;
+    --sq-bg: var(--bg-surface);
+    --sq-border-color: var(--border-subtle);
+  }
+
+  .graph-ann__btn:hover:not(:disabled) {
+    --sq-bg: var(--bg-card-hover);
+    --sq-border-color: var(--border-hover);
+  }
+
+  .graph-ann__btn--primary {
+    --sq-bg: var(--text-primary);
+    --sq-border-color: var(--text-primary);
+  }
+
+  .graph-ann__btn--primary:hover:not(:disabled) {
+    --sq-bg: var(--text-secondary);
+    --sq-border-color: var(--text-secondary);
+  }
+
+  .graph-ann__btn--danger {
+    --sq-bg: color-mix(in srgb, var(--bg-card) 88%, var(--status-error) 12%);
+    --sq-border-color: var(--status-error-border);
+  }
+
+  .graph-ann__label-pick {
+    --sq-r: 6px;
+    --sq-bg: var(--bg-surface);
+    --sq-border-color: var(--border-subtle);
+  }
+
+  .graph-ann__label-pick.is-selected {
+    --sq-bg: var(--bg-elevated);
+    --sq-border-color: var(--border-active);
+  }
+
+  .graph-ann__cluster-item {
+    --sq-r: 8px;
+    --sq-bg: var(--bg-surface);
+    --sq-border-color: var(--border-subtle);
+  }
+
+  .graph-ann__cluster-item:hover {
+    --sq-bg: var(--bg-card-hover);
+    --sq-border-color: var(--border-hover);
+  }
+
+  .graph-ann__textarea {
+    --sq-r: 8px;
+    --sq-bg: var(--bg-input);
+    --sq-border-color: var(--border-control);
+  }
+
+  .graph-ann__textarea:focus-within {
+    --sq-border-color: var(--border-focus);
+  }
+
+  .graph-ann__tooltip {
+    --sq-r: 9px;
+    --sq-bg: var(--bg-surface);
+    --sq-border-color: var(--border-strong);
+  }
+
+  .graph-ann__popover {
+    --sq-r: 12px;
+    --sq-bg: var(--bg-card);
+    --sq-border-color: var(--border-strong);
+  }
+
   /* ── Positioned floating menus (preserve position: fixed / position: absolute!) ── */
   .assistant-sidebar__menu,
   .select-menu,
@@ -833,7 +930,7 @@
 
 .dashboard-panel input:not([type='checkbox']):not([type='radio']):not([type='range']):not(.ticket-view__title-input),
 .dashboard-panel select,
-.dashboard-panel textarea:not(.ticket-view__composer-input) {
+.dashboard-panel textarea:not(.ticket-view__composer-input):not(.graph-ann__textarea-input):not(.graph-ann__reply-input) {
   background-color: var(--bg-card);
   border-color: var(--surface-overlay-muted);
   color: var(--text-primary);
@@ -842,7 +939,7 @@
 
 .dashboard-panel input:not([type='checkbox']):not([type='radio']):not([type='range']):not(.ticket-view__title-input):focus-visible,
 .dashboard-panel select:focus-visible,
-.dashboard-panel textarea:not(.ticket-view__composer-input):focus-visible {
+.dashboard-panel textarea:not(.ticket-view__composer-input):not(.graph-ann__textarea-input):not(.graph-ann__reply-input):focus-visible {
   border-color: var(--border-active);
   outline: none;
 }

@@ -113,6 +113,12 @@ import {
 } from './routes/queries';
 import { handleLocationsListMine, handleLocationCreate, handleLocationGet, handleLocationUpdate, handleLocationDelete } from './routes/locations';
 import {
+  handleAnnotationsList,
+  handleAnnotationCreate,
+  handleAnnotationUpdate,
+  handleAnnotationDelete,
+} from './routes/annotations';
+import {
   handleSavedForecastsListMine,
   handleSavedForecastGet,
   handleSavedForecastCreate,
@@ -427,6 +433,11 @@ const ROUTES: readonly RouteDefinition[] = [
   { method: 'GET', path: '/api/locations/:id', handle: handleLocationGet },
   { method: 'PATCH', path: '/api/locations/:id', handle: handleLocationUpdate },
   { method: 'DELETE', path: '/api/locations/:id', handle: handleLocationDelete },
+
+  { method: 'GET', path: '/api/annotations', handle: handleAnnotationsList },
+  { method: 'POST', path: '/api/annotations', handle: handleAnnotationCreate },
+  { method: 'PATCH', path: '/api/annotations/:id', handle: handleAnnotationUpdate },
+  { method: 'DELETE', path: '/api/annotations/:id', handle: handleAnnotationDelete },
 
   { method: 'GET', path: '/api/forecasts', handle: handleSavedForecastsListMine },
   { method: 'POST', path: '/api/forecasts', handle: handleSavedForecastCreate },

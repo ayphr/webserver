@@ -52,8 +52,10 @@ import {
   WEBAUTHN_CHALLENGES_COLLECTION,
   POLICIES_COLLECTION,
   POLICY_REVISIONS_COLLECTION,
-  SYSTEM_CONTROLS_COLLECTION
+  SYSTEM_CONTROLS_COLLECTION,
+  GRAPH_ANNOTATIONS_COLLECTION,
 } from '../../env';
+import type { GraphAnnotationDocument } from './annotations';
 export * from './serialization';
 export * from './cacheKeys';
 export {
@@ -223,6 +225,7 @@ export interface Collections {
   policies: Collection<PolicyDocument>;
   policyRevisions: Collection<PolicyRevisionDocument>;
   systemControls: Collection<SystemControlsDocument>;
+  graphAnnotations: Collection<GraphAnnotationDocument>;
 }
 
 export type SystemControlsDocument = {
@@ -611,6 +614,7 @@ export async function setupCollections(db: Db): Promise<Collections> {
     policies: db.collection<PolicyDocument>(POLICIES_COLLECTION),
     policyRevisions: db.collection<PolicyRevisionDocument>(POLICY_REVISIONS_COLLECTION),
     systemControls: db.collection<SystemControlsDocument>(SYSTEM_CONTROLS_COLLECTION),
+    graphAnnotations: db.collection<GraphAnnotationDocument>(GRAPH_ANNOTATIONS_COLLECTION),
   };
 
   const indexSpecs: Array<[string, () => Promise<unknown>]> = [
@@ -744,6 +748,9 @@ export async function setupCollections(db: Db): Promise<Collections> {
     [WEBAUTHN_CHALLENGES_COLLECTION, () => cols.webauthnChallenges.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 })],
     [POLICIES_COLLECTION, () => cols.policies.createIndex({ key: 1 }, { unique: true })],
     [POLICY_REVISIONS_COLLECTION, () => cols.policyRevisions.createIndex({ key: 1, version: 1 }, { unique: true })],
+    [GRAPH_ANNOTATIONS_COLLECTION, () => cols.graphAnnotations.createIndex({ id: 1 }, { unique: true })],
+    [GRAPH_ANNOTATIONS_COLLECTION, () => cols.graphAnnotations.createIndex({ teamId: 1, scopeType: 1, scopeId: 1, startAt: 1, endAt: 1 })],
+    [GRAPH_ANNOTATIONS_COLLECTION, () => cols.graphAnnotations.createIndex({ teamId: 1, parentAnnotationId: 1, createdAt: 1 })],
   ];
 
   await ensureRequiredIndexes(indexSpecs.map(([collection, create], index) => ({

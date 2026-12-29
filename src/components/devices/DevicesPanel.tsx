@@ -23,6 +23,7 @@ import {
   IconWifiOff,
 } from '@tabler/icons-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import type { Chart } from 'chart.js';
 import { formatDuration, getPlanFeaturesForUser, type CreditBalance, type CustomMetricDefinition, type DataPoint, type DeviceSummary, type DeviceUptime, type VirtualDeviceRotateKeyPayload } from '@common';
 import { api } from '../../lib/api';
 import { realtimeStream } from '../../lib/realtimeStream';
@@ -37,7 +38,7 @@ import { formatDeviceRelativeTime, isDeviceOnline } from '../../lib/deviceActivi
 import { exportGraph, type GraphExportFormat } from '../../lib/graphExport';
 import { useDismiss } from '../../hooks/useDismiss';
 import { Button, Card, ConfirmDialog, createTabKeyDownHandler, Input, Pagination, Select, ToggleDropdown, Tooltip } from '../common';
-import { LineGraph, GraphLoader } from '../graphs';
+import { GraphAnnotationsOverlay, GraphAnnotationsToolbar, LineGraph, GraphLoader, useGraphAnnotationsPrefs } from '../graphs';
 import type { LineGraphScale } from '../graphs/types';
 import { buildCustomSeriesDefinitions, SERIES_DEFINITIONS, type SeriesId, useEnabledSeries, getSeriesDefinition } from '../../lib/series';
 import { DEVICE_PERIODS, type DevicePeriod } from '../../lib/devicePeriod';
@@ -308,6 +309,31 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, headerActionsEl 
   const [tableSortDesc, setTableSortDesc] = useState(true);
   const [isGraphExportMenuOpen, setIsGraphExportMenuOpen] = useState(false);
   const [isExportingGraph, setIsExportingGraph] = useState(false);
+  const annPrefs = useGraphAnnotationsPrefs();
+  const [annCounts, setAnnCounts] = useState({ comments: 0, alerts: 0, events: 0 });
+  const separateCountsRef = useRef<Map<string, { comments: number; alerts: number; events: number }>>(new Map());
+  const updateSeparateCounts = useCallback((metricId: string, next: { comments: number; alerts: number; events: number }) => {
+    separateCountsRef.current.set(metricId, next);
+    let comments = 0;
+    let alerts = 0;
+    let events = 0;
+    for (const entry of separateCountsRef.current.values()) {
+      comments = Math.max(comments, entry.comments);
+      alerts = Math.max(alerts, entry.alerts);
+      events = Math.max(events, entry.events);
+    }
+    setAnnCounts({ comments, alerts, events });
+  }, []);
+  const combinedChartRef = useRef<Chart<'line'> | undefined>(undefined);
+  const separateChartRefs = useRef<Map<string, { current: Chart<'line'> | undefined }>>(new Map());
+  const getSeparateChartRef = (id: string) => {
+    let entry = separateChartRefs.current.get(id);
+    if (!entry) {
+      entry = { current: undefined };
+      separateChartRefs.current.set(id, entry);
+    }
+    return entry;
+  };
   const graphBodyRef = useRef<HTMLDivElement>(null);
   const graphExportMenuRef = useRef<HTMLDivElement>(null);
   useDismiss(graphExportMenuRef, () => setIsGraphExportMenuOpen(false), { enabled: isGraphExportMenuOpen });
@@ -1384,6 +1410,22 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, headerActionsEl 
                 </p>
               </div>
             ) : (
+              <>
+              {(graphMode === 'combined' || graphMode === 'separate') && (
+                <GraphAnnotationsToolbar
+                  visible={annPrefs.visible}
+                  onToggleVisible={annPrefs.toggleVisible}
+                  showComments={annPrefs.showComments}
+                  onToggleComments={annPrefs.toggleComments}
+                  showAlerts={annPrefs.showAlerts}
+                  onToggleAlerts={annPrefs.toggleAlerts}
+                  showEvents={annPrefs.showEvents}
+                  onToggleEvents={annPrefs.toggleEvents}
+                  annotateMode={annPrefs.annotateMode}
+                  onToggleAnnotateMode={annPrefs.toggleAnnotateMode}
+                  counts={annCounts}
+                />
+              )}
               <div
                 ref={graphBodyRef}
                 className={`devices__graphs-body ${isGraphFullscreen ? 'is-fullscreen' : ''}`}
@@ -1502,31 +1544,69 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, headerActionsEl 
                 {graphMode === 'combined' ? (
                   <div className="devices__chart-card">
                     <div className="devices__chart-container" style={{ position: 'relative' }} onContextMenu={(e) => e.preventDefault()}>
-                      <LineGraph data={combinedData} config={combinedConfig} />
-
+                      <GraphAnnotationsOverlay
+                        chartRef={combinedChartRef}
+                        scopeType="device"
+                        scopeId={String(selectedDevice.serial)}
+                        metricKey={null}
+                        fromMs={graphWindow?.limitMin}
+                        toMs={graphWindow?.limitMax}
+                        filter={{
+                          visible: annPrefs.visible,
+                          showComments: annPrefs.showComments,
+                          showAlerts: annPrefs.showAlerts,
+                          showEvents: annPrefs.showEvents,
+                          annotateMode: annPrefs.annotateMode,
+                        }}
+                        onExitAnnotateMode={annPrefs.exitAnnotateMode}
+                        onCountsChange={setAnnCounts}
+                      >
+                        <LineGraph ref={combinedChartRef} data={combinedData} config={combinedConfig} />
+                      </GraphAnnotationsOverlay>
                     </div>
                   </div>
                 ) : graphMode === 'separate' ? (
                   <div className="devices__separate-charts">
-                    {separateCharts.map(({ def, data, config }) => (
-                      <div className="devices__chart-card" key={def.id}>
-                        <div className="devices__chart-header">
-                          <span
-                            style={{
-                              width: 10,
-                              height: 10,
-                              borderRadius: '50%',
-                              background: def.color,
-                              display: 'inline-block',
-                            }}
-                          />
-                          <h4>{def.label}</h4>
+                    {separateCharts.map(({ def, data, config }) => {
+                      const chartRef = getSeparateChartRef(def.id);
+                      return (
+                        <div className="devices__chart-card" key={def.id}>
+                          <div className="devices__chart-header">
+                            <span
+                              style={{
+                                width: 10,
+                                height: 10,
+                                borderRadius: '50%',
+                                background: def.color,
+                                display: 'inline-block',
+                              }}
+                            />
+                            <h4>{def.label}</h4>
+                          </div>
+                          <div className="devices__chart-container devices__chart-container--separate" onContextMenu={(e) => e.preventDefault()}>
+                            <GraphAnnotationsOverlay
+                              chartRef={chartRef}
+                              scopeType="device"
+                              scopeId={String(selectedDevice.serial)}
+                              metricKey={def.id}
+                              fromMs={graphWindow?.limitMin}
+                              toMs={graphWindow?.limitMax}
+                              filter={{
+                                visible: annPrefs.visible,
+                                showComments: annPrefs.showComments,
+                                showAlerts: annPrefs.showAlerts,
+                                showEvents: annPrefs.showEvents,
+                                annotateMode: annPrefs.annotateMode,
+                              }}
+                              onExitAnnotateMode={annPrefs.exitAnnotateMode}
+                              onCountsChange={(c) => updateSeparateCounts(def.id, c)}
+                            >
+                              <LineGraph ref={chartRef} data={data} config={config} />
+                            </GraphAnnotationsOverlay>
+                          </div>
                         </div>
-                        <div className="devices__chart-container devices__chart-container--separate" onContextMenu={(e) => e.preventDefault()}>
-                          <LineGraph data={data} config={config} />
-                        </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 ) : graphMode === 'table' ? (() => {
                   const orderedRows = tableSortDesc ? [...sortedDataPoints].reverse() : sortedDataPoints;
@@ -1590,6 +1670,7 @@ export const DevicesPanel = ({ activeDevice = null, onNavigate, headerActionsEl 
                 })() : null}
 
               </div>
+              </>
             )}
           </div>
         )}

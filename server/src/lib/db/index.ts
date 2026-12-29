@@ -29,3 +29,4 @@ export * from './reports';
 export * from './rateLimits';
 export * from './passkeys';
 export * from './policies';
+export * from './annotations';

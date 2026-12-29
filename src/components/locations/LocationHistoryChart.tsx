@@ -18,7 +18,7 @@ import {
   type ChartTooltipItem,
 } from '../../lib/chartTheme';
 import { slugifyFilename } from '../../lib/export';
-import { LineGraph } from '../graphs';
+import { GraphAnnotationsOverlay, GraphAnnotationsToolbar, LineGraph, useGraphAnnotationsPrefs } from '../graphs';
 import type { LineGraphAxisData } from '../graphs/types';
 import { Tooltip } from '../common';
 import '../devices/DevicesPanel.css';
@@ -73,6 +73,8 @@ export const LocationHistoryChart = ({ locationId, locationName, devices }: Prop
   const [period, setPeriod] = useState<PeriodKey>('24h');
   const [metric, setMetric] = useState<MetricKey>('temperature');
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const annPrefs = useGraphAnnotationsPrefs();
+  const [annCounts, setAnnCounts] = useState({ comments: 0, alerts: 0, events: 0 });
   const bodyRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<Chart<'line'> | undefined>(undefined);
 
@@ -304,6 +306,20 @@ export const LocationHistoryChart = ({ locationId, locationName, devices }: Prop
         </div>
       </div>
 
+      <GraphAnnotationsToolbar
+        visible={annPrefs.visible}
+        onToggleVisible={annPrefs.toggleVisible}
+        showComments={annPrefs.showComments}
+        onToggleComments={annPrefs.toggleComments}
+        showAlerts={annPrefs.showAlerts}
+        onToggleAlerts={annPrefs.toggleAlerts}
+        showEvents={annPrefs.showEvents}
+        onToggleEvents={annPrefs.toggleEvents}
+        annotateMode={annPrefs.annotateMode}
+        onToggleAnnotateMode={annPrefs.toggleAnnotateMode}
+        counts={annCounts}
+      />
+
       <div
         ref={bodyRef}
         className={`devices__graphs-body${isFullscreen ? ' is-fullscreen' : ''}`}
@@ -350,12 +366,30 @@ export const LocationHistoryChart = ({ locationId, locationName, devices }: Prop
             </div>
           ) : (
             <div className="devices__chart-container locations__history-graph">
-              <LineGraph
-                ref={chartRef}
-                data={{ datasets }}
-                config={config}
-                ariaLabel={`${locationName} ${metric} history over the last ${period}`}
-              />
+              <GraphAnnotationsOverlay
+                chartRef={chartRef}
+                scopeType="location"
+                scopeId={locationId}
+                metricKey={metric}
+                fromMs={minX}
+                toMs={maxX}
+                filter={{
+                  visible: annPrefs.visible,
+                  showComments: annPrefs.showComments,
+                  showAlerts: annPrefs.showAlerts,
+                  showEvents: annPrefs.showEvents,
+                  annotateMode: annPrefs.annotateMode,
+                }}
+                onExitAnnotateMode={annPrefs.exitAnnotateMode}
+                onCountsChange={setAnnCounts}
+              >
+                <LineGraph
+                  ref={chartRef}
+                  data={{ datasets }}
+                  config={config}
+                  ariaLabel={`${locationName} ${metric} history over the last ${period}`}
+                />
+              </GraphAnnotationsOverlay>
             </div>
           )}
         </div>

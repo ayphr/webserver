@@ -1,0 +1,673 @@
+/* Graph Annotations Toolbar & Overlay */
+
+.graph-ann__toolbar {
+  --ann-comment: #60a5fa;
+  --ann-alert: #f59e0b;
+  --ann-event: #94a3b8;
+  --ann-maintenance: #f59e0b;
+  --ann-anomaly: var(--status-error, #f87171);
+  --ann-calibration: #a78bfa;
+
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.graph-ann__toolbar-group {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  max-width: 100%;
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 4px;
+  gap: 2px;
+}
+
+.graph-ann__chip {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  font-family: var(--font-family-base);
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--text-tertiary);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition:
+    color var(--motion-fast) var(--ease-out-expo),
+    background-color var(--motion-fast) var(--ease-out-expo),
+    border-color var(--motion-fast) var(--ease-out-expo);
+  white-space: nowrap;
+}
+
+.graph-ann__chip:hover:not(:disabled) {
+  color: var(--text-primary);
+}
+
+.graph-ann__chip.is-active {
+  color: var(--text-primary);
+  background: var(--bg-active);
+  border-color: var(--border-control);
+  font-weight: 500;
+}
+
+.graph-ann__chip--annotate {
+  color: var(--text-secondary);
+}
+
+.graph-ann__chip--annotate.is-active {
+  color: var(--ann-comment);
+  background: color-mix(in srgb, var(--bg-card) 86%, var(--ann-comment) 14%);
+  border-color: color-mix(in srgb, var(--ann-comment) 45%, transparent);
+}
+
+.graph-ann__chip-count {
+  font-size: 11px;
+  color: var(--text-subtle);
+  font-variant-numeric: tabular-nums;
+}
+
+.graph-ann__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.graph-ann__dot--comment {
+  background: var(--ann-comment);
+}
+
+.graph-ann__dot--alert {
+  background: var(--ann-alert);
+}
+
+.graph-ann__dot--event {
+  background: var(--ann-event);
+}
+
+.graph-ann__hint {
+  font-size: 12px;
+  color: var(--text-tertiary);
+  margin-right: auto;
+}
+
+/* Relative container wrapping the chart + synchronized overlay */
+.graph-ann__stage {
+  --ann-comment: #60a5fa;
+  --ann-alert: #f59e0b;
+  --ann-event: #94a3b8;
+  --ann-maintenance: #f59e0b;
+  --ann-anomaly: var(--status-error, #f87171);
+  --ann-calibration: #a78bfa;
+
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.graph-ann__overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: visible;
+  z-index: 4;
+}
+
+.graph-ann__overlay--capture {
+  pointer-events: auto;
+  cursor: crosshair;
+}
+
+.graph-ann__fetch-error {
+  position: absolute;
+  left: 12px;
+  bottom: 4px;
+  font-size: 11.5px;
+  color: var(--status-error, #f87171);
+  background: var(--bg-card);
+  padding: 2px 6px;
+  border-radius: var(--radius-xs);
+  pointer-events: none;
+  z-index: 6;
+}
+
+.graph-ann__band {
+  position: absolute;
+  pointer-events: none;
+  border-left: 1px dashed color-mix(in srgb, var(--ann-comment) 50%, transparent);
+  border-right: 1px dashed color-mix(in srgb, var(--ann-comment) 50%, transparent);
+  background: color-mix(in srgb, var(--ann-comment) 9%, transparent);
+  transition: background-color 120ms ease;
+}
+
+.graph-ann__band--maintenance {
+  border-color: color-mix(in srgb, var(--ann-maintenance) 50%, transparent);
+  background: color-mix(in srgb, var(--ann-maintenance) 10%, transparent);
+}
+
+.graph-ann__band--anomaly {
+  border-color: color-mix(in srgb, var(--ann-anomaly) 55%, transparent);
+  background: color-mix(in srgb, var(--ann-anomaly) 10%, transparent);
+}
+
+.graph-ann__band--calibration {
+  border-color: color-mix(in srgb, var(--ann-calibration) 50%, transparent);
+  background: color-mix(in srgb, var(--ann-calibration) 10%, transparent);
+}
+
+.graph-ann__band--draft {
+  border-left: 1px solid color-mix(in srgb, var(--ann-comment) 85%, transparent);
+  border-right: 1px solid color-mix(in srgb, var(--ann-comment) 85%, transparent);
+  background: color-mix(in srgb, var(--ann-comment) 16%, transparent);
+}
+
+.graph-ann__hairline {
+  position: absolute;
+  width: 1px;
+  pointer-events: none;
+  background: color-mix(in srgb, var(--ann-comment) 42%, transparent);
+}
+
+.graph-ann__hairline--alert {
+  background: transparent;
+  border-left: 1px dashed color-mix(in srgb, var(--ann-alert) 55%, transparent);
+  width: 0;
+}
+
+.graph-ann__hairline--event {
+  background: color-mix(in srgb, var(--ann-event) 35%, transparent);
+}
+
+.graph-ann__hairline--maintenance {
+  background: color-mix(in srgb, var(--ann-maintenance) 48%, transparent);
+}
+
+.graph-ann__hairline--anomaly {
+  background: color-mix(in srgb, var(--ann-anomaly) 52%, transparent);
+}
+
+.graph-ann__hairline--calibration {
+  background: color-mix(in srgb, var(--ann-calibration) 48%, transparent);
+}
+
+.graph-ann__pin {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 3px;
+  border-radius: 999px;
+  border: 1.5px solid var(--bg-card);
+  background: var(--ann-comment);
+  color: var(--bg-deep);
+  font-size: 10px;
+  font-weight: 600;
+  cursor: pointer;
+  pointer-events: auto;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+  transition: transform 120ms var(--ease-out-expo), box-shadow 120ms var(--ease-out-expo);
+  z-index: 5;
+}
+
+.graph-ann__pin:hover,
+.graph-ann__pin.is-open {
+  transform: translate(-50%, -50%) scale(1.16);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.55);
+  z-index: 7;
+}
+
+.graph-ann__pin--alert {
+  background: var(--ann-alert);
+  color: var(--bg-deep);
+}
+
+.graph-ann__pin--event {
+  background: var(--ann-event);
+  color: var(--bg-deep);
+}
+
+.graph-ann__pin--maintenance {
+  background: var(--ann-maintenance);
+  color: var(--bg-deep);
+}
+
+.graph-ann__pin--anomaly {
+  background: var(--ann-anomaly);
+  color: var(--bg-deep);
+}
+
+.graph-ann__pin--calibration {
+  background: var(--ann-calibration);
+  color: var(--bg-deep);
+}
+
+.graph-ann__pin--cluster {
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  border-color: var(--border-active);
+  padding: 0 5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.graph-ann__pin--avatar {
+  padding: 0;
+  overflow: hidden;
+  width: 20px;
+  height: 20px;
+  background: var(--bg-elevated);
+}
+
+.graph-ann__pin--avatar .avatar {
+  border-radius: 999px;
+}
+
+/* Hover preview tooltip (bordered squircle via squircle.css) */
+.graph-ann__tooltip {
+  position: absolute;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 248px;
+  padding: 7px 10px;
+  border-radius: 9px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+  z-index: 12;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.graph-ann__tooltip-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--text-tertiary);
+}
+
+.graph-ann__tooltip-author {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.graph-ann__tooltip-preview {
+  font-size: 12px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Click Popover / Thread Drawer (bordered squircle via squircle.css) */
+.graph-ann__popover {
+  position: absolute;
+  width: min(340px, calc(100% - 16px));
+  max-height: min(360px, 75vh);
+  display: flex;
+  flex-direction: column;
+  border-radius: 12px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.52);
+  overflow: hidden;
+  pointer-events: auto;
+  z-index: 20;
+}
+
+.graph-ann__popover-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+}
+
+.graph-ann__popover-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-primary);
+  min-width: 0;
+}
+
+.graph-ann__popover-time {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--text-tertiary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.graph-ann__popover-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.graph-ann__icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-tertiary);
+  cursor: pointer;
+  transition: background-color var(--motion-fast) var(--ease-out-expo), color var(--motion-fast) var(--ease-out-expo);
+}
+
+.graph-ann__icon-btn:hover:not(:disabled) {
+  background: var(--bg-card-hover);
+  color: var(--text-primary);
+}
+
+.graph-ann__icon-btn--danger:hover:not(:disabled) {
+  color: var(--status-error, #f87171);
+  background: var(--status-error-soft);
+}
+
+.graph-ann__popover-body {
+  padding: 10px 12px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.graph-ann__cluster-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.graph-ann__cluster-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  text-align: left;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: background-color var(--motion-fast) var(--ease-out-expo), border-color var(--motion-fast) var(--ease-out-expo);
+}
+
+.graph-ann__cluster-item:hover {
+  background: var(--bg-card-hover);
+  border-color: var(--border-hover);
+}
+
+.graph-ann__cluster-item-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11.5px;
+}
+
+.graph-ann__cluster-item-preview {
+  font-size: 12px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.graph-ann__label-badge {
+  display: inline-flex;
+  align-items: center;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: 5px;
+  font-size: 10.5px;
+  font-weight: 500;
+  text-transform: capitalize;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+}
+
+.graph-ann__label-badge--maintenance {
+  color: var(--ann-maintenance);
+  border-color: color-mix(in srgb, var(--ann-maintenance) 32%, transparent);
+  background: color-mix(in srgb, var(--bg-card) 88%, var(--ann-maintenance) 12%);
+}
+
+.graph-ann__label-badge--anomaly {
+  color: var(--ann-anomaly);
+  border-color: color-mix(in srgb, var(--ann-anomaly) 32%, transparent);
+  background: color-mix(in srgb, var(--bg-card) 88%, var(--ann-anomaly) 12%);
+}
+
+.graph-ann__label-badge--calibration {
+  color: var(--ann-calibration);
+  border-color: color-mix(in srgb, var(--ann-calibration) 32%, transparent);
+  background: color-mix(in srgb, var(--bg-card) 88%, var(--ann-calibration) 12%);
+}
+
+.graph-ann__msg {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.graph-ann__msg--reply {
+  padding-left: 10px;
+  border-left: 2px solid var(--border-subtle);
+}
+
+.graph-ann__msg-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+}
+
+.graph-ann__msg-author {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.graph-ann__msg-time {
+  font-size: 11px;
+  color: var(--text-tertiary);
+}
+
+.graph-ann__msg-content {
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  line-height: 1.45;
+  word-break: break-word;
+}
+
+.graph-ann__msg-content p {
+  margin: 0;
+}
+
+.graph-ann__reply-bar {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 10px;
+  border-top: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+}
+
+.graph-ann__reply-input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 12.5px;
+  line-height: 1.35;
+  resize: none;
+  outline: none;
+  padding: 2px 0;
+  font-family: inherit;
+}
+
+.graph-ann__reply-input::placeholder {
+  color: var(--text-tertiary);
+}
+
+.graph-ann__send-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  border: 0;
+  background: var(--bg-elevated);
+  color: var(--text-tertiary);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.graph-ann__send-btn.is-ready {
+  background: var(--text-primary);
+  color: var(--bg-deep);
+}
+
+.graph-ann__send-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Composer form inside popover */
+.graph-ann__composer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.graph-ann__label-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.graph-ann__label-pick {
+  height: 22px;
+  padding: 0 8px;
+  font-size: 11px;
+  text-transform: capitalize;
+  border-radius: 6px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.graph-ann__label-pick.is-selected {
+  color: var(--text-primary);
+  background: var(--bg-elevated);
+  border-color: var(--border-active);
+}
+
+/* Bordered squircle wrapper around transparent native textarea */
+.graph-ann__textarea {
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-control);
+  background: var(--bg-input);
+}
+
+.graph-ann__textarea-input {
+  width: 100%;
+  min-height: 68px;
+  padding: 8px 10px;
+  border: 0;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 12.5px;
+  font-family: inherit;
+  resize: vertical;
+  outline: none;
+  display: block;
+}
+
+.graph-ann__textarea-input::placeholder {
+  color: var(--text-tertiary);
+}
+
+.graph-ann__composer-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.graph-ann__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 11px;
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  font-weight: 500;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.graph-ann__btn:hover:not(:disabled) {
+  background: var(--bg-card-hover);
+  border-color: var(--border-hover);
+}
+
+.graph-ann__btn--primary {
+  background: var(--text-primary);
+  border-color: var(--text-primary);
+  color: var(--bg-deep);
+}
+
+.graph-ann__btn--primary:hover:not(:disabled) {
+  background: var(--text-secondary);
+  border-color: var(--text-secondary);
+}
+
+.graph-ann__btn--danger {
+  color: var(--status-error, #f87171);
+  border-color: var(--status-error-border);
+  background: var(--status-error-soft);
+}
+
+.graph-ann__btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.graph-ann__error {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--status-error, #f87171);
+}

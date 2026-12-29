@@ -30,4 +30,5 @@ export const queryKeys = {
   staffTickets: (params?: unknown) => ['staff', 'tickets', params ?? {}] as const,
   staffTicket: (id: string) => ['staff', 'ticket', id] as const,
   staffMembers: () => ['staff', 'members'] as const,
+  graphAnnotations: (params: unknown) => ['graphAnnotations', params] as const,
 };

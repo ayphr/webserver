@@ -18,6 +18,7 @@ export const STORAGE_KEYS = {
   deviceShowLegend: 'ayphr:device:showLegend',
   deviceShowGrid: 'ayphr:device:showGrid',
   deviceEnabledSeries: 'ayphr:device:enabledSeries',
+  graphAnnotationsPrefs: 'ayphr:graph:annotationsPrefs',
   acceptedInvite: 'ayphr:accepted-invite',
 } as const;
 
