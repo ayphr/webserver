@@ -1,7 +1,7 @@
 /* Shared tab bar used by settings, device, location, team and staff views. */
 .ui-tabs {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 0.25rem;
   width: fit-content;
   max-width: 100%;
@@ -44,8 +44,8 @@
 }
 
 .ui-tab:focus-visible {
-  outline: none;
-  border-bottom-color: var(--border-focus);
+  outline: 2px solid var(--border-outline-strong);
+  outline-offset: -2px;
 }
 
 .ui-tab-panel {

@@ -137,7 +137,7 @@ export const LandingPage = () => {
         <div className="lp-nav__inner">
           <div className="lp-nav__left">
             <Link to="/" className="lp-brand">
-              <img src={logoSvg} alt="" className="lp-brand__logo" />
+              <img src={logoSvg} alt="" width={22} height={22} className="lp-brand__logo" />
               <span>Ayphr</span>
             </Link>
 
@@ -228,7 +228,7 @@ export const LandingPage = () => {
         <section className="lp-hero" aria-labelledby="hero-title">
           {isDesktop && (
             <div className="lp-hero__backdrop" aria-hidden="true">
-              <img src={heroSceneSvg} alt="" className="lp-hero__scene-image" />
+              <img src={heroSceneSvg} alt="" width={1600} height={900} className="lp-hero__scene-image" />
               <GlyphScene src={heroSceneSvg} cell={glyphCell} />
             </div>
           )}

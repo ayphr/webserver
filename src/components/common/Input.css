@@ -57,8 +57,8 @@
   &:focus-visible {
     background-color: var(--bg-input-hover);
     border-color: var(--border-focus);
-    box-shadow: none;
-    outline: none;
+    outline: 2px solid var(--border-outline-strong);
+    outline-offset: 1px;
   }
 
   &:disabled {
@@ -98,6 +98,11 @@
   &:hover {
     color: var(--text-primary);
     background-color: var(--surface-overlay);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--border-outline-strong);
+    outline-offset: 1px;
   }
 }
 

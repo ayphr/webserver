@@ -511,7 +511,7 @@ export const Sidebar: React.FC<Props> = ({
               aria-label="Expand sidebar"
             >
               <span className="n-sidebar__logo-wrap" aria-hidden="true">
-                <img src={logo} alt="" className="n-sidebar__logo" />
+                <img src={logo} alt="" width={24} height={24} className="n-sidebar__logo" />
                 <span className="n-sidebar__expand-icon">
                   <IconLayoutSidebar size={16} strokeWidth={1.5} />
                 </span>
@@ -520,7 +520,7 @@ export const Sidebar: React.FC<Props> = ({
           </Tooltip>
         ) : (
           <div className="n-sidebar__brand">
-            <img src={logo} alt="Ayphr" className="n-sidebar__logo" />
+            <img src={logo} alt="Ayphr" width={24} height={24} className="n-sidebar__logo" />
             <span className="n-sidebar__title">Ayphr</span>
           </div>
         )}

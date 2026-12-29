@@ -51,7 +51,7 @@ export const Input = ({
             aria-label={revealed ? 'Hide password' : 'Show password'}
             aria-pressed={revealed}
           >
-            {revealed ? <IconEyeOff size={18} strokeWidth={1.7} /> : <IconEye size={18} strokeWidth={1.7} />}
+            {revealed ? <IconEyeOff size={18} strokeWidth={1.7} aria-hidden="true" /> : <IconEye size={18} strokeWidth={1.7} aria-hidden="true" />}
           </button>
         )}
       </div>

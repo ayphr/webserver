@@ -157,7 +157,7 @@ export const PunishModal: React.FC<PunishModalProps> = ({
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             disabled={isLoading}
-            placeholder="Explain the suspension..."
+            placeholder="Explain the suspension…"
             rows={4}
           />
         </div>

@@ -242,6 +242,15 @@ select {
   font: inherit;
 }
 
+button,
+a,
+input,
+textarea,
+select {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
 /* Keep touch targets finger-sized on small screens, including icon-only
    buttons that would otherwise collapse to their SVG width. */
 @media (max-width: 640px) {

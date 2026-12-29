@@ -30,7 +30,8 @@
 }
 
 .copyable-field__value:focus-visible {
-  border-bottom: 1px solid var(--border-focus);
+  outline: 2px solid var(--border-outline-strong);
+  outline-offset: 2px;
 }
 
 .copyable-field__copy {
@@ -57,12 +58,18 @@
   opacity: 1;
 }
 
+@media (hover: none) {
+  .copyable-field__copy {
+    opacity: 0.75;
+  }
+}
+
 .copyable-field__copy:hover {
   color: var(--text-primary);
   background: var(--surface-overlay-strong);
 }
 
 .copyable-field__copy:focus-visible {
-  outline: none;
-  border: 1px solid var(--border-focus);
+  outline: 2px solid var(--border-outline-strong);
+  outline-offset: 1px;
 }

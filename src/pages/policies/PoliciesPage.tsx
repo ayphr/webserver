@@ -39,7 +39,7 @@ export const PoliciesPage = () => {
       <div className="policies-index">
         <header className="policies-index__header">
           <Link to="/" className="policies-brand">
-            <img src={logo} alt="Ayphr" className="policies-brand__logo" />
+            <img src={logo} alt="Ayphr" width={22} height={22} className="policies-brand__logo" />
             <span>Ayphr</span>
           </Link>
           <h1 className="policies-index__title">Policies</h1>

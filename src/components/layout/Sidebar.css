@@ -15,7 +15,7 @@
   flex-direction: column;
   overflow-y: auto;
   overflow-x: hidden;
-  background: var(--bg-sidebar, var(--bg-sidebar));
+  background: var(--bg-sidebar);
   border-right: 1px solid var(--border-hairline);
   transition:
     width var(--sidebar-dur) var(--sidebar-ease),

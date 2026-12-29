@@ -231,6 +231,7 @@ export const SettingsPanel = ({ sections, defaultTab, onTabChange }: SettingsPan
             value={confirmPassword}
             placeholder="Enter your password"
             aria-label="Confirm your password"
+            autoComplete="current-password"
             className="settings-option__input"
             onChange={(e) => setConfirmPassword(e.target.value)}
           />

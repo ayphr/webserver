@@ -214,7 +214,12 @@ export const EmailGate = ({
                 <p className="email-gate__hint">
                   We sent a {EMAIL_CODE_LENGTH}-digit code to <strong>{email}</strong>. Enter it to verify your email.
                 </p>
-                <CodeInput value={code} onChange={setCode} disabled={isLoading} autoFocus />
+                <CodeInput
+                  value={code}
+                  onChange={setCode}
+                  disabled={isLoading}
+                  autoFocus={typeof window !== 'undefined' && window.matchMedia?.('(pointer: fine)').matches}
+                />
                 <Button variant="primary" fullWidth isLoading={isLoading} type="submit">
                   Verify email
                 </Button>

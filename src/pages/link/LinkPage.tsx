@@ -211,7 +211,7 @@ export const LinkPage = () => {
     <div className="auth-shell">
       <main className="auth-shell__main">
         <Link to="/" className="auth-brand">
-          <img src={logo} alt="Ayphr" className="auth-brand__logo" />
+          <img src={logo} alt="Ayphr" width={24} height={24} className="auth-brand__logo" />
           <span>Ayphr</span>
         </Link>
 
@@ -328,7 +328,7 @@ export const LinkPage = () => {
                         onPaste={(e) => handlePaste(i, e)}
                         onKeyDown={(e) => handleKeyDown(i, e)}
                         aria-label={`Character ${i + 1}`}
-                        autoFocus={i === 0}
+                        autoFocus={i === 0 && typeof window !== 'undefined' && Boolean(window.matchMedia?.('(pointer: fine)').matches)}
                       />
                     </div>
                   ))}

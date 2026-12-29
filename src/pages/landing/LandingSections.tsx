@@ -357,7 +357,7 @@ export const HeroAppWindow = ({ tier = 'desktop' }: { tier?: ViewportTier }) => 
           {isDesktop && (
             <aside className="lp-window__sidebar" aria-hidden="true">
               <div className="lp-window__brand">
-                <img src={logoSvg} alt="" />
+                <img src={logoSvg} alt="" width={18} height={18} />
                 <span>Ayphr</span>
               </div>
 
@@ -396,7 +396,7 @@ export const HeroAppWindow = ({ tier = 'desktop' }: { tier?: ViewportTier }) => 
             {isTablet && (
               <div className="lp-window__tablet-nav" aria-hidden="true">
                 <div className="lp-window__brand">
-                  <img src={logoSvg} alt="" />
+                  <img src={logoSvg} alt="" width={18} height={18} />
                   <span>Ayphr</span>
                 </div>
                 <ul className="lp-window__tablet-tabs">
@@ -952,7 +952,7 @@ export const SiteFooter = ({ tier = 'desktop' }: { tier?: ViewportTier }) => {
         <div className="lp-footer__top">
           <div className="lp-footer__brand">
             <Link to="/" className="lp-brand">
-              <img src={logoSvg} alt="" className="lp-brand__logo" />
+              <img src={logoSvg} alt="" width={22} height={22} className="lp-brand__logo" />
               <span>Ayphr</span>
             </Link>
             <p className="lp-footer__tagline">Sensor data, without the plumbing.</p>

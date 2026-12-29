@@ -1,6 +1,6 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { IconArrowLeft, IconBell, IconCheck, IconClock, IconDots, IconMenu2, IconX, IconSend, IconGavel, IconExternalLink, IconPlus } from '@tabler/icons-react';
+import { IconArrowLeft, IconBell, IconCheck, IconClock, IconMenu2, IconX, IconSend, IconGavel, IconExternalLink, IconPlus } from '@tabler/icons-react';
 import { api } from '../../lib/api';
 import { realtimeStream } from '../../lib/realtimeStream';
 import { flashLiveScope, withViewTransition } from '../../lib/fluidMotion';
@@ -1048,7 +1048,7 @@ export const DashboardPage = () => {
             >
               <IconMenu2 size={20} strokeWidth={1.6} aria-hidden="true" />
             </button>
-            <img src={logo} alt="" className="dashboard-mobile-header__logo" />
+            <img src={logo} alt="" width={22} height={22} className="dashboard-mobile-header__logo" />
             <span className="dashboard-mobile-header__title">Dashboard</span>
           </div>
         </header>
@@ -1133,7 +1133,7 @@ export const DashboardPage = () => {
           >
             <IconMenu2 size={20} strokeWidth={1.6} aria-hidden="true" />
           </button>
-          <img src={logo} alt="" className="dashboard-mobile-header__logo" />
+          <img src={logo} alt="" width={22} height={22} className="dashboard-mobile-header__logo" />
           <span className="dashboard-mobile-header__title">{mobileHeaderTitle}</span>
         </div>
         <LiveStatusIndicator compact />
@@ -1677,7 +1677,7 @@ export const DashboardPage = () => {
                       value={appealText}
                       onChange={(e) => setAppealText(e.target.value)}
                       rows={6}
-                      placeholder="Explain why your suspension should be lifted..."
+                      placeholder="Explain why your suspension should be lifted…"
                       aria-invalid={Boolean(appealError)}
                       aria-describedby={appealError ? 'appeal-error' : undefined}
                     />
@@ -1889,45 +1889,6 @@ export const DashboardPage = () => {
         onDismiss={dismissNotificationToast}
         onOpen={openNotificationToast}
       />
-      <nav className="dashboard-mobile-tabbar" aria-label="Mobile navigation">
-        {([
-          { id: 'overview', label: 'Overview' },
-          { id: 'devices', label: 'Devices' },
-          { id: 'queries', label: 'Queries' },
-          { id: 'assistant', label: 'Iris' },
-        ] as const).map((item) => {
-          const isActive = !isCustomisingSidebar && activePage === item.id;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              className={`dashboard-mobile-tabbar__item${isActive ? ' is-active' : ''}`}
-              aria-current={isActive ? 'page' : undefined}
-              onClick={() => {
-                setMobileNavOpen(false);
-                changeTab(item.id);
-              }}
-            >
-              <span className="dashboard-mobile-tabbar__icon" aria-hidden="true">
-                {sidebarIconFor(item.id)}
-              </span>
-              <span className="dashboard-mobile-tabbar__label">{item.label}</span>
-            </button>
-          );
-        })}
-        <button
-          type="button"
-          className={`dashboard-mobile-tabbar__item${mobileNavOpen ? ' is-active' : ''}`}
-          aria-expanded={mobileNavOpen}
-          aria-controls="dashboard-mobile-sidebar"
-          onClick={() => setMobileNavOpen((open) => !open)}
-        >
-          <span className="dashboard-mobile-tabbar__icon" aria-hidden="true">
-            <IconDots size={16} strokeWidth={1.5} />
-          </span>
-          <span className="dashboard-mobile-tabbar__label">More</span>
-        </button>
-      </nav>
     </div>
   );
 };

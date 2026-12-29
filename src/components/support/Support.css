@@ -1058,10 +1058,14 @@
 }
 
 .ticket-view__prop-pill:hover:not(:disabled),
-.ticket-view__prop-pill:focus-visible,
 .ticket-view__prop-pill.is-open {
   background: var(--bg-card-hover);
-  outline: none;
+}
+
+.ticket-view__prop-pill:focus-visible {
+  background: var(--bg-card-hover);
+  outline: 2px solid var(--border-outline-strong);
+  outline-offset: 1px;
 }
 
 .ticket-view__prop-pill:disabled {

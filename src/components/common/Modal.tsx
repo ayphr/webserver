@@ -10,6 +10,8 @@ export interface ModalProps {
   /** Return `false` (or resolve to `false`) to keep the dialog open. */
   onConfirm?: () => void | boolean | Promise<void | boolean>;
   title?: string;
+  /** Accessible label used when `title` is omitted. */
+  ariaLabel?: string;
   children?: ReactNode;
   /** Optional custom footer content rendered inside the shared `.modal__footer`. */
   footer?: ReactNode;
@@ -39,6 +41,7 @@ export const Modal = ({
   onClose,
   onConfirm,
   title,
+  ariaLabel = 'Dialog',
   children,
   footer,
   confirmText = 'Confirm',
@@ -55,6 +58,31 @@ export const Modal = ({
   const bodyId = useId();
   const [isConfirming, setIsConfirming] = useState(false);
   const [confirmError, setConfirmError] = useState<string | null>(null);
+  const [rendered, setRendered] = useState(isOpen);
+  const [isClosing, setIsClosing] = useState(false);
+
+  useEffect(() => {
+    if (isOpen) {
+      setRendered(true);
+      setIsClosing(false);
+      return;
+    }
+    if (!rendered) return;
+    const reducedMotion = typeof window !== 'undefined'
+      && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (reducedMotion) {
+      setRendered(false);
+      setIsClosing(false);
+      return;
+    }
+    setIsClosing(true);
+    const timer = window.setTimeout(() => {
+      setRendered(false);
+      setIsClosing(false);
+    }, 190);
+    return () => window.clearTimeout(timer);
+  }, [isOpen, rendered]);
+
   useEffect(() => {
     if (!isOpen) return;
 
@@ -84,7 +112,7 @@ export const Modal = ({
     };
   }, [isOpen]);
 
-  if (!isOpen) return null;
+  if (!rendered) return null;
 
   const requestClose = () => {
     if (isConfirming) return;
@@ -155,13 +183,18 @@ export const Modal = ({
   const hasFooter = Boolean(footer) || showCancel || Boolean(onConfirm);
 
   return createPortal(
-    <div className="modal-backdrop" onClick={handleBackdropClick} role="presentation">
+    <div
+      className={`modal-backdrop${isClosing ? ' modal-backdrop--closing' : ''}`}
+      onClick={handleBackdropClick}
+      role="presentation"
+    >
       <div
         ref={dialogRef}
-        className={`modal modal--${size}`}
+        className={`modal modal--${size}${isClosing ? ' modal--closing' : ''}`}
         role="dialog"
         aria-modal="true"
         aria-labelledby={title ? titleId : undefined}
+        aria-label={title ? undefined : ariaLabel}
         aria-describedby={children ? bodyId : undefined}
         tabIndex={-1}
         onKeyDown={handleKeyDown}
@@ -169,7 +202,7 @@ export const Modal = ({
         {title && (
           <div className="modal__header">
             <h2 className="modal__title" id={titleId}>{title}</h2>
-            <button className="modal__close" onClick={requestClose} aria-label="Close modal">
+            <button type="button" className="modal__close" onClick={requestClose} aria-label="Close modal">
               <IconX size={20} aria-hidden="true" />
             </button>
           </div>

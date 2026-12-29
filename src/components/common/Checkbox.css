@@ -94,8 +94,9 @@
 }
 
 .checkbox__label a:focus-visible {
-  outline: none;
-  border-bottom: 1px solid var(--border-focus);
+  outline: 2px solid var(--border-outline-strong);
+  outline-offset: 2px;
+  border-radius: 2px;
 }
 
 .checkbox__error {

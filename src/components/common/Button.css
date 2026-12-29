@@ -50,8 +50,8 @@
   color: var(--bg-deep);
 
   &:hover:not(:disabled) {
-    background-color: var(--text-primary);
-    border-color: var(--text-primary);
+    background-color: var(--text-white);
+    border-color: var(--text-white);
   }
 }
 

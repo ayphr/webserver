@@ -486,7 +486,7 @@ export function AutomationsPanel({
               <input
                 type="search"
                 className="automations-panel__search-input"
-                placeholder="Filter rules or devices..."
+                placeholder="Filter rules or devices…"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 aria-label="Filter rules or devices"

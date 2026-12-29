@@ -121,10 +121,14 @@
   transition: background-color var(--motion-fast) ease, color var(--motion-fast) ease;
 }
 
-.assistant-sidebar__menu-item:hover,
+.assistant-sidebar__menu-item:hover {
+  background-color: var(--bg-input-off);
+}
+
 .assistant-sidebar__menu-item:focus-visible {
   background-color: var(--bg-input-off);
-  outline: none;
+  outline: 2px solid var(--border-outline-strong);
+  outline-offset: -2px;
 }
 
 .assistant-sidebar__menu-item--danger {

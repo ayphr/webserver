@@ -39,6 +39,33 @@ function sizeBudgets(): Plugin {
   }
 }
 
+/** Preload the primary variable font using its emitted hashed filename. */
+function preloadFonts(): Plugin {
+  return {
+    name: 'ayphr-preload-fonts',
+    transformIndexHtml: {
+      order: 'post',
+      handler(_html, ctx) {
+        if (!ctx.bundle) return undefined
+        const tags = Object.keys(ctx.bundle)
+          .filter((fileName) => /AyphrSans-VF[^/]*\.woff2$/.test(fileName))
+          .map((fileName) => ({
+            tag: 'link',
+            attrs: {
+              rel: 'preload',
+              href: `/${fileName}`,
+              as: 'font',
+              type: 'font/woff2',
+              crossorigin: '',
+            },
+            injectTo: 'head' as const,
+          }))
+        return tags
+      },
+    },
+  }
+}
+
 // https://vite.dev/config/
 export default defineConfig({
   resolve: {
@@ -49,6 +76,7 @@ export default defineConfig({
   plugins: [
     react(),
     babel({ presets: [reactCompilerPreset()] }),
+    preloadFonts(),
     sizeBudgets(),
   ],
   build: {

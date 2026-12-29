@@ -579,7 +579,7 @@ export function IntegrationsPanel({ isManager = false }: { isManager?: boolean }
         onCancel={() => setIsBulkDeleteOpen(false)}
         onConfirm={() => void handleBulkDelete()}
         title={`Delete ${integrationSelection.count} integration${integrationSelection.count === 1 ? '' : 's'}?`}
-        confirmText={isBulkWorking ? 'Deleting...' : 'Delete'}
+        confirmText={isBulkWorking ? 'Deleting…' : 'Delete'}
         cancelText="Cancel"
         isDangerous
       >

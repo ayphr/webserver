@@ -10,6 +10,7 @@
   justify-content: center;
   z-index: var(--z-modal-backdrop);
   backdrop-filter: blur(4px);
+  overscroll-behavior: contain;
   animation: ayphr-modal-fade-in var(--motion-base) var(--ease-out-expo) both;
 }
 
@@ -25,6 +26,7 @@
   box-shadow: var(--modal-shadow);
   max-height: 90vh;
   overflow-y: auto;
+  overscroll-behavior: contain;
   display: flex;
   flex-direction: column;
   animation: ayphr-modal-slide-up var(--motion-base) var(--ease-out-soft) both;
@@ -91,8 +93,8 @@
   }
 
   &:focus-visible {
-    outline: none;
-    border: 1px solid var(--border-focus);
+    outline: 2px solid var(--border-outline-strong);
+    outline-offset: 2px;
   }
 }
 
@@ -101,6 +103,7 @@
   color: var(--text-primary);
   flex: 1;
   overflow-y: auto;
+  overscroll-behavior: contain;
   font-size: 14px;
   line-height: 1.55;
 

@@ -728,8 +728,9 @@ body .cm-tooltip-lint .cm-diagnostic:first-child {
 }
 
 .queries-panel__sort-button:focus-visible {
-  outline: none;
-  border-bottom: 1px solid var(--border-focus);
+  outline: 2px solid var(--border-outline-strong);
+  outline-offset: 2px;
+  border-radius: var(--radius-xs);
 }
 
 .queries-panel__table td {

@@ -597,7 +597,7 @@ export function UnifiedRuleModal({
                 className="rule-builder__textarea"
                 value={prompt}
                 onChange={(e) => setPrompt(e.target.value)}
-                placeholder="Summarize overnight temperature & humidity anomalies across all sensors..."
+                placeholder="Summarize overnight temperature & humidity anomalies across all sensors…"
                 maxLength={2000}
               />
             </div>

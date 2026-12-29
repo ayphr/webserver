@@ -137,7 +137,9 @@
 }
 
 .devices__card-trigger:focus-visible {
-  outline: none;
+  outline: 2px solid var(--border-outline-strong);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
 }
 
 .devices__card-header {

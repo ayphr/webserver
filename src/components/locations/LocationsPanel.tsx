@@ -1217,7 +1217,7 @@ export const LocationsPanel = ({
         <ConfirmDialog
           isOpen={isDeleteOpen}
           title="Delete location"
-          confirmText={isDeleting ? 'Deleting...' : 'Delete'}
+          confirmText={isDeleting ? 'Deleting…' : 'Delete'}
           cancelText="Cancel"
           isDangerous
           confirmDisabled={isDeleting}

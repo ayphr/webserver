@@ -36,6 +36,9 @@ type AuthMode = 'login' | 'signup';
 type LoginStage = 'identifier' | 'password' | 'device-code' | 'passkey-prompt' | 'forgot' | 'forgot-code';
 type SignupStage = 'email' | 'password' | 'email-code' | 'passkey-prompt' | 'done';
 
+const shouldAutoFocus = () =>
+  typeof window !== 'undefined' && Boolean(window.matchMedia?.('(pointer: fine)').matches);
+
 interface FormData {
   username: string;
   password: string;
@@ -579,7 +582,7 @@ export const AuthPage = ({ initialMode }: AuthPageProps = {}) => {
 
       <main className="auth-shell__main">
         <a className="auth-brand" href="/">
-          <img src={logo} alt="Ayphr" className="auth-brand__logo" />
+          <img src={logo} alt="Ayphr" width={24} height={24} className="auth-brand__logo" />
           <span>Ayphr</span>
         </a>
 
@@ -637,7 +640,7 @@ export const AuthPage = ({ initialMode }: AuthPageProps = {}) => {
                 value={formData.email}
                 onChange={(e) => updateField('email', e.target.value)}
                 error={fieldErrors.email}
-                autoFocus
+                autoFocus={shouldAutoFocus()}
                 fullWidth
               />
 
@@ -690,7 +693,7 @@ export const AuthPage = ({ initialMode }: AuthPageProps = {}) => {
                 value={formData.password}
                 onChange={(e) => updateField('password', e.target.value)}
                 error={fieldErrors.password}
-                autoFocus
+                autoFocus={shouldAutoFocus()}
                 fullWidth
               />
 
@@ -749,7 +752,7 @@ export const AuthPage = ({ initialMode }: AuthPageProps = {}) => {
                 <p>Enter the {EMAIL_CODE_LENGTH}-digit code sent to <strong>{formData.email}</strong>.</p>
               </div>
 
-              <CodeInput value={code} onChange={setCode} autoFocus />
+              <CodeInput value={code} onChange={setCode} autoFocus={shouldAutoFocus()} />
               {renderCodeExpiry()}
 
               <button
@@ -894,7 +897,7 @@ export const AuthPage = ({ initialMode }: AuthPageProps = {}) => {
                 value={formData.username}
                 onChange={(e) => updateField('username', e.target.value)}
                 error={fieldErrors.username}
-                autoFocus
+                autoFocus={shouldAutoFocus()}
                 fullWidth
               />
 
@@ -947,7 +950,7 @@ export const AuthPage = ({ initialMode }: AuthPageProps = {}) => {
                 value={formData.password}
                 onChange={(e) => updateField('password', e.target.value)}
                 error={fieldErrors.password}
-                autoFocus
+                autoFocus={shouldAutoFocus()}
                 fullWidth
               />
 
@@ -1000,7 +1003,7 @@ export const AuthPage = ({ initialMode }: AuthPageProps = {}) => {
                 <p>We noticed a sign-in from a new device. Enter the {EMAIL_CODE_LENGTH}-digit code sent to your email.</p>
               </div>
 
-              <CodeInput value={code} onChange={setCode} autoFocus />
+              <CodeInput value={code} onChange={setCode} autoFocus={shouldAutoFocus()} />
               {renderCodeExpiry()}
 
               <button
@@ -1089,7 +1092,7 @@ export const AuthPage = ({ initialMode }: AuthPageProps = {}) => {
                 placeholder="you@domain.com"
                 value={identifier}
                 onChange={(e) => setIdentifier(e.target.value)}
-                autoFocus
+                autoFocus={shouldAutoFocus()}
                 fullWidth
               />
 
@@ -1115,7 +1118,7 @@ export const AuthPage = ({ initialMode }: AuthPageProps = {}) => {
                 <p>Enter the code sent for <strong>{identifier}</strong> and set a new password.</p>
               </div>
 
-              <CodeInput value={code} onChange={setCode} autoFocus />
+              <CodeInput value={code} onChange={setCode} autoFocus={shouldAutoFocus()} />
               {renderCodeExpiry()}
 
               <Input

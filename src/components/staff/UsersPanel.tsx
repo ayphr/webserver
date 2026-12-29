@@ -225,7 +225,7 @@ export const UsersPanel = ({ routeUser, onRouteUserChange }: Props) => {
         <Input
           className="users-panel__search"
           type="text"
-          placeholder="Search by username or UUID..."
+          placeholder="Search by username or UUID…"
           value={filters.search}
           onChange={(event) => updateFilter('search', event.target.value)}
           aria-label="Search users"
@@ -391,7 +391,7 @@ export const UsersPanel = ({ routeUser, onRouteUserChange }: Props) => {
         onClose={() => setIsBulkRoleOpen(false)}
         onConfirm={() => void handleBulkRole()}
         title={`Set role for ${userSelection.count} user${userSelection.count === 1 ? '' : 's'}`}
-        confirmText={isBulkWorking ? 'Saving...' : 'Apply'}
+        confirmText={isBulkWorking ? 'Saving…' : 'Apply'}
         cancelText="Cancel"
         confirmDisabled={isBulkWorking}
       >
@@ -441,7 +441,7 @@ export const UsersPanel = ({ routeUser, onRouteUserChange }: Props) => {
         onCancel={() => setIsBulkDeleteOpen(false)}
         onConfirm={() => void handleBulkDelete()}
         title={`Delete ${userSelection.count} user${userSelection.count === 1 ? '' : 's'}?`}
-        confirmText={isBulkWorking ? 'Deleting...' : 'Delete'}
+        confirmText={isBulkWorking ? 'Deleting…' : 'Delete'}
         cancelText="Cancel"
         isDangerous
       >

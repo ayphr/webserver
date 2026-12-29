@@ -101,6 +101,14 @@
   pointer-events: auto;
 }
 
+@media (hover: none) {
+  .sidebar-list__actions {
+    opacity: 0.85;
+    visibility: visible;
+    pointer-events: auto;
+  }
+}
+
 .sidebar-list__action {
   display: inline-flex;
   align-items: center;
@@ -191,6 +199,6 @@
 .sidebar-list__main:focus-visible,
 .sidebar-list__action:focus-visible,
 .sidebar-list__drag-handle:focus-visible {
-  outline: none;
-  border: 1px solid var(--border-focus);
+  outline: 2px solid var(--border-outline-strong);
+  outline-offset: -2px;
 }
