@@ -155,6 +155,26 @@ services:
           path: ./monitoring/grafana/dashboards
           target: /var/lib/grafana/dashboards
 
+  grafana-mcp:
+    image: grafana/mcp-grafana:latest
+    container_name: ayphr-grafana-mcp
+    restart: unless-stopped
+    entrypoint: ['/app/mcp-grafana']
+    command:
+      - '--transport'
+      - 'streamable-http'
+      - '--address'
+      - '0.0.0.0:8000'
+      - '--allowed-hosts'
+      - 'grafana-mcp.ayphr.com'
+    environment:
+      GRAFANA_URL: '${GRAFANA_MCP_URL:-http://grafana:2435}'
+      GRAFANA_SERVICE_ACCOUNT_TOKEN: '${GRAFANA_SERVICE_ACCOUNT_TOKEN:-}'
+      MCP_GRAFANA_SERVER_TOKEN: '${MCP_GRAFANA_SERVER_TOKEN:-}'
+    depends_on:
+      grafana:
+        condition: service_started
+
 volumes:
   mongo_data: {}
   prometheus_data: {}
