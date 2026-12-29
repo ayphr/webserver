@@ -1090,7 +1090,7 @@
 .ticket-view__prop-pill-chevron {
   flex-shrink: 0;
   color: var(--text-muted);
-  opacity: 0;
+  opacity: 0.72;
   transition: opacity var(--motion-fast) ease, transform var(--motion-fast) var(--ease-out-expo);
 }
 
@@ -1211,4 +1211,117 @@
     border-top: 1px solid var(--border-subtle);
     padding-top: 20px;
   }
+}
+
+/* Linear-style threaded reply / internal note card */
+.ticket-card {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  background: var(--bg-card);
+  overflow: hidden;
+}
+
+.ticket-card--internal {
+  border-color: rgba(245, 158, 11, 0.35);
+  background: color-mix(in srgb, var(--bg-card) 93%, #f59e0b 7%);
+}
+
+.ticket-card__messages {
+  display: flex;
+  flex-direction: column;
+}
+
+.ticket-card__item {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+}
+
+.ticket-card__subreply {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.ticket-card__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  font-size: 12.5px;
+  line-height: 1.3;
+}
+
+.ticket-card__time {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.ticket-card__body {
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--text-primary);
+  padding-left: 27px;
+  overflow-wrap: anywhere;
+}
+
+.ticket-card__body p {
+  margin: 0;
+}
+
+.ticket-card__body p + p {
+  margin-top: 8px;
+}
+
+.ticket-card__body code {
+  font-family: var(--font-family-mono);
+  font-size: 12.5px;
+  padding: 1px 5px;
+  background: var(--bg-elevated);
+  border-radius: var(--radius-xs);
+}
+
+.ticket-card__body pre {
+  padding: 10px 12px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-control);
+  overflow-x: auto;
+  margin: 8px 0 0;
+}
+
+.ticket-card__body pre code {
+  padding: 0;
+  background: transparent;
+}
+
+.ticket-card__attachments {
+  padding-left: 27px;
+}
+
+.ticket-card__reply-bar {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.ticket-card--internal .ticket-card__reply-bar {
+  border-top-color: rgba(245, 158, 11, 0.2);
+}
+
+.ticket-card__reply-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px 8px 14px;
+}
+
+.ticket-card__reply-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0 12px 10px 44px;
 }

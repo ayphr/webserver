@@ -37,6 +37,7 @@ import {
   planPriorityLabel,
   validatePendingFiles,
 } from './supportFormat';
+import { TicketThreadCard } from './TicketThreadCard';
 import './Support.css';
 
 type StatusTab = 'open' | 'closed' | 'all';
@@ -202,8 +203,45 @@ export function SupportPanel({ initialTicketId = null, onTicketChange }: Props) 
     const ticket = detail?.ticket;
     const messages = detail?.messages ?? [];
     const openingMessage = messages.find((m) => m.kind !== 'event') ?? null;
-    const replies = messages.filter((m) => m !== openingMessage && m.kind !== 'event');
+    const subRepliesByParent = new Map<string, typeof messages>();
+    for (const msg of messages) {
+      if (msg.kind === 'event' || !msg.parentMessageId) continue;
+      const list = subRepliesByParent.get(msg.parentMessageId) ?? [];
+      list.push(msg);
+      subRepliesByParent.set(msg.parentMessageId, list);
+    }
+    const replies = messages.filter((m) => m !== openingMessage && m.kind !== 'event' && !m.parentMessageId);
+    const totalActivityReplies = messages.filter((m) => m !== openingMessage && m.kind !== 'event').length;
     const isClosed = ticket?.status === 'closed';
+
+    const handleSubReply = async (payload: {
+      parentMessageId: string;
+      body: string;
+      isInternalNote: boolean;
+      files: File[];
+    }) => {
+      if (!selectedTicketId) throw new Error('No ticket selected');
+      let attachmentIds: string[] = [];
+      if (payload.files.length > 0) {
+        const uploaded = await api.support.uploadAttachments(selectedTicketId, payload.files);
+        attachmentIds = uploaded.attachments.map((a) => a.id);
+      }
+      const res = await api.support.reply(selectedTicketId, {
+        body: payload.body,
+        parentMessageId: payload.parentMessageId,
+        attachmentIds,
+      });
+      queryClient.setQueryData(queryKeys.supportTicket(res.ticket.id), (prev: unknown) => {
+        const current = (prev ?? {}) as { attachmentBytesUsed?: number };
+        return {
+          ticket: res.ticket,
+          messages: res.messages,
+          attachmentBytesUsed: current.attachmentBytesUsed ?? 0,
+        };
+      });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.supportTicket(res.ticket.id) });
+      void queryClient.invalidateQueries({ queryKey: ['support', 'tickets'] });
+    };
     const planLabel = ticket ? planPriorityLabel(ticket.planTier) : null;
     const bytesUsed = detail?.attachmentBytesUsed ?? 0;
 
@@ -277,15 +315,6 @@ export function SupportPanel({ initialTicketId = null, onTicketChange }: Props) 
                       ))}
                     </div>
                   )}
-                  <div className="ticket-view__desc-meta">
-                    <Avatar
-                      username={openingMessage.authorUsername}
-                      avatarUrl={openingMessage.authorAvatarUrl ?? ticket.userAvatarUrl}
-                      size={20}
-                    />
-                    <span className="ticket-view__author-name">{openingMessage.authorUsername}</span>
-                    <span>opened this ticket · {formatSupportDate(openingMessage.createdAt)}</span>
-                  </div>
                 </div>
               )}
 
@@ -294,60 +323,39 @@ export function SupportPanel({ initialTicketId = null, onTicketChange }: Props) 
               <div className="ticket-view__activity">
                 <div className="ticket-view__activity-header">
                   <span>Activity</span>
-                  {replies.length > 0 && (
-                    <span className="ticket-view__activity-count">{replies.length}</span>
+                  {totalActivityReplies > 0 && (
+                    <span className="ticket-view__activity-count">{totalActivityReplies}</span>
                   )}
                 </div>
 
-              {replies.length > 0 && (
+              {(openingMessage || replies.length > 0) && (
                 <div className="ticket-view__timeline">
-                  {replies.map((msg) => (
-                    <div key={msg.id} className="ticket-view__comment">
-                      <div className="ticket-view__comment-avatar">
+                  {openingMessage && (
+                    <div className="ticket-view__event">
+                      <span className="ticket-view__event-icon">
                         <Avatar
-                          username={msg.authorUsername}
-                          avatarUrl={msg.authorAvatarUrl}
-                          size={22}
+                          username={openingMessage.authorUsername}
+                          avatarUrl={openingMessage.authorAvatarUrl ?? ticket.userAvatarUrl}
+                          size={18}
                         />
-                      </div>
-                      <div className="ticket-view__comment-content">
-                        <div className="ticket-view__comment-header">
-                          <span className="ticket-view__author-name">{msg.authorUsername}</span>
-                          {msg.authorRole === 'staff' && (
-                            <span className="support__badge support__badge--staff">Staff</span>
-                          )}
-                          <span>{formatSupportDate(msg.createdAt)}</span>
-                        </div>
-                        <div className="ticket-view__body">
-                          <NotificationMarkdown content={msg.body} />
-                        </div>
-                        {msg.attachments.length > 0 && (
-                          <div className="support__attachments">
-                            {msg.attachments.map((att) => (
-                              att.deletedAt ? (
-                                <span key={att.id} className="support__attachment support__attachment--removed">
-                                  <IconPaperclip size={14} strokeWidth={1.5} />
-                                  <span className="support__attachment-name">{att.name}</span>
-                                  <span>Removed after {SUPPORT_ATTACHMENT_RETENTION_DAYS} days</span>
-                                </span>
-                              ) : (
-                                <a
-                                  key={att.id}
-                                  className="support__attachment"
-                                  href={api.support.attachmentUrl(ticket.id, att.id)}
-                                  target="_blank"
-                                  rel="noreferrer"
-                                >
-                                  <IconPaperclip size={14} strokeWidth={1.5} />
-                                  <span className="support__attachment-name">{att.name}</span>
-                                  <span>{formatBytes(att.size)}</span>
-                                </a>
-                              )
-                            ))}
-                          </div>
-                        )}
-                      </div>
+                      </span>
+                      <span className="ticket-view__event-text">
+                        <span className="ticket-view__event-author">{openingMessage.authorUsername}</span>{' '}
+                        opened this ticket · {formatSupportDate(openingMessage.createdAt)}
+                      </span>
                     </div>
+                  )}
+                  {replies.map((msg) => (
+                    <TicketThreadCard
+                      key={msg.id}
+                      ticketId={ticket.id}
+                      message={msg}
+                      replies={subRepliesByParent.get(msg.id) ?? []}
+                      viewerUsername={ticket.userUsername}
+                      viewerAvatarUrl={ticket.userAvatarUrl}
+                      canReply={!isClosed}
+                      onSubmitReply={handleSubReply}
+                    />
                   ))}
                 </div>
               )}

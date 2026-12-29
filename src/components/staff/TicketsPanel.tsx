@@ -53,6 +53,7 @@ import {
   validatePendingFiles,
 } from '../support/supportFormat';
 import { LabelsMenu, PropertyMenu } from '../support/TicketMenus';
+import { TicketThreadCard } from '../support/TicketThreadCard';
 import '../support/Support.css';
 
 type Props = {
@@ -299,8 +300,38 @@ export function TicketsPanel({ currentUserUuid, initialTicketId = null, onTicket
     const ticket = detail?.ticket;
     const messages = detail?.messages ?? [];
     const openingMessage = messages.find((m) => m.kind !== 'event') ?? null;
-    const activityItems = messages.filter((m) => m !== openingMessage);
+    const subRepliesByParent = new Map<string, typeof messages>();
+    for (const msg of messages) {
+      if (msg.kind === 'event' || !msg.parentMessageId) continue;
+      const list = subRepliesByParent.get(msg.parentMessageId) ?? [];
+      list.push(msg);
+      subRepliesByParent.set(msg.parentMessageId, list);
+    }
+    const activityItems = messages.filter((m) => m !== openingMessage && !m.parentMessageId);
+    const totalActivityCount = messages.filter((m) => m !== openingMessage).length;
     const isClosed = ticket?.status === 'closed';
+    const currentStaff = staffUsersQuery.data?.users.find((u) => u.uuid === currentUserUuid);
+
+    const handleSubReply = async (payload: {
+      parentMessageId: string;
+      body: string;
+      isInternalNote: boolean;
+      files: File[];
+    }) => {
+      if (!selectedTicketId) throw new Error('No ticket selected');
+      let attachmentIds: string[] = [];
+      if (payload.files.length > 0) {
+        const uploaded = await api.support.staff.uploadAttachments(selectedTicketId, payload.files);
+        attachmentIds = uploaded.attachments.map((a) => a.id);
+      }
+      const res = await api.support.staff.postMessage(selectedTicketId, {
+        body: payload.body,
+        isInternalNote: payload.isInternalNote,
+        parentMessageId: payload.parentMessageId,
+        attachmentIds,
+      });
+      invalidateAll(res.ticket.id);
+    };
     const planLabel = ticket ? planPriorityLabel(ticket.planTier) : null;
 
     const toggleLabel = (label: SupportTicketLabel) => {
@@ -438,15 +469,6 @@ export function TicketsPanel({ currentUserUuid, initialTicketId = null, onTicket
                       ))}
                     </div>
                   )}
-                  <div className="ticket-view__desc-meta">
-                    <Avatar
-                      username={openingMessage.authorUsername}
-                      avatarUrl={openingMessage.authorAvatarUrl ?? ticket.userAvatarUrl}
-                      size={20}
-                    />
-                    <span className="ticket-view__author-name">{openingMessage.authorUsername}</span>
-                    <span>opened this ticket · {formatSupportDate(openingMessage.createdAt)}</span>
-                  </div>
                 </div>
               )}
 
@@ -455,13 +477,28 @@ export function TicketsPanel({ currentUserUuid, initialTicketId = null, onTicket
               <div className="ticket-view__activity">
                 <div className="ticket-view__activity-header">
                   <span>Activity</span>
-                  {activityItems.length > 0 && (
-                    <span className="ticket-view__activity-count">{activityItems.length}</span>
+                  {totalActivityCount > 0 && (
+                    <span className="ticket-view__activity-count">{totalActivityCount}</span>
                   )}
                 </div>
 
-                {activityItems.length > 0 && (
+                {(openingMessage || activityItems.length > 0) && (
                   <div className="ticket-view__timeline">
+                    {openingMessage && (
+                      <div className="ticket-view__event">
+                        <span className="ticket-view__event-icon">
+                          <Avatar
+                            username={openingMessage.authorUsername}
+                            avatarUrl={openingMessage.authorAvatarUrl ?? ticket.userAvatarUrl}
+                            size={18}
+                          />
+                        </span>
+                        <span className="ticket-view__event-text">
+                          <span className="ticket-view__event-author">{openingMessage.authorUsername}</span>{' '}
+                          opened this ticket · {formatSupportDate(openingMessage.createdAt)}
+                        </span>
+                      </div>
+                    )}
                     {activityItems.map((msg) => (
                       msg.kind === 'event' ? (
                         <div key={msg.id} className="ticket-view__event">
@@ -474,60 +511,18 @@ export function TicketsPanel({ currentUserUuid, initialTicketId = null, onTicket
                           </span>
                         </div>
                       ) : (
-                        <div
+                        <TicketThreadCard
                           key={msg.id}
-                          className={`ticket-view__comment${msg.isInternalNote ? ' ticket-view__comment--internal' : ''}`}
-                        >
-                          <div className="ticket-view__comment-avatar">
-                            <Avatar
-                              username={msg.authorUsername}
-                              avatarUrl={msg.authorAvatarUrl}
-                              size={22}
-                            />
-                          </div>
-                          <div className="ticket-view__comment-content">
-                            <div className="ticket-view__comment-header">
-                              <span className="ticket-view__author-name">{msg.authorUsername}</span>
-                              {msg.isInternalNote ? (
-                                <span className="support__badge support__badge--internal">
-                                  <IconLock size={11} strokeWidth={1.75} />
-                                  Internal note
-                                </span>
-                              ) : msg.authorRole === 'staff' ? (
-                                <span className="support__badge support__badge--staff">Staff</span>
-                              ) : null}
-                              <span>{formatSupportDate(msg.createdAt)}</span>
-                            </div>
-                            <div className="ticket-view__body">
-                              <NotificationMarkdown content={msg.body} />
-                            </div>
-                            {msg.attachments.length > 0 && (
-                              <div className="support__attachments">
-                                {msg.attachments.map((att) => (
-                                  att.deletedAt ? (
-                                    <span key={att.id} className="support__attachment support__attachment--removed">
-                                      <IconPaperclip size={14} strokeWidth={1.5} />
-                                      <span className="support__attachment-name">{att.name}</span>
-                                      <span>Removed after {SUPPORT_ATTACHMENT_RETENTION_DAYS} days</span>
-                                    </span>
-                                  ) : (
-                                    <a
-                                      key={att.id}
-                                      className="support__attachment"
-                                      href={api.support.attachmentUrl(ticket.id, att.id)}
-                                      target="_blank"
-                                      rel="noreferrer"
-                                    >
-                                      <IconPaperclip size={14} strokeWidth={1.5} />
-                                      <span className="support__attachment-name">{att.name}</span>
-                                      <span>{formatBytes(att.size)}</span>
-                                    </a>
-                                  )
-                                ))}
-                              </div>
-                            )}
-                          </div>
-                        </div>
+                          ticketId={ticket.id}
+                          message={msg}
+                          replies={subRepliesByParent.get(msg.id) ?? []}
+                          viewerUsername={currentStaff?.username ?? 'Staff'}
+                          viewerAvatarUrl={currentStaff?.avatarUrl}
+                          canReply
+                          isStaffView
+                          forceInternalReply={isClosed}
+                          onSubmitReply={handleSubReply}
+                        />
                       )
                     ))}
                   </div>

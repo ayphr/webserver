@@ -239,7 +239,7 @@ export async function notifyAssigneeOfInternalNote(
 
 export async function notifyUserOfStaffReply(
   ticket: SupportTicket,
-  staffUsername: string,
+  _staffUsername: string,
   body: string,
 ): Promise<void> {
   const link = `/dashboard/support?ticket=${encodeURIComponent(ticket.id)}`;
@@ -248,11 +248,11 @@ export async function notifyUserOfStaffReply(
   await notifyAndEmailRecipient({
     userUuid: ticket.userUuid,
     title: `Reply on support ticket #${ticket.ticketNumber}`,
-    message: `${staffUsername}: ${previewText(body, 100)}`,
+    message: `Support Team: ${previewText(body, 100)}`,
     link,
     emailSubject: `[#${ticket.ticketNumber}] Reply from Ayphr Support: ${ticket.subject}`,
     emailHeading: `New reply on ticket #${ticket.ticketNumber}`,
-    emailIntro: `${staffUsername} from Ayphr Support replied to your ticket.`,
+    emailIntro: 'Ayphr Support replied to your ticket.',
     ticket,
     preview,
   });
@@ -260,18 +260,18 @@ export async function notifyUserOfStaffReply(
 
 export async function notifyUserOfTicketClosed(
   ticket: SupportTicket,
-  closedByUsername: string,
+  _closedByUsername: string,
 ): Promise<void> {
   const link = `/dashboard/support?ticket=${encodeURIComponent(ticket.id)}`;
 
   await notifyAndEmailRecipient({
     userUuid: ticket.userUuid,
     title: `Support ticket #${ticket.ticketNumber} closed`,
-    message: `${closedByUsername} closed "${ticket.subject}".`,
+    message: `Support Team closed "${ticket.subject}".`,
     link,
     emailSubject: `[#${ticket.ticketNumber}] Ticket closed: ${ticket.subject}`,
     emailHeading: `Ticket #${ticket.ticketNumber} closed`,
-    emailIntro: `${closedByUsername} closed your support ticket. Closed tickets cannot be reopened — open a new ticket if you need more help.`,
+    emailIntro: 'Ayphr Support closed your support ticket. Closed tickets cannot be reopened — open a new ticket if you need more help.',
     ticket,
   });
 }

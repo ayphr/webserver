@@ -276,6 +276,52 @@ export async function createSupportTicketMessage(
   return normalized;
 }
 
+export async function listTrailingSupportTicketEvents(
+  ticketId: string,
+  authorUuid: string,
+  since: Date,
+): Promise<SupportTicketMessageDocument[]> {
+  const collection = await getCollection('supportTicketMessages');
+  trackMongoOperation('find', SUPPORT_TICKET_MESSAGES_COLLECTION);
+  const recent = await collection
+    .find({ ticketId })
+    .sort({ createdAt: -1 })
+    .limit(20)
+    .toArray();
+
+  const trailing: SupportTicketMessageDocument[] = [];
+  for (const doc of recent) {
+    if (doc.kind !== 'event') break;
+    if (doc.authorUuid !== authorUuid) break;
+    if (doc.createdAt.getTime() < since.getTime()) break;
+    trailing.push(doc);
+  }
+  return trailing;
+}
+
+export async function updateSupportTicketMessage(
+  id: string,
+  updates: Pick<SupportTicketMessageDocument, 'body' | 'createdAt' | 'eventMeta'>,
+): Promise<void> {
+  const collection = await getCollection('supportTicketMessages');
+  trackMongoOperation('updateOne', SUPPORT_TICKET_MESSAGES_COLLECTION);
+  await collection.updateOne({ id }, { $set: normalizeDateValues(updates) });
+}
+
+export async function getSupportTicketMessageById(
+  id: string,
+): Promise<SupportTicketMessageDocument | null> {
+  const collection = await getCollection('supportTicketMessages');
+  trackMongoOperation('findOne', SUPPORT_TICKET_MESSAGES_COLLECTION);
+  return collection.findOne({ id });
+}
+
+export async function deleteSupportTicketMessageById(id: string): Promise<void> {
+  const collection = await getCollection('supportTicketMessages');
+  trackMongoOperation('deleteOne', SUPPORT_TICKET_MESSAGES_COLLECTION);
+  await collection.deleteOne({ id });
+}
+
 export async function listSupportTicketMessages(
   ticketId: string,
   options: { includeInternal: boolean },
@@ -306,6 +352,7 @@ export async function listSupportTicketMessages(
     authorAvatarUrl: avatars.get(doc.authorUuid),
     authorRole: doc.authorRole,
     kind: doc.kind ?? 'message',
+    parentMessageId: doc.parentMessageId ?? null,
     body: doc.body,
     isInternalNote: doc.isInternalNote,
     attachments: (doc.attachmentIds ?? [])

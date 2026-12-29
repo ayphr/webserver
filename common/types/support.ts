@@ -99,6 +99,7 @@ export type SupportTicketMessage = {
   authorAvatarUrl?: string;
   authorRole: 'user' | 'staff';
   kind?: 'message' | 'event';
+  parentMessageId?: string | null;
   body: string;
   isInternalNote: boolean;
   attachments: SupportTicketAttachment[];
@@ -172,6 +173,7 @@ export type CreateSupportTicketInput = {
 export type CreateSupportMessageInput = {
   body: string;
   isInternalNote?: boolean;
+  parentMessageId?: string | null;
   attachmentIds?: string[];
 };
 

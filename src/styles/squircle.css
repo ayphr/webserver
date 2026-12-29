@@ -188,7 +188,12 @@
   .assistant-dropdown__menu .assistant-dropdown__item,
   .toggle-dropdown__item,
   .assistant-input__send,
-  .modal__close {
+  .modal__close,
+  .ticket-view__back,
+  .ticket-view__edit-btn,
+  .ticket-view__prop-pill,
+  .ticket-view__composer-icon,
+  .ticket-view__comment--internal {
     --sq-r: 10px;
     --_k: calc(var(--sq-r) * 1.5);
     --_h: calc(var(--sq-r) * 0.45);
@@ -223,7 +228,11 @@
   .bulk-action-bar__btn,
   .bulk-action-bar__icon-btn,
   .automations-panel__icon-btn,
-  .integrations-panel__icon-btn {
+  .integrations-panel__icon-btn,
+  .ticket-view__back,
+  .ticket-view__edit-btn,
+  .ticket-view__prop-pill,
+  .ticket-view__composer-icon {
     --sq-r: 8px;
   }
 
@@ -282,7 +291,24 @@
   .notifications-panel__error,
   .team-panel__error,
   .settings__error,
-  .users-panel__error {
+  .users-panel__error,
+  .support__row,
+  .support__empty,
+  .support__message,
+  .support__composer,
+  .support__meta-card,
+  .support__notice,
+  .support__attachment,
+  .support__file-pill,
+  .support__badge,
+  .support__textarea,
+  .support__label-chip,
+  .ticket-card,
+  .ticket-view__composer,
+  .ticket-view__icon-btn,
+  .ticket-view__note-toggle,
+  .ticket-view__label-pill,
+  .ticket-view__title-input {
     --sq-r: 12px;
     --sq-bw: 1px;
     --sq-bg: var(--bg-card);
@@ -363,7 +389,24 @@
   .notifications-panel__error::before,
   .team-panel__error::before,
   .settings__error::before,
-  .users-panel__error::before {
+  .users-panel__error::before,
+  .support__row::before,
+  .support__empty::before,
+  .support__message::before,
+  .support__composer::before,
+  .support__meta-card::before,
+  .support__notice::before,
+  .support__attachment::before,
+  .support__file-pill::before,
+  .support__badge::before,
+  .support__textarea::before,
+  .support__label-chip::before,
+  .ticket-card::before,
+  .ticket-view__composer::before,
+  .ticket-view__icon-btn::before,
+  .ticket-view__note-toggle::before,
+  .ticket-view__label-pill::before,
+  .ticket-view__title-input::before {
     content: '';
     position: absolute;
     inset: var(--sq-bw);
@@ -503,6 +546,213 @@
     --sq-border-color: var(--status-error-border-strong);
   }
 
+  /* Support & Ticket View squircle surface/border overrides (opaque fills prevent outer border bleed) */
+  .support__row--clickable:hover {
+    --sq-bg: var(--bg-card-hover);
+    --sq-border-color: var(--border-hover);
+  }
+
+  .support__row--selected {
+    --sq-bg: var(--bg-elevated);
+    --sq-border-color: var(--border-selected);
+  }
+
+  .support__empty {
+    --sq-r: 14px;
+  }
+
+  .support__message--staff {
+    --sq-bg: var(--bg-surface);
+    --sq-border-color: rgba(96, 165, 250, 0.24);
+  }
+
+  .support__message--internal {
+    --sq-bg: color-mix(in srgb, var(--bg-card) 93%, #f59e0b 7%);
+    --sq-border-color: rgba(245, 158, 11, 0.35);
+  }
+
+  .support__notice {
+    --sq-r: 10px;
+    --sq-bg: var(--bg-surface);
+    --sq-border-color: var(--border-subtle);
+  }
+
+  .support__notice--warning {
+    --sq-bg: color-mix(in srgb, var(--bg-card) 90%, #f59e0b 10%);
+    --sq-border-color: rgba(245, 158, 11, 0.3);
+  }
+
+  .support__notice--error {
+    --sq-bg: color-mix(in srgb, var(--bg-card) 90%, #f87171 10%);
+    --sq-border-color: var(--status-error-border);
+  }
+
+  .support__attachment,
+  .support__file-pill {
+    --sq-r: 8px;
+    --sq-bg: var(--bg-elevated);
+    --sq-border-color: var(--border-control);
+  }
+
+  .support__attachment:hover {
+    --sq-bg: var(--bg-control-hover);
+    --sq-border-color: var(--border-control-hover);
+  }
+
+  .support__attachment--removed {
+    --sq-bg: var(--bg-surface);
+    --sq-border-color: var(--border-subtle);
+  }
+
+  .support__badge {
+    --sq-r: 6px;
+    --sq-bg: var(--bg-elevated);
+    --sq-border-color: var(--border-subtle);
+  }
+
+  .support__badge--open {
+    --sq-bg: color-mix(in srgb, var(--bg-card) 88%, #22c55e 12%);
+    --sq-border-color: var(--status-success-border);
+  }
+
+  .support__badge--pending_staff,
+  .support__badge--pending_user {
+    --sq-bg: color-mix(in srgb, var(--bg-card) 88%, #f59e0b 12%);
+    --sq-border-color: rgba(245, 158, 11, 0.28);
+  }
+
+  .support__badge--closed {
+    --sq-bg: var(--bg-surface);
+    --sq-border-color: var(--border-subtle);
+  }
+
+  .support__badge--urgent,
+  .support__badge--business {
+    --sq-bg: color-mix(in srgb, var(--bg-card) 88%, #f87171 12%);
+    --sq-border-color: var(--status-error-border);
+  }
+
+  .support__badge--high,
+  .support__badge--pro {
+    --sq-bg: color-mix(in srgb, var(--bg-card) 88%, #f59e0b 12%);
+    --sq-border-color: rgba(245, 158, 11, 0.3);
+  }
+
+  .support__badge--staff {
+    --sq-bg: color-mix(in srgb, var(--bg-card) 88%, #60a5fa 12%);
+    --sq-border-color: rgba(96, 165, 250, 0.3);
+  }
+
+  .support__badge--internal {
+    --sq-bg: color-mix(in srgb, var(--bg-card) 86%, #f59e0b 14%);
+    --sq-border-color: rgba(245, 158, 11, 0.35);
+  }
+
+  .support__textarea {
+    --sq-r: 10px;
+    --sq-bg: var(--bg-input);
+    --sq-border-color: var(--border-control);
+  }
+
+  .support__textarea:focus {
+    --sq-border-color: var(--border-focus);
+  }
+
+  .support__label-chip {
+    --sq-r: 8px;
+    --sq-bg: var(--bg-input);
+    --sq-border-color: var(--border-control);
+  }
+
+  .support__label-chip.is-active {
+    --sq-bg: color-mix(in srgb, var(--bg-card) 88%, #22c55e 12%);
+    --sq-border-color: var(--status-success-border);
+  }
+
+  .ticket-card {
+    --sq-r: 12px;
+    --sq-bg: var(--bg-card);
+    --sq-border-color: var(--border-subtle);
+  }
+
+  .ticket-card--internal {
+    --sq-bg: color-mix(in srgb, var(--bg-card) 93%, #f59e0b 7%);
+    --sq-border-color: rgba(245, 158, 11, 0.35);
+  }
+
+  .ticket-view__composer {
+    --sq-r: 12px;
+    --sq-bg: var(--bg-card);
+    --sq-border-color: var(--border-subtle);
+  }
+
+  .ticket-view__composer:focus-within {
+    --sq-border-color: var(--border-hover);
+  }
+
+  .ticket-view__composer--internal {
+    --sq-bg: color-mix(in srgb, var(--bg-card) 93%, #f59e0b 7%);
+    --sq-border-color: rgba(245, 158, 11, 0.42);
+  }
+
+  .ticket-view__composer--internal:focus-within {
+    --sq-border-color: rgba(245, 158, 11, 0.65);
+  }
+
+  .ticket-view__icon-btn {
+    --sq-r: 8px;
+    --sq-bg: var(--bg-base);
+    --sq-border-color: var(--border-subtle);
+  }
+
+  .ticket-view__icon-btn:hover:not(:disabled) {
+    --sq-bg: var(--bg-card-hover);
+    --sq-border-color: var(--border-hover);
+  }
+
+  .ticket-view__icon-btn--danger:hover:not(:disabled) {
+    --sq-bg: color-mix(in srgb, var(--bg-card) 88%, #f87171 12%);
+    --sq-border-color: var(--status-error-border);
+  }
+
+  .ticket-view__note-toggle {
+    --sq-r: 8px;
+    --sq-bg: var(--bg-card);
+    --sq-border-color: var(--border-subtle);
+  }
+
+  .ticket-view__note-toggle:hover:not(:disabled) {
+    --sq-bg: var(--bg-card-hover);
+    --sq-border-color: var(--border-hover);
+  }
+
+  .ticket-view__note-toggle.is-active {
+    --sq-bg: color-mix(in srgb, var(--bg-card) 84%, #f59e0b 16%);
+    --sq-border-color: rgba(245, 158, 11, 0.45);
+  }
+
+  .ticket-view__label-pill {
+    --sq-r: 7px;
+    --sq-bg: var(--bg-elevated);
+    --sq-border-color: var(--border-subtle);
+  }
+
+  .ticket-view__label-pill--btn:hover:not(:disabled) {
+    --sq-bg: var(--bg-card-hover);
+    --sq-border-color: var(--border-hover);
+  }
+
+  .ticket-view__label-pill.is-active {
+    --sq-bg: color-mix(in srgb, var(--bg-card) 88%, #22c55e 12%);
+    --sq-border-color: var(--status-success-border);
+  }
+
+  .ticket-view__title-input {
+    --sq-r: 8px;
+    --sq-bg: var(--bg-input);
+    --sq-border-color: var(--border-focus);
+  }
+
   /* ── Positioned floating menus (preserve position: fixed / position: absolute!) ── */
   .assistant-sidebar__menu,
   .select-menu,
@@ -581,18 +831,18 @@
   box-shadow: none;
 }
 
-.dashboard-panel input:not([type='checkbox']):not([type='radio']):not([type='range']),
+.dashboard-panel input:not([type='checkbox']):not([type='radio']):not([type='range']):not(.ticket-view__title-input),
 .dashboard-panel select,
-.dashboard-panel textarea {
+.dashboard-panel textarea:not(.ticket-view__composer-input) {
   background-color: var(--bg-card);
   border-color: var(--surface-overlay-muted);
   color: var(--text-primary);
   font-weight: 400;
 }
 
-.dashboard-panel input:not([type='checkbox']):not([type='radio']):not([type='range']):focus-visible,
+.dashboard-panel input:not([type='checkbox']):not([type='radio']):not([type='range']):not(.ticket-view__title-input):focus-visible,
 .dashboard-panel select:focus-visible,
-.dashboard-panel textarea:focus-visible {
+.dashboard-panel textarea:not(.ticket-view__composer-input):focus-visible {
   border-color: var(--border-active);
   outline: none;
 }

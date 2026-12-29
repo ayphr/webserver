@@ -17,6 +17,7 @@ import {
   type StaffTicketView,
   type SupportTicket,
   type SupportTicketLabel,
+  type SupportTicketMessage,
   type SupportTicketPriority,
   type SupportTicketStatus,
 } from '@common';
@@ -29,12 +30,16 @@ import {
   createSupportTicketAttachment,
   createSupportTicketMessage,
   deleteSupportTicketById,
+  deleteSupportTicketMessageById,
+  listTrailingSupportTicketEvents,
+  updateSupportTicketMessage,
   getNextSupportTicketNumber,
   getStaffTicketsSummary,
   getSupportTicketAttachmentById,
   getSupportTicketAttachmentBytesUsed,
   getSupportTicketAttachmentsByIds,
   getSupportTicketById,
+  getSupportTicketMessageById,
   isAttachmentOnInternalNote,
   listSupportTicketMessages,
   listSupportTicketsForStaff,
@@ -80,6 +85,51 @@ const EXTENSION_MIME_TYPES: Record<string, string> = {
   csv: 'text/csv',
   json: 'application/json',
 };
+
+const SUPPORT_TEAM_DISPLAY_NAME = 'Support Team';
+
+function sanitizeTicketForUser(ticket: SupportTicket): SupportTicket {
+  if (!ticket.assigneeUuid && !ticket.assigneeUsername) return ticket;
+  return {
+    ...ticket,
+    assigneeUuid: null,
+    assigneeUsername: SUPPORT_TEAM_DISPLAY_NAME,
+    assigneeAvatarUrl: null,
+  };
+}
+
+function sanitizeMessagesForUser(messages: SupportTicketMessage[]): SupportTicketMessage[] {
+  return messages.map((msg) => {
+    if (msg.authorRole !== 'staff') return msg;
+    return {
+      ...msg,
+      authorUuid: '',
+      authorUsername: SUPPORT_TEAM_DISPLAY_NAME,
+      authorAvatarUrl: undefined,
+    };
+  });
+}
+
+async function resolveParentMessageId(
+  ticketId: string,
+  rawParentId: unknown,
+  allowInternal: boolean,
+): Promise<{ ok: true; parentMessageId: string | null } | { ok: false; error: string }> {
+  if (rawParentId === undefined || rawParentId === null || rawParentId === '') {
+    return { ok: true, parentMessageId: null };
+  }
+  if (typeof rawParentId !== 'string') {
+    return { ok: false, error: 'invalid parentMessageId' };
+  }
+  const parent = await getSupportTicketMessageById(rawParentId.trim());
+  if (!parent || parent.ticketId !== ticketId || parent.kind === 'event') {
+    return { ok: false, error: 'parent message not found' };
+  }
+  if (!allowInternal && parent.isInternalNote) {
+    return { ok: false, error: 'parent message not found' };
+  }
+  return { ok: true, parentMessageId: parent.parentMessageId ?? parent.id };
+}
 
 const MAX_FILE_MB = Math.round(SUPPORT_ATTACHMENT_MAX_FILE_BYTES / (1024 * 1024));
 const MAX_TICKET_MB = Math.round(SUPPORT_ATTACHMENT_MAX_TICKET_BYTES / (1024 * 1024));
@@ -223,6 +273,7 @@ const handleSupportTicketsList = requireAuth(async (request, user) => {
   ]);
   return json({
     ...result,
+    tickets: result.tickets.map(sanitizeTicketForUser),
     openCount,
     openLimit: activeSuspension ? SUPPORT_SUSPENDED_MAX_OPEN_TICKETS : null,
   });
@@ -350,7 +401,11 @@ const handleSupportTicketGet = requireAuth(async (_request, user, params) => {
     listSupportTicketMessages(ticket.id, { includeInternal: false }),
     getSupportTicketAttachmentBytesUsed(ticket.id),
   ]);
-  return json({ ticket, messages, attachmentBytesUsed });
+  return json({
+    ticket: sanitizeTicketForUser(ticket),
+    messages: sanitizeMessagesForUser(messages),
+    attachmentBytesUsed,
+  });
 }, { allowSuspended: true });
 
 const handleSupportTicketUploadAttachments = requireAuth(async (request, user, params) => {
@@ -439,6 +494,9 @@ const handleSupportTicketReply = requireAuth(async (request, user, params) => {
     return json({ error: `message is required and must be at most ${SUPPORT_MESSAGE_MAX_LENGTH} characters` }, 400);
   }
 
+  const parentResult = await resolveParentMessageId(ticket.id, payload?.parentMessageId, false);
+  if (!parentResult.ok) return json({ error: parentResult.error }, 400);
+
   const parsedIds = parseAttachmentIds(payload?.attachmentIds);
   if (!parsedIds.ok) return json({ error: parsedIds.error }, 400);
   const validAttachments = await validateBindableAttachments(ticket.id, user.uuid, parsedIds.ids);
@@ -452,6 +510,7 @@ const handleSupportTicketReply = requireAuth(async (request, user, params) => {
     authorUuid: user.uuid,
     authorUsername: user.username,
     authorRole: 'user',
+    parentMessageId: parentResult.parentMessageId,
     body,
     isInternalNote: false,
     attachmentIds: parsedIds.ids,
@@ -472,7 +531,10 @@ const handleSupportTicketReply = requireAuth(async (request, user, params) => {
   }
 
   const messages = await listSupportTicketMessages(ticket.id, { includeInternal: false });
-  return json({ ticket: updated ?? ticket, messages }, 201);
+  return json({
+    ticket: sanitizeTicketForUser(updated ?? ticket),
+    messages: sanitizeMessagesForUser(messages),
+  }, 201);
 }, { allowSuspended: true });
 
 const handleSupportTicketClose = requireAuth(async (_request, user, params) => {
@@ -483,7 +545,7 @@ const handleSupportTicketClose = requireAuth(async (_request, user, params) => {
     return json({ error: 'ticket not found' }, 404);
   }
   if (ticket.status === 'closed') {
-    return json({ ticket });
+    return json({ ticket: sanitizeTicketForUser(ticket) });
   }
 
   const now = new Date();
@@ -492,7 +554,7 @@ const handleSupportTicketClose = requireAuth(async (_request, user, params) => {
     closedAt: now,
     closedByUuid: user.uuid,
   });
-  return json({ ticket: updated ?? ticket });
+  return json({ ticket: sanitizeTicketForUser(updated ?? ticket) });
 }, { allowSuspended: true });
 
 // ---------------------------------------------------------------------------
@@ -641,54 +703,157 @@ const handleStaffTicketUpdate = requireRole('staff', async (request, staffUser, 
 
   staffActionsTotal.inc({ action: closingNow ? 'ticket_close' : 'ticket_update' });
 
-  const eventBodies: string[] = [];
+  type PendingEvent = {
+    field: 'subject' | 'status' | 'priority' | 'assignee' | 'label';
+    from: string;
+    to: string;
+    body: string;
+  };
+
+  const pendingEvents: PendingEvent[] = [];
   if (updates.subject !== undefined && updates.subject !== ticket.subject) {
-    eventBodies.push(`changed subject to "${updates.subject}"`);
+    pendingEvents.push({
+      field: 'subject',
+      from: ticket.subject,
+      to: updates.subject,
+      body: `changed subject to "${updates.subject}"`,
+    });
   }
   if (updates.status !== undefined && updates.status !== ticket.status) {
-    eventBodies.push(`moved from ${SUPPORT_TICKET_STATUS_NAMES[ticket.status]} to ${SUPPORT_TICKET_STATUS_NAMES[updates.status]}`);
+    pendingEvents.push({
+      field: 'status',
+      from: ticket.status,
+      to: updates.status,
+      body: `moved from ${SUPPORT_TICKET_STATUS_NAMES[ticket.status]} to ${SUPPORT_TICKET_STATUS_NAMES[updates.status]}`,
+    });
   }
   if (updates.priority !== undefined && updates.priority !== ticket.priority) {
     const prevRank = SUPPORT_TICKET_PRIORITY_RANK[ticket.priority];
     const nextRank = SUPPORT_TICKET_PRIORITY_RANK[updates.priority];
     const verb = nextRank > prevRank ? 'raised' : 'lowered';
-    eventBodies.push(`${verb} priority from ${SUPPORT_TICKET_PRIORITY_NAMES[ticket.priority]} to ${SUPPORT_TICKET_PRIORITY_NAMES[updates.priority]}`);
+    pendingEvents.push({
+      field: 'priority',
+      from: ticket.priority,
+      to: updates.priority,
+      body: `${verb} priority from ${SUPPORT_TICKET_PRIORITY_NAMES[ticket.priority]} to ${SUPPORT_TICKET_PRIORITY_NAMES[updates.priority]}`,
+    });
   }
   if (updates.assigneeUuid !== undefined && updates.assigneeUuid !== ticket.assigneeUuid) {
-    if (updates.assigneeUsername) {
-      eventBodies.push(updates.assigneeUuid === staffUser.uuid ? 'self-assigned the ticket' : `assigned to ${updates.assigneeUsername}`);
-    } else {
-      eventBodies.push('unassigned the ticket');
-    }
+    const nextAssignee = updates.assigneeUuid ?? '';
+    const prevAssignee = ticket.assigneeUuid ?? '';
+    pendingEvents.push({
+      field: 'assignee',
+      from: prevAssignee,
+      to: nextAssignee,
+      body: updates.assigneeUsername
+        ? (updates.assigneeUuid === staffUser.uuid ? 'self-assigned the ticket' : `assigned to ${updates.assigneeUsername}`)
+        : 'unassigned the ticket',
+    });
   }
   if (updates.labels !== undefined) {
     const prevSet = new Set(ticket.labels);
     const nextSet = new Set(updates.labels);
     for (const label of updates.labels) {
-      if (!prevSet.has(label)) eventBodies.push(`added label ${SUPPORT_TICKET_LABEL_NAMES[label]}`);
+      if (!prevSet.has(label)) {
+        pendingEvents.push({
+          field: 'label',
+          from: `removed:${label}`,
+          to: `added:${label}`,
+          body: `added label ${SUPPORT_TICKET_LABEL_NAMES[label]}`,
+        });
+      }
     }
     for (const label of ticket.labels) {
-      if (!nextSet.has(label)) eventBodies.push(`removed label ${SUPPORT_TICKET_LABEL_NAMES[label]}`);
+      if (!nextSet.has(label)) {
+        pendingEvents.push({
+          field: 'label',
+          from: `added:${label}`,
+          to: `removed:${label}`,
+          body: `removed label ${SUPPORT_TICKET_LABEL_NAMES[label]}`,
+        });
+      }
     }
   }
-  if (eventBodies.length > 0) {
+
+  if (pendingEvents.length > 0) {
+    const COALESCE_WINDOW_MS = 2 * 60 * 1000;
     const baseTime = Date.now();
-    await Promise.all(
-      eventBodies.map((eventBody, idx) =>
-        createSupportTicketMessage({
-          id: newSupportId(),
-          ticketId: updated.id,
-          authorUuid: staffUser.uuid,
-          authorUsername: staffUser.username,
-          authorRole: 'staff',
-          kind: 'event',
-          body: eventBody,
-          isInternalNote: true,
-          attachmentIds: [],
-          createdAt: new Date(baseTime + idx),
-        }),
-      ),
+    const trailing = await listTrailingSupportTicketEvents(
+      updated.id,
+      staffUser.uuid,
+      new Date(baseTime - COALESCE_WINDOW_MS),
     );
+    const usedIds = new Set<string>();
+
+    const formatCoalescedBody = (event: PendingEvent, originalFrom: string): string => {
+      if (event.field === 'status') {
+        const fromName = SUPPORT_TICKET_STATUS_NAMES[originalFrom as SupportTicketStatus] ?? originalFrom;
+        const toName = SUPPORT_TICKET_STATUS_NAMES[event.to as SupportTicketStatus] ?? event.to;
+        return `moved from ${fromName} to ${toName}`;
+      }
+      if (event.field === 'priority') {
+        const prevRank = SUPPORT_TICKET_PRIORITY_RANK[originalFrom as SupportTicketPriority] ?? 0;
+        const nextRank = SUPPORT_TICKET_PRIORITY_RANK[event.to as SupportTicketPriority] ?? 0;
+        const verb = nextRank > prevRank ? 'raised' : 'lowered';
+        const fromName = SUPPORT_TICKET_PRIORITY_NAMES[originalFrom as SupportTicketPriority] ?? originalFrom;
+        const toName = SUPPORT_TICKET_PRIORITY_NAMES[event.to as SupportTicketPriority] ?? event.to;
+        return `${verb} priority from ${fromName} to ${toName}`;
+      }
+      return event.body;
+    };
+
+    const matchesTrailingLabel = (doc: { body: string; eventMeta?: { field: string; from: string; to: string } }, event: PendingEvent) => {
+      if (doc.eventMeta?.field === 'label') {
+        return doc.eventMeta.to === event.from && doc.eventMeta.from === event.to;
+      }
+      const oppositePrefix = event.to.startsWith('added:') ? 'removed label ' : 'added label ';
+      const labelKey = event.to.slice(event.to.indexOf(':') + 1) as SupportTicketLabel;
+      const labelName = SUPPORT_TICKET_LABEL_NAMES[labelKey];
+      return Boolean(labelName && doc.body === `${oppositePrefix}${labelName}`);
+    };
+
+    for (let idx = 0; idx < pendingEvents.length; idx++) {
+      const event = pendingEvents[idx]!;
+      const eventTime = new Date(baseTime + idx);
+
+      if (event.field === 'label') {
+        const match = trailing.find((doc) => !usedIds.has(doc.id) && matchesTrailingLabel(doc, event));
+        if (match) {
+          usedIds.add(match.id);
+          await deleteSupportTicketMessageById(match.id);
+          continue;
+        }
+      } else {
+        const match = trailing.find((doc) => !usedIds.has(doc.id) && doc.eventMeta?.field === event.field);
+        if (match?.eventMeta) {
+          usedIds.add(match.id);
+          if (match.eventMeta.from === event.to) {
+            await deleteSupportTicketMessageById(match.id);
+          } else {
+            await updateSupportTicketMessage(match.id, {
+              body: formatCoalescedBody(event, match.eventMeta.from),
+              createdAt: eventTime,
+              eventMeta: { field: event.field, from: match.eventMeta.from, to: event.to },
+            });
+          }
+          continue;
+        }
+      }
+
+      await createSupportTicketMessage({
+        id: newSupportId(),
+        ticketId: updated.id,
+        authorUuid: staffUser.uuid,
+        authorUsername: staffUser.username,
+        authorRole: 'staff',
+        kind: 'event',
+        eventMeta: { field: event.field, from: event.from, to: event.to },
+        body: event.body,
+        isInternalNote: true,
+        attachmentIds: [],
+        createdAt: eventTime,
+      });
+    }
   }
 
   if (newAssigneeUuid && newAssigneeUuid !== staffUser.uuid) {
@@ -742,6 +907,9 @@ const handleStaffTicketMessageCreate = requireRole('staff', async (request, staf
     return json({ error: 'closed tickets cannot receive public replies; use an internal note instead' }, 409);
   }
 
+  const parentResult = await resolveParentMessageId(ticket.id, payload?.parentMessageId, true);
+  if (!parentResult.ok) return json({ error: parentResult.error }, 400);
+
   const parsedIds = parseAttachmentIds(payload?.attachmentIds);
   if (!parsedIds.ok) return json({ error: parsedIds.error }, 400);
   const validAttachments = await validateBindableAttachments(ticket.id, staffUser.uuid, parsedIds.ids);
@@ -755,6 +923,7 @@ const handleStaffTicketMessageCreate = requireRole('staff', async (request, staf
     authorUuid: staffUser.uuid,
     authorUsername: staffUser.username,
     authorRole: 'staff',
+    parentMessageId: parentResult.parentMessageId,
     body,
     isInternalNote,
     attachmentIds: parsedIds.ids,

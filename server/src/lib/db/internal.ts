@@ -307,6 +307,12 @@ export type SupportTicketMessageDocument = {
   authorUsername: string;
   authorRole: 'user' | 'staff';
   kind?: 'message' | 'event';
+  parentMessageId?: string | null;
+  eventMeta?: {
+    field: 'subject' | 'status' | 'priority' | 'assignee' | 'label';
+    from: string;
+    to: string;
+  };
   body: string;
   isInternalNote: boolean;
   attachmentIds: string[];
