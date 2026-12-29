@@ -458,15 +458,17 @@
 
 .devices__graphs-controls .toggle-dropdown__toggle {
   width: auto;
-  padding: 5px 10px;
-  font-size: 13px;
+  min-width: 104px;
+  min-height: var(--control-height);
+  padding: 0.45rem 0.9rem;
+  font-size: 14px;
   line-height: 1.25;
   white-space: nowrap;
 }
 
 .devices__graphs-controls .toggle-dropdown__menu {
   width: max-content;
-  min-width: 160px;
+  min-width: 180px;
 }
 
 .devices__graphs-body {

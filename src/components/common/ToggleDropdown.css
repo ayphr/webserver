@@ -44,14 +44,20 @@
   background-color: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
-  padding: 0.5rem;
+  padding: 1px;
+  width: 100%;
+  box-shadow: var(--container-shadow);
+  overflow: hidden;
+}
+
+.toggle-dropdown__list {
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
-  width: 100%;
-  box-shadow: var(--container-shadow);
+  padding: 0.5rem;
   max-height: 240px;
   overflow: auto;
+  overscroll-behavior: contain;
 }
 
 .toggle-dropdown__item {

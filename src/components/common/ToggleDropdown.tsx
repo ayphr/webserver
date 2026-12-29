@@ -92,25 +92,27 @@ export const ToggleDropdown = ({ label, options, value, onChange, placeholder = 
           aria-labelledby={label ? labelId : `${id}-button`}
           onKeyDown={handleMenuKeyDown}
         >
-          {options.map((opt, index) => {
-            const enabled = value.includes(opt);
-            return (
-              <button
-                key={opt}
-                ref={(el) => { if (el) itemRefs.current[index] = el; }}
-                type="button"
-                role="menuitemcheckbox"
-                aria-checked={enabled}
-                className={`toggle-dropdown__item ${enabled ? 'toggle-dropdown__item--active' : ''}`}
-                onClick={() => toggle(opt)}
-              >
-                <span className={`toggle-dropdown__checkbox ${enabled ? 'is-checked' : ''}`} aria-hidden="true">
-                  {enabled ? <IconCheck size={12} strokeWidth={3.5} /> : null}
-                </span>
-                {opt}
-              </button>
-            );
-          })}
+          <div className="toggle-dropdown__list">
+            {options.map((opt, index) => {
+              const enabled = value.includes(opt);
+              return (
+                <button
+                  key={opt}
+                  ref={(el) => { if (el) itemRefs.current[index] = el; }}
+                  type="button"
+                  role="menuitemcheckbox"
+                  aria-checked={enabled}
+                  className={`toggle-dropdown__item ${enabled ? 'toggle-dropdown__item--active' : ''}`}
+                  onClick={() => toggle(opt)}
+                >
+                  <span className={`toggle-dropdown__checkbox ${enabled ? 'is-checked' : ''}`} aria-hidden="true">
+                    {enabled ? <IconCheck size={12} strokeWidth={3.5} /> : null}
+                  </span>
+                  {opt}
+                </button>
+              );
+            })}
+          </div>
         </div>
       )}
     </div>
