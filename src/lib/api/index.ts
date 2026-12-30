@@ -20,6 +20,7 @@ import { createQueriesApi } from './queries';
 import { createPoliciesApi } from './policies';
 import { createSupportApi } from './support';
 import { createAnnotationsApi } from './annotations';
+import { createMcpApi } from './mcp';
 import { getSafeRedirect } from '../redirects';
 import { API_PATHS, apiPath } from './generated/routes';
 import { queryClient, queryKeys } from '../query';
@@ -51,6 +52,7 @@ export type AyphrApiClient = RequestClient & {
   policies: ReturnType<typeof createPoliciesApi>;
   support: ReturnType<typeof createSupportApi>;
   annotations: ReturnType<typeof createAnnotationsApi>;
+  mcp: ReturnType<typeof createMcpApi>;
 };
 
 export function createApiClient(config: ApiClientConfig = {}): AyphrApiClient {
@@ -104,6 +106,7 @@ export function createApiClient(config: ApiClientConfig = {}): AyphrApiClient {
     policies: createPoliciesApi(client),
     support: createSupportApi(client),
     annotations: createAnnotationsApi(client),
+    mcp: createMcpApi(client),
   };
 }
 

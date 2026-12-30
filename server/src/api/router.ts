@@ -234,6 +234,23 @@ import {
   handleProfileEdit,
 } from './routes/profile';
 import { handleDomainChallenge, handleDomainVerify, handleDomainReverify } from './routes/profileDomain';
+import {
+  handleOAuthAuthorizationServerMetadata,
+  handleOAuthProtectedResourceMetadata,
+  handleOAuthRegister,
+  handleOAuthAuthorize,
+  handleOAuthConsentDetails,
+  handleOAuthConsentApprove,
+  handleOAuthToken,
+  handleOAuthRevoke,
+} from './routes/oauth';
+import {
+  handleMcpRequest,
+  handleTeamMcpGet,
+  handleTeamMcpUpdate,
+  handleTeamMcpGrantRevoke,
+  handleTeamMcpGrantsRevokeAll,
+} from './routes/mcp';
 import { buildOpenApiDocument } from './openapi';
 import {
   API_VERSION_PREFIX,
@@ -510,7 +527,22 @@ const ROUTES: readonly RouteDefinition[] = [
   { method: 'PATCH', path: '/api/staff/controls', handle: handleStaffControlsUpdate },
   { method: 'POST', path: '/api/staff/controls/verify/email', handle: handleStaffControlsSendEmailCode },
   { method: 'POST', path: '/api/staff/controls/verify/passkey/options', handle: handleStaffControlsPasskeyOptions },
-
+  { method: 'GET', path: '/api/oauth/consent', handle: handleOAuthConsentDetails },
+  { method: 'POST', path: '/api/oauth/consent', handle: handleOAuthConsentApprove },
+  { method: 'GET', path: '/api/team/mcp', handle: handleTeamMcpGet },
+  { method: 'PATCH', path: '/api/team/mcp', handle: handleTeamMcpUpdate },
+  { method: 'DELETE', path: '/api/team/mcp/grants', handle: handleTeamMcpGrantsRevokeAll },
+  { method: 'DELETE', path: '/api/team/mcp/grants/:id', handle: handleTeamMcpGrantRevoke },
+  { method: 'POST', path: '/mcp/:urlKey', handle: handleMcpRequest },
+  { method: 'GET', path: '/mcp/:urlKey', handle: handleMcpRequest },
+  { method: 'DELETE', path: '/mcp/:urlKey', handle: handleMcpRequest },
+  { method: 'POST', path: '/oauth/register', handle: handleOAuthRegister },
+  { method: 'GET', path: '/oauth/authorize', handle: handleOAuthAuthorize },
+  { method: 'POST', path: '/oauth/token', handle: handleOAuthToken },
+  { method: 'POST', path: '/oauth/revoke', handle: handleOAuthRevoke },
+  { method: 'GET', path: '/.well-known/oauth-authorization-server', handle: handleOAuthAuthorizationServerMetadata },
+  { method: 'GET', path: '/.well-known/oauth-protected-resource', handle: handleOAuthProtectedResourceMetadata },
+  { method: 'GET', path: '/.well-known/oauth-protected-resource/mcp/:urlKey', handle: handleOAuthProtectedResourceMetadata },
 ];
 
 const UNMATCHED_ROOT_TEMPLATE = '/other';
@@ -618,8 +650,12 @@ export function resolveRoute(request: Request): ResolvedRoute {
   const pathname = cleanPathname(new URL(request.url).pathname);
   const legacyApi = isLegacyApiPath(pathname);
   const versionedApi = isVersionedApiPath(pathname);
+  const oauthOrMcp =
+    pathname.startsWith('/.well-known/oauth-') ||
+    pathname.startsWith('/oauth/') ||
+    pathname.startsWith('/mcp/');
 
-  if (request.method === 'OPTIONS' && (versionedApi || legacyApi)) {
+  if (request.method === 'OPTIONS' && (versionedApi || legacyApi || oauthOrMcp)) {
     return { template: UNMATCHED_API_TEMPLATE, dispatch: () => handleOptionsRoute(request) };
   }
 

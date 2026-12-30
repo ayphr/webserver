@@ -54,8 +54,12 @@ import {
   POLICY_REVISIONS_COLLECTION,
   SYSTEM_CONTROLS_COLLECTION,
   GRAPH_ANNOTATIONS_COLLECTION,
+  OAUTH_CLIENTS_COLLECTION,
+  OAUTH_AUTH_CODES_COLLECTION,
+  OAUTH_GRANTS_COLLECTION,
 } from '../../env';
 import type { GraphAnnotationDocument } from './annotations';
+import type { OAuthAuthCodeDocument, OAuthClientDocument, OAuthGrantDocument } from './oauth';
 export * from './serialization';
 export * from './cacheKeys';
 export {
@@ -226,6 +230,9 @@ export interface Collections {
   policyRevisions: Collection<PolicyRevisionDocument>;
   systemControls: Collection<SystemControlsDocument>;
   graphAnnotations: Collection<GraphAnnotationDocument>;
+  oauthClients: Collection<OAuthClientDocument>;
+  oauthAuthCodes: Collection<OAuthAuthCodeDocument>;
+  oauthGrants: Collection<OAuthGrantDocument>;
 }
 
 export type SystemControlsDocument = {
@@ -615,6 +622,9 @@ export async function setupCollections(db: Db): Promise<Collections> {
     policyRevisions: db.collection<PolicyRevisionDocument>(POLICY_REVISIONS_COLLECTION),
     systemControls: db.collection<SystemControlsDocument>(SYSTEM_CONTROLS_COLLECTION),
     graphAnnotations: db.collection<GraphAnnotationDocument>(GRAPH_ANNOTATIONS_COLLECTION),
+    oauthClients: db.collection<OAuthClientDocument>(OAUTH_CLIENTS_COLLECTION),
+    oauthAuthCodes: db.collection<OAuthAuthCodeDocument>(OAUTH_AUTH_CODES_COLLECTION),
+    oauthGrants: db.collection<OAuthGrantDocument>(OAUTH_GRANTS_COLLECTION),
   };
 
   const indexSpecs: Array<[string, () => Promise<unknown>]> = [
@@ -751,6 +761,14 @@ export async function setupCollections(db: Db): Promise<Collections> {
     [GRAPH_ANNOTATIONS_COLLECTION, () => cols.graphAnnotations.createIndex({ id: 1 }, { unique: true })],
     [GRAPH_ANNOTATIONS_COLLECTION, () => cols.graphAnnotations.createIndex({ teamId: 1, scopeType: 1, scopeId: 1, startAt: 1, endAt: 1 })],
     [GRAPH_ANNOTATIONS_COLLECTION, () => cols.graphAnnotations.createIndex({ teamId: 1, parentAnnotationId: 1, createdAt: 1 })],
+    [OAUTH_CLIENTS_COLLECTION, () => cols.oauthClients.createIndex({ clientId: 1 }, { unique: true })],
+    [OAUTH_AUTH_CODES_COLLECTION, () => cols.oauthAuthCodes.createIndex({ codeHash: 1 }, { unique: true })],
+    [OAUTH_AUTH_CODES_COLLECTION, () => cols.oauthAuthCodes.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 })],
+    [OAUTH_GRANTS_COLLECTION, () => cols.oauthGrants.createIndex({ id: 1 }, { unique: true })],
+    [OAUTH_GRANTS_COLLECTION, () => cols.oauthGrants.createIndex({ accessTokenHash: 1 }, { unique: true, sparse: true })],
+    [OAUTH_GRANTS_COLLECTION, () => cols.oauthGrants.createIndex({ refreshTokenHash: 1 }, { unique: true, sparse: true })],
+    [OAUTH_GRANTS_COLLECTION, () => cols.oauthGrants.createIndex({ teamId: 1, revokedAt: 1, createdAt: -1 })],
+    [OAUTH_GRANTS_COLLECTION, () => cols.oauthGrants.createIndex({ userUuid: 1, teamId: 1, revokedAt: 1 })],
   ];
 
   await ensureRequiredIndexes(indexSpecs.map(([collection, create], index) => ({
@@ -796,6 +814,11 @@ export async function ensureTeamIndexes(teams: Collection<Team>) {
   await teams.createIndex({ managerUuid: 1 });
   trackMongoOperation('createIndex', 'teams');
   await teams.createIndex({ stripeCustomerId: 1 }, { sparse: true });
+  trackMongoOperation('createIndex', 'teams');
+  await teams.createIndex(
+    { 'mcp.urlKey': 1 },
+    { unique: true, partialFilterExpression: { 'mcp.urlKey': { $type: 'string' } } },
+  );
 }
 
 /**

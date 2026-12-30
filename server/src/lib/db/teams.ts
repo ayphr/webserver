@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { randomUUID } from 'node:crypto';
 import { getCollection, trackMongoOperation, normalizeDateValues, invalidateUserCache, TEAMS_COLLECTION } from './internal';
 import { isDuplicateKeyError } from '../http';
@@ -35,6 +36,24 @@ export async function getTeamById(id: string): Promise<Team | null> {
   return teams.findOne({ id });
 }
 
+export async function getTeamByMcpUrlKey(urlKey: string): Promise<Team | null> {
+  if (!urlKey) return null;
+  const teams = await getCollection('teams');
+  trackMongoOperation('findOne', TEAMS_COLLECTION);
+  return teams.findOne({ 'mcp.urlKey': urlKey });
+}
+
+export async function updateTeamMcpConfig(teamId: string, mcp: NonNullable<Team['mcp']>): Promise<Team | null> {
+  const teams = await getCollection('teams');
+  trackMongoOperation('updateOne', TEAMS_COLLECTION);
+  const now = new Date();
+  await teams.updateOne(
+    { id: teamId },
+    { $set: { mcp: normalizeDateValues(mcp), updatedAt: now } },
+  );
+  return getTeamById(teamId);
+}
+
 export async function updateTeamCredits(teamId: string, credits: TeamCredits): Promise<void> {
   const teams = await getCollection('teams');
   trackMongoOperation('updateOne', TEAMS_COLLECTION);
@@ -47,7 +66,22 @@ export async function getTeamByManagerUuid(managerUuid: string): Promise<Team | 
   return teams.findOne({ managerUuid });
 }
 
+const teamScopeStorage = new AsyncLocalStorage<string>();
+
+export function runWithTeamScope<T>(teamId: string, fn: () => Promise<T>): Promise<T> {
+  return teamScopeStorage.run(teamId, fn);
+}
+
+export function getActiveTeamIdOverride(): string | undefined {
+  return teamScopeStorage.getStore();
+}
+
 export async function getTeamForUser(user: Pick<User, 'uuid' | 'teamId'>): Promise<Team | null> {
+  const overrideTeamId = getActiveTeamIdOverride();
+  if (overrideTeamId) {
+    return getTeamById(overrideTeamId);
+  }
+
   if (user.teamId) {
     return getTeamById(user.teamId);
   }

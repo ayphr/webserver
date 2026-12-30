@@ -93,6 +93,9 @@ export const POLICIES_COLLECTION = 'policies';
 export const POLICY_REVISIONS_COLLECTION = 'policy_revisions';
 export const SYSTEM_CONTROLS_COLLECTION = 'system_controls';
 export const GRAPH_ANNOTATIONS_COLLECTION = 'graph_annotations';
+export const OAUTH_CLIENTS_COLLECTION = 'oauth_clients';
+export const OAUTH_AUTH_CODES_COLLECTION = 'oauth_auth_codes';
+export const OAUTH_GRANTS_COLLECTION = 'oauth_grants';
 
 export const API_PORT = envNumber('API_PORT', 7233);
 export const METRICS_PORT = envNumber('METRICS_PORT', 7234);

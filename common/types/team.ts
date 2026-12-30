@@ -2,6 +2,7 @@ import type { PaginationMeta, PaginationQuery } from './pagination';
 import type { PlanTier } from './plans';
 import type { TeamCredits } from './credits';
 import type { BillingInterval, PaidSubscriptionStatus, SubscriptionPlan } from './subscription';
+import type { TeamMcpConfig } from './mcp';
 
 export type TeamRole = 'member' | 'helper' | 'manager';
 
@@ -17,6 +18,7 @@ export type Team = {
   managerUuid: string;
   tier: PlanTier;
   credits?: TeamCredits;
+  mcp?: TeamMcpConfig;
   createdAt: Date;
   updatedAt: Date;
   billingInterval?: BillingInterval;

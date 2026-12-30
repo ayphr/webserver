@@ -41,6 +41,17 @@ export function getTeamMaxAutomatedReports(team: Team | null): number {
   return getTeamPlanFeatures(team).maxAutomatedReports;
 }
 
+export function teamSupportsMcpServer(team: Team | null): boolean {
+  return getTeamPlanFeatures(team).mcpServer;
+}
+
+const MCP_PLAN_ERROR = 'MCP server requires a paid plan (Plus, Pro, or Business)';
+
+/** Shared 403 guard for MCP server endpoints. */
+export function requireMcpPlan(team: Team | null): Response | null {
+  return teamSupportsMcpServer(team) ? null : json({ error: MCP_PLAN_ERROR }, 403);
+}
+
 /** Shared 403 guard for every alerts/integrations endpoint. */
 export async function requireAlertsAndWebhooksPlan(user: User): Promise<Response | null> {
   const { team } = await getTeamContext(user);

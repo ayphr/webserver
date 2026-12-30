@@ -85,6 +85,10 @@ const CSRF_EXEMPT_PREFIXES = [
   '/api/v1/devices/data',
   '/api/v1/devices/pair',
   '/api/v1/ingest',
+  '/oauth/register',
+  '/oauth/token',
+  '/oauth/revoke',
+  '/mcp/',
 ];
 
 function isMutatingMethod(method: string): boolean {

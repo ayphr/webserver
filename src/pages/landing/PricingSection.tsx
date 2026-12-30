@@ -66,7 +66,8 @@ const getSimpleHighlights = (features: PlanFeatures): string[] => [
   `${features.maxDevices} devices · ${features.maxLocations} location${features.maxLocations === 1 ? '' : 's'}`,
   `Iris ${formatVariants(features)}`,
   features.alertsAndWebhooks ? 'Automations & alerts' : 'Basic dashboard access',
-  features.forecasts ? 'Forecasting included' : formatSeats(features),
+  features.mcpServer ? 'MCP Server included' : formatSeats(features),
+  ...(features.forecasts ? ['Forecasting included'] : []),
 ];
 
 const VARIANT_DETAIL: Record<PlanTier, string> = {
@@ -184,6 +185,12 @@ const COMPARISON_ROWS: ComparisonRow[] = [
     title: 'Automated Reports',
     description: 'Set up automated reporting',
     render: (_t, f) => <BooleanCell value={f.automatedReports} />,
+  },
+  {
+    key: 'mcp-server',
+    title: 'MCP Server',
+    description: 'Connect external AI clients to your team data with OAuth',
+    render: (_t, f) => <BooleanCell value={f.mcpServer} />,
   },
   {
     key: 'forecasts',

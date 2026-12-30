@@ -43,6 +43,8 @@ export type PlanFeatures = {
   automatedReports: boolean;
   /** Maximum number of automated report schedules per team. */
   maxAutomatedReports: number;
+  /** Hosted team MCP server with OAuth 2.0 support (paid plans). */
+  mcpServer: boolean;
   dataFillMaxPoints: number;
   /** Support queue priority for paid plans (Pro = high, Business = urgent). */
   supportPriority: 'normal' | 'high' | 'urgent';
@@ -66,6 +68,7 @@ export const PLAN_FEATURES: Record<PlanTier, PlanFeatures> = {
     maxSmsNumbers: 0,
     automatedReports: false,
     maxAutomatedReports: 0,
+    mcpServer: false,
     dataFillMaxPoints: 1000,
     supportPriority: 'normal',
   },
@@ -86,6 +89,7 @@ export const PLAN_FEATURES: Record<PlanTier, PlanFeatures> = {
     maxSmsNumbers: 0,
     automatedReports: false,
     maxAutomatedReports: 0,
+    mcpServer: true,
     dataFillMaxPoints: 10_000,
     supportPriority: 'normal',
   },
@@ -106,6 +110,7 @@ export const PLAN_FEATURES: Record<PlanTier, PlanFeatures> = {
     maxSmsNumbers: 1,
     automatedReports: true,
     maxAutomatedReports: 3,
+    mcpServer: true,
     dataFillMaxPoints: 500_000,
     supportPriority: 'high',
   },
@@ -128,6 +133,7 @@ export const PLAN_FEATURES: Record<PlanTier, PlanFeatures> = {
     maxSmsNumbers: 5,
     automatedReports: true,
     maxAutomatedReports: 10,
+    mcpServer: true,
     dataFillMaxPoints: 5_000_000,
     supportPriority: 'urgent',
   },

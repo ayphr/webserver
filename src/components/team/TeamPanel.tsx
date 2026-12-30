@@ -12,6 +12,7 @@ import { formatDisplayDate, toDate } from '../../lib/date';
 import { getBadgeIcon } from '../../lib/badges';
 import type { TeamSection } from '../../lib/dashboardRoutes';
 import { TeamAuditPanel } from './TeamAuditPanel';
+import { TeamMcpSection } from './TeamMcpSection';
 import { TeamStatsPanel } from './TeamStatsPanel';
 import '../common/Tabs.css';
 import './TeamPanel.css';
@@ -557,6 +558,9 @@ export function TeamPanel({ isManager = false, userUuid, initialTab, onTabChange
               </ul>
             </section>
           )}
+          {!isManager && (
+            <TeamMcpSection teamId={team.id} isManager={false} />
+          )}
         </>
       )}
 
@@ -780,6 +784,8 @@ export function TeamPanel({ isManager = false, userUuid, initialTab, onTabChange
               </p>
             )}
           </section>
+
+          <TeamMcpSection teamId={team.id} isManager />
 
           <section className="team-panel__section team-panel__section--danger">
             <div className="team-panel__danger-row">

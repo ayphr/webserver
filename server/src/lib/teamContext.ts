@@ -5,6 +5,8 @@ import {
 import { getUserFromUuid } from './db/users';
 import { getTeamMemberRole } from './teamAccess';
 
+export { runWithTeamScope, getActiveTeamIdOverride } from './db/teams';
+
 export type TeamContext = {
   team: Team | null;
   scopeUuid: string;
