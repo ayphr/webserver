@@ -74,12 +74,24 @@ import {
   handleStaffTicketDelete,
 } from './routes/support';
 import {
-  handleSystemControlsStatus,
-  handleStaffControlsGet,
-  handleStaffControlsPasskeyOptions,
-  handleStaffControlsSendEmailCode,
-  handleStaffControlsUpdate,
-} from './routes/staffControls';
+  handleSystemFlagsStatus,
+  handleClientFlagsGet,
+} from './routes/featureFlags';
+import {
+  handleStaffFlagsGet,
+  handleStaffFlagsBaseUpdate,
+  handleStaffFlagsPolicyCreate,
+  handleStaffFlagsPolicyUpdate,
+  handleStaffFlagsPolicyAdvance,
+  handleStaffFlagsPolicyArchive,
+  handleStaffFlagsPolicyRestore,
+  handleStaffFlagsReorder,
+  handleStaffFlagsOverride,
+  handleStaffFlagsSimulate,
+  handleStaffFlagsAuditGet,
+  handleStaffFlagsSendEmailCode,
+  handleStaffFlagsPasskeyOptions,
+} from './routes/staffFeatureFlags';
 import {
   handleCreateVirtualDevice,
   handleDeviceDataFill,
@@ -269,7 +281,8 @@ const VERSION_PREFIX = API_VERSION_PREFIX;
 
 const ROUTES: readonly RouteDefinition[] = [
   { method: 'GET', path: '/api/status', handle: handleStatusRoute },
-  { method: 'GET', path: '/api/system/controls', handle: handleSystemControlsStatus },
+  { method: 'GET', path: '/api/system/flags', handle: handleSystemFlagsStatus },
+  { method: 'GET', path: '/api/flags', handle: handleClientFlagsGet },
   { method: 'GET', path: '/api/ready', handle: handleReadinessRoute },
   {
     method: 'GET',
@@ -523,10 +536,19 @@ const ROUTES: readonly RouteDefinition[] = [
   { method: 'POST', path: '/api/staff/tickets/:id/messages', handle: handleStaffTicketMessageCreate },
   { method: 'POST', path: '/api/staff/tickets/:id/attachments', handle: handleStaffTicketUploadAttachments },
   { method: 'DELETE', path: '/api/staff/tickets/:id', handle: handleStaffTicketDelete },
-  { method: 'GET', path: '/api/staff/controls', handle: handleStaffControlsGet },
-  { method: 'PATCH', path: '/api/staff/controls', handle: handleStaffControlsUpdate },
-  { method: 'POST', path: '/api/staff/controls/verify/email', handle: handleStaffControlsSendEmailCode },
-  { method: 'POST', path: '/api/staff/controls/verify/passkey/options', handle: handleStaffControlsPasskeyOptions },
+  { method: 'GET', path: '/api/staff/flags', handle: handleStaffFlagsGet },
+  { method: 'PATCH', path: '/api/staff/flags/base', handle: handleStaffFlagsBaseUpdate },
+  { method: 'POST', path: '/api/staff/flags/policies', handle: handleStaffFlagsPolicyCreate },
+  { method: 'POST', path: '/api/staff/flags/policies/reorder', handle: handleStaffFlagsReorder },
+  { method: 'PATCH', path: '/api/staff/flags/policies/:id', handle: handleStaffFlagsPolicyUpdate },
+  { method: 'POST', path: '/api/staff/flags/policies/:id/advance', handle: handleStaffFlagsPolicyAdvance },
+  { method: 'POST', path: '/api/staff/flags/policies/:id/archive', handle: handleStaffFlagsPolicyArchive },
+  { method: 'POST', path: '/api/staff/flags/policies/:id/restore', handle: handleStaffFlagsPolicyRestore },
+  { method: 'POST', path: '/api/staff/flags/override', handle: handleStaffFlagsOverride },
+  { method: 'POST', path: '/api/staff/flags/simulate', handle: handleStaffFlagsSimulate },
+  { method: 'GET', path: '/api/staff/flags/audit', handle: handleStaffFlagsAuditGet },
+  { method: 'POST', path: '/api/staff/flags/verify/email', handle: handleStaffFlagsSendEmailCode },
+  { method: 'POST', path: '/api/staff/flags/verify/passkey/options', handle: handleStaffFlagsPasskeyOptions },
   { method: 'GET', path: '/api/oauth/consent', handle: handleOAuthConsentDetails },
   { method: 'POST', path: '/api/oauth/consent', handle: handleOAuthConsentApprove },
   { method: 'GET', path: '/api/team/mcp', handle: handleTeamMcpGet },

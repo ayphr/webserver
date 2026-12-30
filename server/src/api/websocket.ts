@@ -81,7 +81,7 @@ import {
 import { notifyUser } from '../lib/notifications';
 import { subscribeToNotifications } from '../lib/notificationRealtime';
 import { subscribeToPolicyUpdates } from '../lib/policyRealtime';
-import { subscribeToSystemControlUpdates } from '../lib/systemControlsRealtime';
+import { subscribeToFeatureFlagUpdates } from '../lib/featureFlagsRealtime';
 import { subscribeToDataUpdates } from '../lib/dataRealtime';
 import { isGlobalServiceSuspended, isIrisEnabled } from '../lib/systemControls';
 import { getUserFromToken } from './auth';
@@ -1885,7 +1885,7 @@ const attachUserSubscriptions = (ws: AssistantWebSocket, userUuid: string) => {
   );
   systemControlUnsubscribers.set(
     ws,
-    subscribeToSystemControlUpdates((event) => send(ws, event)),
+    subscribeToFeatureFlagUpdates((event) => send(ws, event)),
   );
   // Subscribe immediately on userUuid, then upgrade to team scope if the user belongs to one.
   let activeUnsub = subscribeToDataUpdates(userUuid, userUuid, (event) => send(ws, event));

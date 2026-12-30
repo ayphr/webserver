@@ -2,10 +2,11 @@ import type {
   AssistantStreamClientMessage,
   AssistantStreamServerMessage,
 } from './assistant';
+import type { FeatureFlagsUpdatedEvent } from './featureFlagApi';
 
 /**
  * Single WebSocket endpoint used for all authenticated realtime traffic:
- * notifications, policy updates, staff system control changes, data invalidations,
+ * notifications, policy updates, feature flag changes, data invalidations,
  * and Iris streaming.
  */
 export const REALTIME_STREAM_PATH = '/ws/realtime';
@@ -32,4 +33,7 @@ export type DataUpdatedEvent = {
 };
 
 export type RealtimeClientMessage = AssistantStreamClientMessage;
-export type RealtimeServerMessage = AssistantStreamServerMessage | DataUpdatedEvent;
+export type RealtimeServerMessage =
+  | AssistantStreamServerMessage
+  | DataUpdatedEvent
+  | FeatureFlagsUpdatedEvent;
