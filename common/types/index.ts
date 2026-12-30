@@ -30,3 +30,6 @@ export * from './reports';
 export * from './support';
 export * from './annotation';
 export * from './mcp';
+export * from './featureFlags';
+export * from './featureFlagStrategies';
+export * from './featureFlagApi';
