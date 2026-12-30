@@ -1,4 +1,4 @@
 export { UsersPanel } from './UsersPanel';
-export { ControlsPanel } from './ControlsPanel';
+export { FeatureFlagsPanel } from './FeatureFlagsPanel';
 export { TicketsPanel } from './TicketsPanel';
 export { SetPasswordModal, type SetPasswordModalProps } from './SetPasswordModal';

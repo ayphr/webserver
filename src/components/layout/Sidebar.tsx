@@ -38,7 +38,7 @@ import { queryKeys } from '../../lib/query/keys';
 import { useDevicesMine } from '../../lib/query/hooks/useDevices';
 import { useLocationsMine } from '../../lib/query/hooks/useLocations';
 import { useTeamMembers } from '../../lib/query/hooks/useTeams';
-import { useSystemControls } from '../../lib/hooks/useSystemControls';
+import { useFeatureFlags } from '../../lib/hooks/useFeatureFlags';
 import { formatCredits } from '../../lib/credits';
 import type { BadgeId, CreditBalance, DeviceAlert } from '@common/types';
 import { preloadDashboardTab } from '../../lib/query/prefetch';
@@ -289,18 +289,19 @@ export const Sidebar: React.FC<Props> = ({
     queryFn: () => api.support.staff.summary(),
     enabled: isStaff,
   });
-  const { controls: systemControls } = useSystemControls();
+  const { isEnabled: isFlagEnabled } = useFeatureFlags();
+  const automationsEnabled = isFlagEnabled('automations.enabled');
   const devices = useMemo(() => devicesQuery.data ?? [], [devicesQuery.data]);
   const locations = useMemo(() => locationsQuery.data ?? [], [locationsQuery.data]);
   const deviceSerialsKey = devices.map((d) => d.serial).join(',');
   const irisAutomationsQuery = useQuery({
     queryKey: ['assistant', 'automations'],
     queryFn: async () => (await api.assistant.getAutomations()).automations,
-    enabled: !isSuspended && systemControls.automationsEnabled,
+    enabled: !isSuspended && automationsEnabled,
   });
   const alertsQuery = useQuery({
     queryKey: ['alerts', 'all', deviceSerialsKey],
-    enabled: !isSuspended && systemControls.automationsEnabled && isTeamMember && canUseAlertsAndWebhooks && devices.length > 0,
+    enabled: !isSuspended && automationsEnabled && isTeamMember && canUseAlertsAndWebhooks && devices.length > 0,
     queryFn: async () => {
       const lists = await Promise.all(
         devices.map((d) => api.alerts.list(d.serial).catch(() => [] as DeviceAlert[])),

@@ -16,7 +16,7 @@ import {
   type DashboardTarget,
   type TeamSection,
 } from '../../lib/dashboardRoutes';
-import type { Appeal, AssistantVariant, AssistantSendShortcut, PublicSystemControls, RealtimeNotification } from '@common';
+import type { Appeal, AssistantVariant, AssistantSendShortcut, RealtimeNotification } from '@common';
 import { ASSISTANT_VARIANTS, getPlanFeaturesForUser, getPlanTier } from '@common';
 
 import logo from '../../assets/logo.svg';
@@ -52,7 +52,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '../../lib/query/keys';
 import { useNotificationsUnreadCount } from '../../lib/query/hooks/useNotifications';
 import { preloadDashboardTab, registerDashboardPanelPreloads } from '../../lib/query/prefetch';
-import { useSystemControls } from '../../lib/hooks/useSystemControls';
+import { useFeatureFlags } from '../../lib/hooks/useFeatureFlags';
 import { DASHBOARD_NAVIGATION_SHORTCUTS } from '../../components/common/keyboardShortcuts';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- preload wrapper must accept any component props
@@ -71,7 +71,7 @@ const CreditsPanel = lazyWithPreload(() => import('../../components/credits').th
 const TeamPanel = lazyWithPreload(() => import('../../components/team/TeamPanel').then((m) => ({ default: m.TeamPanel })));
 const AutomationsPanel = lazyWithPreload(() => import('../../components/automations').then((m) => ({ default: m.AutomationsPanel })));
 const UsersPanel = lazyWithPreload(() => import('../../components/staff').then((m) => ({ default: m.UsersPanel })));
-const ControlsPanel = lazyWithPreload(() => import('../../components/staff').then((m) => ({ default: m.ControlsPanel })));
+const FeatureFlagsPanel = lazyWithPreload(() => import('../../components/staff').then((m) => ({ default: m.FeatureFlagsPanel })));
 const TicketsPanel = lazyWithPreload(() => import('../../components/staff').then((m) => ({ default: m.TicketsPanel })));
 const SupportPanel = lazyWithPreload(() => import('../../components/support').then((m) => ({ default: m.SupportPanel })));
 const AssistantInput = lazyWithPreload(() => import('../../components/assistant/AssistantInput').then((m) => ({ default: m.AssistantInput })));
@@ -163,7 +163,14 @@ export const DashboardPage = () => {
   const [isSubmittingAppeal, setIsSubmittingAppeal] = useState(false);
   const [appealError, setAppealError] = useState<string | null>(null);
   const [staffAppeals, setStaffAppeals] = useState<Appeal[]>([]);
-  const { controls: systemControls, isLoading: isSystemControlsLoading } = useSystemControls();
+  const { flags: featureFlags, isLoading: isFeatureFlagsLoading, isEnabled: isFlagEnabled } = useFeatureFlags({ enabled: Boolean(user?.uuid) });
+  const serviceSuspended = isFlagEnabled('service.suspended');
+  const irisEnabled = isFlagEnabled('iris.enabled');
+  const queriesEnabled = isFlagEnabled('queries.enabled');
+  const automationsEnabled = isFlagEnabled('automations.enabled');
+  const maintenanceBanner = typeof featureFlags['service.maintenanceBanner'] === 'string' ? featureFlags['service.maintenanceBanner'].trim() : '';
+  const announcementText = typeof featureFlags['ui.announcementText'] === 'string' ? featureFlags['ui.announcementText'].trim() : '';
+  const announcementLevel = featureFlags['ui.announcementLevel'] === 'warning' || featureFlags['ui.announcementLevel'] === 'critical' ? featureFlags['ui.announcementLevel'] : 'info';
   const [appealsError, setAppealsError] = useState<string | null>(null);
   const [appealsRetry, setAppealsRetry] = useState(0);
   const [resolvingAppealId, setResolvingAppealId] = useState<string | null>(null);
@@ -346,7 +353,7 @@ export const DashboardPage = () => {
       team: TeamPanel,
       automations: AutomationsPanel,
       users: UsersPanel,
-      controls: ControlsPanel,
+      controls: FeatureFlagsPanel,
       tickets: TicketsPanel,
       support: SupportPanel,
     });
@@ -396,8 +403,14 @@ export const DashboardPage = () => {
         );
       }
     });
-    const unsubSystemControls = realtimeStream.onSystemControlsUpdated((event) => {
-      queryClient.setQueryData<PublicSystemControls>(queryKeys.systemControls(), event.controls);
+    const unsubFeatureFlags = realtimeStream.onFeatureFlagsUpdated((event) => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.systemFlags() });
+      if (event.scope === 'full') {
+        void queryClient.invalidateQueries({ queryKey: queryKeys.featureFlags() });
+      }
+      if (isStaff) {
+        void queryClient.invalidateQueries({ queryKey: queryKeys.staffFeatureFlags() });
+      }
     });
     const unsubDataUpdated = realtimeStream.onDataUpdated((event) => {
       flashLiveScope(event.scope);
@@ -453,7 +466,7 @@ export const DashboardPage = () => {
     return () => {
       unsubNotification();
       unsubPolicy();
-      unsubSystemControls();
+      unsubFeatureFlags();
       unsubDataUpdated();
       release();
     };
@@ -1219,7 +1232,7 @@ export const DashboardPage = () => {
           onCloseMobile={() => setMobileNavOpen(false)}
         />
         <main
-          className={`dashboard-main${!isCustomisingSidebar && activePage === 'assistant' && !isSystemControlsLoading && systemControls.irisEnabled ? ' dashboard-main--assistant' : ''}`}
+          className={`dashboard-main${!isCustomisingSidebar && activePage === 'assistant' && !isFeatureFlagsLoading && irisEnabled ? ' dashboard-main--assistant' : ''}`}
           id="main-content"
           ref={mainRef}
           tabIndex={-1}
@@ -1244,6 +1257,18 @@ export const DashboardPage = () => {
         )}
         <AssistantMemoriesLoadingStatus loading={isMemoriesLoading} />
         <ErrorBoundary>
+        {maintenanceBanner && (
+          <DashboardBanner
+            title="Maintenance notice"
+            message={maintenanceBanner}
+          />
+        )}
+        {announcementText && (
+          <DashboardBanner
+            title={announcementLevel === 'critical' ? 'Important notice' : announcementLevel === 'warning' ? 'Notice' : 'Announcement'}
+            message={announcementText}
+          />
+        )}
         {inviteToken && inviteError && dismissedInviteError !== inviteError && (
           <DashboardBanner
             title="Could not accept team invite"
@@ -1254,12 +1279,11 @@ export const DashboardPage = () => {
             onDismiss={dismissInvite}
           />
         )}
-        {systemControls.globalServiceSuspension && !isStaff ? (
+        {serviceSuspended && !isStaff ? (
           <ControlDisabledNotice
             fullPage
             title="Service temporarily suspended"
             description="Ayphr is currently paused for maintenance. Non-staff access is temporarily unavailable — please check back soon."
-            updatedAt={systemControls.updatedAt}
             actionLabel="Sign out"
             onAction={() => void handleLogoutAccount(user.uuid)}
           />
@@ -1275,21 +1299,20 @@ export const DashboardPage = () => {
           </DashboardPanel>
         ) : (
           <>
-            {activePage === 'assistant' && isSystemControlsLoading && (
+            {activePage === 'assistant' && isFeatureFlagsLoading && (
               <DashboardContentSkeleton />
             )}
-            {activePage === 'assistant' && !isSystemControlsLoading && !systemControls.irisEnabled && (
+            {activePage === 'assistant' && !isFeatureFlagsLoading && !irisEnabled && (
               <DashboardPanel title="Iris" description="AI assistant for your devices and telemetry" className="dashboard-panel--wide">
                 <ControlDisabledNotice
                   title="Iris is currently disabled"
                   description="Iris assistant usage has been temporarily disabled by staff. Your chats and memories are safe and will return once Iris is re-enabled."
-                  updatedAt={systemControls.updatedAt}
                   staffHint={isStaff}
                   onManageControls={() => changeTab('controls')}
                 />
               </DashboardPanel>
             )}
-            {activePage === 'assistant' && !isSystemControlsLoading && systemControls.irisEnabled && (
+            {activePage === 'assistant' && !isFeatureFlagsLoading && irisEnabled && (
               <Suspense fallback={<DashboardContentSkeleton />}>
                 <div className="dashboard-assistant">
                   <div
@@ -1425,18 +1448,17 @@ export const DashboardPage = () => {
               </DashboardPanel>
             )}
 
-            {activePage === 'queries' && !systemControls.queriesEnabled && (
+            {activePage === 'queries' && !queriesEnabled && (
               <DashboardPanel title="Queries" description="Run SQL queries across your device telemetry" className="dashboard-panel--wide">
                 <ControlDisabledNotice
                   title="Queries are currently disabled"
                   description="SQL queries and query assistance have been temporarily disabled by staff. Your devices and telemetry data are unaffected."
-                  updatedAt={systemControls.updatedAt}
                   staffHint={isStaff}
                   onManageControls={() => changeTab('controls')}
                 />
               </DashboardPanel>
             )}
-            {activePage === 'queries' && systemControls.queriesEnabled && (
+            {activePage === 'queries' && queriesEnabled && (
               <Suspense fallback={<DashboardContentSkeleton />}>
                 <QueriesPanel
                   user={user}
@@ -1610,11 +1632,10 @@ export const DashboardPage = () => {
                 description="Device alerts, Iris schedules, and delivery integrations."
                 className="dashboard-panel--wide"
               >
-                {!systemControls.automationsEnabled ? (
+                {!automationsEnabled ? (
                   <ControlDisabledNotice
                     title="Automations are currently disabled"
                     description="Alerts, Iris Automations, and Integrations have been temporarily disabled by staff. All alert rules are paused and will not fire until automations are re-enabled."
-                    updatedAt={systemControls.updatedAt}
                     staffHint={isStaff}
                     onManageControls={() => changeTab('controls')}
                   />
@@ -1719,9 +1740,9 @@ export const DashboardPage = () => {
             )}
 
             {activePage === 'controls' && isStaff && (
-              <DashboardPanel title="Controls" description="Manage global platform controls and maintenance mode" className="dashboard-panel--wide">
+              <DashboardPanel title="Feature Flags" description="Manage layered feature flag policies, rollout strategies, and emergency overrides" className="dashboard-panel--full">
                 <Suspense fallback={<DashboardContentSkeleton />}>
-                  <ControlsPanel />
+                  <FeatureFlagsPanel />
                 </Suspense>
               </DashboardPanel>
             )}

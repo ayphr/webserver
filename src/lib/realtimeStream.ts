@@ -17,12 +17,11 @@ import {
   type AssistantToolStatus,
   type AssistantUserQuestion,
   type DataUpdatedEvent,
+  type FeatureFlagsUpdatedEvent,
   type PolicyPublishedEvent,
-  type PublicSystemControls,
   type RealtimeClientMessage,
   type RealtimeNotification,
   type RealtimeServerMessage,
-  type SystemControlsUpdatedEvent,
 } from '@common';
 import { API_BASE_URL } from './api';
 
@@ -135,19 +134,12 @@ const isPolicyPublishedEvent = (value: unknown): value is PolicyPublishedEvent =
   });
 };
 
-const isPublicSystemControls = (value: unknown): value is PublicSystemControls =>
+const isFeatureFlagsUpdatedEvent = (value: unknown): value is FeatureFlagsUpdatedEvent =>
   isRecord(value) &&
-  typeof value.globalSignUpsEnabled === 'boolean' &&
-  typeof value.irisEnabled === 'boolean' &&
-  typeof value.queriesEnabled === 'boolean' &&
-  typeof value.automationsEnabled === 'boolean' &&
-  typeof value.globalServiceSuspension === 'boolean' &&
-  (value.updatedAt === undefined || typeof value.updatedAt === 'string');
-
-const isSystemControlsUpdatedEvent = (value: unknown): value is SystemControlsUpdatedEvent =>
-  isRecord(value) &&
-  value.type === 'system_controls.updated' &&
-  isPublicSystemControls(value.controls);
+  value.type === 'feature_flags.updated' &&
+  (value.scope === 'global' || value.scope === 'full') &&
+  typeof value.stackVersion === 'number' &&
+  Number.isFinite(value.stackVersion);
 
 const isDataUpdatedEvent = (value: unknown): value is DataUpdatedEvent =>
   isRecord(value) &&
@@ -161,7 +153,7 @@ const isServerMessage = (value: unknown): value is RealtimeServerMessage => {
   if (value.type === 'auth_error') return typeof value.error === 'string';
   if (value.type === 'notification') return isRealtimeNotification(value.notification);
   if (isPolicyPublishedEvent(value)) return true;
-  if (isSystemControlsUpdatedEvent(value)) return true;
+  if (isFeatureFlagsUpdatedEvent(value)) return true;
   if (isDataUpdatedEvent(value)) return true;
 
   if (typeof value.requestId !== 'string') return false;
@@ -203,7 +195,7 @@ const isServerMessage = (value: unknown): value is RealtimeServerMessage => {
 type MessageHandler = (message: RealtimeServerMessage) => void;
 type NotificationHandler = (notification: RealtimeNotification) => void;
 type PolicyPublishedHandler = (event: PolicyPublishedEvent) => void;
-type SystemControlsUpdatedHandler = (event: SystemControlsUpdatedEvent) => void;
+type FeatureFlagsUpdatedHandler = (event: FeatureFlagsUpdatedEvent) => void;
 type DataUpdatedHandler = (event: DataUpdatedEvent) => void;
 type AuthErrorHandler = (error: string) => void;
 type DisconnectHandler = () => void;
@@ -212,7 +204,7 @@ type ConnectionStatusHandler = (status: RealtimeConnectionStatus) => void;
 
 /**
  * Single global WebSocket connection shared across the entire app for
- * notifications, policy publications, staff system control updates, and Iris streaming.
+ * notifications, policy publications, feature flag updates, and Iris streaming.
  */
 export class RealtimeStreamClient {
   private readonly url: string;
@@ -228,7 +220,7 @@ export class RealtimeStreamClient {
   private readonly messageHandlers = new Set<MessageHandler>();
   private readonly notificationHandlers = new Set<NotificationHandler>();
   private readonly policyPublishedHandlers = new Set<PolicyPublishedHandler>();
-  private readonly systemControlsUpdatedHandlers = new Set<SystemControlsUpdatedHandler>();
+  private readonly featureFlagsUpdatedHandlers = new Set<FeatureFlagsUpdatedHandler>();
   private readonly dataUpdatedHandlers = new Set<DataUpdatedHandler>();
   private readonly authErrorHandlers = new Set<AuthErrorHandler>();
   private readonly disconnectHandlers = new Set<DisconnectHandler>();
@@ -295,9 +287,9 @@ export class RealtimeStreamClient {
     return () => this.policyPublishedHandlers.delete(handler);
   }
 
-  onSystemControlsUpdated(handler: SystemControlsUpdatedHandler): () => void {
-    this.systemControlsUpdatedHandlers.add(handler);
-    return () => this.systemControlsUpdatedHandlers.delete(handler);
+  onFeatureFlagsUpdated(handler: FeatureFlagsUpdatedHandler): () => void {
+    this.featureFlagsUpdatedHandlers.add(handler);
+    return () => this.featureFlagsUpdatedHandlers.delete(handler);
   }
 
   onDataUpdated(handler: DataUpdatedHandler): () => void {
@@ -360,8 +352,8 @@ export class RealtimeStreamClient {
         for (const handler of this.notificationHandlers) handler(parsed.notification);
       } else if (parsed.type === 'policy.published') {
         for (const handler of this.policyPublishedHandlers) handler(parsed);
-      } else if (parsed.type === 'system_controls.updated') {
-        for (const handler of this.systemControlsUpdatedHandlers) handler(parsed);
+      } else if (parsed.type === 'feature_flags.updated') {
+        for (const handler of this.featureFlagsUpdatedHandlers) handler(parsed);
       } else if (parsed.type === 'data.updated') {
         for (const handler of this.dataUpdatedHandlers) handler(parsed);
       }

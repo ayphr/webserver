@@ -113,7 +113,7 @@ export class AssistantStreamClient {
     if (
       parsed.type === 'auth_error' ||
       parsed.type === 'policy.published' ||
-      parsed.type === 'system_controls.updated' ||
+      parsed.type === 'feature_flags.updated' ||
       parsed.type === 'data.updated'
     ) {
       return;

@@ -11,7 +11,7 @@ import {
 import logo from '../../assets/logo.svg';
 import './AuthPage.css';
 import { Checkbox, CodeInput, ControlDisabledNotice, Input, Modal, UsernameDisplay } from '../../components/common';
-import { useSystemControls } from '../../lib/hooks/useSystemControls';
+import { useSystemFlags } from '../../lib/hooks/useFeatureFlags';
 import { getActiveUserUuid, getStoredAccounts, removeStoredAccount, type StoredAccount } from '../../lib/accounts';
 import { getSafeRedirect, stripInviteParam, withInviteParam } from '../../lib/redirects';
 import { api } from '../../lib/api';
@@ -168,8 +168,13 @@ export const AuthPage = ({ initialMode }: AuthPageProps = {}) => {
   const [resendCooldown, setResendCooldown] = useState(0);
 
   const activeUserUuid = getActiveUserUuid();
-  const { controls: systemControls } = useSystemControls();
-  const supportsPasskeys = useMemo(() => browserSupportsPasskeys(), []);
+  const { flags: systemFlags } = useSystemFlags();
+  const signUpsEnabled = systemFlags['auth.signUpsEnabled'] !== false;
+  const serviceSuspended = Boolean(systemFlags['service.suspended']);
+  const maintenanceBanner = typeof systemFlags['service.maintenanceBanner'] === 'string' ? systemFlags['service.maintenanceBanner'].trim() : '';
+  const passkeysFlagEnabled = systemFlags['auth.passkeysEnabled'] !== false;
+  const passwordLoginEnabled = systemFlags['auth.passwordLoginEnabled'] !== false;
+  const supportsPasskeys = useMemo(() => browserSupportsPasskeys() && passkeysFlagEnabled, [passkeysFlagEnabled]);
 
   useEffect(() => {
     const refresh = () => setStoredAccounts(getStoredAccounts());
@@ -592,7 +597,13 @@ export const AuthPage = ({ initialMode }: AuthPageProps = {}) => {
             <StageDots total={loginStage === 'passkey-prompt' ? 4 : loginStage === 'device-code' ? 3 : 2} current={loginStageIndex} />
           )}
 
-          {systemControls.globalServiceSuspension && (
+          {maintenanceBanner && (
+            <div className="auth-banner auth-banner--info sq-border" role="status">
+              {maintenanceBanner}
+            </div>
+          )}
+
+          {serviceSuspended && (
             <div className="auth-banner auth-banner--error sq-border" role="status">
               Service is temporarily suspended for maintenance. Only staff accounts can sign in right now.
             </div>
@@ -611,17 +622,16 @@ export const AuthPage = ({ initialMode }: AuthPageProps = {}) => {
           )}
 
           {/* ===================== SIGNUP STAGES ===================== */}
-          {mode === 'signup' && !systemControls.globalSignUpsEnabled && (
+          {mode === 'signup' && !signUpsEnabled && (
             <ControlDisabledNotice
               title="Sign-ups are currently disabled"
               description="New account registration is temporarily paused. Please try again later or sign in to an existing account."
-              updatedAt={systemControls.updatedAt}
               actionLabel="Sign in instead"
               onAction={() => switchMode('login')}
             />
           )}
 
-          {mode === 'signup' && systemControls.globalSignUpsEnabled && signupStage === 'email' && (
+          {mode === 'signup' && signUpsEnabled && signupStage === 'email' && (
             <form onSubmit={handleSignupEmailNext} className="auth-form">
               <div className="auth-stage__heading">
                 <h1>Create your account</h1>
@@ -671,7 +681,7 @@ export const AuthPage = ({ initialMode }: AuthPageProps = {}) => {
             </form>
           )}
 
-          {mode === 'signup' && systemControls.globalSignUpsEnabled && signupStage === 'password' && (
+          {mode === 'signup' && signUpsEnabled && signupStage === 'password' && (
             <form onSubmit={handleSignupPasswordNext} className="auth-form">
               <button type="button" className="auth-back" onClick={() => setSignupStage('email')}>
                 <IconArrowLeft size={15} strokeWidth={1.8} aria-hidden="true" />
@@ -740,7 +750,7 @@ export const AuthPage = ({ initialMode }: AuthPageProps = {}) => {
             </form>
           )}
 
-          {mode === 'signup' && systemControls.globalSignUpsEnabled && signupStage === 'email-code' && (
+          {mode === 'signup' && signUpsEnabled && signupStage === 'email-code' && (
             <form onSubmit={handleSignupVerifySubmit} className="auth-form">
               <button type="button" className="auth-back" onClick={() => setSignupStage('password')}>
                 <IconArrowLeft size={15} strokeWidth={1.8} aria-hidden="true" />
@@ -783,7 +793,7 @@ export const AuthPage = ({ initialMode }: AuthPageProps = {}) => {
             </form>
           )}
 
-          {mode === 'signup' && systemControls.globalSignUpsEnabled && signupStage === 'passkey-prompt' && (
+          {mode === 'signup' && signUpsEnabled && signupStage === 'passkey-prompt' && (
             <div className="auth-form">
               <div className="auth-hero-icon sq-border" aria-hidden="true">
                 <IconFingerprint size={28} strokeWidth={1.6} />
@@ -940,19 +950,25 @@ export const AuthPage = ({ initialMode }: AuthPageProps = {}) => {
                 <p>Verify it’s you to open your dashboard.</p>
               </div>
 
-              <Input
-                label="Password"
-                name="password"
-                type="password"
-                autoComplete="current-password"
-                revealable
-                placeholder="Enter your password"
-                value={formData.password}
-                onChange={(e) => updateField('password', e.target.value)}
-                error={fieldErrors.password}
-                autoFocus={shouldAutoFocus()}
-                fullWidth
-              />
+              {passwordLoginEnabled ? (
+                <Input
+                  label="Password"
+                  name="password"
+                  type="password"
+                  autoComplete="current-password"
+                  revealable
+                  placeholder="Enter your password"
+                  value={formData.password}
+                  onChange={(e) => updateField('password', e.target.value)}
+                  error={fieldErrors.password}
+                  autoFocus={shouldAutoFocus()}
+                  fullWidth
+                />
+              ) : (
+                <div className="auth-banner auth-banner--error sq-border" role="status">
+                  Password sign-in is temporarily disabled. Please sign in with a passkey.
+                </div>
+              )}
 
               <div className="auth-aux-row">
                 <button
@@ -968,14 +984,16 @@ export const AuthPage = ({ initialMode }: AuthPageProps = {}) => {
                 </button>
               </div>
 
-              <button
-                type="submit"
-                className="auth-btn auth-btn--primary sq-btn"
-                disabled={isLoading || isRateLimited}
-              >
-                <span>{isLoading ? 'Signing in…' : 'Sign in'}</span>
-                {!isLoading && <IconArrowRight size={16} strokeWidth={2} aria-hidden="true" />}
-              </button>
+              {passwordLoginEnabled && (
+                <button
+                  type="submit"
+                  className="auth-btn auth-btn--primary sq-btn"
+                  disabled={isLoading || isRateLimited}
+                >
+                  <span>{isLoading ? 'Signing in…' : 'Sign in'}</span>
+                  {!isLoading && <IconArrowRight size={16} strokeWidth={2} aria-hidden="true" />}
+                </button>
+              )}
 
               {supportsPasskeys && (
                 <button

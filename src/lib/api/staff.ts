@@ -8,8 +8,17 @@ import type {
   StaffSummary,
   StaffUsersPayload,
   StaffUsersQuery,
-  SystemControlsPayload,
-  UpdateSystemControlRequest,
+  StaffFeatureFlagsPayload,
+  UpdateBaseFeatureFlagPolicyRequest,
+  CreateFeatureFlagPolicyRequest,
+  UpdateFeatureFlagPolicyRequest,
+  AdvanceFeatureFlagPolicyRequest,
+  ReorderFeatureFlagPoliciesRequest,
+  SetFeatureFlagOverrideRequest,
+  FeatureFlagStepUpPayload,
+  FeatureFlagSimulationInput,
+  FeatureFlagSimulationResult,
+  FeatureFlagAuditPayload,
 } from '@common';
 import type { Appeal } from '@common';
 import type { RequestClient } from './client';
@@ -135,27 +144,82 @@ export function createStaffApi(client: RequestClient) {
       await client.requestJson(apiPath(API_PATHS.deleteStaffTeamsIdMembersUuid, { id: teamId, uuid: userUuid }), { method: 'DELETE' });
     },
   },
-  controls: {
+  flags: {
     async get() {
-      return client.requestJson<SystemControlsPayload>(apiPath(API_PATHS.getStaffControls));
+      return client.requestJson<StaffFeatureFlagsPayload>(apiPath(API_PATHS.getStaffFlags));
+    },
+    async updateBase(input: UpdateBaseFeatureFlagPolicyRequest) {
+      return client.requestJson<StaffFeatureFlagsPayload>(apiPath(API_PATHS.patchStaffFlagsBase), {
+        method: 'PATCH',
+        body: input,
+      });
+    },
+    async createPolicy(input: CreateFeatureFlagPolicyRequest) {
+      return client.requestJson<StaffFeatureFlagsPayload>(apiPath(API_PATHS.postStaffFlagsPolicies), {
+        method: 'POST',
+        body: input,
+      });
+    },
+    async updatePolicy(id: string, input: UpdateFeatureFlagPolicyRequest) {
+      return client.requestJson<StaffFeatureFlagsPayload>(apiPath(API_PATHS.patchStaffFlagsPoliciesId, { id }), {
+        method: 'PATCH',
+        body: input,
+      });
+    },
+    async advancePolicy(id: string, input: AdvanceFeatureFlagPolicyRequest) {
+      return client.requestJson<StaffFeatureFlagsPayload>(apiPath(API_PATHS.postStaffFlagsPoliciesIdAdvance, { id }), {
+        method: 'POST',
+        body: input,
+      });
+    },
+    async archivePolicy(id: string, input: FeatureFlagStepUpPayload = {}) {
+      return client.requestJson<StaffFeatureFlagsPayload>(apiPath(API_PATHS.postStaffFlagsPoliciesIdArchive, { id }), {
+        method: 'POST',
+        body: input,
+      });
+    },
+    async restorePolicy(id: string) {
+      return client.requestJson<StaffFeatureFlagsPayload>(apiPath(API_PATHS.postStaffFlagsPoliciesIdRestore, { id }), {
+        method: 'POST',
+      });
+    },
+    async reorder(input: ReorderFeatureFlagPoliciesRequest) {
+      return client.requestJson<StaffFeatureFlagsPayload>(apiPath(API_PATHS.postStaffFlagsPoliciesReorder), {
+        method: 'POST',
+        body: input,
+      });
+    },
+    async setOverride(input: SetFeatureFlagOverrideRequest) {
+      return client.requestJson<StaffFeatureFlagsPayload>(apiPath(API_PATHS.postStaffFlagsOverride), {
+        method: 'POST',
+        body: input,
+      });
+    },
+    async simulate(input: FeatureFlagSimulationInput) {
+      return client.requestJson<FeatureFlagSimulationResult>(apiPath(API_PATHS.postStaffFlagsSimulate), {
+        method: 'POST',
+        body: input,
+      });
+    },
+    async audit(params: { page?: number; limit?: number; policyId?: string } = {}) {
+      const qs = new URLSearchParams();
+      if (params.page) qs.set('page', String(params.page));
+      if (params.limit) qs.set('limit', String(params.limit));
+      if (params.policyId) qs.set('policyId', params.policyId);
+      const suffix = qs.toString() ? `?${qs.toString()}` : '';
+      return client.requestJson<FeatureFlagAuditPayload>(apiPath(API_PATHS.getStaffFlagsAudit, {}, suffix));
     },
     async sendEmailCode() {
       return client.requestJson<{ sent: boolean; email: string; expiresAt: string }>(
-        apiPath(API_PATHS.postStaffControlsVerifyEmail),
+        apiPath(API_PATHS.postStaffFlagsVerifyEmail),
         { method: 'POST' },
       );
     },
     async passkeyOptions() {
       return client.requestJson<{ challengeId: string; options: unknown }>(
-        apiPath(API_PATHS.postStaffControlsVerifyPasskeyOptions),
+        apiPath(API_PATHS.postStaffFlagsVerifyPasskeyOptions),
         { method: 'POST' },
       );
-    },
-    async update(input: UpdateSystemControlRequest) {
-      return client.requestJson<SystemControlsPayload>(apiPath(API_PATHS.patchStaffControls), {
-        method: 'PATCH',
-        body: input,
-      });
     },
   },
 };
