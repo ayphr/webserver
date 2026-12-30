@@ -1,7 +1,7 @@
 import { json, parsePositiveInt, readJsonBody } from '../../lib/http';
 import { randomBytes, randomInt } from 'node:crypto';
 import { getUserFromRequest, requireAuth } from '../auth';
-import { featureDisabledResponse, isQueriesEnabled } from '../../lib/systemControls';
+import { featureFlagDisabledResponse, isFeatureFlagEnabled } from '../../lib/featureFlags';
 import {
   createDevice,
   createDevicePairing,
@@ -613,8 +613,8 @@ async function executeDeviceQuery(
   body: DeviceQueryRequest,
   options: { annotateResults?: boolean } = {},
 ): Promise<Response> {
-  if (!(await isQueriesEnabled())) {
-    return featureDisabledResponse('queries');
+  if (!(await isFeatureFlagEnabled('queries.enabled'))) {
+    return featureFlagDisabledResponse('queries.enabled');
   }
 
   const queryCheck = await deviceQueryLimiter.check(`user:${user.uuid}`);

@@ -26,7 +26,7 @@ import {
 import { buildAssistantSystemPrompt } from './geminiAdapter';
 import { getCreditBalanceFromUuid, holdCredits, settleCreditHold } from './credits';
 import { createLogger } from './logger';
-import { isAutomationsEnabled } from './systemControls';
+import { isFeatureFlagEnabled } from './featureFlags';
 import { publishDataUpdateToUser } from './dataRealtime';
 
 const MAX_TOOL_ROUNDS = 4;
@@ -301,7 +301,7 @@ export async function startAssistantAutomationNow(
   userUuid: string,
   automationId: string,
 ): Promise<'started' | 'already_running' | 'not_found'> {
-  if (!(await isAutomationsEnabled())) return 'not_found';
+  if (!(await isFeatureFlagEnabled('automations.enabled'))) return 'not_found';
   const automation = await claimAssistantAutomationById(userUuid, automationId);
   if (!automation) {
     return await getAssistantAutomation(userUuid, automationId) ? 'already_running' : 'not_found';
@@ -313,7 +313,7 @@ export async function startAssistantAutomationNow(
 }
 
 export async function runDueAssistantAutomations(): Promise<void> {
-  if (!(await isAutomationsEnabled())) return;
+  if (!(await isFeatureFlagEnabled('automations.enabled'))) return;
   for (let index = 0; index < MAX_AUTOMATIONS_PER_TICK; index += 1) {
     const automation = await claimDueAssistantAutomation();
     if (!automation) return;

@@ -42,7 +42,7 @@ import { json, readJsonBody } from '../../lib/http';
 import { createLogger } from '../../lib/logger';
 import { assistantRateLimitedTotal } from '../../lib/metrics';
 import { createRateLimiter, tooManyRequests } from '../../lib/rateLimit';
-import { featureDisabledResponse, isIrisEnabled, isQueriesEnabled } from '../../lib/systemControls';
+import { featureFlagDisabledResponse, isFeatureFlagEnabled } from '../../lib/featureFlags';
 import { requireAuth } from '../auth';
 import { publishDataUpdateToScope } from '../../lib/dataRealtime';
 
@@ -108,11 +108,11 @@ export function parseQueryAssistBody(body: unknown): { request: QueryAssistReque
 }
 
 export const handleQueryAssist = requireAuth(async (request, user: User) => {
-  if (!(await isQueriesEnabled())) {
-    return featureDisabledResponse('queries');
+  if (!(await isFeatureFlagEnabled('queries.enabled'))) {
+    return featureFlagDisabledResponse('queries.enabled');
   }
-  if (!(await isIrisEnabled())) {
-    return featureDisabledResponse('iris');
+  if (!(await isFeatureFlagEnabled('iris.enabled'))) {
+    return featureFlagDisabledResponse('iris.enabled');
   }
   const limit = await queryAssistLimiter.check(`user:${user.uuid}`);
   if (!limit.allowed) {

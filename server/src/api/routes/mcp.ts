@@ -16,7 +16,7 @@ import { getBearerToken, hasRoleAtLeast, hasVerifiedEmail, requireAuth } from '.
 import { json } from '../../lib/http';
 import { createRateLimiter } from '../../lib/rateLimit';
 import { getPolicyStatus } from '../../lib/policies';
-import { isGlobalServiceSuspended } from '../../lib/systemControls';
+import { isFeatureFlagEnabled } from '../../lib/featureFlags';
 import {
   getActiveSuspensionForUserUuid,
   getDataPointStats,
@@ -153,7 +153,7 @@ async function authenticateMcpRequest(
     return { response: mcpUnauthorizedResponse(urlKey, 'access_revoked') };
   }
 
-  if (!hasRoleAtLeast(user.role, 'staff') && await isGlobalServiceSuspended()) {
+  if (!hasRoleAtLeast(user.role, 'staff') && await isFeatureFlagEnabled('service.suspended')) {
     return { response: json({ error: 'Service temporarily suspended' }, 503) };
   }
 

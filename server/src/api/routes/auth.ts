@@ -55,11 +55,10 @@ import { findUserByLoginIdentifier, shouldVerifyNewDevice } from '../../lib/auth
 import { deleteUserAccount } from '../../lib/authAccountService';
 import { changeUserPassword } from '../../lib/authPasswordService';
 import {
-  featureDisabledResponse,
-  isGlobalServiceSuspended,
-  isGlobalSignUpsEnabled,
+  featureFlagDisabledResponse,
+  isFeatureFlagEnabled,
   serviceSuspendedResponse,
-} from '../../lib/systemControls';
+} from '../../lib/featureFlags';
 
 const POLICY_FETCH_ERROR = 'Unable to load the latest policies, please try again later';
 
@@ -102,9 +101,9 @@ export function deviceVerificationFailure(result: FailedDeviceVerification): Res
 }
 
 async function handleRegister(request: Request) {
-  if (!(await isGlobalSignUpsEnabled())) {
+  if (!(await isFeatureFlagEnabled('auth.signUpsEnabled'))) {
     authEventsTotal.inc({ event: 'register', result: 'disabled' });
-    return featureDisabledResponse('sign_ups');
+    return featureFlagDisabledResponse('auth.signUpsEnabled');
   }
 
   const ipCheck = await registerLimiter.check(`ip:${getClientIp(request)}`);
@@ -286,7 +285,7 @@ async function handleLogin(request: Request) {
     return json({ error: 'invalid username or password' }, 401);
   }
 
-  if (user.role !== 'staff' && (await isGlobalServiceSuspended())) {
+  if (user.role !== 'staff' && (await isFeatureFlagEnabled('service.suspended'))) {
     authEventsTotal.inc({ event: 'login', result: 'service_suspended' });
     return serviceSuspendedResponse();
   }
@@ -387,7 +386,7 @@ async function handleVerifyLogin(request: Request) {
     return json({ error: 'invalid or expired code' }, 400);
   }
 
-  if (user.role !== 'staff' && (await isGlobalServiceSuspended())) {
+  if (user.role !== 'staff' && (await isFeatureFlagEnabled('service.suspended'))) {
     authEventsTotal.inc({ event: 'login_verify', result: 'service_suspended' });
     return serviceSuspendedResponse();
   }
@@ -540,7 +539,7 @@ const handleSwitchAccount = async (request: Request) => {
     return json({ error: 'Account session not found or expired' }, 401);
   }
 
-  if (target.user.role !== 'staff' && (await isGlobalServiceSuspended())) {
+  if (target.user.role !== 'staff' && (await isFeatureFlagEnabled('service.suspended'))) {
     return serviceSuspendedResponse();
   }
 

@@ -83,7 +83,7 @@ import { subscribeToNotifications } from '../lib/notificationRealtime';
 import { subscribeToPolicyUpdates } from '../lib/policyRealtime';
 import { subscribeToFeatureFlagUpdates } from '../lib/featureFlagsRealtime';
 import { subscribeToDataUpdates } from '../lib/dataRealtime';
-import { isGlobalServiceSuspended, isIrisEnabled } from '../lib/systemControls';
+import { isFeatureFlagEnabled } from '../lib/featureFlags';
 import { getUserFromToken } from './auth';
 import {
   getCreditBalanceFromUuid,
@@ -555,7 +555,7 @@ const startStream = async (
   const streams = activeStreams.get(ws);
   if (!streams) return;
 
-  if (!(await isIrisEnabled())) {
+  if (!(await isFeatureFlagEnabled('iris.enabled'))) {
     send(ws, { type: 'error', requestId, error: 'Iris is currently disabled.' });
     return;
   }
@@ -1926,7 +1926,7 @@ const handleMessage = async (ws: AssistantWebSocket, raw: string | Buffer<ArrayB
       rejectUnauthenticated(ws, 'Unauthorized');
       return;
     }
-    if (user.role !== 'staff' && (await isGlobalServiceSuspended())) {
+    if (user.role !== 'staff' && (await isFeatureFlagEnabled('service.suspended'))) {
       rejectUnauthenticated(ws, 'Service is temporarily suspended for maintenance.');
       return;
     }

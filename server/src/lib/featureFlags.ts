@@ -910,6 +910,16 @@ export async function isFeatureFlagEnabled(
   return Boolean(value);
 }
 
+export function serviceSuspendedResponse(): Response {
+  return json(
+    {
+      error: 'Service is temporarily suspended for maintenance.',
+      serviceSuspended: true,
+    },
+    503,
+  );
+}
+
 export function featureFlagDisabledResponse(key: FeatureFlagKey): Response {
   const def = FEATURE_FLAG_REGISTRY[key];
   return json(

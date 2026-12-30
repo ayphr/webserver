@@ -24,7 +24,7 @@ import { executeSqlQuery } from './sqlExecutor';
 import { createLogger } from './logger';
 import { postToPinnedWebhook } from './webhookUrl';
 import { countSmsParts, sendSms, toGsm7Text } from './sms';
-import { isAutomationsEnabled } from './systemControls';
+import { isFeatureFlagEnabled } from './featureFlags';
 import { publishDataUpdateToScope } from './dataRealtime';
 
 const log = createLogger('alerts');
@@ -504,7 +504,7 @@ export async function evaluateAlertsForDevice(
   points: DataPoint[],
 ): Promise<void> {
   if (points.length === 0) return;
-  if (!(await isAutomationsEnabled())) return;
+  if (!(await isFeatureFlagEnabled('automations.enabled'))) return;
 
   const latest = points.reduce((current, point) =>
     new Date(point.timestamp).getTime() > new Date(current.timestamp).getTime() ? point : current,
@@ -645,7 +645,7 @@ export async function evaluateAlertsForDevice(
  * notifications when a device has not reported within its configured threshold.
  */
 export async function evaluateConnectivityAlerts(now: Date = new Date()): Promise<void> {
-  if (!(await isAutomationsEnabled())) return;
+  if (!(await isFeatureFlagEnabled('automations.enabled'))) return;
 
   const alerts = await getEnabledConnectivityAlerts();
   if (alerts.length === 0) return;

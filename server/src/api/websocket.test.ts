@@ -139,12 +139,10 @@ mock.module('../lib/teamAuditService', () => ({
     return { ...entry, id: 'audit-1', createdAt: new Date() };
   },
 }));
-mock.module('../lib/systemControls', () => ({
-  isGlobalServiceSuspended: async () => false,
-  isIrisEnabled: async () => true,
-  isQueriesEnabled: async () => true,
-  isAutomationsEnabled: async () => true,
-  isGlobalSignUpsEnabled: async () => true,
+mock.module('../lib/featureFlags', () => ({
+  isFeatureFlagEnabled: async (key: string) => key !== 'service.suspended',
+  serviceSuspendedResponse: () => new Response(JSON.stringify({ serviceSuspended: true }), { status: 503 }),
+  featureFlagDisabledResponse: (key: string) => new Response(JSON.stringify({ error: `Feature ${key} disabled`, flag: key }), { status: 503 }),
 }));
 
 const { assistantWebSocket } = await import('./websocket');

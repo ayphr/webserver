@@ -31,7 +31,7 @@ import {
   normalizeAustralianMobile,
   sendSms,
 } from '../../lib/sms';
-import { featureDisabledResponse, isAutomationsEnabled } from '../../lib/systemControls';
+import { featureFlagDisabledResponse, isFeatureFlagEnabled } from '../../lib/featureFlags';
 import { getTeamContext } from '../../lib/teamContext';
 import { publishDataUpdateToScope } from '../../lib/dataRealtime';
 import { postToPinnedWebhook, validateWebhookUrl } from '../../lib/webhookUrl';
@@ -74,7 +74,7 @@ async function buildSmsUsageSummary(
 }
 
 const handleListMine = requireAuth(async (_request, user: User) => {
-  if (!(await isAutomationsEnabled())) return featureDisabledResponse('automations');
+  if (!(await isFeatureFlagEnabled('automations.enabled'))) return featureFlagDisabledResponse('automations.enabled');
   const planError = await requireAlertsAndWebhooksPlan(user);
   if (planError) return planError;
 
@@ -85,7 +85,7 @@ const handleListMine = requireAuth(async (_request, user: User) => {
 });
 
 const handleSmsUsageGet = requireAuth(async (_request, user: User) => {
-  if (!(await isAutomationsEnabled())) return featureDisabledResponse('automations');
+  if (!(await isFeatureFlagEnabled('automations.enabled'))) return featureFlagDisabledResponse('automations.enabled');
   const planError = await requireAlertsAndWebhooksPlan(user);
   if (planError) return planError;
 
@@ -95,7 +95,7 @@ const handleSmsUsageGet = requireAuth(async (_request, user: User) => {
 });
 
 const handleCreate = requireAuth(async (request, user: User) => {
-  if (!(await isAutomationsEnabled())) return featureDisabledResponse('automations');
+  if (!(await isFeatureFlagEnabled('automations.enabled'))) return featureFlagDisabledResponse('automations.enabled');
   const planError = await requireAlertsAndWebhooksPlan(user);
   if (planError) return planError;
 
@@ -162,7 +162,7 @@ const handleCreate = requireAuth(async (request, user: User) => {
 });
 
 const handleGet = requireAuth(async (_request, user: User, params) => {
-  if (!(await isAutomationsEnabled())) return featureDisabledResponse('automations');
+  if (!(await isFeatureFlagEnabled('automations.enabled'))) return featureFlagDisabledResponse('automations.enabled');
   const planError = await requireAlertsAndWebhooksPlan(user);
   if (planError) return planError;
 
@@ -178,7 +178,7 @@ const handleGet = requireAuth(async (_request, user: User, params) => {
 });
 
 const handleUpdate = requireAuth(async (request, user: User, params) => {
-  if (!(await isAutomationsEnabled())) return featureDisabledResponse('automations');
+  if (!(await isFeatureFlagEnabled('automations.enabled'))) return featureFlagDisabledResponse('automations.enabled');
   const planError = await requireAlertsAndWebhooksPlan(user);
   if (planError) return planError;
 
@@ -241,7 +241,7 @@ const handleUpdate = requireAuth(async (request, user: User, params) => {
 });
 
 const handleDelete = requireAuth(async (_request, user: User, params) => {
-  if (!(await isAutomationsEnabled())) return featureDisabledResponse('automations');
+  if (!(await isFeatureFlagEnabled('automations.enabled'))) return featureFlagDisabledResponse('automations.enabled');
   const planError = await requireAlertsAndWebhooksPlan(user);
   if (planError) return planError;
 
@@ -265,7 +265,7 @@ const handleDelete = requireAuth(async (_request, user: User, params) => {
 });
 
 const handleSmsSendCode = requireAuth(async (_request, user: User, params) => {
-  if (!(await isAutomationsEnabled())) return featureDisabledResponse('automations');
+  if (!(await isFeatureFlagEnabled('automations.enabled'))) return featureFlagDisabledResponse('automations.enabled');
   const smsPlanError = await requireSmsAlertingPlan(user);
   if (smsPlanError) return smsPlanError;
 
@@ -327,7 +327,7 @@ const handleSmsSendCode = requireAuth(async (_request, user: User, params) => {
 });
 
 const handleSmsVerifyCode = requireAuth(async (request, user: User, params) => {
-  if (!(await isAutomationsEnabled())) return featureDisabledResponse('automations');
+  if (!(await isFeatureFlagEnabled('automations.enabled'))) return featureFlagDisabledResponse('automations.enabled');
   const smsPlanError = await requireSmsAlertingPlan(user);
   if (smsPlanError) return smsPlanError;
 
@@ -386,7 +386,7 @@ const handleSmsVerifyCode = requireAuth(async (request, user: User, params) => {
 });
 
 const handleTest = requireAuth(async (_request, user: User, params) => {
-  if (!(await isAutomationsEnabled())) return featureDisabledResponse('automations');
+  if (!(await isFeatureFlagEnabled('automations.enabled'))) return featureFlagDisabledResponse('automations.enabled');
   const planError = await requireAlertsAndWebhooksPlan(user);
   if (planError) return planError;
 

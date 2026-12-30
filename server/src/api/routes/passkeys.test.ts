@@ -88,8 +88,8 @@ mock.module('../../lib/rateLimit', () => ({
   }),
   tooManyRequests: () => new Response(null, { status: 429 }),
 }));
-mock.module('../../lib/systemControls', () => ({
-  isGlobalServiceSuspended: async () => false,
+mock.module('../../lib/featureFlags', () => ({
+  isFeatureFlagEnabled: async (key: string) => key !== 'service.suspended',
   serviceSuspendedResponse: () => new Response(JSON.stringify({ serviceSuspended: true }), { status: 503 }),
 }));
 

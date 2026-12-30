@@ -15,7 +15,7 @@ import {
   updateUserLastActive,
 } from '../lib/db';
 import { getPolicyStatus } from '../lib/policies';
-import { isGlobalServiceSuspended, serviceSuspendedResponse } from '../lib/systemControls';
+import { isFeatureFlagEnabled, serviceSuspendedResponse } from '../lib/featureFlags';
 import { hashToken } from '../lib/tokens';
 import { getAuthEntry, setAuthEntry } from '../lib/authCache';
 import {
@@ -277,7 +277,7 @@ export function requireAuth(handler: AuthenticatedHandler, options: AuthGuardOpt
     }
 
     if (!options.allowDuringServiceSuspension && !hasRoleAtLeast(user.role, 'staff')) {
-      if (await isGlobalServiceSuspended()) {
+      if (await isFeatureFlagEnabled('service.suspended')) {
         return serviceSuspendedResponse();
       }
     }
