@@ -28,6 +28,12 @@ export function TeamMcpSection({ teamId, isManager }: TeamMcpSectionProps) {
   });
 
   const data = mcpQuery.data;
+  const queryError = mcpQuery.error instanceof Error
+    ? mcpQuery.error.message
+    : mcpQuery.isError
+      ? 'Failed to load MCP settings'
+      : null;
+  const displayedError = error ?? queryError;
 
   // Non-managers only see the MCP section when it is enabled for the team.
   if (!isManager && (!data || !data.supported || !data.enabled)) {
@@ -77,11 +83,13 @@ export function TeamMcpSection({ teamId, isManager }: TeamMcpSectionProps) {
         <div className="team-panel__section-head">
           <h4 className="team-panel__section-title">MCP Server</h4>
           <p className="team-panel__section-desc">
-            {data && !data.supported
-              ? 'Upgrade to Plus, Pro, or Business to enable the team MCP server.'
-              : data?.enabled
-                ? 'External AI clients can connect with OAuth using a signed-in team account.'
-                : 'Enable the MCP server to let team members connect external AI clients.'}
+            {mcpQuery.isPending
+              ? 'Loading MCP settings…'
+              : data && !data.supported
+                ? 'Upgrade to Plus, Pro, or Business to enable the team MCP server.'
+                : data?.enabled
+                  ? 'External AI clients can connect with OAuth using a signed-in team account.'
+                  : 'Enable the MCP server to let team members connect external AI clients.'}
           </p>
         </div>
         {isManager && data?.supported && (
@@ -98,7 +106,7 @@ export function TeamMcpSection({ teamId, isManager }: TeamMcpSectionProps) {
         )}
       </div>
 
-      {error && <p className="team-panel__error" role="alert">{error}</p>}
+      {displayedError && <p className="team-panel__error" role="alert">{displayedError}</p>}
 
       {data?.supported && data.enabled && (
         <>

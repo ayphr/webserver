@@ -366,6 +366,10 @@
   gap: 6px;
 }
 
+.team-panel__list--plain {
+  gap: 0;
+}
+
 .team-panel__list--plain .team-panel__member-row {
   background: transparent;
 }
