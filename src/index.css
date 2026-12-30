@@ -252,6 +252,13 @@ select {
   font: inherit;
 }
 
+code,
+pre,
+kbd,
+samp {
+  font-family: var(--font-family-mono);
+}
+
 button,
 a,
 input,
