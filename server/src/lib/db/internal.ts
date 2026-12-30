@@ -2,7 +2,7 @@ import { Collection, Db, type Document } from 'mongodb';
 import { createLogger } from '../logger';
 export * from '../../env';
 import { recordMongoOperation } from '../metrics';
-import { type DataPoint, type Device, type DeviceLog, type Location, type SavedForecastRecord, type SavedQueryRecord, type ForecastPresetRecord, type ForecastThresholdRuleRecord, type Punishment, type Session, type User, type Team, type TeamAuditLog, type TeamInvite, type TeamMonthlyRollup, type Appeal, type SupportTicket, type UserNotification, type Integration, type DeviceAlert, type DeviceUploadToken, type AssistantMessage, type AssistantMode, type AssistantState, type NotificationPreferences, type PushSubscriptionInput, type CreditTransaction, type PublishedPolicyKey } from '@common';
+import { type DataPoint, type Device, type DeviceLog, type Location, type SavedForecastRecord, type SavedQueryRecord, type ForecastPresetRecord, type ForecastThresholdRuleRecord, type Punishment, type Session, type User, type Team, type TeamAuditLog, type TeamInvite, type TeamMonthlyRollup, type Appeal, type SupportTicket, type UserNotification, type Integration, type DeviceAlert, type DeviceUploadToken, type AssistantMessage, type AssistantMode, type AssistantState, type NotificationPreferences, type PushSubscriptionInput, type CreditTransaction, type PublishedPolicyKey, type FeatureFlagAuditAction, type FeatureFlagVerificationMethod } from '@common';
 
 import {
   DATA_POINTS_COLLECTION,
@@ -53,6 +53,9 @@ import {
   POLICIES_COLLECTION,
   POLICY_REVISIONS_COLLECTION,
   SYSTEM_CONTROLS_COLLECTION,
+  FEATURE_FLAG_POLICIES_COLLECTION,
+  FEATURE_FLAG_STATE_COLLECTION,
+  FEATURE_FLAG_AUDIT_COLLECTION,
   GRAPH_ANNOTATIONS_COLLECTION,
   OAUTH_CLIENTS_COLLECTION,
   OAUTH_AUTH_CODES_COLLECTION,
@@ -229,6 +232,9 @@ export interface Collections {
   policies: Collection<PolicyDocument>;
   policyRevisions: Collection<PolicyRevisionDocument>;
   systemControls: Collection<SystemControlsDocument>;
+  featureFlagPolicies: Collection<FeatureFlagPolicyDocument>;
+  featureFlagState: Collection<FeatureFlagStateDocument>;
+  featureFlagAudit: Collection<FeatureFlagAuditDocument>;
   graphAnnotations: Collection<GraphAnnotationDocument>;
   oauthClients: Collection<OAuthClientDocument>;
   oauthAuthCodes: Collection<OAuthAuthCodeDocument>;
@@ -245,6 +251,53 @@ export type SystemControlsDocument = {
   updatedAt: Date;
   updatedByUuid?: string;
   updatedByUsername?: string;
+};
+
+export type FeatureFlagPolicyDocument = {
+  _id: string;
+  id: string;
+  isBase: boolean;
+  values?: Record<string, unknown>;
+  name?: string;
+  description?: string;
+  position?: number;
+  enabled?: boolean;
+  archived?: boolean;
+  archivedAt?: Date;
+  archivedByUuid?: string;
+  archivedByUsername?: string;
+  changes?: Record<string, unknown>;
+  strategy?: Record<string, unknown>;
+  version: number;
+  createdAt?: Date;
+  createdByUuid?: string;
+  createdByUsername?: string;
+  updatedAt?: Date;
+  updatedByUuid?: string;
+  updatedByUsername?: string;
+};
+
+export type FeatureFlagStateDocument = {
+  _id: 'state';
+  overrideLayerId: string | null;
+  overrideActivatedAt?: Date | null;
+  overrideActivatedByUuid?: string | null;
+  overrideActivatedByUsername?: string | null;
+  stackVersion: number;
+  updatedAt?: Date;
+};
+
+export type FeatureFlagAuditDocument = {
+  id: string;
+  policyId: string;
+  policyName?: string;
+  action: FeatureFlagAuditAction;
+  before?: Record<string, unknown> | null;
+  after?: Record<string, unknown> | null;
+  actorUuid: string;
+  actorUsername: string;
+  verificationMethod?: FeatureFlagVerificationMethod;
+  createdAt: Date;
 };
 
 export type PolicyDocument = {
@@ -621,6 +674,9 @@ export async function setupCollections(db: Db): Promise<Collections> {
     policies: db.collection<PolicyDocument>(POLICIES_COLLECTION),
     policyRevisions: db.collection<PolicyRevisionDocument>(POLICY_REVISIONS_COLLECTION),
     systemControls: db.collection<SystemControlsDocument>(SYSTEM_CONTROLS_COLLECTION),
+    featureFlagPolicies: db.collection<FeatureFlagPolicyDocument>(FEATURE_FLAG_POLICIES_COLLECTION),
+    featureFlagState: db.collection<FeatureFlagStateDocument>(FEATURE_FLAG_STATE_COLLECTION),
+    featureFlagAudit: db.collection<FeatureFlagAuditDocument>(FEATURE_FLAG_AUDIT_COLLECTION),
     graphAnnotations: db.collection<GraphAnnotationDocument>(GRAPH_ANNOTATIONS_COLLECTION),
     oauthClients: db.collection<OAuthClientDocument>(OAUTH_CLIENTS_COLLECTION),
     oauthAuthCodes: db.collection<OAuthAuthCodeDocument>(OAUTH_AUTH_CODES_COLLECTION),
@@ -758,6 +814,11 @@ export async function setupCollections(db: Db): Promise<Collections> {
     [WEBAUTHN_CHALLENGES_COLLECTION, () => cols.webauthnChallenges.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 })],
     [POLICIES_COLLECTION, () => cols.policies.createIndex({ key: 1 }, { unique: true })],
     [POLICY_REVISIONS_COLLECTION, () => cols.policyRevisions.createIndex({ key: 1, version: 1 }, { unique: true })],
+    [FEATURE_FLAG_POLICIES_COLLECTION, () => cols.featureFlagPolicies.createIndex({ id: 1 }, { unique: true })],
+    [FEATURE_FLAG_POLICIES_COLLECTION, () => cols.featureFlagPolicies.createIndex({ archived: 1, position: 1 })],
+    [FEATURE_FLAG_AUDIT_COLLECTION, () => cols.featureFlagAudit.createIndex({ id: 1 }, { unique: true })],
+    [FEATURE_FLAG_AUDIT_COLLECTION, () => cols.featureFlagAudit.createIndex({ createdAt: -1 })],
+    [FEATURE_FLAG_AUDIT_COLLECTION, () => cols.featureFlagAudit.createIndex({ policyId: 1, createdAt: -1 })],
     [GRAPH_ANNOTATIONS_COLLECTION, () => cols.graphAnnotations.createIndex({ id: 1 }, { unique: true })],
     [GRAPH_ANNOTATIONS_COLLECTION, () => cols.graphAnnotations.createIndex({ teamId: 1, scopeType: 1, scopeId: 1, startAt: 1, endAt: 1 })],
     [GRAPH_ANNOTATIONS_COLLECTION, () => cols.graphAnnotations.createIndex({ teamId: 1, parentAnnotationId: 1, createdAt: 1 })],
