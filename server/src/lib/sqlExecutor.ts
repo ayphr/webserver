@@ -11,6 +11,7 @@ export type SqlTelemetryRow = {
 };
 
 export const MAX_SQL_RESULT_ROWS = 50_000;
+export const MAX_SQL_EXECUTION_MS = 2_000;
 
 /**
  * Executes a validated, read-only SQLite SQL query against an ephemeral
@@ -19,10 +20,11 @@ export const MAX_SQL_RESULT_ROWS = 50_000;
 export function executeSqlQuery(
   query: string,
   rows: SqlTelemetryRow[],
-  options: { maxRows?: number } = {},
+  options: { maxRows?: number; timeoutMs?: number } = {},
 ): Record<string, unknown>[] {
   const inspection = inspectSqlQuery(query);
   const maxRows = options.maxRows ?? MAX_SQL_RESULT_ROWS;
+  const timeoutMs = options.timeoutMs ?? MAX_SQL_EXECUTION_MS;
   const db = new Database(':memory:');
 
   try {
@@ -61,9 +63,14 @@ export function executeSqlQuery(
     insertAll(rows);
 
     const stmt = db.prepare(inspection.normalized);
-    const result = stmt.all() as Record<string, unknown>[];
-    if (result.length > maxRows) {
-      return result.slice(0, maxRows);
+    const result: Record<string, unknown>[] = [];
+    const deadline = Date.now() + timeoutMs;
+    for (const row of stmt.iterate() as Iterable<Record<string, unknown>>) {
+      if (result.length >= maxRows) break;
+      if ((result.length & 255) === 0 && Date.now() > deadline) {
+        throw new Error(`SQL query timed out after ${timeoutMs}ms`);
+      }
+      result.push(row);
     }
     return result;
   } finally {

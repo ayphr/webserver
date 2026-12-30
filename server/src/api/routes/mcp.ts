@@ -3,6 +3,7 @@ import { McpServer, ResourceTemplate } from '@modelcontextprotocol/sdk/server/mc
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
 import { z } from 'zod';
 import {
+  inspectSqlQuery,
   type AssistantToolName,
   type Team,
   type TeamMcpSettingsPayload,
@@ -19,13 +20,15 @@ import { isGlobalServiceSuspended } from '../../lib/systemControls';
 import {
   getActiveSuspensionForUserUuid,
   getDataPointStats,
+  getDeviceBySerial,
   getDevicesForTeamId,
+  getLocationById,
   getLocationsForTeamId,
   getMostRecentDataPoints,
   getUserFromUuid,
   toPublicDevice,
 } from '../../lib/db';
-import { getTeamById, getTeamByMcpUrlKey, updateTeamMcpConfig } from '../../lib/db/teams';
+import { getTeamById, getTeamByMcpUrlKey, getTeamMembers, updateTeamMcpConfig } from '../../lib/db/teams';
 import {
   getActiveOAuthGrantByAccessToken,
   listActiveOAuthGrantsForTeam,
@@ -427,6 +430,17 @@ function buildMcpServer(ctx: VerifiedMcpContext): McpServer {
     async ({ query, serial, hours = 24, boost = false }) => {
       try {
         return await runWithTeamScope(ctx.team.id, async () => {
+          // Validate query syntax and device ownership before charging credits.
+          inspectSqlQuery(query);
+
+          const devices = await getDevicesForTeamId(ctx.team.id);
+          const targets = serial !== undefined
+            ? devices.filter((d) => d.serial === serial)
+            : devices.slice(0, 10);
+          if (serial !== undefined && targets.length === 0) {
+            return toTextResult({ error: `Device ${serial} was not found in this team` }, true);
+          }
+
           const features = getTeamPlanFeatures(ctx.team);
           const cost = boost ? features.boostedQueryCostCredits : features.queryCostCredits;
           if (cost > 0) {
@@ -438,11 +452,6 @@ function buildMcpServer(ctx: VerifiedMcpContext): McpServer {
               return toTextResult({ error: `Insufficient credits (${cost} required)` }, true);
             }
           }
-
-          const devices = await getDevicesForTeamId(ctx.team.id);
-          const targets = serial !== undefined
-            ? devices.filter((d) => d.serial === serial)
-            : devices.slice(0, 10);
 
           const since = new Date(Date.now() - hours * 3600_000);
           const perDeviceLimit = boost ? 20_000 : 2_000;
@@ -509,6 +518,34 @@ function buildMcpServer(ctx: VerifiedMcpContext): McpServer {
     async ({ scopeType, scopeId, body, kind, label, metricKey, startAt, endAt }) => {
       if (!ctx.canWrite) return toTextResult({ error: 'Write access is disabled' }, true);
       try {
+        const parsedStart = new Date(startAt);
+        if (Number.isNaN(parsedStart.getTime())) {
+          return toTextResult({ error: 'Invalid startAt timestamp' }, true);
+        }
+        const parsedEnd = endAt ? new Date(endAt) : null;
+        if (parsedEnd && Number.isNaN(parsedEnd.getTime())) {
+          return toTextResult({ error: 'Invalid endAt timestamp' }, true);
+        }
+        if (parsedEnd && parsedEnd < parsedStart) {
+          return toTextResult({ error: 'endAt must be after startAt' }, true);
+        }
+
+        if (scopeType === 'device') {
+          const serial = Number(scopeId);
+          if (!Number.isInteger(serial) || serial < 0) {
+            return toTextResult({ error: 'Invalid device serial' }, true);
+          }
+          const device = await getDeviceBySerial(serial);
+          if (!device || device.teamId !== ctx.team.id) {
+            return toTextResult({ error: 'Device not found in this team' }, true);
+          }
+        } else {
+          const location = await getLocationById(scopeId);
+          if (!location || location.teamId !== ctx.team.id) {
+            return toTextResult({ error: 'Location not found in this team' }, true);
+          }
+        }
+
         const now = new Date();
         const created = await createGraphAnnotation({
           id: randomBytes(12).toString('hex'),
@@ -516,8 +553,8 @@ function buildMcpServer(ctx: VerifiedMcpContext): McpServer {
           scopeType,
           scopeId,
           metricKey: metricKey ?? null,
-          startAt: new Date(startAt),
-          endAt: endAt ? new Date(endAt) : null,
+          startAt: parsedStart,
+          endAt: parsedEnd,
           body,
           kind,
           label: label ?? null,
@@ -607,6 +644,18 @@ function buildMcpServer(ctx: VerifiedMcpContext): McpServer {
         return toTextResult({ error: 'Automated reports require a Pro or Business plan' }, true);
       }
       try {
+        const [members, devices] = await Promise.all([
+          getTeamMembers(ctx.team.id),
+          getDevicesForTeamId(ctx.team.id),
+        ]);
+        const validMembers = new Set(members.map((m) => m.uuid));
+        if (args.recipientMemberUuids.some((uuid) => !validMembers.has(uuid))) {
+          return toTextResult({ error: 'All recipients must be members of this team' }, true);
+        }
+        const validSerials = new Set(devices.map((d) => d.serial));
+        if (args.deviceSerials.some((serial) => !validSerials.has(serial))) {
+          return toTextResult({ error: 'All selected devices must belong to this team' }, true);
+        }
         const created = await createAutomatedReport(
           ctx.team.id,
           ctx.user.uuid,

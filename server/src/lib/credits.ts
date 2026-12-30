@@ -268,14 +268,12 @@ export async function consumeCredits(
   return applyCreditMutation('charge', userUuid, amount, now, options);
 }
 
-const RELEASE_ATTEMPTS = 3;
-const CHARGE_ATTEMPTS = 3;
+const SETTLE_ATTEMPTS = 3;
 
 /**
- * Settles an assistant hold into an actual charge. Returns the number of
- * credits charged, or `-1` when settlement could not be completed. A failed
- * settlement must never be reported to the client as a successful stream: the
- * held credits would otherwise stay reserved forever.
+ * Atomically settles an assistant hold into an actual charge in a single
+ * MongoDB update pipeline. Returns the number of credits charged, or `-1`
+ * when settlement could not be completed.
  */
 export async function settleCreditHold(
   userUuid: string,
@@ -290,36 +288,35 @@ export async function settleCreditHold(
 
   if (held <= 0) return cost > 0 ? -1 : 0;
 
-  let released = false;
-  for (let attempt = 0; attempt < RELEASE_ATTEMPTS; attempt += 1) {
-    const result = await releaseCredits(userUuid, held, now, {
-      ...options,
-      reason: options.reason ?? 'assistant_stream_release',
-    });
-    if (result?.changed) {
-      released = true;
-      break;
-    }
-  }
-  if (!released) {
-    log.warn({ userUuid, referenceId: options.referenceId }, 'failed to release assistant credit hold');
-    return -1;
-  }
+  const user = await getUserFromUuid(userUuid);
+  if (!user) return -1;
 
-  if (cost <= 0) return 0;
+  const { team, seats, tier } = await getTeamContext(user);
+  if (!team) return -1;
 
-  for (let attempt = 0; attempt < CHARGE_ATTEMPTS; attempt += 1) {
-    const result = await consumeCredits(userUuid, cost, now, {
+  const balance = resolveTeamCreditBalance(team, tier, now, seats);
+
+  for (let attempt = 0; attempt < SETTLE_ATTEMPTS; attempt += 1) {
+    const outcome = await mutateCreditsAtomically('settle', {
+      teamId: team.id,
+      actorUuid: userUuid,
+      amount: cost,
+      releaseAmount: held,
+      monthlyAllowance: balance.monthlyAllowance,
+      additionalLimit: balance.additionalLimit,
+      periodStart: getCreditPeriodStart(now),
+      now,
       ...options,
       reason: options.reason ?? 'assistant_stream_charge',
     });
-    if (result?.changed) return cost;
+    if (outcome.changed) {
+      publishDataUpdateToScope(team.id, 'credits');
+      return cost;
+    }
     log.warn(
       { userUuid, attempt, referenceId: options.referenceId },
-      'assistant credit charge was rejected after releasing its hold',
+      'atomic assistant credit settlement was rejected',
     );
-    // Do not release again. Holds are stored as an aggregate `onHold` amount,
-    // so a second release could consume another stream's reservation.
   }
   return -1;
 }

@@ -376,6 +376,12 @@ export const handleOAuthConsentApprove = requireAuth(async (req, user) => {
   if (!teamSupportsMcpServer(team) || !team.mcp?.enabled) {
     return json({ error: 'MCP server is not enabled for this team' }, 403);
   }
+  if (body.resource) {
+    const resourceUrlKey = extractMcpUrlKeyFromResource(body.resource);
+    if (!resourceUrlKey || resourceUrlKey !== team.mcp.urlKey) {
+      return json({ error: 'Resource does not match the selected team MCP endpoint' }, 400);
+    }
+  }
 
   const grantedScopes = normalizeScopes(body.scope, team.mcp.allowWrites);
   const code = await createOAuthAuthCode({

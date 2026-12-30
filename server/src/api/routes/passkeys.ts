@@ -30,7 +30,8 @@ import {
 const log = createLogger('passkeys');
 import { isGlobalServiceSuspended, serviceSuspendedResponse } from '../../lib/systemControls';
 import { attachSessionCookies, getExpiryDate, requireAuth, startSession } from '../auth';
-import { deviceFingerprint } from './auth';
+import { resolveTrustedDeviceToken } from './auth';
+import { buildTrustedDeviceCookie, withSetCookies } from '../../lib/cookies';
 
 const passkeyOptionsLimiter = createRateLimiter(15 * 60 * 1000, 20, 'passkey-options');
 const passkeyVerifyLimiter = createRateLimiter(15 * 60 * 1000, 20, 'passkey-verify');
@@ -50,9 +51,10 @@ function passkeyFailure(error: unknown, event: 'passkey_register' | 'passkey_log
 
 async function completePasskeyLogin(user: User, request: Request, body: PasskeyAuthenticationRequest) {
   const activeSuspension = await getActiveSuspensionForUserUuid(user.uuid);
-  const fingerprint = deviceFingerprint(request);
+  const trustedDevice = resolveTrustedDeviceToken(request);
+  const fingerprint = trustedDevice.fingerprint;
   const trusted = user.trustedDevices ?? [];
-  const fingerprintTrusted = Boolean(fingerprint) && trusted.includes(fingerprint!);
+  const fingerprintTrusted = !trustedDevice.isNewCookie && trusted.includes(fingerprint);
 
   if (fingerprint && !fingerprintTrusted) {
     user.trustedDevices = [...trusted, fingerprint];
@@ -77,7 +79,7 @@ async function completePasskeyLogin(user: User, request: Request, body: PasskeyA
 
   const policyStatus = await getPolicyStatus(user);
 
-  return attachSessionCookies(
+  const response = await attachSessionCookies(
     user,
     request,
     token,
@@ -89,6 +91,7 @@ async function completePasskeyLogin(user: User, request: Request, body: PasskeyA
       hasPasskeys: true,
     }),
   );
+  return trustedDevice.isNewCookie ? withSetCookies(response, [buildTrustedDeviceCookie(trustedDevice.token)]) : response;
 }
 
 const handlePasskeysList = requireAuth(

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, mock } from 'bun:test';
 
-type Mutation = { kind: string; amount: number };
+type Mutation = { kind: string; amount: number; releaseAmount?: number };
 
 const mutations: Mutation[] = [];
 const team = {
@@ -24,8 +24,8 @@ mock.module('./db/teams', () => ({
   getTeamSharedSeats: async () => 1,
 }));
 mock.module('./db/creditLedger', () => ({
-  mutateCreditsAtomically: async (kind: string, context: { amount: number }) => {
-    mutations.push({ kind, amount: context.amount });
+  mutateCreditsAtomically: async (kind: string, context: { amount: number; releaseAmount?: number }) => {
+    mutations.push({ kind, amount: context.amount, releaseAmount: context.releaseAmount });
     if (kind === 'hold') {
       if (team.credits.onHold + context.amount > team.credits.additional) {
         return { changed: false, team };
@@ -38,6 +38,13 @@ mock.module('./db/creditLedger', () => ({
       if (!chargeAccepted || team.credits.additional < context.amount) {
         return { changed: false, team };
       }
+      team.credits.additional -= context.amount;
+    } else if (kind === 'settle') {
+      const releaseAmount = context.releaseAmount ?? 0;
+      if (!chargeAccepted || team.credits.onHold < releaseAmount || team.credits.additional < context.amount) {
+        return { changed: false, team };
+      }
+      team.credits.onHold -= releaseAmount;
       team.credits.additional -= context.amount;
     }
     return { changed: true, team };
@@ -54,7 +61,7 @@ describe('settleCreditHold', () => {
     chargeAccepted = true;
   });
 
-  it('does not release a second hold when the charge is rejected', async () => {
+  it('does not release a second hold when atomic settlement is rejected', async () => {
     expect((await holdCredits('user-1', 10))?.changed).toBe(true);
     expect((await holdCredits('user-1', 10))?.changed).toBe(true);
     expect(team.credits.onHold).toBe(20);
@@ -63,19 +70,19 @@ describe('settleCreditHold', () => {
     const settled = await settleCreditHold('user-1', 10, 4);
 
     expect(settled).toBe(-1);
-    expect(mutations.filter((mutation) => mutation.kind === 'release')).toHaveLength(1);
-    // The unrelated stream's hold must remain reserved.
-    expect(team.credits.onHold).toBe(10);
+    expect(mutations.filter((mutation) => mutation.kind === 'settle')).toHaveLength(3);
+    // Because settlement is atomic, both holds remain intact on rejection.
+    expect(team.credits.onHold).toBe(20);
+    expect(team.credits.additional).toBe(100);
   });
 
-  it('charges the held amount once when settlement succeeds', async () => {
+  it('releases and charges the held amount atomically when settlement succeeds', async () => {
     expect((await holdCredits('user-1', 10))?.changed).toBe(true);
 
     const settled = await settleCreditHold('user-1', 10, 4);
 
     expect(settled).toBe(4);
-    expect(mutations.filter((mutation) => mutation.kind === 'release')).toHaveLength(1);
-    expect(mutations.filter((mutation) => mutation.kind === 'charge')).toHaveLength(1);
+    expect(mutations.filter((mutation) => mutation.kind === 'settle')).toHaveLength(1);
     expect(team.credits.onHold).toBe(0);
     expect(team.credits.additional).toBe(96);
   });

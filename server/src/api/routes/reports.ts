@@ -3,6 +3,7 @@ import { json, readJsonBody } from '../../lib/http';
 import { requireAuth } from '../auth';
 import { getTeamContext } from '../../lib/teamContext';
 import { getTeamMembers } from '../../lib/db/teams';
+import { getDevicesForTeamId } from '../../lib/db/devices';
 import { getTeamMaxAutomatedReports, requireAutomatedReportsPlan } from '../../lib/planAccess';
 import {
   createAutomatedReport,
@@ -31,6 +32,17 @@ async function validateRecipientsBelongToTeam(teamId: string, uuids: string[]): 
   return null;
 }
 
+async function validateDevicesBelongToTeam(teamId: string, serials: number[]): Promise<string | null> {
+  if (serials.length === 0) return null;
+  const devices = await getDevicesForTeamId(teamId);
+  const valid = new Set(devices.map((d) => d.serial));
+  const invalid = serials.filter((s) => !valid.has(s));
+  if (invalid.length > 0) {
+    return 'All selected devices must belong to your team.';
+  }
+  return null;
+}
+
 export const handleReportsList = requireAuth(async (_request, user) => {
   const planErr = await requireAutomatedReportsPlan(user);
   if (planErr) return planErr;
@@ -54,6 +66,10 @@ export const handleReportCreate = requireAuth(async (request, user) => {
   if (Array.isArray(body.recipientMemberUuids)) {
     const recipientErr = await validateRecipientsBelongToTeam(team.id, body.recipientMemberUuids);
     if (recipientErr) return json({ error: recipientErr }, 400);
+  }
+  if (Array.isArray(body.deviceSerials)) {
+    const deviceErr = await validateDevicesBelongToTeam(team.id, body.deviceSerials);
+    if (deviceErr) return json({ error: deviceErr }, 400);
   }
 
   try {
@@ -82,6 +98,10 @@ export const handleReportUpdate = requireAuth(async (request, user, params) => {
   if (Array.isArray(body.recipientMemberUuids)) {
     const recipientErr = await validateRecipientsBelongToTeam(team.id, body.recipientMemberUuids);
     if (recipientErr) return json({ error: recipientErr }, 400);
+  }
+  if (Array.isArray(body.deviceSerials)) {
+    const deviceErr = await validateDevicesBelongToTeam(team.id, body.deviceSerials);
+    if (deviceErr) return json({ error: deviceErr }, 400);
   }
 
   try {

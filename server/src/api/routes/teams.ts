@@ -48,6 +48,7 @@ import { isTeamRole, isSubscriptionTier, isPurchasableTier, isBillingInterval } 
 import { notifyUser } from '../../lib/notifications';
 import { createTeamBillingPortal, createTeamCheckout, downgradeTeamToFree } from '../../lib/subscriptions';
 import { getTeamMemberRole, toTeamMembers } from '../../lib/teamAccess';
+import { deleteTeamOwnedRecords } from '../../lib/teamCascade';
 import { subscriptionEventsTotal } from '../../lib/metrics';
 
 const DEFAULT_AUDIT_PAGE_SIZE = 20;
@@ -169,7 +170,8 @@ const handleTeamMemberRoleUpdate = requireAuth(async (request, user: User, param
   if (!isTeamRole(roleRaw)) return json({ error: 'invalid role' }, 400);
 
   const target = await getUserFromUuid(targetUuid);
-  if (!target || target.teamId !== team.id) return json({ error: 'member not found' }, 404);
+  const targetTeams = target ? (target.teamIds ?? (target.teamId ? [target.teamId] : [])) : [];
+  if (!target || !targetTeams.includes(team.id)) return json({ error: 'member not found' }, 404);
   if (target.uuid === team.managerUuid) {
     return json({ error: 'cannot change the team manager role' }, 400);
   }
@@ -208,7 +210,8 @@ const handleTeamMemberRemove = requireAuth(async (_request, user: User, params) 
   if (targetUuid === team.managerUuid) return json({ error: 'the team manager cannot leave the team' }, 400);
 
   const target = await getUserFromUuid(targetUuid);
-  if (!target || target.teamId !== team.id) return json({ error: 'member not found' }, 404);
+  const targetTeams = target ? (target.teamIds ?? (target.teamId ? [target.teamId] : [])) : [];
+  if (!target || !targetTeams.includes(team.id)) return json({ error: 'member not found' }, 404);
 
   await removeMember({ team, actor: user, target });
 
@@ -346,6 +349,7 @@ const handleTeamDelete = requireAuth(async (_request, user: User) => {
   if (!team) return json({ error: 'No team found' }, 404);
   if (team.managerUuid !== user.uuid) return json({ error: 'Forbidden' }, 403);
   const members = await getTeamMembers(team.id);
+  await deleteTeamOwnedRecords(team.id);
   // Remove team from all members.
   const users = await getCollection('users');
   await users.updateMany({ teamIds: team.id }, { $pull: { teamIds: team.id }, $unset: { [`teamRoles.${team.id}`]: '' } });

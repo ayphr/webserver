@@ -29,8 +29,10 @@ import {
 import {
   buildJarCookie,
   buildSessionCookie,
+  buildTrustedDeviceCookie,
   getCookie,
   JAR_COOKIE_NAME,
+  TRUSTED_DEVICE_COOKIE_NAME,
   withSetCookies,
 } from '../../lib/cookies';
 import { type User, normalizeCountryCode } from '@common';
@@ -68,7 +70,18 @@ export function deviceFingerprint(request: Request): string | null {
   if (!userAgent) return null;
   return hashToken(userAgent);
 }
+
+export function resolveTrustedDeviceToken(request: Request): { token: string; fingerprint: string; isNewCookie: boolean } {
+  const existing = getCookie(request, TRUSTED_DEVICE_COOKIE_NAME);
+  if (existing) {
+    return { token: existing, fingerprint: hashToken(`device:${existing}`), isNewCookie: false };
+  }
+  const token = randomBytes(32).toString('hex');
+  return { token, fingerprint: hashToken(`device:${token}`), isNewCookie: true };
+}
+
 const loginLimiter = createRateLimiter(15 * 60 * 1000, 20, 'login');
+const passwordVerifyLimiter = createRateLimiter(15 * 60 * 1000, 10, 'password-verify');
 
 type FailedDeviceVerification = Exclude<SendEmailCodeResult, { status: 'sent' }>;
 
@@ -169,7 +182,8 @@ async function handleRegister(request: Request) {
   }
 
   const now = new Date();
-  const fingerprint = deviceFingerprint(request);
+  const trustedDevice = resolveTrustedDeviceToken(request);
+  const fingerprint = trustedDevice.fingerprint;
   const user: User = {
     uuid: crypto.randomUUID(),
     username,
@@ -228,12 +242,13 @@ async function handleRegister(request: Request) {
 
   const policyStatus = await getPolicyStatus(user);
 
-  return attachSessionCookies(
+  const regResponse = await attachSessionCookies(
     user,
     request,
     token,
     json({ user: await toSelfUser(user), policyStatus, expiresAt: getExpiryDate(now) }, 201),
   );
+  return trustedDevice.isNewCookie ? withSetCookies(regResponse, [buildTrustedDeviceCookie(trustedDevice.token)]) : regResponse;
 }
 
 async function handleLogin(request: Request) {
@@ -278,9 +293,10 @@ async function handleLogin(request: Request) {
 
   const activeSuspension = await getActiveSuspensionForUserUuid(user.uuid);
 
-  const fingerprint = deviceFingerprint(request);
+  const trustedDevice = resolveTrustedDeviceToken(request);
+  const fingerprint = trustedDevice.fingerprint;
   const trusted = user.trustedDevices ?? [];
-  const fingerprintTrusted = Boolean(fingerprint) && trusted.includes(fingerprint!);
+  const fingerprintTrusted = !trustedDevice.isNewCookie && trusted.includes(fingerprint);
   const isNewDevice = shouldVerifyNewDevice(user, fingerprint);
 
   if (isNewDevice) {
@@ -314,7 +330,7 @@ async function handleLogin(request: Request) {
 
   const policyStatus = await getPolicyStatus(user);
 
-  return attachSessionCookies(
+  const loginResponse = await attachSessionCookies(
     user,
     request,
     token,
@@ -326,6 +342,7 @@ async function handleLogin(request: Request) {
       hasPasskeys: (await countPasskeysForUser(user.uuid)) > 0,
     }),
   );
+  return trustedDevice.isNewCookie ? withSetCookies(loginResponse, [buildTrustedDeviceCookie(trustedDevice.token)]) : loginResponse;
 }
 
 const loginVerifyLimiter = createRateLimiter(15 * 60 * 1000, 10, 'login-verify');
@@ -349,7 +366,10 @@ async function handleVerifyLogin(request: Request) {
   const username = body.username.trim();
   const code = body.code.trim();
 
-  const userCheck = await loginVerifyLimiter.check(`user:${username}`);
+  const verifyRateLimitKey = username.includes('@')
+    ? normalizeEmail(username)
+    : username.toLowerCase();
+  const userCheck = await loginVerifyLimiter.check(`user:${verifyRateLimitKey}`);
   if (!userCheck.allowed) {
     authEventsTotal.inc({ event: 'login_verify', result: 'rate_limited' });
     return tooManyRequests(userCheck.retryAfterMs);
@@ -372,9 +392,10 @@ async function handleVerifyLogin(request: Request) {
     return serviceSuspendedResponse();
   }
 
-  const fingerprint = deviceFingerprint(request);
+  const trustedDevice = resolveTrustedDeviceToken(request);
+  const fingerprint = trustedDevice.fingerprint;
   const trusted = user.trustedDevices ?? [];
-  const fingerprintTrusted = Boolean(fingerprint) && trusted.includes(fingerprint!);
+  const fingerprintTrusted = !trustedDevice.isNewCookie && trusted.includes(fingerprint);
   if (fingerprint && !trusted.includes(fingerprint)) {
     user.trustedDevices = [...trusted, fingerprint];
     await updateUser(user);
@@ -391,7 +412,7 @@ async function handleVerifyLogin(request: Request) {
 
   const policyStatus = await getPolicyStatus(user);
 
-  return attachSessionCookies(
+  const verifyResponse = await attachSessionCookies(
     user,
     request,
     token,
@@ -403,6 +424,7 @@ async function handleVerifyLogin(request: Request) {
       hasPasskeys: (await countPasskeysForUser(user.uuid)) > 0,
     }),
   );
+  return trustedDevice.isNewCookie ? withSetCookies(verifyResponse, [buildTrustedDeviceCookie(trustedDevice.token)]) : verifyResponse;
 }
 
 const handleMe = requireAuth(async (request, user) => {
@@ -561,6 +583,13 @@ const handleAcceptPolicies = requireAuth(async (_request, user) => {
 }, { allowSuspended: true, allowPolicyPending: true, allowEmailMissing: true });
 
 const handleChangePassword = requireAuth(async (request, user) => {
+  const ipCheck = await passwordVerifyLimiter.check(`ip:${getClientIp(request)}`);
+  const userCheck = await passwordVerifyLimiter.check(`user:${user.uuid}`);
+  if (!ipCheck.allowed || !userCheck.allowed) {
+    authEventsTotal.inc({ event: 'password_change', result: 'rate_limited' });
+    return tooManyRequests(Math.max(ipCheck.retryAfterMs, userCheck.retryAfterMs));
+  }
+
   const body = await readJsonBody<AuthPayload>(request);
 
   const currentPassword = typeof body?.currentPassword === 'string' ? body.currentPassword : undefined;
@@ -594,6 +623,13 @@ const handleChangePassword = requireAuth(async (request, user) => {
 }, { allowSuspended: true, allowPolicyPending: true, allowEmailMissing: true });
 
 const handleDeleteAccount = requireAuth(async (request, user) => {
+  const ipCheck = await passwordVerifyLimiter.check(`ip:${getClientIp(request)}`);
+  const userCheck = await passwordVerifyLimiter.check(`user:${user.uuid}`);
+  if (!ipCheck.allowed || !userCheck.allowed) {
+    authEventsTotal.inc({ event: 'account_delete', result: 'rate_limited' });
+    return tooManyRequests(Math.max(ipCheck.retryAfterMs, userCheck.retryAfterMs));
+  }
+
   const body = await readJsonBody<AuthPayload>(request);
 
   if (!body?.password) {

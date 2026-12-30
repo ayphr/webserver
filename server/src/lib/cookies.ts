@@ -2,9 +2,11 @@ import { CLIENT_URL, NODE_ENV } from '../env';
 
 export const SESSION_COOKIE_NAME = 'ayphr_session';
 export const JAR_COOKIE_NAME = 'ayphr_jar';
+export const TRUSTED_DEVICE_COOKIE_NAME = 'ayphr_device';
 
 const SESSION_COOKIE_MAX_AGE_SECONDS = 48 * 60 * 60;
 const JAR_COOKIE_MAX_AGE_SECONDS = 30 * 24 * 60 * 60;
+const TRUSTED_DEVICE_COOKIE_MAX_AGE_SECONDS = 365 * 24 * 60 * 60;
 
 function resolveCookieDomain(clientUrl: string): string | null {
   try {
@@ -81,6 +83,13 @@ export function buildJarCookie(jarId: string | null): string {
   return serializeCookie(JAR_COOKIE_NAME, jarId, {
     path: '/api',
     maxAge: JAR_COOKIE_MAX_AGE_SECONDS,
+  });
+}
+
+export function buildTrustedDeviceCookie(token: string): string {
+  return serializeCookie(TRUSTED_DEVICE_COOKIE_NAME, token, {
+    path: '/',
+    maxAge: TRUSTED_DEVICE_COOKIE_MAX_AGE_SECONDS,
   });
 }
 

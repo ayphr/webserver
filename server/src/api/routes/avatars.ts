@@ -123,6 +123,7 @@ const handleAvatarGet = async (_request: Request, params: RouteParams) => {
     'Content-Type': avatar.contentType,
     'Content-Length': String(avatar.size),
     'Cache-Control': 'public, max-age=31536000, immutable',
+    'X-Content-Type-Options': 'nosniff',
   };
 
   return new Response(Buffer.from(avatar.data), { status: 200, headers });

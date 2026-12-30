@@ -18,7 +18,7 @@ import {
 } from './internal';
 import { incrementTeamCreditsSpent } from './teamStats';
 
-export type CreditMutationKind = 'grant' | 'hold' | 'release' | 'charge';
+export type CreditMutationKind = 'grant' | 'hold' | 'release' | 'charge' | 'settle';
 
 export type CreditMutationContext = {
   teamId: string;
@@ -29,6 +29,8 @@ export type CreditMutationContext = {
   periodStart: Date;
   now: Date;
   amount: number;
+  /** Used only when kind === 'settle': hold amount released atomically with charging `amount`. */
+  releaseAmount?: number;
   actorUuid?: string;
   referenceId?: string;
   reason?: string;
@@ -120,6 +122,21 @@ export function buildCreditMutation(
       nextAdditional = subtract(expr.additional, subtract(amount, fromMonthly));
       break;
     }
+    case 'settle': {
+      const releaseAmount = Math.max(0, Number.isFinite(context.releaseAmount) ? (context.releaseAmount ?? 0) : 0);
+      const availableAfterRelease = max(0, subtract(add(monthlyRemaining, expr.additional), subtract(expr.onHold, releaseAmount)));
+      guard = {
+        $and: [
+          { $gte: [expr.onHold, releaseAmount] },
+          { $gte: [availableAfterRelease, amount] },
+        ],
+      };
+      nextOnHold = subtract(expr.onHold, releaseAmount);
+      const fromMonthly = { $min: [amount, monthlyRemaining] };
+      nextMonthlyUsed = add(monthlyUsed, fromMonthly);
+      nextAdditional = subtract(expr.additional, subtract(amount, fromMonthly));
+      break;
+    }
   }
 
   return {
@@ -151,7 +168,10 @@ export async function mutateCreditsAtomically(
   context: CreditMutationContext,
 ): Promise<CreditMutationOutcome> {
   const amount = Math.max(0, Number.isFinite(context.amount) ? context.amount : 0);
-  if (amount <= 0) return { changed: false, team: null };
+  const releaseAmount = Math.max(0, Number.isFinite(context.releaseAmount) ? (context.releaseAmount ?? 0) : 0);
+  if (kind === 'settle' ? (amount <= 0 && releaseAmount <= 0) : amount <= 0) {
+    return { changed: false, team: null };
+  }
 
   const plan = buildCreditMutation(kind, context);
   const teams = await getCollection('teams');
@@ -161,12 +181,13 @@ export async function mutateCreditsAtomically(
   }) as Team | null;
   if (!updated) return { changed: false, team: null };
 
+  const ledgerKind: CreditTransaction['kind'] = kind === 'settle' ? (amount > 0 ? 'charge' : 'release') : kind;
   const ledger: CreditTransaction = {
     id: randomUUID(),
     teamId: context.teamId,
     ...(context.actorUuid ? { actorUuid: context.actorUuid } : {}),
-    kind,
-    amount,
+    kind: ledgerKind,
+    amount: kind === 'settle' && amount <= 0 ? releaseAmount : amount,
     monthlyUsed: updated.credits?.monthlyUsed ?? 0,
     additional: updated.credits?.additional ?? 0,
     onHold: updated.credits?.onHold ?? 0,
@@ -185,7 +206,7 @@ export async function mutateCreditsAtomically(
     log.warn({ error, teamId: context.teamId, kind }, 'failed to record credit transaction');
   }
 
-  if (kind === 'charge') {
+  if (kind === 'charge' || (kind === 'settle' && amount > 0)) {
     try {
       await incrementTeamCreditsSpent(context.teamId, amount, context.now);
     } catch (error) {
@@ -200,7 +221,7 @@ export async function mutateCreditsAtomically(
 export async function hasCreditTransactionReference(
   teamId: string,
   referenceId: string,
-  kind: CreditMutationKind = 'grant',
+  kind: CreditTransaction['kind'] = 'grant',
 ): Promise<boolean> {
   const transactions = await getCollection('creditTransactions');
   trackMongoOperation('findOne', CREDIT_TRANSACTIONS_COLLECTION);

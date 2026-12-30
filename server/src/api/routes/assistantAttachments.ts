@@ -1,6 +1,7 @@
 import { json } from '../../lib/http';
 import { requireAuth } from '../auth';
 import { createLogger } from '../../lib/logger';
+import { detectAvatarContentType } from '../../lib/avatars';
 import {
   ASSISTANT_ATTACHMENT_ALLOWED_MIME_TYPES,
   ASSISTANT_ATTACHMENT_MAX_FILE_BYTES,
@@ -85,6 +86,17 @@ const handleAssistantAttachmentUpload = requireAuth(async (request, user) => {
       const name = file instanceof File ? file.name : 'attachment';
       const mimeType = resolveAttachmentMimeType(file);
       const bytes = new Uint8Array(await file.arrayBuffer());
+      if (mimeType.startsWith('image/')) {
+        const detected = detectAvatarContentType(bytes);
+        if (!detected || detected !== mimeType) {
+          return json({ error: 'image attachment contents do not match its declared format' }, 400);
+        }
+      } else if (mimeType === 'application/pdf') {
+        const isPdf = bytes.length >= 5 && bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46 && bytes[4] === 0x2d;
+        if (!isPdf) {
+          return json({ error: 'PDF attachment contents do not match PDF format' }, 400);
+        }
+      }
       attachments.push(await createAssistantAttachment({
         userUuid: user.uuid,
         name,

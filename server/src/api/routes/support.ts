@@ -47,7 +47,7 @@ import {
   updateSupportTicketById,
 } from '../../lib/db/support';
 import { json, parsePositiveInt, readJsonBody } from '../../lib/http';
-import { buildAvatarUrl } from '../../lib/avatars';
+import { buildAvatarUrl, detectAvatarContentType } from '../../lib/avatars';
 import { createLogger } from '../../lib/logger';
 import { staffActionsTotal } from '../../lib/metrics';
 import {
@@ -190,10 +190,28 @@ async function parseUploadedFiles(form: Awaited<ReturnType<Request['formData']>>
     if (file.size > SUPPORT_ATTACHMENT_MAX_FILE_BYTES) {
       return { ok: false, response: json({ error: `each attachment must be at most ${MAX_FILE_MB} MB` }, 400) };
     }
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    if (mimeType.startsWith('image/')) {
+      const detected = detectAvatarContentType(bytes);
+      if (!detected || detected !== mimeType) {
+        return {
+          ok: false,
+          response: json({ error: 'image attachment contents do not match its declared format' }, 400),
+        };
+      }
+    } else if (mimeType === 'application/pdf') {
+      const isPdf = bytes.length >= 5 && bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46 && bytes[4] === 0x2d;
+      if (!isPdf) {
+        return {
+          ok: false,
+          response: json({ error: 'PDF attachment contents do not match PDF format' }, 400),
+        };
+      }
+    }
     parsed.push({
       name,
       mimeType,
-      bytes: new Uint8Array(await file.arrayBuffer()),
+      bytes,
       size: file.size,
     });
   }

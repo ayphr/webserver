@@ -52,8 +52,13 @@ mock.module('../auth', () => ({
   getExpiryDate: (date: Date) => new Date(date.getTime() + 48 * 60 * 60 * 1000),
   getBearerToken: () => null,
 }));
+const resolveTrustedDeviceToken = mock(() => ({
+  token: 'tok-new',
+  fingerprint: 'new-device',
+  isNewCookie: true,
+}));
 mock.module('./auth', () => ({
-  deviceFingerprint: () => 'new-device',
+  resolveTrustedDeviceToken,
 }));
 mock.module('../../lib/passkeyService', () => ({
   isPasskeyConfigured: () => true,
@@ -98,6 +103,12 @@ beforeEach(() => {
   startSession.mockClear();
   notifyLogin.mockClear();
   updateUser.mockClear();
+  resolveTrustedDeviceToken.mockReset();
+  resolveTrustedDeviceToken.mockImplementation(() => ({
+    token: 'tok-new',
+    fingerprint: 'new-device',
+    isNewCookie: true,
+  }));
   buildRegistrationOptions.mockClear();
   listPasskeysForUser.mockClear();
   renamePasskey.mockClear();
@@ -192,6 +203,11 @@ describe('passkey login route', () => {
   });
 
   test('does not email a fingerprint already trusted by the user', async () => {
+    resolveTrustedDeviceToken.mockImplementationOnce(() => ({
+      token: 'tok-known',
+      fingerprint: 'new-device',
+      isNewCookie: false,
+    }));
     verifyAuthentication.mockImplementationOnce(async () => ({
       uuid: 'user-1',
       username: 'alice',

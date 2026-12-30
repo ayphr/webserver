@@ -8,7 +8,7 @@ import { getCreditBalance, grantAdditionalCreditsToTeam } from '../../lib/credit
 import { getDevicesForTeamId } from '../../lib/db/devices';
 import { getLocationsForTeamId } from '../../lib/db/locations';
 import { getAppeals, getAppealById, resolveAppeal, deleteAppeal } from '../../lib/db/appeals';
-import { isTeamRole, type Punishment, type UserRole } from '@common';
+import { isSubscriptionTier, isTeamRole, type Punishment, type UserRole } from '@common';
 import { getPasswordValidationErrors } from '@common/utils/password';
 import { toPublicUser, toPublicUsers } from '../../lib/user';
 import { punishmentsTotal, staffActionsTotal } from '../../lib/metrics';
@@ -16,6 +16,7 @@ import { notifyUser } from '../../lib/notifications';
 import { buildNotificationEmail, sendEmail } from '../../lib/email';
 import { createLogger } from '../../lib/logger';
 import { getTeamMemberRole } from '../../lib/teamAccess';
+import { deleteTeamOwnedRecords } from '../../lib/teamCascade';
 
 const log = createLogger('staff');
 
@@ -315,7 +316,7 @@ const handleStaffAppealResolve = requireRole('staff', async (request, staffUser,
   }
 
   return json({ appeal: resolved });
-}, { allowSuspended: true });
+});
 
 const handleStaffAppealDelete = requireRole('staff', async (_request, _staffUser, params) => {
   const appealId = params.id;
@@ -326,7 +327,7 @@ const handleStaffAppealDelete = requireRole('staff', async (_request, _staffUser
 
   staffActionsTotal.inc({ action: 'appeal_delete' });
   return json({ deleted: true });
-}, { allowSuspended: true });
+});
 
 const handleStaffRoleUpdate = requireRole('staff', async (request, _user, params) => {
   const targetUuid = params.uuid;
@@ -437,8 +438,18 @@ const handleStaffTeamUpdate = requireRole('staff', async (request, _staffUser, p
   if (!team) return json({ error: 'team not found' }, 404);
   const body = await request.json().catch(() => null) as { tier?: string; seats?: number; gifted?: boolean } | null;
   const $set: Record<string, unknown> = { updatedAt: new Date() };
-  if (body?.tier) $set.tier = body.tier;
-  if (typeof body?.seats === 'number') $set.seats = body.seats;
+  if (body?.tier !== undefined) {
+    if (!isSubscriptionTier(body.tier)) {
+      return json({ error: 'invalid tier' }, 400);
+    }
+    $set.tier = body.tier;
+  }
+  if (body?.seats !== undefined) {
+    if (typeof body.seats !== 'number' || !Number.isInteger(body.seats) || body.seats < 1 || body.seats > 10_000) {
+      return json({ error: 'seats must be an integer between 1 and 10000' }, 400);
+    }
+    $set.seats = body.seats;
+  }
   if (typeof body?.gifted === 'boolean') $set.gifted = body.gifted;
   const teams = await getCollection('teams');
   trackMongoOperation('updateOne', TEAMS_COLLECTION);
@@ -480,6 +491,7 @@ const handleStaffTeamDelete = requireRole('staff', async (_request, _staffUser, 
   if (!id) return json({ error: 'team id is required' }, 400);
   const teams = await getCollection('teams');
   const users = await getCollection('users');
+  await deleteTeamOwnedRecords(id);
   await teams.deleteOne({ id });
   await users.updateMany({ teamIds: id }, { $pull: { teamIds: id }, $unset: { [`teamRoles.${id}`]: '' } });
   await users.updateMany({ teamId: id }, { $unset: { teamId: '', teamRole: '' } });

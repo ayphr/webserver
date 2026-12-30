@@ -103,7 +103,9 @@ function parseCteNames(tokens: SqlToken[]): Set<string> {
   if (tokens[0]?.upper !== 'WITH') return ctes;
 
   let i = 1;
-  if (tokens[i]?.upper === 'RECURSIVE') i += 1;
+  if (tokens[i]?.upper === 'RECURSIVE') {
+    throw new Error('RECURSIVE CTEs are not allowed');
+  }
 
   while (i < tokens.length) {
     const nameToken = tokens[i];
@@ -215,6 +217,7 @@ export function inspectSqlQuery(query: string): SqlInspection {
   let hasGroupBy = false;
   let hasHaving = false;
   let hasJoin = false;
+  let joinCount = 0;
   let hasWindow = false;
   const hasCte = cteSet.size > 0;
   let hasSubquery = false;
@@ -281,6 +284,10 @@ export function inspectSqlQuery(query: string): SqlInspection {
       inWhere = false;
     } else if (JOIN_KEYWORDS.has(upper)) {
       hasJoin = true;
+      joinCount += 1;
+      if (joinCount > 4) {
+        throw new Error('At most 4 JOIN clauses are allowed per query');
+      }
     } else if (upper === 'OVER' && next?.value === '(') {
       hasWindow = true;
     } else if (SET_OP_KEYWORDS.has(upper)) {
