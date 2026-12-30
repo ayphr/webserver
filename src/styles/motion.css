@@ -16,39 +16,9 @@
   interpolate-size: allow-keywords;
 }
 
-/* Native View Transitions for route & state changes */
+/* Native View Transitions disabled to prevent full-screen flash/scale jumps when switching routes */
 @view-transition {
-  navigation: auto;
-}
-
-@keyframes ayphr-vt-out {
-  from {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-  to {
-    opacity: 0;
-    transform: translateY(-4px) scale(0.996);
-  }
-}
-
-@keyframes ayphr-vt-in {
-  from {
-    opacity: 0;
-    transform: translateY(6px) scale(0.996);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-::view-transition-old(root) {
-  animation: ayphr-vt-out 170ms var(--ease-fluid) both;
-}
-
-::view-transition-new(root) {
-  animation: ayphr-vt-in 260ms var(--ease-out-expo) both;
+  navigation: none;
 }
 
 /* Core keyframes */
@@ -335,17 +305,7 @@ a:active,
   transition: max-width var(--motion-slow) var(--ease-out-expo);
 }
 
-.dashboard-panel__header {
-  animation: ayphr-view-in var(--motion-base) var(--ease-out-expo) both;
-}
-
-.dashboard-panel__content,
-.dashboard-panel--overview,
-.dashboard-assistant {
-  animation: ayphr-view-in var(--motion-base) var(--ease-out-expo) both;
-}
-
-/* Smooth entrance for every panel, tab view, and dynamic state swap */
+/* Smooth entrance for every panel, tab view, and dynamic state swap (opacity-only to avoid whole-screen movement) */
 .ui-tab-panel,
 .devices,
 .devices__panel-body,
@@ -389,7 +349,7 @@ a:active,
 .assistant-automations,
 .rule-details,
 .rule-builder {
-  animation: ayphr-view-in var(--motion-base) var(--ease-out-expo) both;
+  animation: ayphr-fade-in var(--motion-fast) var(--ease-out-expo) both;
 }
 
 /* Popovers, dropdowns, menus, banners & inline feedback */

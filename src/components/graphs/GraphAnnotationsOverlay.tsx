@@ -333,7 +333,9 @@ export function GraphAnnotationsOverlay({
     queryKey: queryKeys.graphAnnotations(queryParams),
     queryFn: () => api.annotations.list(queryParams),
     enabled: Boolean(scopeId) && fromMs !== undefined && toMs !== undefined,
-    staleTime: 30_000,
+    staleTime: 10_000,
+    refetchOnMount: 'always',
+    refetchInterval: 30_000,
     meta: { persist: false },
   });
 
@@ -683,7 +685,11 @@ export function GraphAnnotationsOverlay({
   }, [bounds, dragOriginMs, dragCurrentMs]);
 
   return (
-    <div ref={stageRef} className="graph-ann__stage">
+    <div
+      ref={stageRef}
+      className="graph-ann__stage"
+      data-ann-popover-open={hasOpenPopover ? 'true' : undefined}
+    >
       {children}
 
       {bounds && (

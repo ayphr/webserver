@@ -15,8 +15,13 @@ const ayphrEditorTheme = EditorView.theme(
       fontFamily: 'var(--code-font-family)',
       lineHeight: 'var(--code-line-height)',
     },
+    '.cm-scroller': {
+      fontFamily: 'var(--code-font-family)',
+      lineHeight: 'var(--code-line-height)',
+    },
     '.cm-content': {
       caretColor: 'var(--code-cursor)',
+      fontFamily: 'var(--code-font-family)',
     },
     '.cm-cursor, .cm-dropCursor': {
       borderLeftColor: 'var(--code-cursor)',
@@ -54,6 +59,7 @@ const ayphrEditorTheme = EditorView.theme(
       backgroundColor: 'var(--code-gutter-bg)',
       color: 'var(--code-gutter-fg)',
       borderRight: '1px solid var(--code-gutter-border)',
+      fontFamily: 'var(--code-font-family)',
     },
     '.cm-activeLineGutter': {
       backgroundColor: 'transparent',
@@ -68,6 +74,7 @@ const ayphrEditorTheme = EditorView.theme(
       border: '1px solid var(--code-border)',
       backgroundColor: 'var(--code-tooltip-bg)',
       color: 'var(--code-fg)',
+      fontFamily: 'var(--code-font-family)',
     },
     '.cm-tooltip .cm-tooltip-arrow:before': {
       borderTopColor: 'transparent',

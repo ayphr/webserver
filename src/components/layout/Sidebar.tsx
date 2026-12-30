@@ -18,6 +18,7 @@ import {
   IconGripVertical,
   IconX,
   IconUserPlus,
+  IconLifebuoy,
 } from '@tabler/icons-react';
 import { useDroppable } from '@dnd-kit/core';
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
@@ -355,7 +356,6 @@ export const Sidebar: React.FC<Props> = ({
     ? `Notifications (${unreadNotifications})`
     : 'Notifications';
   const hasUnread = unreadNotifications > 0;
-  const displayUnread = hasUnread ? unreadNotifications : unreadNotifications;
   const switchableAccounts = useMemo(
     () => accounts.filter((account) => !isStoredAccountExpired(account) && account.user.uuid !== activeUserUuid),
     [accounts, activeUserUuid],
@@ -377,6 +377,7 @@ export const Sidebar: React.FC<Props> = ({
 
   const isSearching = searchQuery.trim().length > 0;
 
+  // eslint-disable-next-line react-hooks/preserve-manual-memoization
   const searchResults = useMemo<SearchResultItem[]>(() => {
     const term = searchQuery.trim().toLowerCase();
     if (!term) return [];
@@ -455,6 +456,7 @@ export const Sidebar: React.FC<Props> = ({
     }
 
     return results.slice(0, 40);
+  // eslint-disable-next-line react-hooks/preserve-manual-memoization
   }, [searchQuery, primaryTabs, isSuspended, devices, locations, chats, formatTemp, onChange, onOpenDevice, onOpenLocation, onOpenChat]);
 
   const safeActiveIndex = searchResults.length > 0
@@ -887,20 +889,20 @@ export const Sidebar: React.FC<Props> = ({
       >
         <div className="n-sidebar__unread-slot-inner">
           {withCollapsedTooltip(
-            `${displayUnread} unread notification${displayUnread === 1 ? '' : 's'}`,
+            `${unreadNotifications} unread notification${unreadNotifications === 1 ? '' : 's'}`,
             <button
               type="button"
               className="n-sidebar__unread-indicator sq-border"
               onClick={() => onChange('notifications')}
               tabIndex={hasUnread ? 0 : -1}
-              aria-label={`${displayUnread} unread notification${displayUnread === 1 ? '' : 's'}. Open notifications`}
+              aria-label={`${unreadNotifications} unread notification${unreadNotifications === 1 ? '' : 's'}. Open notifications`}
             >
               <span className="n-sidebar__icon" aria-hidden="true">
                 <IconBell size={16} strokeWidth={1.5} className="n-sidebar__unread-bell" />
               </span>
               <span className="n-sidebar__unread-text">Notifications</span>
               <span className="n-sidebar__unread-count" aria-hidden="true">
-                {formatCompactCount(displayUnread)}
+                {formatCompactCount(unreadNotifications)}
               </span>
             </button>,
           )}
@@ -973,6 +975,10 @@ export const Sidebar: React.FC<Props> = ({
               <button type="button" role="menuitem" className="n-sidebar__accountMenuItem sq-pill" onClick={() => { onChange('credits'); setIsAccountMenuOpen(false); }}>
                 <IconCoin size={16} strokeWidth={1.5} />
                 <span>Credits{credits ? ` · ${formatCredits(credits.available)}` : ''}</span>
+              </button>
+              <button type="button" role="menuitem" className="n-sidebar__accountMenuItem sq-pill" onClick={() => { onChange('support'); setIsAccountMenuOpen(false); }}>
+                <IconLifebuoy size={16} strokeWidth={1.5} />
+                <span>Support</span>
               </button>
               <button type="button" role="menuitem" className="n-sidebar__accountMenuItem sq-pill" onClick={() => { onChange('team'); setIsAccountMenuOpen(false); }}>
                 <IconUserPlus size={16} strokeWidth={1.5} />

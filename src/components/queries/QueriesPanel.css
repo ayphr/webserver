@@ -333,6 +333,12 @@
   line-height: var(--code-line-height);
 }
 
+.queries-panel__editor .cm-scroller,
+.queries-panel__editor .cm-content,
+.queries-panel__editor .cm-gutters {
+  font-family: var(--code-font-family);
+}
+
 .queries-panel__editor .cm-gutters {
   background: var(--code-gutter-bg);
   border-right: 1px solid var(--code-gutter-border);

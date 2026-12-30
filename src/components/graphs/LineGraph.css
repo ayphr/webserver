@@ -1,0 +1,70 @@
+.line-graph {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.line-graph__tooltip {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 15;
+  min-width: 120px;
+  max-width: min(280px, calc(100% - 16px));
+  padding: 10px 12px;
+  border: 1px solid var(--chart-border);
+  border-radius: 6px;
+  background: var(--chart-tooltip-bg);
+  color: var(--text-primary);
+  font-family: var(--font-family-base);
+  font-size: 12px;
+  line-height: 1.4;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.36);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 100ms ease;
+  will-change: transform, opacity;
+}
+
+.line-graph__tooltip.is-visible {
+  opacity: 1;
+}
+
+.graph-ann__stage[data-ann-popover-open='true'] .line-graph__tooltip {
+  opacity: 0 !important;
+}
+
+.line-graph__tooltip-title {
+  margin-bottom: 5px;
+  font-weight: 600;
+  font-size: 12px;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.line-graph__tooltip-body {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.line-graph__tooltip-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--text-muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.line-graph__tooltip-swatch {
+  width: 10px;
+  height: 10px;
+  flex-shrink: 0;
+  border-radius: 2px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+}
+
+.line-graph__tooltip-text {
+  font-variant-numeric: tabular-nums;
+}
