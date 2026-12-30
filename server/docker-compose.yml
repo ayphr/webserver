@@ -175,6 +175,26 @@ services:
       grafana:
         condition: service_started
 
+  grafana-mcp-auth:
+    container_name: ayphr-grafana-mcp-auth
+    build:
+      context: ./monitoring/grafana-mcp-auth
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      PORT: '8080'
+      UPSTREAM_URL: 'http://grafana-mcp:8000'
+      UPSTREAM_HOST_HEADER: 'grafana-mcp.ayphr.com'
+      UPSTREAM_BEARER_TOKEN: '${MCP_GRAFANA_SERVER_TOKEN:-}'
+      PUBLIC_BASE_URL: '${GRAFANA_MCP_PUBLIC_URL:-https://grafana-mcp.ayphr.com}'
+      OAUTH_CLIENT_ID: '${GRAFANA_MCP_OAUTH_CLIENT_ID:-}'
+      OAUTH_CLIENT_SECRET: '${GRAFANA_MCP_OAUTH_CLIENT_SECRET:-}'
+      OAUTH_ADMIN_PASSWORD: '${GRAFANA_MCP_OAUTH_ADMIN_PASSWORD:-}'
+      OAUTH_REDIRECT_ALLOWLIST: '${GRAFANA_MCP_OAUTH_REDIRECT_ALLOWLIST:-https://vertexaisearch.cloud.google.com/oauth-redirect}'
+    depends_on:
+      grafana-mcp:
+        condition: service_started
+
 volumes:
   mongo_data: {}
   prometheus_data: {}
