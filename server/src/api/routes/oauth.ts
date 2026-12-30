@@ -25,6 +25,7 @@ import { hashToken } from '../../lib/tokens';
 import { getTeamMemberRole } from '../../lib/teamAccess';
 import { requireMcpPlan, teamSupportsMcpServer } from '../../lib/planAccess';
 import { logTeamAudit } from '../../lib/teamAuditService';
+import { featureFlagDisabledResponse, isFeatureFlagEnabled } from '../../lib/featureFlags';
 
 const registerLimiter = createRateLimiter(60 * 60_000, 30, 'oauth-register');
 const tokenLimiter = createRateLimiter(60_000, 60, 'oauth-token');
@@ -194,6 +195,9 @@ export async function handleOAuthProtectedResourceMetadata(
 
 /** RFC 7591 Dynamic Client Registration */
 export async function handleOAuthRegister(req: Request): Promise<Response> {
+  if (!(await isFeatureFlagEnabled('auth.oauthEnabled'))) {
+    return oauthError('temporarily_unavailable', 'OAuth 2.0 flows are currently disabled.', 503);
+  }
   const ip = getClientIp(req) || 'unknown';
   const limit = await registerLimiter.check(ip);
   if (!limit.allowed) {
@@ -262,6 +266,9 @@ export async function handleOAuthRegister(req: Request): Promise<Response> {
 
 /** Validates OAuth authorize parameters and redirects to the React SPA consent screen. */
 export async function handleOAuthAuthorize(req: Request): Promise<Response> {
+  if (!(await isFeatureFlagEnabled('auth.oauthEnabled'))) {
+    return oauthError('temporarily_unavailable', 'OAuth 2.0 flows are currently disabled.', 503);
+  }
   const url = new URL(req.url);
   const responseType = url.searchParams.get('response_type') || '';
   const clientId = url.searchParams.get('client_id') || '';
@@ -310,6 +317,9 @@ export async function handleOAuthAuthorize(req: Request): Promise<Response> {
 
 /** Authenticated endpoint backing the /oauth/consent React page. */
 export const handleOAuthConsentDetails = requireAuth(async (req, user) => {
+  if (!(await isFeatureFlagEnabled('auth.oauthEnabled'))) {
+    return featureFlagDisabledResponse('auth.oauthEnabled');
+  }
   const url = new URL(req.url);
   const clientId = url.searchParams.get('client_id') || '';
   const redirectUri = url.searchParams.get('redirect_uri') || '';
@@ -354,6 +364,9 @@ export const handleOAuthConsentDetails = requireAuth(async (req, user) => {
 
 /** Authenticated endpoint approving consent and issuing a single-use auth code. */
 export const handleOAuthConsentApprove = requireAuth(async (req, user) => {
+  if (!(await isFeatureFlagEnabled('auth.oauthEnabled'))) {
+    return featureFlagDisabledResponse('auth.oauthEnabled');
+  }
   let body: OAuthConsentApproveRequest;
   try {
     body = (await req.json()) as OAuthConsentApproveRequest;
@@ -404,6 +417,9 @@ export const handleOAuthConsentApprove = requireAuth(async (req, user) => {
 });
 
 export async function handleOAuthToken(req: Request): Promise<Response> {
+  if (!(await isFeatureFlagEnabled('auth.oauthEnabled'))) {
+    return oauthError('temporarily_unavailable', 'OAuth 2.0 flows are currently disabled.', 503);
+  }
   const ip = getClientIp(req) || 'unknown';
   const limit = await tokenLimiter.check(ip);
   if (!limit.allowed) {

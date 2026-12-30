@@ -21,6 +21,7 @@ import {
   updateSavedForecast,
 } from '../../lib/db';
 import { getTeamContext } from '../../lib/teamContext';
+import { featureFlagDisabledResponse, isFeatureFlagEnabled } from '../../lib/featureFlags';
 import {
   MAX_FORECAST_PRESETS_PER_TEAM,
   MAX_FORECAST_RULES_PER_TEAM,
@@ -277,13 +278,15 @@ const handleGet = requireAuth(async (_request, user: User, params) => {
 });
 
 const handleCreate = requireAuth(async (request, user: User) => {
+  const { scopeUuid, team } = await getTeamContext(user);
+  if (!(await isFeatureFlagEnabled('forecasts.enabled', { team, user }))) {
+    return featureFlagDisabledResponse('forecasts.enabled');
+  }
   const body = await readJsonBody(request);
   const parsed = parseSavedForecastInput(body);
   if (!parsed.ok) {
     return json({ error: parsed.error }, 400);
   }
-
-  const { scopeUuid } = await getTeamContext(user);
 
   const device = await getDeviceBySerial(parsed.value.deviceSerial);
   if (!device || device.teamId !== scopeUuid) {

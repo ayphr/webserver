@@ -20,6 +20,7 @@ import {
   listGraphAnnotationsInRange,
   updateGraphAnnotation,
 } from '../../lib/db';
+import { featureFlagDisabledResponse, isFeatureFlagEnabled } from '../../lib/featureFlags';
 
 function parseDateParam(raw: unknown): Date | null {
   if (typeof raw !== 'string' || !raw.trim()) return null;
@@ -251,7 +252,10 @@ export const handleAnnotationCreate = requireAuth(async (request, user: User) =>
     return json({ error: 'endAt must be after startAt' }, 400);
   }
 
-  const { scopeUuid } = await getTeamContext(user);
+  const { scopeUuid, team } = await getTeamContext(user);
+  if (!(await isFeatureFlagEnabled('annotations.enabled', { team, user }))) {
+    return featureFlagDisabledResponse('annotations.enabled');
+  }
   const scopeCheck = await verifyScopeOwnership(scopeType, scopeId, scopeUuid);
   if (!scopeCheck.ok) {
     return json({ error: scopeCheck.error }, scopeCheck.status);
@@ -306,7 +310,10 @@ export const handleAnnotationUpdate = requireAuth(async (request, user: User, pa
   const existing = await getGraphAnnotationById(id);
   if (!existing) return json({ error: 'not found' }, 404);
 
-  const { scopeUuid, role } = await getTeamContext(user);
+  const { scopeUuid, role, team } = await getTeamContext(user);
+  if (!(await isFeatureFlagEnabled('annotations.enabled', { team, user }))) {
+    return featureFlagDisabledResponse('annotations.enabled');
+  }
   if (existing.teamId !== scopeUuid) return json({ error: 'forbidden' }, 403);
 
   const canModify =
@@ -390,7 +397,10 @@ export const handleAnnotationDelete = requireAuth(async (_request, user: User, p
   const existing = await getGraphAnnotationById(id);
   if (!existing) return json({ error: 'not found' }, 404);
 
-  const { scopeUuid, role } = await getTeamContext(user);
+  const { scopeUuid, role, team } = await getTeamContext(user);
+  if (!(await isFeatureFlagEnabled('annotations.enabled', { team, user }))) {
+    return featureFlagDisabledResponse('annotations.enabled');
+  }
   if (existing.teamId !== scopeUuid) return json({ error: 'forbidden' }, 403);
 
   const canModify =

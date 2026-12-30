@@ -145,6 +145,9 @@ async function authenticateMcpRequest(
   if (!team.mcp?.enabled) {
     return { response: json({ error: 'MCP server is disabled for this team' }, 403) };
   }
+  if (!(await isFeatureFlagEnabled('mcp.serverEnabled', { team }))) {
+    return { response: json({ error: 'MCP server is currently disabled by platform policy' }, 503) };
+  }
   const planError = requireMcpPlan(team);
   if (planError) return { response: planError };
 
@@ -178,7 +181,8 @@ async function authenticateMcpRequest(
 
   const role = getTeamMemberRole(user, team);
   const scopes = new Set(grant.scope.split(/\s+/).filter(Boolean));
-  const canWrite = Boolean(team.mcp.allowWrites && scopes.has('mcp:write'));
+  const writeToolsFlag = await isFeatureFlagEnabled('mcp.writeToolsEnabled', { team, user });
+  const canWrite = Boolean(team.mcp.allowWrites && scopes.has('mcp:write') && writeToolsFlag);
 
   void touchOAuthGrantUsage(grant.id).catch(() => undefined);
 

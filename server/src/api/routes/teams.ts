@@ -50,6 +50,7 @@ import { createTeamBillingPortal, createTeamCheckout, downgradeTeamToFree } from
 import { getTeamMemberRole, toTeamMembers } from '../../lib/teamAccess';
 import { deleteTeamOwnedRecords } from '../../lib/teamCascade';
 import { subscriptionEventsTotal } from '../../lib/metrics';
+import { featureFlagDisabledResponse, isFeatureFlagEnabled } from '../../lib/featureFlags';
 
 const DEFAULT_AUDIT_PAGE_SIZE = 20;
 const MAX_AUDIT_PAGE_SIZE = 100;
@@ -418,7 +419,8 @@ const handleTeamSubscription = requireAuth(async (_request, user: User) => {
   const team = await getTeamForUser(user);
   if (!team) return json({ error: 'No team found' }, 404);
   const plans = await getSubscriptionPlans();
-  return json({ team, plans, trialDays: STRIPE_TRIAL_DAYS });
+  const trialsEnabled = await isFeatureFlagEnabled('billing.trialsEnabled', { team, user });
+  return json({ team, plans, trialDays: trialsEnabled ? STRIPE_TRIAL_DAYS : 0 });
 });
 
 const handleTeamSubscriptionCheckout = requireAuth(async (request, user: User) => {
@@ -426,6 +428,9 @@ const handleTeamSubscriptionCheckout = requireAuth(async (request, user: User) =
   if (!team) {
     subscriptionEventsTotal.inc({ event: 'checkout_failed', result: 'invalid' });
     return json({ error: 'No team found' }, 404);
+  }
+  if (!(await isFeatureFlagEnabled('billing.checkoutEnabled', { team, user }))) {
+    return featureFlagDisabledResponse('billing.checkoutEnabled');
   }
   if (!canManageTeam(user, team)) {
     subscriptionEventsTotal.inc({ event: 'checkout_failed', result: 'forbidden' });

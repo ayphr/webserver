@@ -22,6 +22,7 @@ import {
   type SupportTicketStatus,
 } from '@common';
 import { requireAuth, requireRole } from '../auth';
+import { featureFlagDisabledResponse, isFeatureFlagEnabled } from '../../lib/featureFlags';
 import { getActiveSuspensionForUserUuid, getUserFromUuid } from '../../lib/db';
 import {
   bindSupportAttachmentsToMessage,
@@ -298,6 +299,9 @@ const handleSupportTicketsList = requireAuth(async (request, user) => {
 }, { allowSuspended: true });
 
 const handleSupportTicketCreate = requireAuth(async (request, user) => {
+  if (!(await isFeatureFlagEnabled('support.ticketsEnabled', { user }))) {
+    return featureFlagDisabledResponse('support.ticketsEnabled');
+  }
   const contentType = request.headers.get('content-type') ?? '';
   let subject: string;
   let body: string;
@@ -427,6 +431,9 @@ const handleSupportTicketGet = requireAuth(async (_request, user, params) => {
 }, { allowSuspended: true });
 
 const handleSupportTicketUploadAttachments = requireAuth(async (request, user, params) => {
+  if (!(await isFeatureFlagEnabled('support.attachmentsEnabled', { user }))) {
+    return featureFlagDisabledResponse('support.attachmentsEnabled');
+  }
   const id = params.id;
   if (!id) return json({ error: 'ticket id is required' }, 400);
   const ticket = await getSupportTicketById(id);

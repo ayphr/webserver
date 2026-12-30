@@ -10,6 +10,8 @@ import {
   createAssistantAttachment,
   isAllowedAssistantAttachmentMimeType,
 } from '../../lib/db/assistantAttachments';
+import { getTeamForUser } from '../../lib/db/teams';
+import { featureFlagDisabledResponse, isFeatureFlagEnabled } from '../../lib/featureFlags';
 
 const EXTENSION_MIME_TYPES: Record<string, string> = {
   png: 'image/png',
@@ -45,6 +47,10 @@ const MAX_FILE_MB = Math.round(ASSISTANT_ATTACHMENT_MAX_FILE_BYTES / (1024 * 102
 const MAX_TOTAL_MB = Math.round(ASSISTANT_ATTACHMENT_MAX_TOTAL_BYTES / (1024 * 1024));
 
 const handleAssistantAttachmentUpload = requireAuth(async (request, user) => {
+  const team = await getTeamForUser(user);
+  if (!(await isFeatureFlagEnabled('iris.attachmentsEnabled', { team, user }))) {
+    return featureFlagDisabledResponse('iris.attachmentsEnabled');
+  }
   const form = await request.formData().catch(() => null);
   const files = (form?.getAll('files') ?? []).flatMap((value) => typeof value === 'string' ? [] : [value]);
 

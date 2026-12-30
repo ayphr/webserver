@@ -14,6 +14,7 @@ import {
 } from '../../lib/db/reports';
 import { buildReportPdfForConfig, startAutomatedReportSendNow } from '../../lib/reports/reportRunner';
 import { publishDataUpdateToUser } from '../../lib/dataRealtime';
+import { featureFlagDisabledResponse, isFeatureFlagEnabled } from '../../lib/featureFlags';
 
 async function notifyTeam(teamId: string): Promise<void> {
   const members = await getTeamMembers(teamId).catch(() => []);
@@ -58,6 +59,9 @@ export const handleReportCreate = requireAuth(async (request, user) => {
   if (planErr) return planErr;
   const { team, role } = await getTeamContext(user);
   if (!team) return json({ error: 'A team is required for automated reports.' }, 403);
+  if (!(await isFeatureFlagEnabled('reports.automatedEnabled', { team, user }))) {
+    return featureFlagDisabledResponse('reports.automatedEnabled');
+  }
   if (role !== 'manager') return json({ error: 'Only team managers can create automated reports.' }, 403);
 
   const body = await readJsonBody<CreateAutomatedReportInput>(request);
@@ -87,6 +91,9 @@ export const handleReportUpdate = requireAuth(async (request, user, params) => {
   if (planErr) return planErr;
   const { team, role } = await getTeamContext(user);
   if (!team) return json({ error: 'A team is required for automated reports.' }, 403);
+  if (!(await isFeatureFlagEnabled('reports.automatedEnabled', { team, user }))) {
+    return featureFlagDisabledResponse('reports.automatedEnabled');
+  }
   if (role !== 'manager') return json({ error: 'Only team managers can update automated reports.' }, 403);
 
   const id = typeof params.id === 'string' ? params.id : '';
@@ -135,6 +142,9 @@ export const handleReportSendNow = requireAuth(async (_request, user, params) =>
   if (planErr) return planErr;
   const { team, role } = await getTeamContext(user);
   if (!team) return json({ error: 'A team is required for automated reports.' }, 403);
+  if (!(await isFeatureFlagEnabled('reports.automatedEnabled', { team, user }))) {
+    return featureFlagDisabledResponse('reports.automatedEnabled');
+  }
   if (role !== 'manager') return json({ error: 'Only team managers can send reports.' }, 403);
 
   const id = typeof params.id === 'string' ? params.id : '';

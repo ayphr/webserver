@@ -32,6 +32,9 @@ mock.module('../../lib/db/teams', () => ({ getTeamForUser }));
 mock.module('../../lib/assistantSuggestion', () => ({
   generateAssistantSuggestion: generate,
 }));
+mock.module('../../lib/featureFlags', () => ({
+  isFeatureFlagEnabled: async () => true,
+}));
 
 // router.test.ts imports the route through router.ts, caching it with the real requireAuth.
 // The query loads a fresh copy so the auth mock above applies.

@@ -12,6 +12,7 @@ import { listCreditTransactions } from '../../lib/db/creditLedger';
 import { getTeamForUser } from '../../lib/db/teams';
 import { canManageTeamRole } from '../../lib/teamAccess';
 import { createAdditionalCreditsCheckout } from '../../lib/subscriptions';
+import { featureFlagDisabledResponse, isFeatureFlagEnabled } from '../../lib/featureFlags';
 
 const VALID_KINDS = new Set<CreditTransaction['kind']>(['grant', 'hold', 'release', 'charge']);
 
@@ -51,6 +52,9 @@ const handleCreditsTransactions = requireAuth(async (request, user) => {
 const handleCreditsCheckout = requireAuth(async (request, user) => {
   const team = await getTeamForUser(user);
   if (!team) return json({ error: 'No team found' }, 404);
+  if (!(await isFeatureFlagEnabled('billing.creditPurchasesEnabled', { team, user }))) {
+    return featureFlagDisabledResponse('billing.creditPurchasesEnabled');
+  }
   if (!canManageTeamRole(user, team)) {
     return json({ error: 'Only the team manager can purchase additional credits' }, 403);
   }
