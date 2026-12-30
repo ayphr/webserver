@@ -306,19 +306,13 @@
   .support__meta-card,
   .support__notice,
   .support__attachment,
-  .support__file-pill,
-  .support__badge,
   .support__textarea,
-  .support__label-chip,
   .ticket-card,
   .ticket-view__composer,
   .ticket-view__icon-btn,
-  .ticket-view__note-toggle,
-  .ticket-view__label-pill,
   .ticket-view__title-input,
   .graph-ann__toolbar-group,
   .graph-ann__btn,
-  .graph-ann__label-pick,
   .graph-ann__cluster-item,
   .graph-ann__textarea,
   .graph-ann__tooltip,
@@ -411,19 +405,13 @@
   .support__meta-card::before,
   .support__notice::before,
   .support__attachment::before,
-  .support__file-pill::before,
-  .support__badge::before,
   .support__textarea::before,
-  .support__label-chip::before,
   .ticket-card::before,
   .ticket-view__composer::before,
   .ticket-view__icon-btn::before,
-  .ticket-view__note-toggle::before,
-  .ticket-view__label-pill::before,
   .ticket-view__title-input::before,
   .graph-ann__toolbar-group::before,
   .graph-ann__btn::before,
-  .graph-ann__label-pick::before,
   .graph-ann__cluster-item::before,
   .graph-ann__textarea::before,
   .graph-ann__tooltip::before,
@@ -608,8 +596,7 @@
     --sq-border-color: var(--status-error-border);
   }
 
-  .support__attachment,
-  .support__file-pill {
+  .support__attachment {
     --sq-r: 8px;
     --sq-bg: var(--bg-elevated);
     --sq-border-color: var(--border-control);
@@ -625,50 +612,6 @@
     --sq-border-color: var(--border-subtle);
   }
 
-  .support__badge {
-    --sq-r: 6px;
-    --sq-bg: var(--bg-elevated);
-    --sq-border-color: var(--border-subtle);
-  }
-
-  .support__badge--open {
-    --sq-bg: color-mix(in srgb, var(--bg-card) 88%, #22c55e 12%);
-    --sq-border-color: var(--status-success-border);
-  }
-
-  .support__badge--pending_staff,
-  .support__badge--pending_user {
-    --sq-bg: color-mix(in srgb, var(--bg-card) 88%, #f59e0b 12%);
-    --sq-border-color: rgba(245, 158, 11, 0.28);
-  }
-
-  .support__badge--closed {
-    --sq-bg: var(--bg-surface);
-    --sq-border-color: var(--border-subtle);
-  }
-
-  .support__badge--urgent,
-  .support__badge--business {
-    --sq-bg: color-mix(in srgb, var(--bg-card) 88%, #f87171 12%);
-    --sq-border-color: var(--status-error-border);
-  }
-
-  .support__badge--high,
-  .support__badge--pro {
-    --sq-bg: color-mix(in srgb, var(--bg-card) 88%, #f59e0b 12%);
-    --sq-border-color: rgba(245, 158, 11, 0.3);
-  }
-
-  .support__badge--staff {
-    --sq-bg: color-mix(in srgb, var(--bg-card) 88%, #60a5fa 12%);
-    --sq-border-color: rgba(96, 165, 250, 0.3);
-  }
-
-  .support__badge--internal {
-    --sq-bg: color-mix(in srgb, var(--bg-card) 86%, #f59e0b 14%);
-    --sq-border-color: rgba(245, 158, 11, 0.35);
-  }
-
   .support__textarea {
     --sq-r: 10px;
     --sq-bg: var(--bg-input);
@@ -677,17 +620,6 @@
 
   .support__textarea:focus {
     --sq-border-color: var(--border-focus);
-  }
-
-  .support__label-chip {
-    --sq-r: 8px;
-    --sq-bg: var(--bg-input);
-    --sq-border-color: var(--border-control);
-  }
-
-  .support__label-chip.is-active {
-    --sq-bg: color-mix(in srgb, var(--bg-card) 88%, #22c55e 12%);
-    --sq-border-color: var(--status-success-border);
   }
 
   .ticket-card {
@@ -736,37 +668,6 @@
     --sq-border-color: var(--status-error-border);
   }
 
-  .ticket-view__note-toggle {
-    --sq-r: 8px;
-    --sq-bg: var(--bg-card);
-    --sq-border-color: var(--border-subtle);
-  }
-
-  .ticket-view__note-toggle:hover:not(:disabled) {
-    --sq-bg: var(--bg-card-hover);
-    --sq-border-color: var(--border-hover);
-  }
-
-  .ticket-view__note-toggle.is-active {
-    --sq-bg: color-mix(in srgb, var(--bg-card) 84%, #f59e0b 16%);
-    --sq-border-color: rgba(245, 158, 11, 0.45);
-  }
-
-  .ticket-view__label-pill {
-    --sq-r: 7px;
-    --sq-bg: var(--bg-elevated);
-    --sq-border-color: var(--border-subtle);
-  }
-
-  .ticket-view__label-pill--btn:hover:not(:disabled) {
-    --sq-bg: var(--bg-card-hover);
-    --sq-border-color: var(--border-hover);
-  }
-
-  .ticket-view__label-pill.is-active {
-    --sq-bg: color-mix(in srgb, var(--bg-card) 88%, #22c55e 12%);
-    --sq-border-color: var(--status-success-border);
-  }
 
   .ticket-view__title-input {
     --sq-r: 8px;
@@ -806,16 +707,6 @@
     --sq-border-color: var(--status-error-border);
   }
 
-  .graph-ann__label-pick {
-    --sq-r: 6px;
-    --sq-bg: var(--bg-surface);
-    --sq-border-color: var(--border-subtle);
-  }
-
-  .graph-ann__label-pick.is-selected {
-    --sq-bg: var(--bg-elevated);
-    --sq-border-color: var(--border-active);
-  }
 
   .graph-ann__cluster-item {
     --sq-r: 8px;

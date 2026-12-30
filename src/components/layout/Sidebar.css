@@ -1012,9 +1012,9 @@
   pointer-events: none;
 }
 
-.n-sidebar--collapsed .n-sidebar__tabs > .ayphr-tooltip-target,
-.n-sidebar--collapsed .n-sidebar__unread-slot-inner > .ayphr-tooltip-target,
-.n-sidebar--collapsed .n-sidebar__accountDisplay > .ayphr-tooltip-target {
+.n-sidebar__tabs > .ayphr-tooltip-target,
+.n-sidebar__unread-slot-inner > .ayphr-tooltip-target,
+.n-sidebar__accountDisplay > .ayphr-tooltip-target {
   width: 100%;
 }
 

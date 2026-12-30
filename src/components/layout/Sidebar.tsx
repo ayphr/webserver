@@ -348,7 +348,7 @@ export const Sidebar: React.FC<Props> = ({
   const accountMenuId = useId();
   const isCollapsed = !pinned && !mobileOpen;
   const withCollapsedTooltip = (content: string, node: React.ReactElement, key?: string) => (
-    isCollapsed ? <Tooltip key={key} content={content}>{node}</Tooltip> : node
+    <Tooltip key={key} content={content} disabled={!isCollapsed}>{node}</Tooltip>
   );
   const accountTooltip = `Account menu for ${username}`;
   const notificationsLabel = unreadNotifications > 0
@@ -689,7 +689,6 @@ export const Sidebar: React.FC<Props> = ({
                 const isActive = activeTab === t.id;
                 const btn = (
                   <button
-                    key={isCollapsed ? undefined : t.id}
                     className={`n-sidebar__tab ${isActive ? 'active sq-border' : 'sq-pill'} ${t.id === 'assistant' ? 'n-sidebar__tab--iris' : ''}`}
                     onClick={() => onChange(t.id)}
                     type="button"
@@ -741,7 +740,6 @@ export const Sidebar: React.FC<Props> = ({
                     const isActive = activeTab === t.id;
                     const btn = (
                       <button
-                        key={isCollapsed ? undefined : t.id}
                         className={`n-sidebar__tab ${isActive ? 'active sq-border' : 'sq-pill'}`}
                         onClick={() => onChange(t.id)}
                         type="button"

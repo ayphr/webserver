@@ -1709,7 +1709,6 @@
   .landing-page .lp-pricing__toggle,
   .landing-page .lp-pricing__toggle-thumb,
   .landing-page .lp-pricing-card,
-  .landing-page .lp-pricing-card__badge,
   .landing-page .lp-pricing__col-feature,
   .landing-page .lp-sql__tab,
   .landing-page .lp-sql__panel,
@@ -1734,8 +1733,7 @@
   /* Corner radius scale (pure px = consistent on narrow, wide, and square boxes) */
   .landing-page .lp-window__segmented button,
   .landing-page .lp-window__phone-tabs button,
-  .landing-page .lp-pricing__toggle-thumb,
-  .landing-page .lp-pricing-card__badge {
+  .landing-page .lp-pricing__toggle-thumb {
     --sq-r: 6px;
   }
 
@@ -1840,7 +1838,6 @@
   .landing-page .lp-window__alert,
   .landing-page .lp-cap-card,
   .landing-page .lp-pricing-card,
-  .landing-page .lp-pricing-card__badge,
   .landing-page .lp-pricing__toggle-thumb,
   .landing-page .lp-sql__tab,
   .landing-page .lp-hardware__grid,
@@ -1872,7 +1869,6 @@
   .landing-page .lp-window__alert::before,
   .landing-page .lp-cap-card::before,
   .landing-page .lp-pricing-card::before,
-  .landing-page .lp-pricing-card__badge::before,
   .landing-page .lp-pricing__toggle-thumb::before,
   .landing-page .lp-sql__tab::before,
   .landing-page .lp-hardware__grid::before,
@@ -1941,21 +1937,6 @@
     background-color: var(--lp-surface-raised);
   }
 
-  .landing-page .lp-pricing-card__badge {
-    background-color: var(--lp-accent-border);
-  }
-
-  .landing-page .lp-pricing-card__badge::before {
-    background-color: color-mix(in srgb, var(--lp-accent) 12%, var(--lp-surface-raised));
-  }
-
-  .landing-page .lp-pricing__table .lp-pricing-card__badge {
-    background-color: var(--lp-hairline-strong);
-  }
-
-  .landing-page .lp-pricing__table .lp-pricing-card__badge::before {
-    background-color: var(--lp-bg-deep);
-  }
 
   .landing-page .lp-pricing__table .button.lp-btn--secondary {
     --sq-bg: var(--lp-bg-deep);

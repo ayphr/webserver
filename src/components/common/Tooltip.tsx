@@ -6,23 +6,26 @@ import '../../context/Tooltip.css';
 export interface TooltipProps {
   content: ReactNode;
   children: ReactNode;
+  disabled?: boolean;
 }
 
 /** Shared with TooltipProvider so the anchor can reference the rendered tooltip. */
 const TOOLTIP_ID = 'ayphr-tooltip';
 
-export const Tooltip = ({ content, children }: TooltipProps) => {
+export const Tooltip = ({ content, children, disabled = false }: TooltipProps) => {
   const { showTooltip, hideTooltip } = useTooltip();
 
   const handleMouseEnter = (event: MouseEvent<HTMLElement>) => {
+    if (disabled) return;
     showTooltip({ content, anchor: event.currentTarget.getBoundingClientRect(), anchorElement: event.currentTarget });
   };
 
   const handleFocus = (event: FocusEvent<HTMLElement>) => {
+    if (disabled) return;
     showTooltip({ content, anchor: event.currentTarget.getBoundingClientRect(), anchorElement: event.currentTarget });
   };
 
-  const target = isValidElement(children)
+  const target = !disabled && isValidElement(children)
     ? (() => {
       const child = children as ReactElement<Record<string, unknown>>;
       return cloneElement(child, {
@@ -37,9 +40,9 @@ export const Tooltip = ({ content, children }: TooltipProps) => {
     <span
       className="ayphr-tooltip-target"
       onMouseEnter={handleMouseEnter}
-      onMouseLeave={hideTooltip}
+      onMouseLeave={disabled ? undefined : hideTooltip}
       onFocus={handleFocus}
-      onBlur={hideTooltip}
+      onBlur={disabled ? undefined : hideTooltip}
     >
       {target}
     </span>
