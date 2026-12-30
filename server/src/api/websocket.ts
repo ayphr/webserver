@@ -181,7 +181,7 @@ const toolPermissionHandlers: HandlerMap<ToolPermissionHandler> = new Map();
 const toolResponseHandlers: HandlerMap<ToolResponseHandler> = new Map();
 const notificationUnsubscribers = new WeakMap<AssistantWebSocket, () => void>();
 const policyUnsubscribers = new WeakMap<AssistantWebSocket, () => void>();
-const systemControlUnsubscribers = new WeakMap<AssistantWebSocket, () => void>();
+const featureFlagUnsubscribers = new WeakMap<AssistantWebSocket, () => void>();
 const dataUpdateUnsubscribers = new WeakMap<AssistantWebSocket, () => void>();
 
 const isOneOf = <T extends string>(values: readonly T[], value: unknown): value is T =>
@@ -1883,7 +1883,7 @@ const attachUserSubscriptions = (ws: AssistantWebSocket, userUuid: string) => {
     ws,
     subscribeToPolicyUpdates((event) => send(ws, event)),
   );
-  systemControlUnsubscribers.set(
+  featureFlagUnsubscribers.set(
     ws,
     subscribeToFeatureFlagUpdates((event) => send(ws, event)),
   );
@@ -2063,8 +2063,8 @@ export const assistantWebSocket: WebSocketHandler<AssistantSocketData> = {
     notificationUnsubscribers.delete(ws);
     policyUnsubscribers.get(ws)?.();
     policyUnsubscribers.delete(ws);
-    systemControlUnsubscribers.get(ws)?.();
-    systemControlUnsubscribers.delete(ws);
+    featureFlagUnsubscribers.get(ws)?.();
+    featureFlagUnsubscribers.delete(ws);
     dataUpdateUnsubscribers.get(ws)?.();
     dataUpdateUnsubscribers.delete(ws);
   },

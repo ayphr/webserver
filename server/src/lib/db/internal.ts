@@ -52,7 +52,6 @@ import {
   WEBAUTHN_CHALLENGES_COLLECTION,
   POLICIES_COLLECTION,
   POLICY_REVISIONS_COLLECTION,
-  SYSTEM_CONTROLS_COLLECTION,
   FEATURE_FLAG_POLICIES_COLLECTION,
   FEATURE_FLAG_STATE_COLLECTION,
   FEATURE_FLAG_AUDIT_COLLECTION,
@@ -231,7 +230,6 @@ export interface Collections {
   webauthnChallenges: Collection<WebAuthnChallenge>;
   policies: Collection<PolicyDocument>;
   policyRevisions: Collection<PolicyRevisionDocument>;
-  systemControls: Collection<SystemControlsDocument>;
   featureFlagPolicies: Collection<FeatureFlagPolicyDocument>;
   featureFlagState: Collection<FeatureFlagStateDocument>;
   featureFlagAudit: Collection<FeatureFlagAuditDocument>;
@@ -240,18 +238,6 @@ export interface Collections {
   oauthAuthCodes: Collection<OAuthAuthCodeDocument>;
   oauthGrants: Collection<OAuthGrantDocument>;
 }
-
-export type SystemControlsDocument = {
-  _id: 'global';
-  globalSignUpsEnabled: boolean;
-  irisEnabled: boolean;
-  queriesEnabled: boolean;
-  automationsEnabled: boolean;
-  globalServiceSuspension: boolean;
-  updatedAt: Date;
-  updatedByUuid?: string;
-  updatedByUsername?: string;
-};
 
 export type FeatureFlagPolicyDocument = {
   _id: string;
@@ -673,7 +659,6 @@ export async function setupCollections(db: Db): Promise<Collections> {
     webauthnChallenges: db.collection<WebAuthnChallenge>(WEBAUTHN_CHALLENGES_COLLECTION),
     policies: db.collection<PolicyDocument>(POLICIES_COLLECTION),
     policyRevisions: db.collection<PolicyRevisionDocument>(POLICY_REVISIONS_COLLECTION),
-    systemControls: db.collection<SystemControlsDocument>(SYSTEM_CONTROLS_COLLECTION),
     featureFlagPolicies: db.collection<FeatureFlagPolicyDocument>(FEATURE_FLAG_POLICIES_COLLECTION),
     featureFlagState: db.collection<FeatureFlagStateDocument>(FEATURE_FLAG_STATE_COLLECTION),
     featureFlagAudit: db.collection<FeatureFlagAuditDocument>(FEATURE_FLAG_AUDIT_COLLECTION),
