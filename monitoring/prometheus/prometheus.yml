@@ -7,3 +7,8 @@ scrape_configs:
     metrics_path: /metrics
     static_configs:
       - targets: ['server:7234']
+
+  - job_name: ayphr-worker
+    metrics_path: /metrics
+    static_configs:
+      - targets: ['worker:7235']

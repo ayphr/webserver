@@ -13,7 +13,7 @@ import { getAlertsForSerial } from '../db/alerts';
 import { getDataPointsForDevice } from '../db/dataPoints';
 import { sendEmail } from '../email/sender';
 import { teamSupportsAutomatedReports } from '../planAccess';
-import { publishDataUpdateToUser } from '../dataRealtime';
+import { publishDataUpdateToUserBridge as publishDataUpdateToUser } from '../realtimeBridge';
 import { createLogger } from '../logger';
 import {
   generateAutomatedReportPdf,

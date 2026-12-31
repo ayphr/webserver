@@ -4,6 +4,7 @@ import { getRedis, closeRedis } from './lib/redis';
 import { createLogger } from './lib/logger';
 import { API_PORT, assertValidEnvironment, METRICS_PORT, REDIS_URL } from './env';
 import { startServerLifecycle } from './lib/serverLifecycle';
+import { startRealtimeBridge } from './lib/realtimeBridge';
 import { startMqttBroker } from './lib/mqttBroker';
 
 const log = createLogger('server');
@@ -29,6 +30,7 @@ const mqttBrokerPromise = startMqttBroker().catch((error) => {
   return null;
 });
 
+const stopRealtimeBridge = startRealtimeBridge();
 const stopServerLifecycle = startServerLifecycle();
 
 let shuttingDown = false;
@@ -40,6 +42,7 @@ async function shutdown(signal: string) {
   log.info({ signal }, 'shutting down');
 
   stopServerLifecycle();
+  await stopRealtimeBridge();
   const mqttBroker = await mqttBrokerPromise;
   if (mqttBroker) await mqttBroker.stop();
   await httpServer.stop();

@@ -1,0 +1,766 @@
+{
+  "annotations": {
+    "list": []
+  },
+  "description": "Comprehensive Redis job queue, worker throughput, latency histograms, DLQ health, failure ratios, background task telemetry, and worker vs API runtime diagnostics.",
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "links": [
+    {
+      "asDropdown": true,
+      "icon": "external link",
+      "includeVars": false,
+      "keepTime": true,
+      "tags": [
+        "ayphr"
+      ],
+      "targetBlank": false,
+      "title": "Ayphr dashboards",
+      "tooltip": "",
+      "type": "dashboards",
+      "url": ""
+    }
+  ],
+  "panels": [
+    {
+      "type": "row",
+      "title": "Overview KPIs",
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 0 },
+      "panels": []
+    },
+    {
+      "type": "stat",
+      "title": "Pending jobs",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "yellow", "value": 50 },
+              { "color": "red", "value": 250 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": { "values": false, "calcs": ["lastNotNull"], "fields": "" },
+        "colorMode": "value",
+        "graphMode": "area"
+      },
+      "targets": [
+        { "refId": "A", "expr": "sum(ayphr_job_queue_depth{queue=~\"$queue\"}) or vector(0)" }
+      ],
+      "gridPos": { "h": 4, "w": 3, "x": 0, "y": 1 }
+    },
+    {
+      "type": "stat",
+      "title": "DLQ depth",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "red", "value": 1 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": { "values": false, "calcs": ["lastNotNull"], "fields": "" },
+        "colorMode": "background",
+        "graphMode": "area"
+      },
+      "targets": [
+        { "refId": "A", "expr": "sum(ayphr_job_queue_dlq_depth{queue=~\"$queue\"}) or vector(0)" }
+      ],
+      "gridPos": { "h": 4, "w": 3, "x": 3, "y": 1 }
+    },
+    {
+      "type": "stat",
+      "title": "In-flight jobs",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "blue", "value": null },
+              { "color": "yellow", "value": 20 },
+              { "color": "red", "value": 50 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": { "values": false, "calcs": ["lastNotNull"], "fields": "" },
+        "colorMode": "value",
+        "graphMode": "area"
+      },
+      "targets": [
+        { "refId": "A", "expr": "sum(ayphr_job_in_flight{queue=~\"$queue\"}) or vector(0)" }
+      ],
+      "gridPos": { "h": 4, "w": 3, "x": 6, "y": 1 }
+    },
+    {
+      "type": "stat",
+      "title": "Success rate (1h)",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "max": 100,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "red", "value": null },
+              { "color": "yellow", "value": 95 },
+              { "color": "green", "value": 99 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": { "values": false, "calcs": ["lastNotNull"], "fields": "" },
+        "colorMode": "value",
+        "graphMode": "none"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "100 * sum(increase(ayphr_job_processed_total{queue=~\"$queue\",result=\"success\"}[1h])) / clamp_min(sum(increase(ayphr_job_processed_total{queue=~\"$queue\"}[1h])), 0.0001)"
+        }
+      ],
+      "gridPos": { "h": 4, "w": 3, "x": 9, "y": 1 }
+    },
+    {
+      "type": "stat",
+      "title": "Retry ratio (1h)",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "max": 100,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "yellow", "value": 2 },
+              { "color": "red", "value": 10 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": { "values": false, "calcs": ["lastNotNull"], "fields": "" },
+        "colorMode": "value",
+        "graphMode": "none"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "100 * sum(increase(ayphr_job_processed_total{queue=~\"$queue\",result=\"retry\"}[1h])) / clamp_min(sum(increase(ayphr_job_processed_total{queue=~\"$queue\"}[1h])), 0.0001)"
+        }
+      ],
+      "gridPos": { "h": 4, "w": 3, "x": 12, "y": 1 }
+    },
+    {
+      "type": "stat",
+      "title": "Dedupe rate (1h)",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "max": 100,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "blue", "value": null }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": { "values": false, "calcs": ["lastNotNull"], "fields": "" },
+        "colorMode": "value",
+        "graphMode": "none"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "100 * sum(increase(ayphr_job_enqueued_total{queue=~\"$queue\",result=\"deduplicated\"}[1h])) / clamp_min(sum(increase(ayphr_job_enqueued_total{queue=~\"$queue\"}[1h])), 0.0001)"
+        }
+      ],
+      "gridPos": { "h": 4, "w": 3, "x": 15, "y": 1 }
+    },
+    {
+      "type": "stat",
+      "title": "Worker targets UP",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "red", "value": null },
+              { "color": "green", "value": 1 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": { "values": false, "calcs": ["lastNotNull"], "fields": "" },
+        "colorMode": "background",
+        "graphMode": "none"
+      },
+      "targets": [
+        { "refId": "A", "expr": "sum(up{job=\"ayphr-worker\"}) or vector(0)" }
+      ],
+      "gridPos": { "h": 4, "w": 3, "x": 18, "y": 1 }
+    },
+    {
+      "type": "stat",
+      "title": "API targets UP",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "red", "value": null },
+              { "color": "green", "value": 1 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": { "values": false, "calcs": ["lastNotNull"], "fields": "" },
+        "colorMode": "background",
+        "graphMode": "none"
+      },
+      "targets": [
+        { "refId": "A", "expr": "sum(up{job=\"ayphr-server\"}) or vector(0)" }
+      ],
+      "gridPos": { "h": 4, "w": 3, "x": 21, "y": 1 }
+    },
+    {
+      "type": "row",
+      "title": "Queue Depth, Backlog & Backpressure",
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 5 },
+      "panels": []
+    },
+    {
+      "type": "timeseries",
+      "title": "Queue depth (pending / delayed)",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": { "drawStyle": "line", "fillOpacity": 15, "lineInterpolation": "smooth", "lineWidth": 2, "showPoints": "never", "spanNulls": true }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "displayMode": "table", "placement": "bottom", "showLegend": true, "calcs": ["lastNotNull", "mean", "max"] },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "targets": [
+        { "refId": "A", "expr": "ayphr_job_queue_depth{queue=~\"$queue\"}", "legendFormat": "{{queue}}" }
+      ],
+      "gridPos": { "h": 8, "w": 8, "x": 0, "y": 6 }
+    },
+    {
+      "type": "timeseries",
+      "title": "Dead-letter queue (DLQ) depth",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "red", "value": 1 }
+            ]
+          },
+          "custom": { "drawStyle": "line", "fillOpacity": 20, "lineInterpolation": "smooth", "lineWidth": 2, "showPoints": "never", "spanNulls": true }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "displayMode": "table", "placement": "bottom", "showLegend": true, "calcs": ["lastNotNull", "max"] },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "targets": [
+        { "refId": "A", "expr": "ayphr_job_queue_dlq_depth{queue=~\"$queue\"}", "legendFormat": "{{queue}}" }
+      ],
+      "gridPos": { "h": 8, "w": 8, "x": 8, "y": 6 }
+    },
+    {
+      "type": "timeseries",
+      "title": "Jobs in-flight (active leases)",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": { "drawStyle": "line", "fillOpacity": 15, "lineInterpolation": "smooth", "lineWidth": 2, "showPoints": "never", "spanNulls": true, "stacking": { "mode": "normal", "group": "A" } }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "displayMode": "table", "placement": "bottom", "showLegend": true, "calcs": ["lastNotNull", "mean", "max"] },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "targets": [
+        { "refId": "A", "expr": "ayphr_job_in_flight{queue=~\"$queue\"}", "legendFormat": "{{queue}}" }
+      ],
+      "gridPos": { "h": 8, "w": 8, "x": 16, "y": 6 }
+    },
+    {
+      "type": "row",
+      "title": "Throughput, Outcomes & Lag Velocity",
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 14 },
+      "panels": []
+    },
+    {
+      "type": "timeseries",
+      "title": "Jobs enqueued by queue & result",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops",
+          "custom": { "drawStyle": "line", "fillOpacity": 10, "lineInterpolation": "smooth", "lineWidth": 2, "showPoints": "never", "spanNulls": true }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "displayMode": "table", "placement": "bottom", "showLegend": true, "calcs": ["lastNotNull", "mean", "max"] },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "targets": [
+        { "refId": "A", "expr": "sum by (queue, result) (rate(ayphr_job_enqueued_total{queue=~\"$queue\"}[$__rate_interval]))", "legendFormat": "{{queue}} \u00b7 {{result}}" }
+      ],
+      "gridPos": { "h": 8, "w": 8, "x": 0, "y": 15 }
+    },
+    {
+      "type": "timeseries",
+      "title": "Worker throughput by outcome",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops",
+          "custom": { "drawStyle": "line", "fillOpacity": 10, "lineInterpolation": "smooth", "lineWidth": 2, "showPoints": "never", "spanNulls": true }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "displayMode": "table", "placement": "bottom", "showLegend": true, "calcs": ["lastNotNull", "mean", "max"] },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "targets": [
+        { "refId": "A", "expr": "sum by (queue, result) (rate(ayphr_job_processed_total{queue=~\"$queue\"}[$__rate_interval]))", "legendFormat": "{{queue}} \u00b7 {{result}}" }
+      ],
+      "gridPos": { "h": 8, "w": 8, "x": 8, "y": 15 }
+    },
+    {
+      "type": "timeseries",
+      "title": "Lag velocity (enqueue - success / s)",
+      "description": "Positive values mean a queue is growing faster than workers drain it.",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "red", "value": 0.01 }
+            ]
+          },
+          "custom": { "drawStyle": "line", "fillOpacity": 15, "lineInterpolation": "smooth", "lineWidth": 2, "showPoints": "never", "spanNulls": true }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "displayMode": "table", "placement": "bottom", "showLegend": true, "calcs": ["lastNotNull", "mean", "max"] },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "(sum by (queue) (rate(ayphr_job_enqueued_total{queue=~\"$queue\",result=\"enqueued\"}[$__rate_interval])) or vector(0)) - (sum by (queue) (rate(ayphr_job_processed_total{queue=~\"$queue\",result=\"success\"}[$__rate_interval])) or vector(0))",
+          "legendFormat": "{{queue}} net growth/s"
+        }
+      ],
+      "gridPos": { "h": 8, "w": 8, "x": 16, "y": 15 }
+    },
+    {
+      "type": "piechart",
+      "title": "Processed jobs share by queue (24h)",
+      "fieldConfig": {
+        "defaults": { "unit": "short", "color": { "mode": "palette-classic" } },
+        "overrides": []
+      },
+      "options": {
+        "pieType": "donut",
+        "displayLabels": ["name", "percent"],
+        "legend": { "displayMode": "table", "placement": "right", "showLegend": true, "values": ["value", "percent"] },
+        "reduceOptions": { "values": false, "calcs": ["sum"], "fields": "" }
+      },
+      "targets": [
+        { "refId": "A", "expr": "sum by (queue) (increase(ayphr_job_processed_total{queue=~\"$queue\"}[24h]))", "legendFormat": "{{queue}}", "instant": true }
+      ],
+      "gridPos": { "h": 8, "w": 8, "x": 0, "y": 23 }
+    },
+    {
+      "type": "table",
+      "title": "Job volume breakdown (24h)",
+      "fieldConfig": {
+        "defaults": { "unit": "short" },
+        "overrides": []
+      },
+      "options": { "showHeader": true, "cellHeight": "sm" },
+      "transformations": [
+        { "id": "organize", "options": { "excludeByName": { "Time": true } } }
+      ],
+      "targets": [
+        { "refId": "A", "expr": "sum by (queue, result) (increase(ayphr_job_processed_total{queue=~\"$queue\"}[24h]))", "format": "table", "instant": true }
+      ],
+      "gridPos": { "h": 8, "w": 8, "x": 8, "y": 23 }
+    },
+    {
+      "type": "table",
+      "title": "Enqueue breakdown (24h)",
+      "fieldConfig": {
+        "defaults": { "unit": "short" },
+        "overrides": []
+      },
+      "options": { "showHeader": true, "cellHeight": "sm" },
+      "transformations": [
+        { "id": "organize", "options": { "excludeByName": { "Time": true } } }
+      ],
+      "targets": [
+        { "refId": "A", "expr": "sum by (queue, result) (increase(ayphr_job_enqueued_total{queue=~\"$queue\"}[24h]))", "format": "table", "instant": true }
+      ],
+      "gridPos": { "h": 8, "w": 8, "x": 16, "y": 23 }
+    },
+    {
+      "type": "row",
+      "title": "Latency & Duration Distribution",
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 31 },
+      "panels": []
+    },
+    {
+      "type": "timeseries",
+      "title": "Job duration quantiles (p50 / p90 / p95 / p99 / p99.9)",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "custom": { "drawStyle": "line", "fillOpacity": 8, "lineInterpolation": "smooth", "lineWidth": 2, "showPoints": "never", "spanNulls": true }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "displayMode": "table", "placement": "bottom", "showLegend": true, "calcs": ["lastNotNull", "mean", "max"] },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "targets": [
+        { "refId": "A", "expr": "histogram_quantile(0.50, sum by (le, queue) (rate(ayphr_job_duration_seconds_bucket{queue=~\"$queue\"}[$__rate_interval])))", "legendFormat": "{{queue}} p50" },
+        { "refId": "B", "expr": "histogram_quantile(0.90, sum by (le, queue) (rate(ayphr_job_duration_seconds_bucket{queue=~\"$queue\"}[$__rate_interval])))", "legendFormat": "{{queue}} p90" },
+        { "refId": "C", "expr": "histogram_quantile(0.95, sum by (le, queue) (rate(ayphr_job_duration_seconds_bucket{queue=~\"$queue\"}[$__rate_interval])))", "legendFormat": "{{queue}} p95" },
+        { "refId": "D", "expr": "histogram_quantile(0.99, sum by (le, queue) (rate(ayphr_job_duration_seconds_bucket{queue=~\"$queue\"}[$__rate_interval])))", "legendFormat": "{{queue}} p99" },
+        { "refId": "E", "expr": "histogram_quantile(0.999, sum by (le, queue) (rate(ayphr_job_duration_seconds_bucket{queue=~\"$queue\"}[$__rate_interval])))", "legendFormat": "{{queue}} p99.9" }
+      ],
+      "gridPos": { "h": 9, "w": 12, "x": 0, "y": 32 }
+    },
+    {
+      "type": "timeseries",
+      "title": "Average job duration by queue & result",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "custom": { "drawStyle": "line", "fillOpacity": 10, "lineInterpolation": "smooth", "lineWidth": 2, "showPoints": "never", "spanNulls": true }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "displayMode": "table", "placement": "bottom", "showLegend": true, "calcs": ["lastNotNull", "mean", "max"] },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (queue, result) (rate(ayphr_job_duration_seconds_sum{queue=~\"$queue\"}[$__rate_interval])) / clamp_min(sum by (queue, result) (rate(ayphr_job_duration_seconds_count{queue=~\"$queue\"}[$__rate_interval])), 0.0001)",
+          "legendFormat": "{{queue}} \u00b7 {{result}}"
+        }
+      ],
+      "gridPos": { "h": 9, "w": 12, "x": 12, "y": 32 }
+    },
+    {
+      "type": "heatmap",
+      "title": "Job duration heatmap",
+      "options": {
+        "calculate": false,
+        "yAxis": { "unit": "s" },
+        "color": { "mode": "scheme", "scheme": "Spectral" }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (le) (rate(ayphr_job_duration_seconds_bucket{queue=~\"$queue\"}[$__rate_interval]))",
+          "format": "heatmap",
+          "legendFormat": "{{le}}"
+        }
+      ],
+      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 41 }
+    },
+    {
+      "type": "row",
+      "title": "Reliability, Errors & Background Tasks",
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 49 },
+      "panels": []
+    },
+    {
+      "type": "timeseries",
+      "title": "Failure / retry / DLQ percentage by queue",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "max": 100,
+          "custom": { "drawStyle": "line", "fillOpacity": 10, "lineInterpolation": "smooth", "lineWidth": 2, "showPoints": "never", "spanNulls": true }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "displayMode": "table", "placement": "bottom", "showLegend": true, "calcs": ["lastNotNull", "max"] },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "100 * sum by (queue) (rate(ayphr_job_processed_total{queue=~\"$queue\",result=~\"retry|dlq\"}[$__rate_interval])) / clamp_min(sum by (queue) (rate(ayphr_job_processed_total{queue=~\"$queue\"}[$__rate_interval])), 0.0001)",
+          "legendFormat": "{{queue}} fail/retry %"
+        }
+      ],
+      "gridPos": { "h": 8, "w": 8, "x": 0, "y": 50 }
+    },
+    {
+      "type": "timeseries",
+      "title": "Background task runs by task & result",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops",
+          "custom": { "drawStyle": "line", "fillOpacity": 10, "lineInterpolation": "smooth", "lineWidth": 2, "showPoints": "never", "spanNulls": true }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "displayMode": "table", "placement": "bottom", "showLegend": true, "calcs": ["lastNotNull", "max"] },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "targets": [
+        { "refId": "A", "expr": "sum by (job, task, result) (rate(ayphr_background_task_runs_total[$__rate_interval]))", "legendFormat": "{{job}} \u00b7 {{task}} \u00b7 {{result}}" }
+      ],
+      "gridPos": { "h": 8, "w": 8, "x": 8, "y": 50 }
+    },
+    {
+      "type": "timeseries",
+      "title": "Background task failures & in-flight",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": { "drawStyle": "line", "fillOpacity": 10, "lineInterpolation": "smooth", "lineWidth": 2, "showPoints": "never", "spanNulls": true }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "displayMode": "table", "placement": "bottom", "showLegend": true, "calcs": ["lastNotNull", "max"] },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "targets": [
+        { "refId": "A", "expr": "sum by (job, task) (rate(ayphr_background_task_failures_total[$__rate_interval]))", "legendFormat": "fail/s {{job}} \u00b7 {{task}}" },
+        { "refId": "B", "expr": "ayphr_background_tasks_in_flight", "legendFormat": "in-flight {{job}} \u00b7 {{task}}" }
+      ],
+      "gridPos": { "h": 8, "w": 8, "x": 16, "y": 50 }
+    },
+    {
+      "type": "row",
+      "title": "Worker vs API Process Runtime Diagnostics",
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 58 },
+      "panels": []
+    },
+    {
+      "type": "timeseries",
+      "title": "CPU usage (cores) — worker vs server",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": { "drawStyle": "line", "fillOpacity": 12, "lineInterpolation": "smooth", "lineWidth": 2, "showPoints": "never", "spanNulls": true }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "displayMode": "table", "placement": "bottom", "showLegend": true, "calcs": ["lastNotNull", "mean", "max"] },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "targets": [
+        { "refId": "A", "expr": "sum by (job, instance) (rate(ayphr_process_cpu_seconds_total[$__rate_interval]))", "legendFormat": "{{job}} ({{instance}})" }
+      ],
+      "gridPos": { "h": 8, "w": 8, "x": 0, "y": 59 }
+    },
+    {
+      "type": "timeseries",
+      "title": "Resident memory (RSS) — worker vs server",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "custom": { "drawStyle": "line", "fillOpacity": 12, "lineInterpolation": "smooth", "lineWidth": 2, "showPoints": "never", "spanNulls": true }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "displayMode": "table", "placement": "bottom", "showLegend": true, "calcs": ["lastNotNull", "mean", "max"] },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "targets": [
+        { "refId": "A", "expr": "ayphr_process_resident_memory_bytes", "legendFormat": "{{job}} ({{instance}})" }
+      ],
+      "gridPos": { "h": 8, "w": 8, "x": 8, "y": 59 }
+    },
+    {
+      "type": "timeseries",
+      "title": "Event loop lag (p50 / p99) — worker vs server",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "custom": { "drawStyle": "line", "fillOpacity": 10, "lineInterpolation": "smooth", "lineWidth": 2, "showPoints": "never", "spanNulls": true }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "displayMode": "table", "placement": "bottom", "showLegend": true, "calcs": ["lastNotNull", "max"] },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "targets": [
+        { "refId": "A", "expr": "ayphr_nodejs_eventloop_lag_p50_seconds", "legendFormat": "{{job}} p50" },
+        { "refId": "B", "expr": "ayphr_nodejs_eventloop_lag_p99_seconds", "legendFormat": "{{job}} p99" }
+      ],
+      "gridPos": { "h": 8, "w": 8, "x": 16, "y": 59 }
+    },
+    {
+      "type": "timeseries",
+      "title": "Heap memory used vs total",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "custom": { "drawStyle": "line", "fillOpacity": 10, "lineInterpolation": "smooth", "lineWidth": 2, "showPoints": "never", "spanNulls": true }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "displayMode": "table", "placement": "bottom", "showLegend": true, "calcs": ["lastNotNull", "max"] },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "targets": [
+        { "refId": "A", "expr": "ayphr_nodejs_heap_size_used_bytes", "legendFormat": "{{job}} heap used" },
+        { "refId": "B", "expr": "ayphr_nodejs_heap_size_total_bytes", "legendFormat": "{{job}} heap total" }
+      ],
+      "gridPos": { "h": 8, "w": 8, "x": 0, "y": 67 }
+    },
+    {
+      "type": "timeseries",
+      "title": "Redis cache operations & errors",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops",
+          "custom": { "drawStyle": "line", "fillOpacity": 10, "lineInterpolation": "smooth", "lineWidth": 2, "showPoints": "never", "spanNulls": true }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "displayMode": "table", "placement": "bottom", "showLegend": true, "calcs": ["lastNotNull", "max"] },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "targets": [
+        { "refId": "A", "expr": "sum by (job, cache, result) (rate(ayphr_cache_operations_total[$__rate_interval]))", "legendFormat": "{{job}} \u00b7 {{cache}} \u00b7 {{result}}" }
+      ],
+      "gridPos": { "h": 8, "w": 8, "x": 8, "y": 67 }
+    },
+    {
+      "type": "timeseries",
+      "title": "Open FDs vs Max FDs & Virtual Memory",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": { "drawStyle": "line", "fillOpacity": 10, "lineInterpolation": "smooth", "lineWidth": 2, "showPoints": "never", "spanNulls": true }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "displayMode": "table", "placement": "bottom", "showLegend": true, "calcs": ["lastNotNull", "max"] },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "targets": [
+        { "refId": "A", "expr": "ayphr_process_open_fds", "legendFormat": "{{job}} open FDs" },
+        { "refId": "B", "expr": "ayphr_process_max_fds", "legendFormat": "{{job}} max FDs" }
+      ],
+      "gridPos": { "h": 8, "w": 8, "x": 16, "y": 67 }
+    }
+  ],
+  "refresh": "10s",
+  "schemaVersion": 39,
+  "tags": [
+    "ayphr",
+    "server",
+    "observability",
+    "queues",
+    "workers"
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "queue",
+        "label": "Queue",
+        "type": "query",
+        "query": {
+          "query": "label_values(ayphr_job_queue_depth, queue)",
+          "refId": "StandardVariableQuery"
+        },
+        "definition": "label_values(ayphr_job_queue_depth, queue)",
+        "includeAll": true,
+        "allValue": ".*",
+        "multi": true,
+        "current": {
+          "selected": true,
+          "text": "All",
+          "value": "$__all"
+        },
+        "options": [],
+        "refresh": 1,
+        "sort": 1
+      }
+    ]
+  },
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
+  "timepicker": {},
+  "timezone": "",
+  "title": "ayphr Job Queues & Workers",
+  "uid": "ayphr-job-queues",
+  "version": 2
+}

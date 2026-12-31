@@ -44,6 +44,8 @@ services:
     restart: unless-stopped
     env_file:
       - server/.env
+    environment:
+      WORKER_QUEUES_ENABLED: '${WORKER_QUEUES_ENABLED:-true}'
     ports:
       - '${MQTT_PORT:-8883}:${MQTT_PORT:-8883}'
     volumes:
@@ -69,20 +71,51 @@ services:
       redis:
         condition: service_healthy
 
+  worker:
+    container_name: ayphr-worker
+    init: true
+    stop_grace_period: 30s
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 1G
+        reservations:
+          memory: 256M
+    build:
+      context: .
+      dockerfile: server/Dockerfile
+      target: worker
+    restart: unless-stopped
+    env_file:
+      - server/.env
+    environment:
+      WORKER_QUEUES_ENABLED: '${WORKER_QUEUES_ENABLED:-true}'
+      WORKER_METRICS_PORT: '7235'
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 65536
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
   redis:
     container_name: ayphr-redis
     image: redis:7-alpine
     restart: unless-stopped
     command:
       - redis-server
-      - --save
-      - ''
       - --appendonly
-      - 'no'
+      - 'yes'
+      - --appendfsync
+      - everysec
       - --maxmemory
       - 512mb
       - --maxmemory-policy
-      - allkeys-lru
+      - noeviction
     healthcheck:
       test: ['CMD', 'redis-cli', 'ping']
       interval: 10s
@@ -100,6 +133,8 @@ services:
       nofile:
         soft: 65536
         hard: 65536
+    volumes:
+      - redis_data:/data
 
   prometheus:
     image: prom/prometheus:v3.5.0
@@ -197,5 +232,6 @@ services:
 
 volumes:
   mongo_data: {}
+  redis_data: {}
   prometheus_data: {}
   grafana_data: {}

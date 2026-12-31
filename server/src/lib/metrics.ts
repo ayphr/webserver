@@ -292,6 +292,53 @@ export const backgroundTaskInFlight = new Gauge({
 });
 
 // ---------------------------------------------------------------------------
+// Job queues & workers
+// ---------------------------------------------------------------------------
+
+export const jobQueueDepth = new Gauge({
+  name: 'ayphr_job_queue_depth',
+  help: 'Jobs waiting in Redis queue (pending/delayed).',
+  labelNames: ['queue'],
+  registers: [registry],
+});
+
+export const jobQueueDlqDepth = new Gauge({
+  name: 'ayphr_job_queue_dlq_depth',
+  help: 'Jobs currently in the dead-letter queue.',
+  labelNames: ['queue'],
+  registers: [registry],
+});
+
+export const jobInFlight = new Gauge({
+  name: 'ayphr_job_in_flight',
+  help: 'Jobs currently leased and being processed by workers.',
+  labelNames: ['queue'],
+  registers: [registry],
+});
+
+export const jobEnqueuedTotal = new Counter({
+  name: 'ayphr_job_enqueued_total',
+  help: 'Jobs enqueued to Redis queues by result (enqueued, deduplicated, error).',
+  labelNames: ['queue', 'result'],
+  registers: [registry],
+});
+
+export const jobProcessedTotal = new Counter({
+  name: 'ayphr_job_processed_total',
+  help: 'Jobs processed by workers by result (success, retry, dlq).',
+  labelNames: ['queue', 'result'],
+  registers: [registry],
+});
+
+export const jobDurationSeconds = new Histogram({
+  name: 'ayphr_job_duration_seconds',
+  help: 'Job execution duration in seconds.',
+  labelNames: ['queue', 'result'],
+  buckets: DURATION_BUCKETS,
+  registers: [registry],
+});
+
+// ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
 

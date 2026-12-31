@@ -1,5 +1,8 @@
+import { JOB_QUEUES } from '@common';
+import { WORKER_QUEUES_ENABLED } from '../env';
 import { countActiveDevices, countDevices, getUserCount } from './db';
 import { reverifyAllDomains } from './domainReverification';
+import { jobQueue } from './jobQueue';
 import {
   setActiveDevices,
   setProcessMaxFds,
@@ -54,14 +57,86 @@ async function refreshProcessMetrics(): Promise<void> {
   if (pages.length > 0) setProcessVirtualMemoryBytes(Number(pages[0]) * 4096);
 }
 
+async function dispatchConnectivityAlerts(): Promise<void> {
+  if (!WORKER_QUEUES_ENABLED) {
+    await evaluateConnectivityAlerts();
+    return;
+  }
+
+  const now = new Date();
+  const minuteBucket = now.toISOString().slice(0, 16);
+  try {
+    await jobQueue.enqueue(
+      JOB_QUEUES.alerts,
+      {
+        kind: 'alert.evaluate',
+        scope: 'connectivity',
+        triggeredAt: now.toISOString(),
+      },
+      { idempotencyKey: `connectivity:${minuteBucket}` },
+    );
+  } catch (error) {
+    log.warn({ error }, 'failed to enqueue connectivity alert job; running in-process fallback');
+    await evaluateConnectivityAlerts(now);
+  }
+}
+
+async function dispatchAssistantAutomations(): Promise<void> {
+  if (!WORKER_QUEUES_ENABLED) {
+    await runDueAssistantAutomations();
+    return;
+  }
+
+  const now = new Date();
+  const minuteBucket = now.toISOString().slice(0, 16);
+  try {
+    await jobQueue.enqueue(
+      JOB_QUEUES.automations,
+      {
+        kind: 'automation.run',
+        automationId: `tick:${minuteBucket}`,
+        scheduledFor: now.toISOString(),
+      },
+      { idempotencyKey: `automations:${minuteBucket}` },
+    );
+  } catch (error) {
+    log.warn({ error }, 'failed to enqueue assistant automation job; running in-process fallback');
+    await runDueAssistantAutomations();
+  }
+}
+
+async function dispatchAutomatedReports(): Promise<void> {
+  if (!WORKER_QUEUES_ENABLED) {
+    await runDueAutomatedReports();
+    return;
+  }
+
+  const now = new Date();
+  const minuteBucket = now.toISOString().slice(0, 16);
+  try {
+    await jobQueue.enqueue(
+      JOB_QUEUES.automations,
+      {
+        kind: 'report.run',
+        automationId: `reports-tick:${minuteBucket}`,
+        scheduledFor: now.toISOString(),
+      },
+      { idempotencyKey: `reports:${minuteBucket}` },
+    );
+  } catch (error) {
+    log.warn({ error }, 'failed to enqueue automated report job; running in-process fallback');
+    await runDueAutomatedReports();
+  }
+}
+
 export function startServerLifecycle(): () => void {
   void runBackgroundTask('active-device-refresh', refreshActiveDevices);
   void runBackgroundTask('entity-count-refresh', refreshEntityCounts);
   void runBackgroundTask('process-metrics-refresh', refreshProcessMetrics);
   void runBackgroundTask('domain-reverification', reverifyAllDomains);
-  void runBackgroundTask('assistant-automations', runDueAssistantAutomations);
-  void runBackgroundTask('automated-reports', runDueAutomatedReports);
-  void runBackgroundTask('device-connectivity-alerts', evaluateConnectivityAlerts);
+  void runBackgroundTask('assistant-automations', dispatchAssistantAutomations);
+  void runBackgroundTask('automated-reports', dispatchAutomatedReports);
+  void runBackgroundTask('device-connectivity-alerts', dispatchConnectivityAlerts);
   void runBackgroundTask('trial-ending-emails', async () => {
     await sendTrialEndingEmails();
   });
@@ -74,9 +149,9 @@ export function startServerLifecycle(): () => void {
     scheduleBackgroundTask('entity-count-refresh', ENTITY_COUNT_REFRESH_MS, refreshEntityCounts),
     scheduleBackgroundTask('process-metrics-refresh', PROCESS_METRICS_REFRESH_MS, refreshProcessMetrics),
     scheduleBackgroundTask('domain-reverification', DOMAIN_REVERIFY_REFRESH_MS, reverifyAllDomains),
-    scheduleBackgroundTask('assistant-automations', 60_000, runDueAssistantAutomations),
-    scheduleBackgroundTask('automated-reports', 60_000, runDueAutomatedReports),
-    scheduleBackgroundTask('device-connectivity-alerts', CONNECTIVITY_ALERTS_REFRESH_MS, evaluateConnectivityAlerts),
+    scheduleBackgroundTask('assistant-automations', 60_000, dispatchAssistantAutomations),
+    scheduleBackgroundTask('automated-reports', 60_000, dispatchAutomatedReports),
+    scheduleBackgroundTask('device-connectivity-alerts', CONNECTIVITY_ALERTS_REFRESH_MS, dispatchConnectivityAlerts),
     scheduleBackgroundTask('trial-ending-emails', TRIAL_ENDING_EMAIL_REFRESH_MS, async () => {
       await sendTrialEndingEmails();
     }),

@@ -21,10 +21,11 @@ import {
   listPushSubscriptions,
   recordPushSubscriptionFailure,
 } from './db/pushSubscriptions';
-import { buildNotificationEmail, sendEmail } from './email';
+import { buildNotificationEmail } from './email';
 import { parseUserAgent, resolveLocationFromClient } from './session';
 import { createLogger } from './logger';
-import { publishRealtimeNotification } from './notificationRealtime';
+import { publishNotificationBridgeEvent } from './realtimeBridge';
+import { enqueueOrDispatchNotification } from './notificationDispatch';
 
 const log = createLogger('notifications');
 
@@ -237,7 +238,7 @@ export const buildPushPayload = (input: CreateNotificationInput): string =>
     url: toInternalPushUrl(input.link),
   });
 
-async function sendWebPushToUser(input: CreateNotificationInput): Promise<void> {
+export async function sendWebPushToUser(input: CreateNotificationInput): Promise<void> {
   if (!ensureVapidConfigured()) return;
 
   const subscriptions = await listPushSubscriptions(input.userUuid);
@@ -279,17 +280,14 @@ export async function notifyUser(input: CreateNotificationInput): Promise<void> 
   if (isNotificationEnabled(preferences, 'inApp', input.type)) {
     try {
       const notification = await createNotification(input);
-      publishRealtimeNotification(
-        {
-          id: notification.id,
-          type: notification.type,
-          title: notification.title,
-          message: notification.message,
-          link: notification.link,
-          createdAt: notification.createdAt.toISOString(),
-        },
-        input.userUuid,
-      );
+      void publishNotificationBridgeEvent(input.userUuid, {
+        id: notification.id,
+        type: notification.type,
+        title: notification.title,
+        message: notification.message,
+        link: notification.link,
+        createdAt: notification.createdAt.toISOString(),
+      });
     } catch (error) {
       log.warn({ error, userUuid: input.userUuid, type: input.type }, 'failed to create notification');
     }
@@ -297,7 +295,14 @@ export async function notifyUser(input: CreateNotificationInput): Promise<void> 
 
   if (isNotificationEnabled(preferences, 'push', input.type)) {
     try {
-      await sendWebPushToUser(input);
+      await enqueueOrDispatchNotification({
+        kind: 'notification.push',
+        recipient: input.userUuid,
+        subject: input.title,
+        data: {
+          ...input,
+        },
+      });
     } catch (error) {
       log.warn({ error, userUuid: input.userUuid, type: input.type }, 'failed to fan out web push');
     }
@@ -362,7 +367,16 @@ export async function notifyLogin(
         'If this was you, no action is needed. If not, change your password immediately.',
       ],
     });
-    void sendEmail({ to: user.email, subject: template.subject, html: template.html, text: template.text });
+    void enqueueOrDispatchNotification({
+      kind: 'notification.email',
+      recipient: user.email,
+      subject: template.subject,
+      data: {
+        subject: template.subject,
+        html: template.html,
+        text: template.text,
+      },
+    });
   } catch (error) {
     log.warn({ error, userUuid: user.uuid }, 'failed to build login notification email');
   }

@@ -27,7 +27,7 @@ import { buildAssistantSystemPrompt } from './geminiAdapter';
 import { getCreditBalanceFromUuid, holdCredits, settleCreditHold } from './credits';
 import { createLogger } from './logger';
 import { isFeatureFlagEnabled } from './featureFlags';
-import { publishDataUpdateToUser } from './dataRealtime';
+import { publishDataUpdateToUserBridge as publishDataUpdateToUser } from './realtimeBridge';
 
 const MAX_TOOL_ROUNDS = 4;
 const MAX_TOOL_CALLS_PER_ROUND = 2;

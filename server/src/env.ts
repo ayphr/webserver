@@ -102,6 +102,11 @@ export const OAUTH_GRANTS_COLLECTION = 'oauth_grants';
 export const API_PORT = envNumber('API_PORT', 7233);
 export const METRICS_PORT = envNumber('METRICS_PORT', 7234);
 
+export const WORKER_QUEUES_ENABLED = Bun.env.WORKER_QUEUES_ENABLED === 'true';
+export const WORKER_METRICS_PORT = envNumber('WORKER_METRICS_PORT', 7235);
+export const WORKER_POLL_INTERVAL_MS = envNumber('WORKER_POLL_INTERVAL_MS', 1_000);
+export const WORKER_CONCURRENCY = envNumber('WORKER_CONCURRENCY', 4);
+
 export const MQTT_ENABLED = Bun.env.MQTT_ENABLED !== 'false';
 export const MQTT_HOST = Bun.env.MQTT_HOST?.trim() || '0.0.0.0';
 export const MQTT_PORT = envNumber('MQTT_PORT', 1883);
