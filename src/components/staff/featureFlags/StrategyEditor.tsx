@@ -37,11 +37,7 @@ export function StrategyEditor({
       />
 
       {meta && (
-        <div className="ff-strategy-info">
-          <div>{meta.description}</div>
-          <div><strong>When to use:</strong> {meta.whenToUse}</div>
-          <div><strong>Example:</strong> {meta.example}</div>
-        </div>
+        <p className="ff-strategy-info">{meta.description}</p>
       )}
 
       {strategy.type === 'scheduled' && (

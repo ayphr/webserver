@@ -454,7 +454,6 @@ export function FeatureFlagsPanel() {
         </div>
 
         <div className="ff-toolbar__actions">
-          <span className="ff-meta-mono">v{data.state.stackVersion}</span>
           {activeTab === 'stack' && (
             <Button variant="primary" onClick={openCreatePolicy}>
               <IconPlus size={16} strokeWidth={1.5} /> New policy

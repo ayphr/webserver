@@ -20,6 +20,7 @@ export interface SelectOption {
   value: string;
   label: string;
   disabled?: boolean;
+  group?: string;
 }
 
 export interface SelectProps {
@@ -48,17 +49,26 @@ export interface SelectProps {
 
 function parseOptionChildren(children: ReactNode): SelectOption[] {
   const opts: SelectOption[] = [];
-  Children.forEach(children, (child) => {
-    if (!isValidElement(child)) return;
-    if (child.type !== 'option') return;
-    const props = child.props as { value?: unknown; disabled?: boolean; children?: ReactNode };
-    const label = typeof props.children === 'string' ? props.children : String(props.children ?? '');
-    opts.push({
-      value: String(props.value ?? label),
-      label,
-      disabled: Boolean(props.disabled),
+  const visit = (nodes: ReactNode, group?: string) => {
+    Children.forEach(nodes, (child) => {
+      if (!isValidElement(child)) return;
+      if (child.type === 'optgroup') {
+        const props = child.props as { label?: string; children?: ReactNode };
+        visit(props.children, props.label);
+        return;
+      }
+      if (child.type !== 'option') return;
+      const props = child.props as { value?: unknown; disabled?: boolean; children?: ReactNode };
+      const label = typeof props.children === 'string' ? props.children : String(props.children ?? '');
+      opts.push({
+        value: String(props.value ?? label),
+        label,
+        disabled: Boolean(props.disabled),
+        group,
+      });
     });
-  });
+  };
+  visit(children);
   return opts;
 }
 
@@ -271,23 +281,31 @@ export const Select = ({
               {resolvedOptions.map((option, idx) => {
                 const isSelected = option.value === stringValue;
                 const isHighlighted = idx === highlightedIndex;
+                const prevGroup = idx > 0 ? resolvedOptions[idx - 1]?.group : undefined;
+                const showGroupHeader = Boolean(option.group) && option.group !== prevGroup;
                 return (
-                  <button
-                    key={`${option.value}-${idx}`}
-                    id={`${listboxId}-opt-${idx}`}
-                    type="button"
-                    role="option"
-                    aria-selected={isSelected}
-                    disabled={option.disabled}
-                    className={`select-menu__option ${isSelected ? 'select-menu__option--selected' : ''} ${isHighlighted ? 'select-menu__option--highlighted' : ''}`}
-                    onMouseEnter={() => setHighlightedIndex(idx)}
-                    onClick={() => !option.disabled && commitValue(option.value)}
-                  >
-                    <span className="select-menu__label">{option.label}</span>
-                    {isSelected && (
-                      <IconCheck size={14} strokeWidth={1.75} className="select-menu__check" aria-hidden="true" />
+                  <div key={`${option.group ?? ''}-${option.value}-${idx}`}>
+                    {showGroupHeader && (
+                      <div className={`select-menu__group${idx > 0 ? ' select-menu__group--spaced' : ''}`} role="presentation">
+                        {option.group}
+                      </div>
                     )}
-                  </button>
+                    <button
+                      id={`${listboxId}-opt-${idx}`}
+                      type="button"
+                      role="option"
+                      aria-selected={isSelected}
+                      disabled={option.disabled}
+                      className={`select-menu__option ${isSelected ? 'select-menu__option--selected' : ''} ${isHighlighted ? 'select-menu__option--highlighted' : ''}`}
+                      onMouseEnter={() => setHighlightedIndex(idx)}
+                      onClick={() => !option.disabled && commitValue(option.value)}
+                    >
+                      <span className="select-menu__label">{option.label}</span>
+                      {isSelected && (
+                        <IconCheck size={14} strokeWidth={1.75} className="select-menu__check" aria-hidden="true" />
+                      )}
+                    </button>
+                  </div>
                 );
               })}
             </div>

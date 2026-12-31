@@ -11,9 +11,9 @@
   gap: 12px;
   padding: 12px 16px;
   border-radius: var(--radius-md);
-  border: 1px solid var(--status-error-border-strong);
+  border: 1px solid var(--status-error);
   background: var(--status-error-soft);
-  color: var(--text-primary);
+  color: var(--status-error);
   flex-wrap: wrap;
 }
 
@@ -22,14 +22,15 @@
   flex-direction: column;
   gap: 2px;
   font-size: 13px;
+  color: var(--text-primary);
 }
 
 .ff-override-banner__title {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-weight: 500;
-  color: var(--text-danger);
+  font-weight: 600;
+  color: var(--status-error);
 }
 
 .ff-toolbar {
@@ -94,14 +95,6 @@
   opacity: 0.65;
 }
 
-.ff-layer--override {
-  border-color: var(--status-error-border-strong);
-}
-
-.ff-layer--base {
-  border-style: dashed;
-}
-
 .ff-layer__head {
   display: flex;
   align-items: flex-start;
@@ -136,22 +129,6 @@
   margin: 4px 0 0;
   font-size: 13px;
   color: var(--text-muted);
-}
-
-.ff-layer__actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.ff-layer__meta {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
-  font-size: 12px;
-  color: var(--text-secondary);
 }
 
 .ff-stage-controls {
@@ -237,22 +214,6 @@
   cursor: not-allowed;
 }
 
-.ff-category {
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  background: var(--bg-popover);
-  overflow: hidden;
-}
-
-.ff-category__header {
-  padding: 12px 16px;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--text-secondary);
-  border-bottom: 1px solid var(--border-subtle);
-  background: var(--surface-hover-subtle);
-}
-
 .ff-flag-row {
   display: grid;
   grid-template-columns: minmax(220px, 1.4fr) minmax(180px, 1fr);
@@ -266,39 +227,10 @@
   border-bottom: none;
 }
 
-.ff-flag-row__info {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
 .ff-flag-row__key {
   font-size: 12px;
   font-family: var(--font-mono, ui-monospace, monospace);
   color: var(--text-muted);
-}
-
-.ff-flag-row__label {
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--text-primary);
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.ff-flag-row__desc {
-  font-size: 12px;
-  color: var(--text-muted);
-  line-height: 1.45;
-}
-
-.ff-flag-row__control {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
 }
 
 .ff-json-field {
@@ -350,16 +282,10 @@
 }
 
 .ff-strategy-info {
-  padding: 12px;
-  border-radius: var(--radius-sm, 6px);
-  border: 1px solid var(--border-subtle);
-  background: var(--surface-hover-subtle);
+  margin: 0;
   font-size: 12px;
-  color: var(--text-secondary);
-  line-height: 1.5;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+  color: var(--text-muted);
+  line-height: 1.45;
 }
 
 .ff-table-wrap {
@@ -399,11 +325,6 @@
   align-items: center;
   gap: 12px;
   flex-wrap: wrap;
-}
-
-.ff-actions-end {
-  display: flex;
-  justify-content: flex-end;
 }
 
 .ff-inline-actions {
@@ -540,9 +461,6 @@
 @media (max-width: 720px) {
   .ff-flag-row {
     grid-template-columns: 1fr;
-  }
-  .ff-flag-row__control {
-    justify-content: flex-start;
   }
   .ff-change-item {
     grid-template-columns: 1fr;

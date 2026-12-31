@@ -67,7 +67,7 @@ export function PolicyEditorModal({
   const availableFlagOptions: SelectOption[] = groupedRegistry.flatMap(([cat, defs]) =>
     defs
       .filter((d) => !(d.key in policyChanges))
-      .map((d) => ({ value: d.key, label: `${cat} · ${d.title}` })),
+      .map((d) => ({ value: d.key, label: d.title, group: cat })),
   );
 
   return (
