@@ -42,6 +42,42 @@ export function getRedis(): Redis | null {
   return client;
 }
 
+/**
+ * Waits until the Redis client reaches `ready` status, or until `timeoutMs`
+ * elapses. Prevents startup jobs from firing before the initial TCP handshake
+ * completes when `enableOfflineQueue` is false.
+ */
+export async function waitForRedisReady(timeoutMs = 5_000): Promise<boolean> {
+  const redis = getRedis();
+  if (!redis) return false;
+  if (redis.status === 'ready') return true;
+
+  return new Promise<boolean>((resolve) => {
+    const timer = setTimeout(() => {
+      cleanup();
+      resolve(redis.status === 'ready');
+    }, timeoutMs);
+    timer.unref?.();
+
+    const onReady = () => {
+      cleanup();
+      resolve(true);
+    };
+    const onEnd = () => {
+      cleanup();
+      resolve(false);
+    };
+    const cleanup = () => {
+      clearTimeout(timer);
+      redis.off('ready', onReady);
+      redis.off('end', onEnd);
+    };
+
+    redis.once('ready', onReady);
+    redis.once('end', onEnd);
+  });
+}
+
 export async function redisGet(key: string): Promise<string | null> {
   const redis = getRedis();
   if (!redis) throw new Error('redis unavailable');
