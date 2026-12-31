@@ -5,7 +5,6 @@ import {
   IconChevronLeft,
   IconChevronRight,
   IconEdit,
-  IconFlame,
 } from '@tabler/icons-react';
 import {
   BASE_POLICY_ID,
@@ -13,7 +12,7 @@ import {
   type RolloutStrategyMetadata,
 } from '@common';
 import { Button, Tooltip } from '../../common';
-import { formatFlagValue, formatStrategySummary } from './flagUiUtils';
+import { formatStrategySummary } from './flagUiUtils';
 
 export function PolicyStackTab({
   policiesTopDown,
@@ -39,77 +38,35 @@ export function PolicyStackTab({
   onEditBase: () => void;
 }) {
   return (
-    <div className="ff-stack">
+    <div className="ff-ledger">
       {policiesTopDown.length === 0 ? (
-        <div className="ff-empty">No overlay policies. All traffic uses Base policy defaults.</div>
+        <div className="ff-ledger-empty">No overlay policies. All traffic uses Base policy defaults.</div>
       ) : (
         policiesTopDown.map((policy, idx) => {
           const isOverride = activeOverrideId === policy.id;
           const isManual = (policy.strategy.type === 'descending_value' || policy.strategy.type === 'ascending_value')
             && policy.strategy.config.mode === 'manual';
-          const entries = Object.entries(policy.changes);
-          const visibleEntries = entries.slice(0, 4);
-          const extraCount = entries.length - visibleEntries.length;
+          const flagCount = Object.keys(policy.changes).length;
           return (
             <div
               key={policy.id}
-              className={`ff-layer${!policy.enabled ? ' ff-layer--disabled' : ''}${isOverride ? ' ff-layer--override' : ''}`}
+              className={`ff-stack-row${!policy.enabled ? ' ff-stack-row--disabled' : ''}${isOverride ? ' ff-stack-row--override' : ''}`}
             >
-              <div className="ff-layer__head">
-                <div>
-                  <div className="ff-layer__title-row">
-                    <span className="ff-layer__rank">{String(policiesTopDown.length - idx).padStart(2, '0')}</span>
-                    <span className="ff-layer__name">{policy.name}</span>
-                    {!policy.enabled && <span className="ff-badge">Disabled</span>}
-                    {isOverride && <span className="ff-badge ff-badge--danger">Override</span>}
-                  </div>
-                  {policy.description && <p className="ff-layer__desc">{policy.description}</p>}
+              <span className="ff-layer__rank">{String(policiesTopDown.length - idx).padStart(2, '0')}</span>
+              <div className="ff-stack-row__main">
+                <div className="ff-stack-row__title">
+                  <span className="ff-layer__name">{policy.name}</span>
+                  {!policy.enabled && <span className="ff-badge">Disabled</span>}
+                  {isOverride && <span className="ff-badge ff-badge--danger">Override</span>}
                 </div>
-
-                <div className="ff-layer__actions">
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={policy.enabled}
-                    aria-label={`${policy.enabled ? 'Disable' : 'Enable'} ${policy.name}`}
-                    className={`ff-switch${policy.enabled ? ' ff-switch--checked' : ''}`}
-                    onClick={() => onToggleEnabled(policy)}
-                  >
-                    <span className="ff-switch__thumb" />
-                  </button>
-                  <Tooltip content="Move up">
-                    <button type="button" className="ff-icon-btn" disabled={idx === 0} aria-label="Move up (higher priority)" onClick={() => onMovePolicy(idx, 'up')}>
-                      <IconArrowUp size={16} strokeWidth={1.5} />
-                    </button>
-                  </Tooltip>
-                  <Tooltip content="Move down">
-                    <button type="button" className="ff-icon-btn" disabled={idx === policiesTopDown.length - 1} aria-label="Move down (lower priority)" onClick={() => onMovePolicy(idx, 'down')}>
-                      <IconArrowDown size={16} strokeWidth={1.5} />
-                    </button>
-                  </Tooltip>
-                  <Button
-                    variant={isOverride ? 'primary' : 'secondary'}
-                    onClick={() => onSetOverride(isOverride ? null : policy.id, policy.name)}
-                  >
-                    <IconFlame size={16} strokeWidth={1.5} /> {isOverride ? 'Overriding' : 'Override'}
-                  </Button>
-                  <Tooltip content="Edit">
-                    <button type="button" className="ff-icon-btn" aria-label={`Edit ${policy.name}`} onClick={() => onEditPolicy(policy)}>
-                      <IconEdit size={16} strokeWidth={1.5} />
-                    </button>
-                  </Tooltip>
-                  <Tooltip content="Archive">
-                    <button type="button" className="ff-icon-btn" aria-label={`Archive ${policy.name}`} onClick={() => onArchivePolicy(policy)}>
-                      <IconArchive size={16} strokeWidth={1.5} />
-                    </button>
-                  </Tooltip>
-                </div>
-              </div>
-
-              <div className="ff-layer__meta">
-                <span className="ff-badge ff-badge--accent">
+                <span className="ff-stack-row__meta">
                   {formatStrategySummary(policy.strategy, strategies)}
                 </span>
+              </div>
+              <span className="ff-meta-mono ff-stack-row__count">
+                {flagCount} flag{flagCount === 1 ? '' : 's'}
+              </span>
+              <div className="ff-stack-row__actions">
                 {isManual && (
                   <span className="ff-stage-controls">
                     <Tooltip content="Previous stage">
@@ -124,41 +81,60 @@ export function PolicyStackTab({
                     </Tooltip>
                   </span>
                 )}
-                <span>Updated by {policy.updatedByUsername}</span>
-              </div>
-
-              <div className="ff-chips">
-                {visibleEntries.map(([k, v]) => (
-                  <span key={k} className="ff-chip">{k} = {formatFlagValue(v)}</span>
-                ))}
-                {extraCount > 0 && <span className="ff-meta-mono">+{extraCount} more</span>}
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={policy.enabled}
+                  aria-label={`${policy.enabled ? 'Disable' : 'Enable'} ${policy.name}`}
+                  className={`ff-switch${policy.enabled ? ' ff-switch--checked' : ''}`}
+                  onClick={() => onToggleEnabled(policy)}
+                >
+                  <span className="ff-switch__thumb" />
+                </button>
+                <Tooltip content="Move up">
+                  <button type="button" className="ff-icon-btn" disabled={idx === 0} aria-label="Move up" onClick={() => onMovePolicy(idx, 'up')}>
+                    <IconArrowUp size={16} strokeWidth={1.5} />
+                  </button>
+                </Tooltip>
+                <Tooltip content="Move down">
+                  <button type="button" className="ff-icon-btn" disabled={idx === policiesTopDown.length - 1} aria-label="Move down" onClick={() => onMovePolicy(idx, 'down')}>
+                    <IconArrowDown size={16} strokeWidth={1.5} />
+                  </button>
+                </Tooltip>
+                <Tooltip content="Edit">
+                  <button type="button" className="ff-icon-btn" aria-label={`Edit ${policy.name}`} onClick={() => onEditPolicy(policy)}>
+                    <IconEdit size={16} strokeWidth={1.5} />
+                  </button>
+                </Tooltip>
+                <Tooltip content="Archive">
+                  <button type="button" className="ff-icon-btn" aria-label={`Archive ${policy.name}`} onClick={() => onArchivePolicy(policy)}>
+                    <IconArchive size={16} strokeWidth={1.5} />
+                  </button>
+                </Tooltip>
               </div>
             </div>
           );
         })
       )}
 
-      <div className={`ff-layer ff-layer--base${activeOverrideId === BASE_POLICY_ID ? ' ff-layer--override' : ''}`}>
-        <div className="ff-layer__head">
-          <div>
-            <div className="ff-layer__title-row">
-              <span className="ff-layer__rank">Base</span>
-              <span className="ff-layer__name">Base policy</span>
-              {activeOverrideId === BASE_POLICY_ID && <span className="ff-badge ff-badge--danger">Override</span>}
-            </div>
-            <p className="ff-layer__desc">Default values applied beneath all overlay policies.</p>
+      <div className={`ff-stack-row ff-stack-row--base${activeOverrideId === BASE_POLICY_ID ? ' ff-stack-row--override' : ''}`}>
+        <span className="ff-layer__rank">Base</span>
+        <div className="ff-stack-row__main">
+          <div className="ff-stack-row__title">
+            <span className="ff-layer__name">Base policy</span>
+            {activeOverrideId === BASE_POLICY_ID && <span className="ff-badge ff-badge--danger">Override</span>}
           </div>
-          <div className="ff-layer__actions">
-            <Button
-              variant={activeOverrideId === BASE_POLICY_ID ? 'primary' : 'secondary'}
-              onClick={() => onSetOverride(activeOverrideId === BASE_POLICY_ID ? null : BASE_POLICY_ID, 'Base policy')}
-            >
-              <IconFlame size={16} strokeWidth={1.5} /> {activeOverrideId === BASE_POLICY_ID ? 'Overriding' : 'Override'}
-            </Button>
-            <Button variant="secondary" onClick={onEditBase}>
-              Edit defaults
-            </Button>
-          </div>
+          <span className="ff-stack-row__meta">Defaults beneath all overlays</span>
+        </div>
+        <span className="ff-meta-mono ff-stack-row__count">All</span>
+        <div className="ff-stack-row__actions">
+          <Button
+            variant={activeOverrideId === BASE_POLICY_ID ? 'primary' : 'secondary'}
+            onClick={() => onSetOverride(activeOverrideId === BASE_POLICY_ID ? null : BASE_POLICY_ID, 'Base policy')}
+          >
+            {activeOverrideId === BASE_POLICY_ID ? 'Disable override' : 'Override'}
+          </Button>
+          <Button variant="secondary" onClick={onEditBase}>Edit</Button>
         </div>
       </div>
     </div>
