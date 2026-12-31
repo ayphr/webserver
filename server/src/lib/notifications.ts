@@ -331,6 +331,8 @@ export async function notifyLogin(
   meta: LoginMeta = {},
   options: LoginOptions = {},
 ): Promise<void> {
+  if (!options.sendEmail) return;
+
   const device = describeDevice(request.headers.get('user-agent'));
   const location = describeLocation(resolveLocationFromClient(meta));
   const occurredAt = new Date();
@@ -343,7 +345,7 @@ export async function notifyLogin(
     link: '/dashboard/settings',
   });
 
-  if (!options.sendEmail || !user.email || !user.emailVerifiedAt) return;
+  if (!user.email || !user.emailVerifiedAt) return;
 
   const preferences = await loadNotificationPreferences(user.uuid);
   if (!isNotificationEnabled(preferences, 'email', 'login')) return;
