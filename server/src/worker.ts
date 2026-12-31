@@ -19,7 +19,7 @@ import { disconnect } from './lib/db';
 import { createLogger } from './lib/logger';
 import { dispatchNotificationJob } from './lib/notificationDispatch';
 import { publishQueryCompletionEvent } from './lib/realtimeBridge';
-import { closeRedis, getRedis } from './lib/redis';
+import { closeRedis, getRedis, waitForRedisReady } from './lib/redis';
 import { runDueAutomatedReports } from './lib/reports/reportRunner';
 import { createWorkerRunner } from './lib/workerRunner';
 
@@ -103,9 +103,15 @@ const runner = createWorkerRunner({
   },
 });
 
-runner.start();
-
 let shuttingDown = false;
+
+void waitForRedisReady(5_000).then((ready) => {
+  if (shuttingDown) return;
+  if (!ready) {
+    log.warn({}, 'redis still not ready after startup wait; starting worker polling anyway');
+  }
+  runner.start();
+});
 
 async function shutdown(signal: string) {
   if (shuttingDown) return;
