@@ -141,6 +141,10 @@ export const LineGraph = forwardRef<Chart<'line'> | undefined, AccessibleLineGra
   const mergedConfig = useMemo(() => {
     const base = config as ChartOptions<'line'>;
     const baseTooltip = base?.plugins?.tooltip;
+    const tooltipDisabled = baseTooltip?.enabled === false;
+    if (tooltipDisabled) {
+      tooltipRef.current?.classList.remove('is-visible');
+    }
     return {
       ...base,
       plugins: {
@@ -148,9 +152,11 @@ export const LineGraph = forwardRef<Chart<'line'> | undefined, AccessibleLineGra
         tooltip: {
           ...baseTooltip,
           enabled: false,
-          external: (context: { chart: Chart<'line'>; tooltip: TooltipModel<'line'> }) => {
-            updateExternalTooltip(tooltipRef.current, context.chart, context.tooltip);
-          },
+          external: tooltipDisabled
+            ? undefined
+            : (context: { chart: Chart<'line'>; tooltip: TooltipModel<'line'> }) => {
+                updateExternalTooltip(tooltipRef.current, context.chart, context.tooltip);
+              },
         },
       },
     } as ChartOptions<'line'>;

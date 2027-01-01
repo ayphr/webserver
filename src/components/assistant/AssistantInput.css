@@ -6,7 +6,6 @@
   min-height: 50vh;
   padding: 1.5rem;
   box-sizing: border-box;
-  transition: padding var(--motion-emphasis) var(--ease-out-expo);
 }
 
 .assistant-input__stack {
@@ -30,7 +29,6 @@
   transform: translateX(-50%);
   pointer-events: none;
   z-index: 1;
-  transition: bottom var(--motion-base) var(--ease-out-expo);
 }
 
 .assistant-input__animation {
@@ -72,9 +70,6 @@
   display: flex;
   flex-direction: column;
   gap: 0.45rem;
-  transition:
-    top var(--motion-emphasis) var(--ease-out-expo),
-    transform 0.45s var(--ease-out-expo);
   z-index: 2;
 }
 

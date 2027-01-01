@@ -123,7 +123,7 @@ export function GraphLoader({ height = 280 }: Readonly<GraphLoaderProps>) {
 
   return (
     <div
-      style={{ width: '100%', height, position: 'relative' }}
+      style={{ width: '100%', height, position: 'relative', pointerEvents: 'none' }}
       aria-busy="true"
       aria-label="Loading graph"
     >

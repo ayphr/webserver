@@ -12,10 +12,10 @@
   display: flex;
   width: 100%;
   min-width: 0;
-  max-width: 920px;
+  max-width: 1200px;
   flex-direction: column;
   gap: 16px;
-  margin-block: auto;
+  margin-block: 0;
 }
 
 /* Header */
