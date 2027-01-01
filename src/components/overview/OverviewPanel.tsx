@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   IconAlertTriangle,
-  IconArrowDownRight,
   IconArrowRight,
   IconArrowUpRight,
   IconDatabase,
@@ -61,6 +60,7 @@ export const OverviewPanel = ({ credits, onNavigate, onDeviceNavigate }: Props) 
   const locations = useMemo(() => locationsQuery.data ?? [], [locationsQuery.data]);
   const pendingInvites = useMemo(() => invitesQuery.data ?? [], [invitesQuery.data]);
   const devicesLoading = !devicesQuery.data && devicesQuery.isPending;
+  const uploadsLoading = !uploadActivityQuery.data && uploadActivityQuery.isPending;
   const devicesError = devicesQuery.error instanceof Error
     ? devicesQuery.error.message
     : devicesQuery.error
@@ -68,6 +68,7 @@ export const OverviewPanel = ({ credits, onNavigate, onDeviceNavigate }: Props) 
       : null;
 
   const [inviteError, setInviteError] = useState<string | null>(null);
+  const [acceptingInviteToken, setAcceptingInviteToken] = useState<string | null>(null);
   const onlineCount = useMemo(() => devices.filter(isDeviceOnline).length, [devices]);
   const offlineDevices = useMemo(() => devices.filter((device) => !isDeviceOnline(device)), [devices]);
   const recentDevices = useMemo(
@@ -104,7 +105,7 @@ export const OverviewPanel = ({ credits, onNavigate, onDeviceNavigate }: Props) 
     ? getHolidayOverviewGreeting(getHolidayPhase(now))
     : null;
   const uploadChartData = useMemo<LineGraphData>(() => {
-    const stroke = '#4ade80';
+    const stroke = resolveCssColor('var(--status-success)') || '#4ade80';
     return {
       labels: uploadActivity.map((d) => d.label),
       datasets: [
@@ -164,7 +165,9 @@ export const OverviewPanel = ({ credits, onNavigate, onDeviceNavigate }: Props) 
   }, [uploadActivity]);
 
   const handleAcceptInvite = async (token: string) => {
+    if (acceptingInviteToken) return;
     setInviteError(null);
+    setAcceptingInviteToken(token);
     try {
       await api.teams.acceptInvite(token);
       queryClient.setQueryData<Array<{ token: string }>>(
@@ -174,6 +177,8 @@ export const OverviewPanel = ({ credits, onNavigate, onDeviceNavigate }: Props) 
       void queryClient.invalidateQueries({ queryKey: ['teams'] });
     } catch (error) {
       setInviteError(error instanceof Error ? error.message : 'Failed to accept invite');
+    } finally {
+      setAcceptingInviteToken(null);
     }
   };
 
@@ -235,9 +240,11 @@ export const OverviewPanel = ({ credits, onNavigate, onDeviceNavigate }: Props) 
             </button>
             {(() => {
               const lastActivity = deviceLastActivity(offlineDevices[0]);
-              return lastActivity
+              const statusText = lastActivity
                 ? ` last reported ${formatDeviceRelativeTime(lastActivity).toLowerCase()}`
                 : ' has not reported yet';
+              const extraCount = offlineDevices.length - 1;
+              return extraCount > 0 ? `${statusText} (and ${extraCount} more)` : statusText;
             })()}
           </p>
           <button
@@ -257,14 +264,21 @@ export const OverviewPanel = ({ credits, onNavigate, onDeviceNavigate }: Props) 
           onClick={() => onNavigate('devices')}
         >
           <span className="ov-stat__label">Devices online</span>
+          <IconArrowUpRight size={15} strokeWidth={1.5} className="ov-stat__arrow" aria-hidden="true" />
           <strong className="ov-stat__value">
             {devicesLoading ? <span className="ov-skel ov-skel--stat" aria-hidden="true" /> : onlineCount === 0 ? '0' : String(onlineCount).padStart(2, '0')}
           </strong>
           <span className="ov-stat__delta">
-            <em className={offlineDevices.length === 0 ? 'is-positive' : 'is-warn'}>
-              {devices.length === 0 ? '0 total' : `${devices.length} total`}
-            </em>{' '}
-            {locations.length} {locations.length === 1 ? 'location' : 'locations'}
+            {devicesLoading ? (
+              <span className="ov-skel ov-skel--delta" aria-hidden="true" />
+            ) : (
+              <>
+                <em className={offlineDevices.length === 0 ? 'is-positive' : 'is-warn'}>
+                  {devices.length === 0 ? '0 total' : `${devices.length} total`}
+                </em>{' '}
+                {locations.length} {locations.length === 1 ? 'location' : 'locations'}
+              </>
+            )}
           </span>
         </button>
 
@@ -274,23 +288,38 @@ export const OverviewPanel = ({ credits, onNavigate, onDeviceNavigate }: Props) 
           onClick={() => (featuredDevice ? onDeviceNavigate(featuredDevice.serial) : onNavigate('devices'))}
         >
           <span className="ov-stat__label">
-            {featuredDevice ? `${deviceLabel(featuredDevice)} temperature` : 'Latest reading'}
+            {devicesLoading
+              ? <span className="ov-skel ov-skel--label" aria-hidden="true" />
+              : featuredDevice
+                ? `${deviceLabel(featuredDevice)} temperature`
+                : 'Latest reading'}
           </span>
+          <IconArrowUpRight size={15} strokeWidth={1.5} className="ov-stat__arrow" aria-hidden="true" />
           <strong className="ov-stat__value">
-            {typeof featuredDevice?.latestDataPoint?.temperature === 'number'
-              ? formatTemp(featuredDevice.latestDataPoint.temperature, { short: true })
-              : '—'}
+            {devicesLoading ? (
+              <span className="ov-skel ov-skel--stat" aria-hidden="true" />
+            ) : typeof featuredDevice?.latestDataPoint?.temperature === 'number' ? (
+              formatTemp(featuredDevice.latestDataPoint.temperature, { short: true })
+            ) : (
+              '—'
+            )}
           </strong>
           <span className="ov-stat__delta">
-            <em className="is-positive">
-              {typeof featuredDevice?.latestDataPoint?.humidity === 'number'
-                ? `${featuredDevice.latestDataPoint.humidity.toFixed(0)}% RH`
-                : 'No humidity'}
-            </em>{' '}
-            {(() => {
-              const lastActivity = featuredDevice ? deviceLastActivity(featuredDevice) : undefined;
-              return lastActivity ? formatDeviceRelativeTime(lastActivity) : 'waiting';
-            })()}
+            {devicesLoading ? (
+              <span className="ov-skel ov-skel--delta" aria-hidden="true" />
+            ) : (
+              <>
+                <em className="is-positive">
+                  {typeof featuredDevice?.latestDataPoint?.humidity === 'number'
+                    ? `${featuredDevice.latestDataPoint.humidity.toFixed(0)}% RH`
+                    : 'No humidity'}
+                </em>{' '}
+                {(() => {
+                  const lastActivity = featuredDevice ? deviceLastActivity(featuredDevice) : undefined;
+                  return lastActivity ? formatDeviceRelativeTime(lastActivity) : 'waiting';
+                })()}
+              </>
+            )}
           </span>
         </button>
 
@@ -300,11 +329,18 @@ export const OverviewPanel = ({ credits, onNavigate, onDeviceNavigate }: Props) 
           onClick={() => onNavigate('credits')}
         >
           <span className="ov-stat__label">Credits available</span>
+          <IconArrowUpRight size={15} strokeWidth={1.5} className="ov-stat__arrow" aria-hidden="true" />
           <strong className="ov-stat__value">
             {credits ? formatCredits(credits.available) : '—'}
           </strong>
           <span className="ov-stat__delta">
-            <em className="is-positive">{totalUploads7d.toLocaleString()}</em> uploads last 7 days
+            {uploadsLoading ? (
+              <span className="ov-skel ov-skel--delta" aria-hidden="true" />
+            ) : (
+              <>
+                <em className="is-positive">{totalUploads7d.toLocaleString()}</em> uploads last 7 days
+              </>
+            )}
           </span>
         </button>
       </section>
@@ -316,22 +352,18 @@ export const OverviewPanel = ({ credits, onNavigate, onDeviceNavigate }: Props) 
               <span className="ov-card__eyebrow">Upload activity</span>
               <div className="ov-card__big-row">
                 <strong className="ov-card__big-number">
-                  {totalUploads7d.toLocaleString()}
+                  {uploadsLoading ? <span className="ov-skel ov-skel--stat" aria-hidden="true" /> : totalUploads7d.toLocaleString()}
                 </strong>
-                <span className={(() => {
-                  if (totalUploads7d === 0) return 'ov-card__big-delta is-neutral';
-                  if (totalUploads7d < 0) return 'ov-card__big-delta is-warn';
-                  return 'ov-card__big-delta is-positive';
-                })()}>
-                  {totalUploads7d === 0 ? (
-                    <IconMinus size={16} strokeWidth={1.5} aria-hidden="true" />
-                  ) : totalUploads7d < 0 ? (
-                    <IconArrowDownRight size={16} strokeWidth={1.5} aria-hidden="true" />
-                  ) : (
-                    <IconArrowUpRight size={16} strokeWidth={1.5} aria-hidden="true" />
-                  )}
-                  <span>last 7 days</span>
-                </span>
+                {!uploadsLoading && (
+                  <span className={totalUploads7d === 0 ? 'ov-card__big-delta is-neutral' : 'ov-card__big-delta is-positive'}>
+                    {totalUploads7d === 0 ? (
+                      <IconMinus size={15} strokeWidth={1.5} aria-hidden="true" />
+                    ) : (
+                      <IconArrowUpRight size={15} strokeWidth={1.5} aria-hidden="true" />
+                    )}
+                    <span>{totalUploads7d === 0 ? 'no uploads yet' : 'last 7 days'}</span>
+                  </span>
+                )}
               </div>
             </div>
             {peakDay && peakDay.count > 0 && (
@@ -343,11 +375,11 @@ export const OverviewPanel = ({ credits, onNavigate, onDeviceNavigate }: Props) 
 
           <div className="ov-chart-wrap">
             {uploadActivityQuery.isPending ? (
-              <GraphLoader height={280} />
+              <GraphLoader height={220} />
             ) : uploadActivityQuery.error ? (
               <div className="ov-chart-empty">Upload activity unavailable</div>
             ) : (
-              <div className="ov-chart-frame" style={{ height: 220, display: 'block' }}>
+              <div className="ov-chart-frame">
                 <LineGraph
                   data={uploadChartData}
                   config={uploadChartConfig}
@@ -367,11 +399,12 @@ export const OverviewPanel = ({ credits, onNavigate, onDeviceNavigate }: Props) 
             </div>
             <button
               type="button"
-              className="ov-card__action"
+              className="ov-card__action sq-pill"
+              aria-label="View all devices"
               onClick={() => onNavigate('devices')}
             >
               <span>All</span>
-              <IconArrowRight size={16} strokeWidth={1.5} aria-hidden="true" />
+              <IconArrowRight size={15} strokeWidth={1.5} aria-hidden="true" />
             </button>
           </div>
 
@@ -382,7 +415,7 @@ export const OverviewPanel = ({ credits, onNavigate, onDeviceNavigate }: Props) 
               <p>{devicesError}</p>
               <button
                 type="button"
-                className="ov-card__action"
+                className="ov-card__action sq-pill"
                 onClick={() => void devicesQuery.refetch()}
               >
                 Retry
@@ -394,7 +427,7 @@ export const OverviewPanel = ({ credits, onNavigate, onDeviceNavigate }: Props) 
               <p>No devices connected yet</p>
               <button
                 type="button"
-                className="ov-card__action"
+                className="ov-card__action sq-pill"
                 onClick={() => onNavigate('devices')}
               >
                 Connect your first device
@@ -404,7 +437,7 @@ export const OverviewPanel = ({ credits, onNavigate, onDeviceNavigate }: Props) 
             <div className="ov-device-list">
               {recentDevices.map((device, idx) => {
                 const online = isDeviceOnline(device);
-                const color = online ? SERIES_COLORS[idx % SERIES_COLORS.length] : '#52525b';
+                const color = online ? SERIES_COLORS[idx % SERIES_COLORS.length] : 'var(--text-dim)';
                 const temp = device.latestDataPoint?.temperature;
                 return (
                   <button
@@ -414,7 +447,7 @@ export const OverviewPanel = ({ credits, onNavigate, onDeviceNavigate }: Props) 
                     onClick={() => onDeviceNavigate(device.serial)}
                   >
                     <span
-                      className="ov-device-row__dot"
+                      className={`ov-device-row__dot${online ? ' is-online' : ''}`}
                       style={{ backgroundColor: color }}
                       aria-hidden="true"
                     />
@@ -429,7 +462,7 @@ export const OverviewPanel = ({ credits, onNavigate, onDeviceNavigate }: Props) 
                       </span>
                     </span>
                     <span className="ov-device-row__value">
-                      {typeof temp === 'number' ? formatTemp(temp, { space: false }) : `#${device.serial}`}
+                      {typeof temp === 'number' ? formatTemp(temp, { short: true }) : `#${device.serial}`}
                     </span>
                   </button>
                 );
@@ -448,21 +481,25 @@ export const OverviewPanel = ({ credits, onNavigate, onDeviceNavigate }: Props) 
             </div>
           </div>
           {inviteError && <p className="ov-overview__invite-error" role="alert">{inviteError}</p>}
-          <div className="ov-device-list">
-            {pendingInvites.map((invite) => (
-              <div key={invite.token} className="ov-invite-row">
-                <span>
-                  Invited to <strong>{invite.teamName}</strong>
-                </span>
-                <button
-                  type="button"
-                  className="ov-overview__cta sq-border"
-                  onClick={() => void handleAcceptInvite(invite.token)}
-                >
-                  Accept
-                </button>
-              </div>
-            ))}
+          <div className="ov-invite-list">
+            {pendingInvites.map((invite) => {
+              const isAccepting = acceptingInviteToken === invite.token;
+              return (
+                <div key={invite.token} className="ov-invite-row">
+                  <span>
+                    Invited to <strong>{invite.teamName}</strong>
+                  </span>
+                  <button
+                    type="button"
+                    className="ov-overview__cta sq-border"
+                    disabled={isAccepting}
+                    onClick={() => void handleAcceptInvite(invite.token)}
+                  >
+                    {isAccepting ? 'Accepting…' : 'Accept'}
+                  </button>
+                </div>
+              );
+            })}
           </div>
         </section>
       )}
