@@ -25,18 +25,18 @@ export const Button = ({
   rel,
   ...props
 }: ButtonProps) => {
-  const content = isLoading ? (
+  const content = (
     <>
-      <span className="button__loader" aria-hidden="true">
-        <span className="button__loader-spinner" />
-      </span>
-      <span className="sr-only">{children}</span>
+      <span className="button__content">{children}</span>
+      {isLoading && (
+        <span className="button__loader" aria-hidden="true">
+          <span className="button__loader-spinner" />
+        </span>
+      )}
     </>
-  ) : (
-    children
   );
 
-  const combinedClassName = `button button--${variant} ${fullWidth ? 'button--full-width' : ''} ${className}`;
+  const combinedClassName = `button button--${variant} ${fullWidth ? 'button--full-width' : ''} ${isLoading ? 'button--loading' : ''} ${className}`;
 
   // `props` are button attributes; strip the ones that are meaningless on links.
   const linkProps: Record<string, unknown> = { ...props };

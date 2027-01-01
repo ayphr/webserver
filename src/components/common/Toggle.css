@@ -1,0 +1,123 @@
+.toggle-wrapper {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  cursor: pointer;
+  user-select: none;
+  flex-shrink: 0;
+
+  &:has(.toggle__input:disabled) {
+    cursor: not-allowed;
+    opacity: 0.45;
+  }
+}
+
+.toggle__input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.toggle__track {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 24px;
+  padding: 3px;
+  border-radius: var(--radius-full);
+  background-color: var(--bg-active);
+  box-shadow: inset 0 0 0 1px var(--border-control);
+  transition:
+    background-color 200ms var(--ease-out-expo),
+    box-shadow 200ms var(--ease-out-expo);
+}
+
+.toggle__thumb {
+  display: block;
+  width: 22px;
+  height: 18px;
+  border-radius: var(--radius-full);
+  background-color: var(--text-secondary);
+  transform: translateX(0);
+  transform-origin: center;
+  will-change: transform, width;
+  transition:
+    transform 340ms var(--ease-spring),
+    width 180ms var(--ease-out-expo),
+    background-color 200ms var(--ease-out-expo);
+}
+
+.toggle:hover .toggle__input:not(:disabled) + .toggle__track {
+  background-color: var(--surface-overlay-heavy);
+  box-shadow: inset 0 0 0 1px var(--border-control-hover);
+}
+
+.toggle:hover .toggle__input:not(:disabled):not(:checked) + .toggle__track .toggle__thumb {
+  background-color: var(--text-primary);
+}
+
+.toggle__input:checked + .toggle__track {
+  background-color: var(--text-primary);
+  box-shadow: none;
+}
+
+.toggle:hover .toggle__input:checked:not(:disabled) + .toggle__track {
+  background-color: var(--text-white);
+  box-shadow: none;
+}
+
+.toggle__input:checked + .toggle__track .toggle__thumb {
+  background-color: var(--bg-deep);
+  transform: translateX(16px);
+}
+
+/* Tactile pill stretch on press */
+.toggle:active .toggle__input:not(:disabled) + .toggle__track .toggle__thumb {
+  width: 26px;
+}
+
+.toggle:active .toggle__input:checked:not(:disabled) + .toggle__track .toggle__thumb {
+  transform: translateX(12px);
+}
+
+.toggle__input:focus-visible + .toggle__track {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+
+.toggle--error .toggle__track {
+  box-shadow: inset 0 0 0 1px var(--status-error-border);
+}
+
+.toggle__label {
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.toggle__error {
+  display: block;
+  color: var(--status-error);
+  font-size: 12px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toggle__track,
+  .toggle__thumb {
+    transition: none;
+  }
+}

@@ -22,7 +22,6 @@ import { ASSISTANT_VARIANTS, getPlanFeaturesForUser, getPlanTier } from '@common
 import logo from '../../assets/logo.svg';
 import { AppBanner, ProfileCard, Button, ConfirmDialog, ControlDisabledNotice, ErrorBoundary, KeyboardShortcutsDialog, useBulkSelection } from '../../components/common';
 import { useAssistantState } from '../../components/assistant/useAssistantState';
-import { NotificationToastStack } from '../../components/notifications';
 import { AssistantMemoriesLoadingStatus, AssistantMemoriesSkeleton } from '../../components/assistant/AssistantMemoriesSkeleton';
 import type { AssistantChatAction, AssistantRunActivity } from '../../components/assistant/types';
 import { DndContext, DragOverlay, closestCenter } from '@dnd-kit/core';
@@ -157,7 +156,7 @@ export const DashboardPage = () => {
     setActiveSuspension,
     setAccounts,
   } = useDashboardUser();
-  const { showToast } = useToast();
+  const { showToast, showNotification, clearNotifications } = useToast();
   const [existingAppeal, setExistingAppeal] = useState<Appeal | null>(null);
   const [appealText, setAppealText] = useState('');
   const [isSubmittingAppeal, setIsSubmittingAppeal] = useState(false);
@@ -293,7 +292,6 @@ export const DashboardPage = () => {
     },
     [queryClient],
   );
-  const [notificationToasts, setNotificationToasts] = useState<RealtimeNotification[]>([]);
   const [inviteError, setInviteError] = useState<string | null>(null);
   const [dismissedInviteError, setDismissedInviteError] = useState<string | null>(null);
   const [inviteRetry, setInviteRetry] = useState(0);
@@ -316,13 +314,8 @@ export const DashboardPage = () => {
   const [punishmentToRemove, setPunishmentToRemove] = useState<{ id: string; label: string } | null>(null);
   const [appealToDelete, setAppealToDelete] = useState<{ id: string; label: string } | null>(null);
 
-  const dismissNotificationToast = useCallback((id: string) => {
-    setNotificationToasts((current) => current.filter((notification) => notification.id !== id));
-  }, []);
-
   const openNotificationToast = useCallback(
     (notification: RealtimeNotification) => {
-      dismissNotificationToast(notification.id);
       if (!notification.id.startsWith('policy-')) {
         void api.notifications
           .markRead(notification.id)
@@ -334,7 +327,7 @@ export const DashboardPage = () => {
       }
       navigate('/dashboard/notifications');
     },
-    [dismissNotificationToast, navigate, queryClient, setUnreadNotifications],
+    [navigate, queryClient, setUnreadNotifications],
   );
 
   useEffect(() => {
@@ -374,16 +367,14 @@ export const DashboardPage = () => {
   const unreadPollUserId = user?.uuid;
   useEffect(() => {
     if (!unreadPollUserId) {
-      setNotificationToasts([]);
+      clearNotifications();
       return;
     }
 
     const release = realtimeStream.retain();
     const unsubNotification = realtimeStream.onNotification((notification) => {
       setUnreadNotifications((count) => count + 1);
-      setNotificationToasts((current) =>
-        [notification, ...current.filter((item) => item.id !== notification.id)].slice(0, 4),
-      );
+      showNotification(notification, openNotificationToast);
     });
     const unsubPolicy = realtimeStream.onPolicyPublished((event) => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.bootstrap() });
@@ -398,9 +389,7 @@ export const DashboardPage = () => {
           link: '/policies/refunds',
           createdAt: event.publishedAt,
         };
-        setNotificationToasts((current) =>
-          [toast, ...current.filter((item) => item.id !== toast.id)].slice(0, 4),
-        );
+        showNotification(toast, openNotificationToast);
       }
     });
     const unsubFeatureFlags = realtimeStream.onFeatureFlagsUpdated((event) => {
@@ -470,7 +459,7 @@ export const DashboardPage = () => {
       unsubDataUpdated();
       release();
     };
-  }, [unreadPollUserId, setUnreadNotifications, queryClient]);
+  }, [unreadPollUserId, setUnreadNotifications, queryClient, showNotification, clearNotifications, openNotificationToast]);
 
 
 
@@ -1904,11 +1893,6 @@ export const DashboardPage = () => {
         isOpen={isKeyboardShortcutsOpen}
         onClose={() => setIsKeyboardShortcutsOpen(false)}
         sendShortcut={assistantSendShortcut}
-      />
-      <NotificationToastStack
-        notifications={notificationToasts}
-        onDismiss={dismissNotificationToast}
-        onOpen={openNotificationToast}
       />
     </div>
   );

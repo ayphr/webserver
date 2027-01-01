@@ -2,7 +2,7 @@ import { SkeletonRows } from '../common/Skeleton';
 import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../lib/api';
-import { BulkActionBar, Button, Checkbox, ConfirmDialog, Input, Modal, Select, Tooltip, useBulkSelection } from '../common';
+import { BulkActionBar, Button, Checkbox, ConfirmDialog, Input, Modal, Select, Toggle, Tooltip, useBulkSelection } from '../common';
 import {
   IconPlugConnected,
   IconBrandDiscord,
@@ -518,8 +518,7 @@ export function IntegrationsPanel({ isManager = false }: { isManager?: boolean }
                         </Button>
                       )}
                       <Tooltip content={isManager ? 'Enabled' : 'Manager only'}>
-                        <Checkbox
-                          label=""
+                        <Toggle
                           checked={item.enabled}
                           disabled={!isManager}
                           aria-label={`${item.name} enabled`}

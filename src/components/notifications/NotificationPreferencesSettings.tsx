@@ -15,7 +15,7 @@ import {
   isPushSubscribed,
   isPushSupported,
 } from '../../lib/push';
-import { Button, Checkbox } from '../common';
+import { Button, Toggle } from '../common';
 import '../settings/SettingsPanel.css';
 import './NotificationsPanel.css';
 
@@ -145,7 +145,7 @@ export function NotificationPreferencesSettings() {
             <span className="settings__option-description">Show notifications inside Ayphr.</span>
           </div>
           <div className="settings__option-control">
-            <Checkbox
+            <Toggle
               checked={preferences.inApp}
               disabled={isSaving}
               aria-label="In-app notifications"
@@ -161,7 +161,7 @@ export function NotificationPreferencesSettings() {
             <span className="settings__option-description">Receive notification emails for enabled types.</span>
           </div>
           <div className="settings__option-control">
-            <Checkbox
+            <Toggle
               checked={preferences.email}
               disabled={isSaving}
               aria-label="Email notifications"
@@ -181,7 +181,7 @@ export function NotificationPreferencesSettings() {
             </span>
           </div>
           <div className="settings__option-control">
-            <Checkbox
+            <Toggle
               checked={preferences.push}
               disabled={Boolean(pushUnavailableReason) || isSaving}
               aria-label="Browser push"
@@ -202,7 +202,7 @@ export function NotificationPreferencesSettings() {
       )}
 
       <h4 className="settings__section-title notification-preferences-settings__subheading">Notification types</h4>
-      <p className="settings__section-description">Uncheck a type to mute it across all enabled channels.</p>
+      <p className="settings__section-description">Turn off a type to mute it across all enabled channels.</p>
 
       <div className="settings__options">
         {CONFIGURABLE_NOTIFICATION_TYPES.map((type) => (
@@ -212,7 +212,7 @@ export function NotificationPreferencesSettings() {
               <span className="settings__option-description">{NOTIFICATION_TYPE_DESCRIPTIONS[type]}</span>
             </div>
             <div className="settings__option-control">
-              <Checkbox
+              <Toggle
                 checked={preferences.types[type] ?? true}
                 disabled={isSaving}
                 aria-label={NOTIFICATION_TYPE_LABELS[type]}

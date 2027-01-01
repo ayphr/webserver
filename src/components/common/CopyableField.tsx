@@ -35,11 +35,14 @@ export const CopyableField = ({ label, value }: CopyableFieldProps) => {
         </div>
         <button
           type="button"
-          className="copyable-field__copy"
+          className={`copyable-field__copy${copied ? ' copyable-field__copy--copied' : ''}`}
           onClick={() => void handleCopy()}
-          aria-label="Copy"
+          aria-label={copied ? 'Copied' : 'Copy'}
         >
-          {copied ? <IconCheck size={18} aria-hidden="true" /> : <IconCopy size={18} aria-hidden="true" />}
+          <span className="copyable-field__icon" aria-hidden="true">
+            <IconCopy size={18} className="copyable-field__icon-copy" />
+            <IconCheck size={18} className="copyable-field__icon-check" />
+          </span>
         </button>
       </div>
     </div>

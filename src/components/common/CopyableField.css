@@ -51,11 +51,16 @@
   color: var(--text-dim);
   cursor: pointer;
   opacity: 0;
-  transition: opacity var(--motion-snappy) ease, color var(--motion-snappy) ease, background var(--motion-snappy) ease;
+  transition:
+    opacity var(--motion-snappy) var(--ease-out-expo),
+    color var(--motion-snappy) var(--ease-out-expo),
+    background-color var(--motion-snappy) var(--ease-out-expo),
+    transform var(--motion-press) var(--ease-spring);
 }
 
 .copyable-field__control:hover .copyable-field__copy,
-.copyable-field__copy:focus-visible {
+.copyable-field__copy:focus-visible,
+.copyable-field__copy--copied {
   opacity: 1;
 }
 
@@ -70,7 +75,61 @@
   background: var(--surface-overlay-strong);
 }
 
+.copyable-field__copy:active {
+  transform: scale(0.9);
+}
+
+.copyable-field__copy--copied {
+  color: var(--status-success, var(--text-primary));
+}
+
 .copyable-field__copy:focus-visible {
   outline: 2px solid var(--border-outline-strong);
   outline-offset: 1px;
+}
+
+.copyable-field__icon {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+}
+
+.copyable-field__icon-copy,
+.copyable-field__icon-check {
+  position: absolute;
+  inset: 0;
+  transition:
+    opacity var(--motion-fast) var(--ease-out-expo),
+    transform 240ms var(--ease-spring);
+}
+
+.copyable-field__icon-copy {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.copyable-field__icon-check {
+  opacity: 0;
+  transform: scale(0.6);
+}
+
+.copyable-field__copy--copied .copyable-field__icon-copy {
+  opacity: 0;
+  transform: scale(0.6);
+}
+
+.copyable-field__copy--copied .copyable-field__icon-check {
+  opacity: 1;
+  transform: scale(1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .copyable-field__copy,
+  .copyable-field__icon-copy,
+  .copyable-field__icon-check {
+    transition: none;
+  }
 }

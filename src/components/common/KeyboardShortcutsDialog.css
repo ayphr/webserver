@@ -17,7 +17,11 @@
   color: var(--text-primary);
   font: inherit;
   font-size: 14px;
-  transition: border-color var(--motion-fast) var(--ease-out-expo), background-color var(--motion-fast) var(--ease-out-expo);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+  transition:
+    border-color var(--motion-fast) var(--ease-out-expo),
+    background-color var(--motion-fast) var(--ease-out-expo),
+    box-shadow var(--motion-fast) var(--ease-out-expo);
 }
 
 .keyboard-shortcuts__search::placeholder {
@@ -28,6 +32,9 @@
   background: var(--bg-card-hover);
   border-color: var(--border-focus);
   outline: none;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.04),
+    0 0 0 3px rgba(255, 255, 255, 0.09);
 }
 
 .keyboard-shortcuts__hint {
@@ -51,6 +58,10 @@
   font-family: var(--font-family-mono);
   font-size: 11px;
   line-height: 1;
+  box-shadow:
+    inset 0 -1px 0 rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 1px 2px rgba(0, 0, 0, 0.35);
 }
 
 .keyboard-shortcuts__groups {

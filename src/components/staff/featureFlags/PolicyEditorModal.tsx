@@ -9,7 +9,7 @@ import type {
   RolloutStrategy,
   StaffFeatureFlagsPayload,
 } from '@common';
-import { Button, Input, Modal, Select, Tooltip, createTabKeyDownHandler, type SelectOption } from '../../common';
+import { Button, Input, Modal, Select, Toggle, Tooltip, createTabKeyDownHandler, type SelectOption } from '../../common';
 import { FlagValueControl } from './FlagValueControl';
 import { StrategyEditor } from './StrategyEditor';
 
@@ -91,16 +91,11 @@ export function PolicyEditorModal({
           <div className="ff-field">
             <span className="input-label">Enabled</span>
             <div className="ff-switch-row">
-              <button
-                type="button"
-                role="switch"
-                aria-checked={policyEnabled}
+              <Toggle
+                checked={policyEnabled}
                 aria-label="Enable policy"
-                className={`ff-switch${policyEnabled ? ' ff-switch--checked' : ''}`}
-                onClick={() => onPolicyEnabledChange((v) => !v)}
-              >
-                <span className="ff-switch__thumb" />
-              </button>
+                onChange={() => onPolicyEnabledChange((v) => !v)}
+              />
             </div>
           </div>
         </div>

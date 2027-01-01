@@ -9,7 +9,7 @@
   align-items: center;
   justify-content: center;
   z-index: var(--z-modal-backdrop);
-  backdrop-filter: blur(4px);
+  backdrop-filter: blur(8px);
   overscroll-behavior: contain;
   animation: ayphr-modal-fade-in var(--motion-base) var(--ease-out-expo) both;
 }
@@ -23,13 +23,15 @@
   background-color: var(--bg-base);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-lg);
-  box-shadow: var(--modal-shadow);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    var(--modal-shadow);
   max-height: 90vh;
   overflow-y: auto;
   overscroll-behavior: contain;
   display: flex;
   flex-direction: column;
-  animation: ayphr-modal-slide-up var(--motion-base) var(--ease-out-soft) both;
+  animation: ayphr-modal-slide-up var(--motion-base) var(--ease-spring-snappy) both;
   z-index: var(--z-modal);
 }
 
@@ -83,13 +85,18 @@
   justify-content: center;
   transition:
     color var(--motion-fast) var(--ease-out-expo),
-    background-color var(--motion-fast) var(--ease-out-expo);
+    background-color var(--motion-fast) var(--ease-out-expo),
+    transform var(--motion-press) var(--ease-out-expo);
   width: 36px;
   height: 36px;
 
   &:hover {
     color: var(--text-primary);
     background-color: var(--bg-input-off);
+  }
+
+  &:active {
+    transform: scale(0.92);
   }
 
   &:focus-visible {
@@ -133,4 +140,15 @@
   border-top: 1px solid var(--border-hairline);
   flex-shrink: 0;
   align-items: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .modal-backdrop,
+  .modal-backdrop--closing,
+  .modal,
+  .modal--closing,
+  .modal__close {
+    animation: none;
+    transition: none;
+  }
 }

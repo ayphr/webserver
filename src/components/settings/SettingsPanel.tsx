@@ -1,5 +1,5 @@
 import { useId, useState } from 'react';
-import { Button, Checkbox, ConfirmDialog, createTabKeyDownHandler, Input, Select } from '../common';
+import { Button, ConfirmDialog, createTabKeyDownHandler, Input, Select, Toggle } from '../common';
 import type { ButtonSettingsOption, SettingsSection } from '../../lib/settings';
 import '../common/Tabs.css';
 import './SettingsPanel.css';
@@ -98,7 +98,7 @@ export const SettingsPanel = ({ sections, defaultTab, onTabChange }: SettingsPan
       }
       case 'checkbox':
         return (
-          <Checkbox
+          <Toggle
             checked={option.checked}
             disabled={option.disabled}
             aria-label={option.title ?? 'Toggle setting'}

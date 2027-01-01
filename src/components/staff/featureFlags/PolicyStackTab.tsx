@@ -11,7 +11,7 @@ import {
   type FeatureFlagPolicy,
   type RolloutStrategyMetadata,
 } from '@common';
-import { Button, Tooltip } from '../../common';
+import { Button, Toggle, Tooltip } from '../../common';
 import { formatStrategySummary } from './flagUiUtils';
 
 export function PolicyStackTab({
@@ -81,16 +81,11 @@ export function PolicyStackTab({
                     </Tooltip>
                   </span>
                 )}
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={policy.enabled}
+                <Toggle
+                  checked={policy.enabled}
                   aria-label={`${policy.enabled ? 'Disable' : 'Enable'} ${policy.name}`}
-                  className={`ff-switch${policy.enabled ? ' ff-switch--checked' : ''}`}
-                  onClick={() => onToggleEnabled(policy)}
-                >
-                  <span className="ff-switch__thumb" />
-                </button>
+                  onChange={() => onToggleEnabled(policy)}
+                />
                 <Tooltip content="Move up">
                   <button type="button" className="ff-icon-btn" disabled={idx === 0} aria-label="Move up" onClick={() => onMovePolicy(idx, 'up')}>
                     <IconArrowUp size={16} strokeWidth={1.5} />

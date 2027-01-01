@@ -9,8 +9,9 @@
   left: 0;
   top: 0;
   z-index: var(--z-tooltip);
-  padding: 0.4rem 0.6rem;
-  background: var(--bg-elevated);
+  padding: 0.4rem 0.65rem;
+  background: color-mix(in srgb, var(--bg-elevated) 92%, transparent);
+  backdrop-filter: blur(10px);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   color: var(--text-primary);
@@ -19,16 +20,26 @@
   line-height: 1.25;
   white-space: nowrap;
   pointer-events: none;
-  box-shadow: var(--container-shadow);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    var(--container-shadow);
   opacity: 0;
   visibility: hidden;
-  transform: translate(-50%, 0);
-  transition: opacity var(--motion-press) ease;
+  transform: translate(-50%, 3px) scale(0.95);
+  transition:
+    opacity var(--motion-fast) var(--ease-out-expo),
+    transform var(--motion-snappy) var(--ease-spring-snappy),
+    visibility var(--motion-fast) var(--ease-out-expo);
+}
+
+.ayphr-tooltip[data-placement='bottom'] {
+  transform: translate(-50%, -3px) scale(0.95);
 }
 
 .ayphr-tooltip--visible {
   opacity: 1;
   visibility: visible;
+  transform: translate(-50%, 0) scale(1);
 }
 
 .ayphr-tooltip::after {
@@ -38,13 +49,24 @@
   width: 0.5rem;
   height: 0.5rem;
   background: var(--bg-elevated);
+  border: 1px solid transparent;
   transform: translateX(-50%) rotate(45deg);
 }
 
 .ayphr-tooltip[data-placement='top']::after {
   top: calc(100% - 0.25rem);
+  border-right-color: var(--border);
+  border-bottom-color: var(--border);
 }
 
 .ayphr-tooltip[data-placement='bottom']::after {
   bottom: calc(100% - 0.25rem);
+  border-left-color: var(--border);
+  border-top-color: var(--border);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ayphr-tooltip {
+    transition: none;
+  }
 }

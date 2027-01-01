@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { FeatureFlagDefinition, FeatureFlagValue } from '@common';
-import { Input, Select } from '../../common';
+import { Input, Select, Toggle } from '../../common';
 
 export function FlagValueControl({
   def,
@@ -16,16 +16,11 @@ export function FlagValueControl({
   if (def.valueType === 'boolean') {
     const checked = Boolean(value);
     return (
-      <button
-        type="button"
-        role="switch"
-        aria-checked={checked}
+      <Toggle
+        checked={checked}
         aria-label={def.title}
-        className={`ff-switch${checked ? ' ff-switch--checked' : ''}`}
-        onClick={() => onChange(!checked)}
-      >
-        <span className="ff-switch__thumb" />
-      </button>
+        onChange={(e) => onChange(e.target.checked)}
+      />
     );
   }
   if (def.valueType === 'number') {

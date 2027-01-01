@@ -44,7 +44,19 @@
   transition:
     background-color var(--motion-fast) var(--ease-out-expo),
     border-color var(--motion-fast) var(--ease-out-expo),
-    color var(--motion-fast) var(--ease-out-expo);
+    color var(--motion-fast) var(--ease-out-expo),
+    transform var(--motion-base) var(--ease-spring);
+}
+
+.checkbox__box svg {
+  transform: scale(0.75);
+  transition: transform 220ms var(--ease-spring);
+}
+
+.checkbox__box svg path {
+  stroke-dasharray: 24;
+  stroke-dashoffset: 24;
+  transition: stroke-dashoffset 220ms var(--ease-out-expo) 40ms;
 }
 
 .checkbox:not(:has(.checkbox__label)),
@@ -62,10 +74,35 @@
   background-color: var(--bg-input-hover);
 }
 
+.checkbox:active .checkbox__input:not(:disabled) + .checkbox__box {
+  transform: scale(0.9);
+}
+
 .checkbox__input:checked + .checkbox__box {
   background-color: var(--text-primary);
   border-color: var(--text-primary);
   color: var(--bg-deep);
+  animation: checkbox-pop 280ms var(--ease-spring);
+}
+
+.checkbox__input:checked + .checkbox__box svg {
+  transform: scale(1);
+}
+
+.checkbox__input:checked + .checkbox__box svg path {
+  stroke-dashoffset: 0;
+}
+
+@keyframes checkbox-pop {
+  0% {
+    transform: scale(0.9);
+  }
+  55% {
+    transform: scale(1.08);
+  }
+  100% {
+    transform: scale(1);
+  }
 }
 
 .checkbox__input:focus-visible + .checkbox__box {
@@ -104,4 +141,13 @@
   color: var(--status-error);
   font-size: 12px;
   padding-left: 1.6rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .checkbox__box,
+  .checkbox__box svg,
+  .checkbox__box svg path {
+    transition: none;
+    animation: none;
+  }
 }

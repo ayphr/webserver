@@ -8,8 +8,10 @@
   padding: 8px 12px 8px 16px;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-card);
-  background: var(--bg-card);
-  animation: ayphr-disclosure-in var(--motion-fast) var(--ease-out-expo) both;
+  background: color-mix(in srgb, var(--bg-card) 90%, transparent);
+  backdrop-filter: blur(12px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  animation: ayphr-disclosure-in var(--motion-fast) var(--ease-spring-snappy) both;
 }
 
 .bulk-action-bar__left {
@@ -68,13 +70,18 @@
   transition:
     color 150ms var(--ease-out-expo),
     background-color 150ms var(--ease-out-expo),
-    border-color 150ms var(--ease-out-expo);
+    border-color 150ms var(--ease-out-expo),
+    transform var(--motion-press) var(--ease-out-expo);
 }
 
 .bulk-action-bar__clear:hover:not(:disabled) {
   color: var(--text-primary);
   background: var(--bg-card-hover);
   border-color: var(--border-hover);
+}
+
+.bulk-action-bar__clear:active:not(:disabled) {
+  transform: scale(0.96);
 }
 
 .bulk-action-bar__clear:focus-visible {

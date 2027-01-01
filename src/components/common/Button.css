@@ -1,4 +1,5 @@
 .button {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -12,6 +13,7 @@
     border-color var(--motion-fast) var(--ease-out-expo),
     color var(--motion-fast) var(--ease-out-expo),
     opacity var(--motion-fast) var(--ease-out-expo),
+    box-shadow var(--motion-fast) var(--ease-out-expo),
     transform var(--motion-press) var(--ease-out-expo);
   white-space: nowrap;
   font-family: var(--font-family-base);
@@ -19,6 +21,7 @@
   line-height: 1.25;
   background-color: var(--bg-popover);
   color: var(--text-primary);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
   padding: 8px 16px;
   min-height: 36px;
   text-decoration: none;
@@ -29,7 +32,7 @@
   }
 
   &:active:not(:disabled) {
-    transform: scale(0.985);
+    transform: scale(0.98);
   }
 
   &:disabled {
@@ -43,11 +46,25 @@
   }
 }
 
+.button__content {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: opacity var(--motion-fast) var(--ease-out-expo), transform var(--motion-fast) var(--ease-out-expo);
+}
+
+.button--loading .button__content {
+  opacity: 0;
+  transform: scale(0.96);
+}
+
 /* Variants */
 .button--primary {
   background-color: var(--text-primary);
   border-color: var(--text-primary);
   color: var(--bg-deep);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4);
 
   &:hover:not(:disabled) {
     background-color: var(--text-white);
@@ -59,6 +76,7 @@
   background-color: transparent;
   border-color: var(--border);
   color: var(--text-tertiary);
+  box-shadow: none;
 
   &:hover:not(:disabled) {
     background-color: var(--surface-overlay-soft);
@@ -72,6 +90,7 @@
   border-color: var(--status-error-border);
   color: var(--text-danger);
   font-weight: 500;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
 
   &:hover:not(:disabled) {
     background-color: var(--status-error-border-subtle);
@@ -89,13 +108,20 @@
   .button:active:not(:disabled) {
     transform: none;
   }
+
+  .button__content {
+    transition: none;
+  }
 }
 
 /* Loader */
 .button__loader {
+  position: absolute;
+  inset: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  animation: ayphr-fade-in var(--motion-fast) var(--ease-out-expo) both;
 }
 
 .button__loader-spinner {

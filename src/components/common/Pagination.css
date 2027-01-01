@@ -10,5 +10,6 @@
   min-width: 6rem;
   color: var(--text-muted);
   font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
   text-align: center;
 }

@@ -3,6 +3,7 @@
   height: 6px;
   border-radius: var(--radius-full);
   background: var(--bg-input-off);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
   overflow: hidden;
   position: relative;
 }
@@ -11,7 +12,7 @@
   height: 100%;
   border-radius: var(--radius-full);
   background: var(--text-primary);
-  transition: width var(--motion-slow) ease;
+  transition: width var(--motion-slow) var(--ease-out-expo);
 }
 
 .progress-bar__label {
@@ -19,5 +20,12 @@
   right: 0;
   top: -1.2em;
   font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
   color: var(--text-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .progress-bar__fill {
+    transition: none;
+  }
 }

@@ -9,6 +9,7 @@ export { Select, type SelectProps, type SelectOption } from './Select';
 export { AssistantDropdown, type AssistantDropdownProps } from './AssistantDropdown';
 export type { AssistantSendShortcut } from '@common';
 export { Checkbox, type CheckboxProps } from './Checkbox';
+export { Toggle, type ToggleProps } from './Toggle';
 export { Modal, type ModalProps } from './Modal';
 export { KeyboardShortcutsDialog } from './KeyboardShortcutsDialog';
 export { DnsChallengeModal, type DnsChallengeModalProps } from './DnsChallengeModal';
