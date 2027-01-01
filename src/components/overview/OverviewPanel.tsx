@@ -249,7 +249,7 @@ export const OverviewPanel = ({ credits, onNavigate, onDeviceNavigate }: Props) 
           </p>
           <button
             type="button"
-            className="ov-overview__alert-link"
+            className="ov-overview__alert-link sq-pill"
             onClick={() => onNavigate('devices')}
           >
             View devices
