@@ -1107,6 +1107,9 @@ export const Sidebar: React.FC<Props> = ({
             aria-label={accountTooltip}
           >
             <UsernameDisplay username={username} badges={badges} country={country ?? undefined} avatarUrl={avatarUrl} avatarSize={26} />
+            <span className="n-sidebar__accountAvatarChevron" aria-hidden="true">
+              <IconChevronDown size={16} strokeWidth={1.5} className={isAccountMenuOpen ? 'is-open' : ''} />
+            </span>
             <span className={`n-sidebar__accountChevron ${isAccountMenuOpen ? 'is-open' : ''}`} aria-hidden="true">
               <IconChevronDown size={16} strokeWidth={1.5} />
             </span>

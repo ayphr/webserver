@@ -1,4 +1,4 @@
-import { cloneElement, isValidElement } from 'react';
+import { cloneElement, isValidElement, useEffect } from 'react';
 import type { FocusEvent, MouseEvent, ReactElement, ReactNode } from 'react';
 import { useTooltip } from '../../context';
 import '../../context/Tooltip.css';
@@ -14,6 +14,10 @@ const TOOLTIP_ID = 'ayphr-tooltip';
 
 export const Tooltip = ({ content, children, disabled = false }: TooltipProps) => {
   const { showTooltip, hideTooltip } = useTooltip();
+
+  useEffect(() => {
+    if (disabled) hideTooltip();
+  }, [disabled, hideTooltip]);
 
   const handleMouseEnter = (event: MouseEvent<HTMLElement>) => {
     if (disabled) return;
@@ -41,6 +45,7 @@ export const Tooltip = ({ content, children, disabled = false }: TooltipProps) =
       className="ayphr-tooltip-target"
       onMouseEnter={handleMouseEnter}
       onMouseLeave={disabled ? undefined : hideTooltip}
+      onPointerDown={disabled ? undefined : hideTooltip}
       onFocus={handleFocus}
       onBlur={disabled ? undefined : hideTooltip}
     >

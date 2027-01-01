@@ -3,8 +3,10 @@ import type { ReactNode } from 'react';
 import { TooltipContext, type TooltipOptions } from './TooltipContext';
 import './Tooltip.css';
 
-const GAP = 10;
+const GAP = 8;
 const VIEWPORT_MARGIN = 8;
+const TOOLTIP_DELAY = 320;
+const WARM_WINDOW_MS = 260;
 
 interface TooltipState {
   content: ReactNode;
@@ -21,31 +23,55 @@ interface TooltipPlacement {
 export const TooltipProvider = ({ children }: { children: ReactNode }) => {
   const [tooltip, setTooltip] = useState<TooltipState | null>(null);
   const [placement, setPlacement] = useState<TooltipPlacement | null>(null);
+  const [isVisible, setIsVisible] = useState(false);
   const tooltipRef = useRef<HTMLDivElement | null>(null);
   const showTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const hideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastClosedAtRef = useRef<number>(0);
 
-  const TOOLTIP_DELAY = 400;
-
-  const clearShowTimer = useCallback(() => {
+  const clearTimers = useCallback(() => {
     if (showTimerRef.current) {
       clearTimeout(showTimerRef.current);
       showTimerRef.current = null;
     }
+    if (hideTimerRef.current) {
+      clearTimeout(hideTimerRef.current);
+      hideTimerRef.current = null;
+    }
   }, []);
 
   const hideTooltip = useCallback(() => {
-    clearShowTimer();
-    setTooltip(null);
-    setPlacement(null);
-  }, [clearShowTimer]);
+    clearTimers();
+    setIsVisible((prev) => {
+      if (prev) lastClosedAtRef.current = Date.now();
+      return false;
+    });
+    hideTimerRef.current = setTimeout(() => {
+      setTooltip(null);
+      setPlacement(null);
+      hideTimerRef.current = null;
+    }, 120);
+  }, [clearTimers]);
 
   const showTooltip = useCallback(({ content, anchor, anchorElement }: TooltipOptions) => {
-    clearShowTimer();
-    showTimerRef.current = setTimeout(() => {
+    clearTimers();
+    const isWarm = isVisible || (Date.now() - lastClosedAtRef.current < WARM_WINDOW_MS);
+    const delay = isWarm ? 0 : TOOLTIP_DELAY;
+
+    const reveal = () => {
       setTooltip({ content, anchor, anchorElement });
       setPlacement(null);
-    }, TOOLTIP_DELAY);
-  }, [clearShowTimer]);
+    };
+
+    if (delay === 0) {
+      reveal();
+    } else {
+      showTimerRef.current = setTimeout(() => {
+        reveal();
+        showTimerRef.current = null;
+      }, delay);
+    }
+  }, [clearTimers, isVisible]);
 
   useLayoutEffect(() => {
     if (!tooltip || placement || !tooltipRef.current) return;
@@ -69,11 +95,12 @@ export const TooltipProvider = ({ children }: { children: ReactNode }) => {
       top: placedTop,
       placement: placeAbove ? 'top' : 'bottom',
     });
+    setIsVisible(true);
   }, [tooltip, placement]);
 
   useEffect(() => {
-    return () => clearShowTimer();
-  }, [clearShowTimer]);
+    return () => clearTimers();
+  }, [clearTimers]);
 
   useEffect(() => {
     if (!tooltip) return;
@@ -91,7 +118,6 @@ export const TooltipProvider = ({ children }: { children: ReactNode }) => {
     if (tooltip.anchorElement) {
       const anchor = tooltip.anchorElement;
       if (!anchor.isConnected) {
-         
         hideTooltip();
       } else {
         observer = new MutationObserver(() => {
@@ -124,7 +150,7 @@ export const TooltipProvider = ({ children }: { children: ReactNode }) => {
       <div
         ref={tooltipRef}
         id="ayphr-tooltip"
-        className={`ayphr-tooltip${placement ? ' ayphr-tooltip--visible' : ''}`}
+        className={`ayphr-tooltip${isVisible && placement ? ' ayphr-tooltip--visible' : ''}`}
         data-placement={placement?.placement}
         style={placement ? { left: placement.left, top: placement.top } : undefined}
         role="tooltip"

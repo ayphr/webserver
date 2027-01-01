@@ -156,14 +156,12 @@
     transform var(--motion-fast) var(--ease-spring-snappy);
 }
 
-.n-sidebar--collapsed:hover .n-sidebar__logo,
 .n-sidebar__brand--expand:hover .n-sidebar__logo,
 .n-sidebar__brand--expand:focus-visible .n-sidebar__logo {
   opacity: 0;
   transform: scale(0.86);
 }
 
-.n-sidebar--collapsed:hover .n-sidebar__expand-icon,
 .n-sidebar__brand--expand:hover .n-sidebar__expand-icon,
 .n-sidebar__brand--expand:focus-visible .n-sidebar__expand-icon {
   opacity: 1;
@@ -881,6 +879,7 @@
 
 .n-sidebar__accountButton {
   --sq-r: 9px;
+  position: relative;
   background: transparent;
   border: 0;
   padding: 6px;
@@ -916,6 +915,48 @@
 
 .n-sidebar__accountButton .username-display > :first-child {
   flex-shrink: 0;
+  transform: scale(1);
+  transition:
+    opacity var(--motion-fast) var(--sidebar-ease),
+    transform var(--motion-fast) var(--ease-spring-snappy);
+}
+
+.n-sidebar__accountAvatarChevron {
+  position: absolute;
+  left: 6px;
+  top: 50%;
+  width: 26px;
+  height: 26px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-primary);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-50%) scale(0.86);
+  transition:
+    opacity var(--motion-fast) var(--sidebar-ease),
+    transform var(--motion-fast) var(--ease-spring-snappy);
+}
+
+.n-sidebar__accountAvatarChevron svg {
+  transition: transform var(--motion-base) var(--ease-spring-snappy);
+}
+
+.n-sidebar__accountAvatarChevron svg.is-open {
+  transform: rotate(180deg);
+}
+
+.n-sidebar--collapsed .n-sidebar__accountButton:hover .username-display > :first-child,
+.n-sidebar--collapsed .n-sidebar__accountButton:focus-visible .username-display > :first-child {
+  opacity: 0;
+  transform: scale(0.86);
+}
+
+.n-sidebar--collapsed .n-sidebar__accountButton:hover .n-sidebar__accountAvatarChevron,
+.n-sidebar--collapsed .n-sidebar__accountButton:focus-visible .n-sidebar__accountAvatarChevron {
+  opacity: 1;
+  transform: translateY(-50%) scale(1);
 }
 
 .n-sidebar__accountButton .username-display__username,
@@ -992,7 +1033,7 @@
 
 .n-sidebar__accountDisplay .n-sidebar__accountMenu {
   --sq-r: 12px;
-  --sq-bg: color-mix(in srgb, var(--bg-surface) 84%, transparent);
+  --sq-bg: var(--bg-surface);
   --sq-border-color: rgba(237, 237, 237, 0.12);
   position: absolute;
   bottom: calc(100% + 8px);
@@ -1004,8 +1045,6 @@
   display: flex;
   flex-direction: column;
   gap: 0;
-  backdrop-filter: blur(14px) saturate(1.15);
-  -webkit-backdrop-filter: blur(14px) saturate(1.15);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), var(--modal-shadow);
   transform-origin: bottom center;
   animation: ayphr-account-menu-in 210ms var(--ease-spring-snappy) both;
@@ -1206,7 +1245,7 @@
 
 .n-sidebar__accountMenu .n-sidebar__accountSubmenu--floating {
   --sq-r: 11px;
-  --sq-bg: color-mix(in srgb, var(--bg-input) 86%, transparent);
+  --sq-bg: var(--bg-input);
   --sq-border-color: rgba(237, 237, 237, 0.12);
   position: absolute;
   left: calc(100% + 8px);
@@ -1216,8 +1255,6 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
-  backdrop-filter: blur(14px) saturate(1.15);
-  -webkit-backdrop-filter: blur(14px) saturate(1.15);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), var(--modal-shadow);
   z-index: var(--z-dropdown);
   transform-origin: bottom left;
@@ -1476,6 +1513,9 @@
   .n-sidebar__accountButton .username-display__username,
   .n-sidebar__accountButton .username-display__icons,
   .n-sidebar__accountButton .username-display__flag,
+  .n-sidebar__accountButton .username-display > :first-child,
+  .n-sidebar__accountAvatarChevron,
+  .n-sidebar__accountAvatarChevron svg,
   .n-sidebar__accountChevron,
   .n-sidebar__accountMenuItem,
   .n-sidebar__accountMenuItem > svg:first-child,
