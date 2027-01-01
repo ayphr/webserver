@@ -22,6 +22,7 @@
   display: flex;
   padding: 32px 24px;
   overflow-y: auto;
+  scrollbar-gutter: stable;
   background: var(--bg-deep);
 }
 
@@ -95,37 +96,21 @@
 
 .dashboard-panel {
   width: 100%;
-  max-width: 640px;
-  margin: auto;
+  max-width: 1200px;
+  margin: 0 auto;
   display: flex;
   flex-direction: column;
   gap: 1.5rem;
 }
 
-.dashboard-panel--wide {
-  max-width: 800px;
-}
-
-.dashboard-panel--full {
-  max-width: 1200px;
-}
-
-.dashboard-panel--overview {
-  max-width: 1240px;
-  margin: auto;
-}
-
-.dashboard-panel--devices {
-  max-width: 800px;
-  transition: max-width 0.5s var(--ease-out-expo);
-}
-
-.dashboard-panel--devices-skeleton {
-  max-width: 1140px;
-}
-
+.dashboard-panel--wide,
+.dashboard-panel--full,
+.dashboard-panel--overview,
+.dashboard-panel--devices,
+.dashboard-panel--devices-skeleton,
 .dashboard-panel--devices:has(.devices--detail) {
-  max-width: 1140px;
+  max-width: 1200px;
+  margin: 0 auto;
 }
 
 .dashboard-panel__header {
