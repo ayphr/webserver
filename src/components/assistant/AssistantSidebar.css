@@ -25,7 +25,7 @@
 /* Rows fade in as folders open, chats appear and search results change. */
 .assistant-sidebar .assistant-sidebar__row,
 .assistant-sidebar .assistant-sidebar__no-results {
-  animation: assistant-sidebar-row-in var(--motion-snappy) ease both;
+  animation: assistant-sidebar-row-in var(--motion-snappy) var(--ease-out-expo) both;
 }
 
 @keyframes assistant-sidebar-row-in {
@@ -58,21 +58,29 @@
   height: 1rem;
   padding: 0;
   border: 0;
+  border-radius: var(--radius-xs);
   background-color: transparent;
   color: var(--text-muted);
   cursor: pointer;
-  animation: assistant-sidebar-row-in var(--motion-fast) ease both;
+  animation: assistant-sidebar-row-in var(--motion-fast) var(--ease-out-expo) both;
+  transition: color var(--motion-fast) var(--ease-out-expo);
 }
 
 .assistant-sidebar__search-clear:hover {
   color: var(--text-primary);
 }
 
+.assistant-sidebar__search-clear:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+
 .assistant-sidebar__search-count {
   flex: 0 0 auto;
   color: var(--text-dim);
   font-size: 0.72rem;
-  animation: assistant-sidebar-row-in var(--motion-fast) ease both;
+  font-variant-numeric: tabular-nums;
+  animation: assistant-sidebar-row-in var(--motion-fast) var(--ease-out-expo) both;
 }
 
 .assistant-sidebar__search-input::placeholder {
@@ -99,8 +107,8 @@
   background-color: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
-  box-shadow: var(--container-shadow);
-  animation: assistant-sidebar-row-in var(--motion-fast) ease both;
+  box-shadow: var(--container-shadow), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  animation: assistant-sidebar-row-in var(--motion-fast) var(--ease-out-expo) both;
 }
 
 .assistant-sidebar__menu-item {
@@ -110,7 +118,7 @@
   width: 100%;
   padding: 0.42rem 0.6rem;
   border: 0;
-  border-radius: var(--radius-sm, var(--radius-xs));
+  border-radius: var(--radius-sm);
   background: transparent;
   color: var(--text-primary);
   font-family: var(--font-family-base);
@@ -118,16 +126,23 @@
   font-weight: 500;
   text-align: left;
   cursor: pointer;
-  transition: background-color var(--motion-fast) ease, color var(--motion-fast) ease;
+  transition:
+    background-color var(--motion-fast) var(--ease-out-expo),
+    color var(--motion-fast) var(--ease-out-expo),
+    transform var(--motion-press) var(--ease-spring-snappy);
 }
 
 .assistant-sidebar__menu-item:hover {
   background-color: var(--bg-input-off);
 }
 
+.assistant-sidebar__menu-item:active {
+  transform: scale(0.98);
+}
+
 .assistant-sidebar__menu-item:focus-visible {
   background-color: var(--bg-input-off);
-  outline: 2px solid var(--border-outline-strong);
+  outline: 2px solid var(--border-focus);
   outline-offset: -2px;
 }
 
@@ -139,4 +154,19 @@
 .assistant-sidebar__menu-item--danger:focus-visible {
   background-color: rgba(239, 68, 68, 0.12);
   color: var(--status-error);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .assistant-sidebar .assistant-sidebar__row,
+  .assistant-sidebar .assistant-sidebar__no-results,
+  .assistant-sidebar__search-clear,
+  .assistant-sidebar__search-count,
+  .assistant-sidebar__menu {
+    animation: none;
+  }
+
+  .assistant-sidebar__search-clear,
+  .assistant-sidebar__menu-item {
+    transition: none;
+  }
 }

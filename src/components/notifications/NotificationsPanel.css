@@ -47,6 +47,7 @@
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
   background: var(--bg-card);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
   text-align: center;
   color: var(--text-tertiary);
 }
@@ -75,10 +76,29 @@
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-card);
   background: var(--bg-card);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
   color: var(--text-primary);
   text-align: left;
   cursor: pointer;
-  transition: background-color var(--motion-fast) var(--ease-out-expo), border-color var(--motion-fast) var(--ease-out-expo);
+  transition:
+    background-color var(--motion-fast) var(--ease-out-expo),
+    border-color var(--motion-fast) var(--ease-out-expo),
+    box-shadow var(--motion-fast) var(--ease-out-expo),
+    transform var(--motion-press) var(--ease-spring-snappy);
+}
+
+.notifications-panel__item:hover {
+  border-color: var(--border-hover);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+
+.notifications-panel__item:active {
+  transform: scale(0.994);
+}
+
+.notifications-panel__item:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
 }
 
 .notifications-panel__item--unread {
@@ -132,7 +152,7 @@
 }
 
 .notifications-panel__open:focus-visible {
-  outline: 2px solid var(--border-outline);
+  outline: 2px solid var(--border-focus);
   outline-offset: 2px;
   border-radius: var(--radius-xs);
 }
@@ -259,4 +279,11 @@
 .notification-markdown td {
   padding: 0.25em 0.5em;
   border: 1px solid var(--border-subtle);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .notifications-panel__item,
+  .notifications-panel__open {
+    transition: none;
+  }
 }

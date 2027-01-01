@@ -65,6 +65,11 @@
   background: var(--surface-hover-subtle);
 }
 
+.queries-panel__docs-link:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+
 .queries-panel__assist-toggle,
 .queries-panel__assist-upgrade {
   display: inline-flex;
@@ -87,7 +92,7 @@
     color var(--motion-fast) var(--ease-out-expo),
     background-color var(--motion-fast) var(--ease-out-expo),
     border-color var(--motion-fast) var(--ease-out-expo),
-    transform 140ms var(--ease-out-expo);
+    transform var(--motion-press) var(--ease-spring-snappy);
 }
 
 .queries-panel__assist-toggle:hover,
@@ -95,6 +100,17 @@
   border-color: var(--border-control-hover);
   background: var(--bg-elevated);
   color: var(--text-primary);
+}
+
+.queries-panel__assist-toggle:active,
+.queries-panel__assist-upgrade:active {
+  transform: scale(0.97);
+}
+
+.queries-panel__assist-toggle:focus-visible,
+.queries-panel__assist-upgrade:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
 }
 
 .queries-panel__assist-toggle.is-active {
@@ -118,6 +134,7 @@
   border: 1px solid var(--border-hairline);
   border-radius: var(--radius-lg);
   background: var(--bg-surface);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
   animation: ayphr-disclosure-in var(--motion-base) var(--ease-out-expo) both;
 }
 
@@ -180,6 +197,7 @@
   border: 1px solid var(--border-hairline);
   border-radius: var(--radius-lg);
   background: var(--bg-sidebar);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
   transition: border-color var(--motion-fast) var(--ease-out-expo);
 }
 
@@ -267,11 +285,20 @@
     color var(--motion-fast) var(--ease-out-expo),
     background-color var(--motion-fast) var(--ease-out-expo),
     border-color var(--motion-fast) var(--ease-out-expo),
-    transform 140ms var(--ease-out-expo);
+    transform var(--motion-press) var(--ease-spring-snappy);
 }
 
 .queries-panel__segmented-btn:hover {
   color: var(--text-primary);
+}
+
+.queries-panel__segmented-btn:active {
+  transform: scale(0.96);
+}
+
+.queries-panel__segmented-btn:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 1px;
 }
 
 .queries-panel__segmented-btn.is-active {
@@ -301,13 +328,23 @@
     color var(--motion-fast) var(--ease-out-expo),
     background-color var(--motion-fast) var(--ease-out-expo),
     border-color var(--motion-fast) var(--ease-out-expo),
-    opacity var(--motion-fast) var(--ease-out-expo);
+    opacity var(--motion-fast) var(--ease-out-expo),
+    transform var(--motion-press) var(--ease-spring-snappy);
 }
 
 .queries-panel__format-button:hover:not(:disabled) {
   border-color: var(--border-control-hover);
   background: var(--bg-elevated);
   color: var(--text-primary);
+}
+
+.queries-panel__format-button:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.queries-panel__format-button:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
 }
 
 .queries-panel__format-button:disabled {
@@ -671,7 +708,8 @@ body .cm-tooltip-lint .cm-diagnostic:first-child {
   transition:
     color var(--motion-fast) var(--ease-out-expo),
     border-color var(--motion-fast) var(--ease-out-expo),
-    background-color var(--motion-fast) var(--ease-out-expo);
+    background-color var(--motion-fast) var(--ease-out-expo),
+    transform var(--motion-press) var(--ease-spring-snappy);
 }
 
 .queries-panel__clear-filters:hover {
@@ -680,12 +718,22 @@ body .cm-tooltip-lint .cm-diagnostic:first-child {
   background: var(--surface-hover-subtle);
 }
 
+.queries-panel__clear-filters:active {
+  transform: scale(0.97);
+}
+
+.queries-panel__clear-filters:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+
 .queries-panel__table-wrap {
   max-height: 400px;
   overflow: auto;
   border: 1px solid var(--border-hairline);
   border-radius: var(--radius-lg);
   background: var(--bg-surface);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
   user-select: text;
 }
 
@@ -734,7 +782,7 @@ body .cm-tooltip-lint .cm-diagnostic:first-child {
 }
 
 .queries-panel__sort-button:focus-visible {
-  outline: 2px solid var(--border-outline-strong);
+  outline: 2px solid var(--border-focus);
   outline-offset: 2px;
   border-radius: var(--radius-xs);
 }
@@ -749,6 +797,9 @@ body .cm-tooltip-lint .cm-diagnostic:first-child {
   text-overflow: ellipsis;
   white-space: nowrap;
   user-select: text;
+  transition:
+    background-color var(--motion-fast) var(--ease-out-expo),
+    color var(--motion-fast) var(--ease-out-expo);
 }
 
 .queries-panel__copy-cell {
@@ -793,6 +844,7 @@ body .cm-tooltip-lint .cm-diagnostic:first-child {
   border: 1px solid var(--code-border);
   border-radius: var(--radius-lg);
   background: var(--code-bg);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
   color: var(--code-fg);
   font-family: var(--code-font-family);
   font-size: 12px;
@@ -808,6 +860,7 @@ body .cm-tooltip-lint .cm-diagnostic:first-child {
   border: 1px solid var(--border-hairline);
   border-radius: var(--radius-lg);
   background: var(--bg-surface);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
   color: var(--text-secondary);
   font-size: 13px;
   text-align: center;
@@ -834,7 +887,8 @@ body .cm-tooltip-lint .cm-diagnostic:first-child {
     opacity var(--motion-fast) var(--ease-out-expo),
     color var(--motion-fast) var(--ease-out-expo),
     background-color var(--motion-fast) var(--ease-out-expo),
-    border-color var(--motion-fast) var(--ease-out-expo);
+    border-color var(--motion-fast) var(--ease-out-expo),
+    transform var(--motion-press) var(--ease-spring-snappy);
 }
 
 .queries-panel__copy-button:hover,
@@ -848,9 +902,13 @@ body .cm-tooltip-lint .cm-diagnostic:first-child {
   background: var(--surface-hover-subtle);
 }
 
+.queries-panel__copy-button:active {
+  transform: scale(0.92);
+}
+
 .queries-panel__copy-button:focus-visible {
-  outline: none;
-  border-color: var(--border-focus);
+  outline: 2px solid var(--border-focus);
+  outline-offset: 1px;
 }
 
 .queries-panel__copy-button.is-copied {
@@ -869,8 +927,8 @@ body .cm-tooltip-lint .cm-diagnostic:first-child {
   position: absolute;
   inset: 0;
   transition:
-    opacity 180ms var(--ease-out-expo),
-    transform 180ms var(--ease-out-expo);
+    opacity var(--motion-snappy) var(--ease-out-expo),
+    transform var(--motion-snappy) var(--ease-out-expo);
 }
 
 .queries-panel__copy-success-icon {
@@ -949,13 +1007,23 @@ body .cm-tooltip-lint .cm-diagnostic:first-child {
   transition:
     color var(--motion-fast) var(--ease-out-expo),
     background-color var(--motion-fast) var(--ease-out-expo),
-    border-color var(--motion-fast) var(--ease-out-expo);
+    border-color var(--motion-fast) var(--ease-out-expo),
+    transform var(--motion-press) var(--ease-spring-snappy);
 }
 
 .queries-panel__library-chip:hover {
   border-color: var(--border-control-hover);
   background: var(--bg-elevated);
   color: var(--text-primary);
+}
+
+.queries-panel__library-chip:active {
+  transform: scale(0.96);
+}
+
+.queries-panel__library-chip:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
 }
 
 .queries-panel__library-chip--mono {
@@ -975,11 +1043,19 @@ body .cm-tooltip-lint .cm-diagnostic:first-child {
   background: transparent;
   color: var(--text-dim);
   cursor: pointer;
+  transition:
+    color var(--motion-fast) var(--ease-out-expo),
+    background-color var(--motion-fast) var(--ease-out-expo);
 }
 
 .queries-panel__library-remove:hover {
   color: var(--status-error);
   background: var(--surface-hover-subtle);
+}
+
+.queries-panel__library-remove:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 1px;
 }
 
 .queries-panel__save-inline {
@@ -1038,6 +1114,8 @@ body .cm-tooltip-lint .cm-diagnostic:first-child {
 @media (prefers-reduced-motion: reduce) {
   .dashboard-queries,
   .queries-panel__assist,
+  .queries-panel__assist-status,
+  .queries-panel__assist-error,
   .queries-panel__custom-range,
   .queries-panel__banner,
   .queries-panel__results,
@@ -1045,5 +1123,21 @@ body .cm-tooltip-lint .cm-diagnostic:first-child {
   .queries-panel__json,
   .queries-panel__empty {
     animation: none;
+  }
+
+  .queries-panel__docs-link,
+  .queries-panel__assist-toggle,
+  .queries-panel__assist-upgrade,
+  .queries-panel__workbench,
+  .queries-panel__segmented-btn,
+  .queries-panel__format-button,
+  .queries-panel__clear-filters,
+  .queries-panel__sort-button,
+  .queries-panel__table td,
+  .queries-panel__copy-button,
+  .queries-panel__copy-icons > svg,
+  .queries-panel__library-chip,
+  .queries-panel__library-remove {
+    transition: none;
   }
 }

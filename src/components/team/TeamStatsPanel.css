@@ -33,7 +33,8 @@
   transition:
     background-color var(--motion-fast) var(--ease-out-expo),
     border-color var(--motion-fast) var(--ease-out-expo),
-    color var(--motion-fast) var(--ease-out-expo);
+    color var(--motion-fast) var(--ease-out-expo),
+    transform var(--motion-press) var(--ease-spring-snappy);
 }
 
 .team-stats__period-btn:hover {
@@ -41,9 +42,14 @@
   color: var(--text-primary);
 }
 
+.team-stats__period-btn:active {
+  transform: scale(0.96);
+}
+
 .team-stats__period-btn.is-active {
   border-color: var(--border-control-hover);
   background: var(--bg-elevated);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
   color: var(--text-primary);
 }
 
@@ -63,6 +69,7 @@
   border-radius: var(--radius-card);
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -107,6 +114,7 @@
   border-radius: var(--radius-card);
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -176,6 +184,7 @@
   border-radius: var(--radius-card);
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 
 .team-stats__bar {
@@ -211,6 +220,7 @@
   border-radius: var(--radius-card);
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 
 .team-stats__table {
@@ -234,6 +244,11 @@
 
 .team-stats__table td {
   color: var(--text-secondary);
+  transition: background-color var(--motion-fast) var(--ease-out-expo);
+}
+
+.team-stats__table tbody tr:hover td {
+  background: var(--surface-hover-faint);
 }
 
 .team-stats__table td:first-child {
@@ -276,4 +291,12 @@
   font-size: 0.8125rem;
   color: var(--text-dim);
   margin: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .team-stats__period-btn,
+  .team-stats__bar-col,
+  .team-stats__table td {
+    transition: none;
+  }
 }

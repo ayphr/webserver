@@ -12,10 +12,10 @@
   opacity: 1;
   transform: translateY(0);
   transition:
-    max-width var(--motion-base) var(--ease-out-expo, ease),
-    opacity var(--motion-fast) var(--ease-out-expo, ease),
-    transform var(--motion-fast) var(--ease-out-expo, ease),
-    margin-inline var(--motion-base) var(--ease-out-expo, ease);
+    max-width var(--motion-base) var(--ease-out-expo),
+    opacity var(--motion-fast) var(--ease-out-expo),
+    transform var(--motion-fast) var(--ease-out-expo),
+    margin-inline var(--motion-base) var(--ease-out-expo);
 }
 
 .assistant-toolbar__group--hidden {
@@ -43,12 +43,23 @@
   line-height: 1;
   white-space: nowrap;
   cursor: pointer;
-  transition: color var(--motion-fast) ease;
+  transition:
+    color var(--motion-fast) var(--ease-out-expo),
+    transform var(--motion-press) var(--ease-spring-snappy);
 }
 
 .assistant-toolbar__item:hover,
 .assistant-toolbar__item--open {
   color: var(--text-primary);
+}
+
+.assistant-toolbar__item:active {
+  transform: scale(0.96);
+}
+
+.assistant-toolbar__item:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
 }
 
 .assistant-toolbar__label {
@@ -81,7 +92,10 @@
   white-space: nowrap;
   opacity: 0.7;
   cursor: pointer;
-  transition: color var(--motion-fast) ease, opacity var(--motion-fast) ease;
+  transition:
+    color var(--motion-fast) var(--ease-out-expo),
+    opacity var(--motion-fast) var(--ease-out-expo),
+    transform var(--motion-press) var(--ease-spring-snappy);
 }
 
 .assistant-toolbar__mode-button:hover {
@@ -89,9 +103,13 @@
   opacity: 1;
 }
 
+.assistant-toolbar__mode-button:active {
+  transform: scale(0.96);
+}
+
 .assistant-toolbar__mode-button:focus-visible {
-  outline: none;
-  border: 1px solid var(--border-focus);
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
 }
 
 .assistant-toolbar__mode-button--active {
@@ -121,13 +139,25 @@
   white-space: nowrap;
   opacity: 0.7;
   cursor: pointer;
-  transition: color var(--motion-fast) ease, opacity var(--motion-fast) ease;
-  animation: ayphr-rise-sm var(--motion-snappy) ease both;
+  transition:
+    color var(--motion-fast) var(--ease-out-expo),
+    opacity var(--motion-fast) var(--ease-out-expo),
+    transform var(--motion-press) var(--ease-spring-snappy);
+  animation: ayphr-rise-sm var(--motion-snappy) var(--ease-out-expo) both;
 }
 
 .assistant-toolbar__jump:hover {
   color: var(--text-primary);
   opacity: 1;
+}
+
+.assistant-toolbar__jump:active {
+  transform: scale(0.96);
+}
+
+.assistant-toolbar__jump:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
 }
 
 .assistant-toolbar__radio {
@@ -158,8 +188,8 @@
   background-color: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
-  /* flat hairline surface */
-  animation: ayphr-rise-sm var(--motion-press) ease;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  animation: ayphr-rise-sm var(--motion-press) var(--ease-out-expo);
 }
 
 .assistant-menu__item {
@@ -177,12 +207,24 @@
   font-size: 0.8rem;
   text-align: left;
   cursor: pointer;
-  transition: background-color var(--motion-fast) ease, color var(--motion-fast) ease;
+  transition:
+    background-color var(--motion-fast) var(--ease-out-expo),
+    color var(--motion-fast) var(--ease-out-expo),
+    transform var(--motion-press) var(--ease-spring-snappy);
 }
 
 .assistant-menu__item:hover {
   background-color: var(--bg-elevated);
   color: var(--text-primary);
+}
+
+.assistant-menu__item:active {
+  transform: scale(0.98);
+}
+
+.assistant-menu__item:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: -2px;
 }
 
 .assistant-menu__item--selected {
@@ -231,10 +273,12 @@
   gap: 0.45rem;
   min-height: 1.9rem;
   padding: 0.35rem 0.5rem;
+  border-radius: var(--radius-md);
 }
 
 .assistant-menu__create:focus-within {
-  border: 1px solid var(--border-focus);
+  outline: 2px solid var(--border-focus);
+  outline-offset: -1px;
 }
 
 .assistant-menu__create-input {
@@ -256,3 +300,17 @@
   color: var(--text-muted);
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .assistant-toolbar__jump,
+  .assistant-menu {
+    animation: none;
+  }
+
+  .assistant-toolbar__group,
+  .assistant-toolbar__item,
+  .assistant-toolbar__mode-button,
+  .assistant-toolbar__jump,
+  .assistant-menu__item {
+    transition: none;
+  }
+}

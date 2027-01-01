@@ -7,7 +7,12 @@
   display: flex;
   align-items: center;
   gap: 0.5rem;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--status-error-border);
+  border-radius: var(--radius-md);
+  background: var(--status-error-bg);
   color: var(--status-error);
+  font-size: 0.85rem;
   margin-bottom: 1rem;
 }
 
@@ -16,14 +21,20 @@
   flex-direction: column;
   align-items: center;
   gap: 0.5rem;
-  padding: 2rem 1rem;
+  padding: 40px 16px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
   text-align: center;
   color: var(--text-muted);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 
 .tokens-tab__empty h3 {
   margin: 0;
   color: var(--text-primary);
+  font-size: 0.95rem;
+  font-weight: var(--font-weight-md);
 }
 
 .tokens-tab__list {
@@ -43,6 +54,15 @@
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
   background: var(--bg-surface);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  transition:
+    border-color var(--motion-fast) var(--ease-out-expo),
+    background-color var(--motion-fast) var(--ease-out-expo);
+}
+
+.tokens-tab__item:hover {
+  border-color: var(--border-hover);
+  background: var(--bg-card-hover);
 }
 
 .tokens-tab__icon {
@@ -71,8 +91,10 @@
 }
 
 .tokens-tab__badge {
+  font-family: var(--font-family-mono);
   font-size: 0.72rem;
   font-weight: var(--font-weight-md);
+  font-variant-numeric: tabular-nums;
   padding: 2px 8px;
   border-radius: var(--radius-full);
   border: 1px solid var(--border-subtle);
@@ -92,4 +114,10 @@
 .tokens-tab__actions {
   display: flex;
   align-items: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tokens-tab__item {
+    transition: none;
+  }
 }

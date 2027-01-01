@@ -88,6 +88,11 @@
   font-size: 0.8125rem;
   cursor: pointer;
   white-space: nowrap;
+  transition:
+    color var(--motion-fast) var(--ease-out-expo),
+    border-color var(--motion-fast) var(--ease-out-expo),
+    background-color var(--motion-fast) var(--ease-out-expo),
+    transform var(--motion-press) var(--ease-spring-snappy);
 }
 
 .device-logs__date-toggle:hover,
@@ -97,10 +102,22 @@
   background: var(--surface-hover-subtle);
 }
 
+.device-logs__date-toggle:active,
+.device-logs__clear-btn:active {
+  transform: scale(0.97);
+}
+
+.device-logs__date-toggle:focus-visible,
+.device-logs__clear-btn:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+
 .device-logs__date-toggle.is-active {
   color: var(--text-primary);
   border-color: var(--border-selected);
   background: var(--bg-surface);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
 }
 
 .device-logs__clear-btn {
@@ -114,8 +131,8 @@
   opacity: 0;
   pointer-events: none;
   transition:
-    grid-template-rows var(--motion-base) var(--ease-out-expo, ease),
-    opacity var(--motion-fast) var(--ease-out-expo, ease);
+    grid-template-rows var(--motion-base) var(--ease-out-expo),
+    opacity var(--motion-fast) var(--ease-out-expo);
 }
 
 .device-logs__date-collapse.is-open {
@@ -172,6 +189,7 @@
   background: var(--bg-surface);
   text-align: center;
   color: var(--text-muted);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 
 .device-logs__empty > svg {
@@ -206,6 +224,15 @@
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
   background: var(--bg-surface);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  transition:
+    border-color var(--motion-fast) var(--ease-out-expo),
+    background-color var(--motion-fast) var(--ease-out-expo);
+}
+
+.device-logs__item:hover {
+  border-color: var(--border-hover);
+  background: var(--bg-card-hover);
 }
 
 .device-logs__icon {
@@ -278,7 +305,11 @@
   background: transparent;
   color: var(--text-dim);
   cursor: pointer;
-  transition: border-color var(--motion-fast) ease, color var(--motion-fast) ease, background var(--motion-fast) ease;
+  transition:
+    border-color var(--motion-fast) var(--ease-out-expo),
+    color var(--motion-fast) var(--ease-out-expo),
+    background-color var(--motion-fast) var(--ease-out-expo),
+    transform var(--motion-press) var(--ease-spring-snappy);
 }
 
 .device-logs__copy:hover {
@@ -287,9 +318,13 @@
   color: var(--text-primary);
 }
 
+.device-logs__copy:active {
+  transform: scale(0.92);
+}
+
 .device-logs__copy:focus-visible {
-  outline: none;
-  border-color: var(--border-focus);
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
 }
 
 .device-logs__message {
@@ -311,5 +346,15 @@
   .device-logs__heading {
     flex-direction: column;
     gap: 0.1rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .device-logs__date-toggle,
+  .device-logs__clear-btn,
+  .device-logs__date-collapse,
+  .device-logs__item,
+  .device-logs__copy {
+    transition: none;
   }
 }

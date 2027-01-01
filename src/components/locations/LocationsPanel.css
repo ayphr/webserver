@@ -71,6 +71,7 @@
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
   background: var(--bg-card);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
   color: var(--text-tertiary);
   font-size: 13px;
 }
@@ -84,12 +85,16 @@
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
   background: var(--bg-card);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
   color: var(--text-primary);
   font-size: 14px;
   font-weight: 400;
   cursor: pointer;
   text-align: left;
-  transition: background-color var(--motion-fast) var(--ease-out-expo), border-color var(--motion-fast) var(--ease-out-expo);
+  transition:
+    background-color var(--motion-fast) var(--ease-out-expo),
+    border-color var(--motion-fast) var(--ease-out-expo),
+    transform var(--motion-press) var(--ease-spring-snappy);
 }
 
 .locations__list-item:hover {
@@ -97,9 +102,19 @@
   border-color: var(--border-hover);
 }
 
+.locations__list-item:active {
+  transform: scale(0.99);
+}
+
+.locations__list-item:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+
 .locations__list-item.is-active {
   background: var(--bg-active);
   border-color: var(--border-emphasis);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
   font-weight: 500;
 }
 
@@ -118,6 +133,7 @@
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
   background: var(--bg-card);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 
 .locations__tab {
@@ -130,16 +146,30 @@
   font-weight: 400;
   cursor: pointer;
   text-transform: capitalize;
-  transition: background-color var(--motion-fast) var(--ease-out-expo), color var(--motion-fast) var(--ease-out-expo), border-color var(--motion-fast) var(--ease-out-expo);
+  transition:
+    background-color var(--motion-fast) var(--ease-out-expo),
+    color var(--motion-fast) var(--ease-out-expo),
+    border-color var(--motion-fast) var(--ease-out-expo),
+    transform var(--motion-press) var(--ease-spring-snappy);
 }
 
 .locations__tab:hover {
   color: var(--text-primary);
 }
 
+.locations__tab:active {
+  transform: scale(0.96);
+}
+
+.locations__tab:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 1px;
+}
+
 .locations__tab.is-active {
   background: var(--bg-active);
   border-color: var(--border-control);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
   color: var(--text-primary);
   font-weight: 500;
 }
@@ -155,6 +185,7 @@
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-card);
   background: var(--bg-card);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -181,15 +212,30 @@
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-card);
   background: var(--bg-card);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
   color: var(--text-primary);
   cursor: pointer;
   text-align: left;
-  transition: border-color var(--motion-fast) var(--ease-out-expo), background-color var(--motion-fast) var(--ease-out-expo);
+  transition:
+    border-color var(--motion-fast) var(--ease-out-expo),
+    background-color var(--motion-fast) var(--ease-out-expo),
+    box-shadow var(--motion-fast) var(--ease-out-expo),
+    transform var(--motion-press) var(--ease-spring-snappy);
 }
 
 .locations__device-item:hover {
   border-color: var(--border-hover);
   background: var(--bg-card-hover);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.locations__device-item:active {
+  transform: scale(0.992);
+}
+
+.locations__device-item:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
 }
 
 .locations__device-name {
@@ -270,18 +316,28 @@
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-card);
   background: var(--bg-card);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
   cursor: pointer;
-  transition: border-color var(--motion-fast) var(--ease-out-expo), background-color var(--motion-fast) var(--ease-out-expo);
+  transition:
+    border-color var(--motion-fast) var(--ease-out-expo),
+    background-color var(--motion-fast) var(--ease-out-expo),
+    box-shadow var(--motion-fast) var(--ease-out-expo),
+    transform var(--motion-press) var(--ease-spring-snappy);
 }
 
 .locations__location-card:hover {
   border-color: var(--border-hover);
   background: var(--bg-card-hover);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 4px 16px rgba(0, 0, 0, 0.22);
+  transform: translateY(-1px);
 }
 
+.locations__location-card:active {
+  transform: scale(0.992);
+}
 
 .locations__location-card:focus-visible {
-  outline: 2px solid var(--border-outline);
+  outline: 2px solid var(--border-focus);
   outline-offset: 2px;
 }
 
@@ -300,7 +356,6 @@
   flex-wrap: wrap;
   min-width: 0;
 }
-
 
 .locations__location-card__name {
   overflow: hidden;
@@ -384,6 +439,7 @@
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
   background: var(--bg-card);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 
 .locations__history-graph .line-graph,
@@ -421,14 +477,16 @@
   font: inherit;
   color: inherit;
   transition:
-    background-color 150ms var(--ease-out-expo),
-    border-color 150ms var(--ease-out-expo),
-    transform 140ms var(--ease-out-expo);
+    background-color var(--motion-fast) var(--ease-out-expo),
+    border-color var(--motion-fast) var(--ease-out-expo),
+    box-shadow var(--motion-fast) var(--ease-out-expo),
+    transform var(--motion-press) var(--ease-spring-snappy);
 }
 
 .locations__stat--interactive:hover {
   background: var(--surface-hover-subtle);
   border-color: var(--border-strong);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
 .locations__stat--interactive:active {
@@ -456,16 +514,31 @@
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-card);
   background: var(--bg-card);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
   color: inherit;
   font: inherit;
   text-align: left;
   cursor: pointer;
-  transition: background-color var(--motion-fast) var(--ease-out-expo), border-color var(--motion-fast) var(--ease-out-expo);
+  transition:
+    background-color var(--motion-fast) var(--ease-out-expo),
+    border-color var(--motion-fast) var(--ease-out-expo),
+    box-shadow var(--motion-fast) var(--ease-out-expo),
+    transform var(--motion-press) var(--ease-spring-snappy);
 }
 
 .locations__extreme-card:hover {
   background: var(--bg-card-hover);
   border-color: var(--border-hover);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.locations__extreme-card:active {
+  transform: scale(0.985);
+}
+
+.locations__extreme-card:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
 }
 
 .locations__extreme-label {
@@ -539,6 +612,7 @@
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-card);
   background: var(--bg-card);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 
 .locations__rollups-header {
@@ -574,12 +648,24 @@
   font-size: 13px;
   text-align: left;
   cursor: pointer;
-  transition: background-color var(--motion-fast) var(--ease-out-expo), border-color var(--motion-fast) var(--ease-out-expo);
+  transition:
+    background-color var(--motion-fast) var(--ease-out-expo),
+    border-color var(--motion-fast) var(--ease-out-expo),
+    transform var(--motion-press) var(--ease-spring-snappy);
 }
 
 .locations__rollup-item:hover {
   background: var(--bg-card-hover);
   border-color: var(--border-hover);
+}
+
+.locations__rollup-item:active {
+  transform: scale(0.992);
+}
+
+.locations__rollup-item:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
 }
 
 .locations__rollup-name {
@@ -607,6 +693,7 @@
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
   background: var(--bg-card);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 
 .locations__segmented-btn {
@@ -620,16 +707,30 @@
   font-weight: 500;
   padding: 4px 10px;
   cursor: pointer;
-  transition: background-color var(--motion-fast) var(--ease-out-expo), color var(--motion-fast) var(--ease-out-expo), border-color var(--motion-fast) var(--ease-out-expo);
+  transition:
+    background-color var(--motion-fast) var(--ease-out-expo),
+    color var(--motion-fast) var(--ease-out-expo),
+    border-color var(--motion-fast) var(--ease-out-expo),
+    transform var(--motion-press) var(--ease-spring-snappy);
 }
 
 .locations__segmented-btn:hover {
   color: var(--text-primary);
 }
 
+.locations__segmented-btn:active {
+  transform: scale(0.96);
+}
+
+.locations__segmented-btn:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 1px;
+}
+
 .locations__segmented-btn.is-active {
   background: var(--bg-active);
   border-color: var(--border-control);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
   color: var(--text-primary);
 }
 
@@ -712,8 +813,12 @@
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
   background: var(--bg-card);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
   cursor: pointer;
-  transition: background-color var(--motion-fast) var(--ease-out-expo), border-color var(--motion-fast) var(--ease-out-expo);
+  transition:
+    background-color var(--motion-fast) var(--ease-out-expo),
+    border-color var(--motion-fast) var(--ease-out-expo),
+    transform var(--motion-press) var(--ease-spring-snappy);
 }
 
 .locations__assign-item:hover {
@@ -721,9 +826,19 @@
   border-color: var(--border-hover);
 }
 
+.locations__assign-item:active {
+  transform: scale(0.99);
+}
+
+.locations__assign-item:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+
 .locations__assign-item.is-selected {
   background: var(--bg-active);
   border-color: var(--border-emphasis);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 
 .locations__assign-item-text {
@@ -731,4 +846,18 @@
   flex-direction: column;
   gap: 2px;
   min-width: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .locations__list-item,
+  .locations__tab,
+  .locations__device-item,
+  .locations__location-card,
+  .locations__stat--interactive,
+  .locations__extreme-card,
+  .locations__rollup-item,
+  .locations__segmented-btn,
+  .locations__assign-item {
+    transition: none;
+  }
 }

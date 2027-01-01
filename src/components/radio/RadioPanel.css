@@ -15,6 +15,7 @@
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
   background: var(--bg-surface);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 
 .radio__art {
@@ -28,6 +29,7 @@
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
   background: var(--bg-base);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
 }
 
 .radio__visualizer {
@@ -59,13 +61,14 @@
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-round);
   background: var(--bg-elevated);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
   color: var(--text-primary);
   cursor: pointer;
   transition:
-    transform 250ms var(--ease-out-expo),
-    color 250ms var(--ease-out-expo),
-    background-color 250ms var(--ease-out-expo),
-    border-color 250ms var(--ease-out-expo);
+    transform var(--motion-press) var(--ease-spring-snappy),
+    color var(--motion-base) var(--ease-out-expo),
+    background-color var(--motion-base) var(--ease-out-expo),
+    border-color var(--motion-base) var(--ease-out-expo);
 }
 
 .radio__play:hover:not(:disabled) {
@@ -74,18 +77,18 @@
 }
 
 .radio__play:active:not(:disabled) {
-  transform: scale(0.98);
+  transform: scale(0.95);
 }
 
 .radio__play:focus-visible {
-  outline: 2px solid var(--text-primary);
+  outline: 2px solid var(--border-focus);
   outline-offset: 3px;
-  border-color: var(--border-focus);
 }
 
 .radio__play--active {
   border-color: var(--text-primary);
   background: var(--text-primary);
+  box-shadow: none;
   color: var(--bg-deep);
 }
 
@@ -119,7 +122,7 @@
 }
 
 .radio__volume .slider__input:focus-visible {
-  outline-color: var(--text-primary);
+  outline-color: var(--border-focus);
 }
 
 .radio__error {

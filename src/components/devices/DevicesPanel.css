@@ -66,6 +66,7 @@
   text-align: center;
   color: var(--text-tertiary);
   background: var(--bg-card);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 
 .devices__empty h3 {
@@ -107,18 +108,30 @@
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-card);
   background: var(--bg-card);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
   cursor: pointer;
-  transition: border-color var(--motion-fast) var(--ease-out-expo), background-color var(--motion-fast) var(--ease-out-expo);
+  transition:
+    border-color var(--motion-fast) var(--ease-out-expo),
+    background-color var(--motion-fast) var(--ease-out-expo),
+    box-shadow var(--motion-fast) var(--ease-out-expo),
+    transform var(--motion-press) var(--ease-spring-snappy);
 }
 
 .devices__card:hover {
   border-color: var(--border-hover);
   background: var(--bg-card-hover);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 4px 16px rgba(0, 0, 0, 0.22);
+  transform: translateY(-1px);
+}
+
+.devices__card:active {
+  transform: scale(0.992);
+  transition-duration: var(--motion-press);
 }
 
 .devices__card:focus-visible,
 .devices__card:has(.devices__card-trigger:focus-visible) {
-  outline: 2px solid var(--border-outline);
+  outline: 2px solid var(--border-focus);
   outline-offset: 2px;
 }
 
@@ -137,7 +150,7 @@
 }
 
 .devices__card-trigger:focus-visible {
-  outline: 2px solid var(--border-outline-strong);
+  outline: 2px solid var(--border-focus);
   outline-offset: 2px;
   border-radius: var(--radius-sm);
 }
@@ -402,9 +415,14 @@
   border: 1px solid var(--border-control);
   border-radius: var(--radius-control);
   background: var(--bg-card);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
   color: var(--text-tertiary);
   cursor: pointer;
-  transition: color var(--motion-fast) var(--ease-out-expo), background-color var(--motion-fast) var(--ease-out-expo), border-color var(--motion-fast) var(--ease-out-expo);
+  transition:
+    color var(--motion-fast) var(--ease-out-expo),
+    background-color var(--motion-fast) var(--ease-out-expo),
+    border-color var(--motion-fast) var(--ease-out-expo),
+    transform var(--motion-press) var(--ease-spring-snappy);
 }
 
 .devices__fullscreen-btn:hover:not(:disabled) {
@@ -413,13 +431,17 @@
   border-color: var(--border-emphasis);
 }
 
+.devices__fullscreen-btn:active:not(:disabled) {
+  transform: scale(0.94);
+}
+
 .devices__fullscreen-btn:disabled {
   opacity: 0.45;
   cursor: not-allowed;
 }
 
 .devices__fullscreen-btn:focus-visible {
-  outline: 2px solid var(--border-outline);
+  outline: 2px solid var(--border-focus);
   outline-offset: 2px;
 }
 
@@ -450,6 +472,7 @@
   border-radius: var(--radius-md);
   padding: 3px;
   gap: 2px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 
 .devices__graphs-controls .toggle-dropdown {
@@ -499,12 +522,14 @@
   border: 1px solid var(--border-control);
   border-radius: var(--radius-control);
   background: rgba(20, 21, 24, 0.88);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
   color: var(--text-tertiary);
   cursor: pointer;
   transition:
-    color 150ms var(--ease-out-expo),
-    background-color 150ms var(--ease-out-expo),
-    border-color 150ms var(--ease-out-expo);
+    color var(--motion-fast) var(--ease-out-expo),
+    background-color var(--motion-fast) var(--ease-out-expo),
+    border-color var(--motion-fast) var(--ease-out-expo),
+    transform var(--motion-press) var(--ease-spring-snappy);
 }
 
 .devices__export-iconBtn:hover:not(:disabled) {
@@ -513,9 +538,13 @@
   border-color: var(--border-emphasis);
 }
 
+.devices__export-iconBtn:active:not(:disabled) {
+  transform: scale(0.94);
+}
+
 .devices__export-iconBtn:focus-visible {
-  outline: none;
-  border-color: var(--border-focus);
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
 }
 
 .devices__export-iconBtn:disabled {
@@ -533,10 +562,13 @@
   flex-direction: column;
   gap: 2px;
   padding: 4px;
-  background: var(--bg-card-hover);
+  background: color-mix(in srgb, var(--bg-card-hover) 92%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-md);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  transform-origin: top right;
 }
 
 .devices__export-option {
@@ -555,11 +587,22 @@
   font-size: 13px;
   text-align: left;
   cursor: pointer;
-  transition: background-color var(--motion-fast) var(--ease-out-expo);
+  transition:
+    background-color var(--motion-fast) var(--ease-out-expo),
+    transform var(--motion-press) var(--ease-spring-snappy);
 }
 
 .devices__export-option:hover {
   background: var(--surface-overlay);
+}
+
+.devices__export-option:active {
+  transform: scale(0.98);
+}
+
+.devices__export-option:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: -2px;
 }
 
 .devices__export-ext {
@@ -579,6 +622,7 @@
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-card);
   background: var(--bg-card);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 
 .devices__table {
@@ -604,6 +648,7 @@
 
 .devices__table td {
   color: var(--text-primary);
+  transition: background-color var(--motion-fast) var(--ease-out-expo);
 }
 
 .devices__table tbody tr:last-child td {
@@ -634,14 +679,21 @@
   gap: 4px;
   padding: 0;
   border: 0;
+  border-radius: var(--radius-xs);
   background: transparent;
   color: inherit;
   font: inherit;
   cursor: pointer;
+  transition: color var(--motion-fast) var(--ease-out-expo);
 }
 
 .devices__table-sort:hover {
   color: var(--text-primary);
+}
+
+.devices__table-sort:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
 }
 
 .devices__control-btn {
@@ -655,7 +707,11 @@
   padding: 4px 10px;
   border-radius: var(--radius-sm);
   cursor: pointer;
-  transition: color var(--motion-fast) var(--ease-out-expo), background-color var(--motion-fast) var(--ease-out-expo), border-color var(--motion-fast) var(--ease-out-expo);
+  transition:
+    color var(--motion-fast) var(--ease-out-expo),
+    background-color var(--motion-fast) var(--ease-out-expo),
+    border-color var(--motion-fast) var(--ease-out-expo),
+    transform var(--motion-press) var(--ease-spring-snappy);
   white-space: nowrap;
 }
 
@@ -663,9 +719,19 @@
   color: var(--text-primary);
 }
 
+.devices__control-btn:active {
+  transform: scale(0.96);
+}
+
+.devices__control-btn:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 1px;
+}
+
 .devices__control-btn.is-active {
   background: var(--bg-active);
   border-color: var(--border-control);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
   color: var(--text-primary);
   font-weight: 500;
 }
@@ -707,6 +773,7 @@
   background: var(--bg-card);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-card);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 
 .devices__summary-header {
@@ -755,6 +822,7 @@
   border-radius: var(--radius-lg);
   border: 1px solid var(--border-subtle);
   background: var(--bg-card);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
   width: 100%;
 }
 
@@ -864,7 +932,8 @@
 
 .devices__select:focus-visible {
   border-color: var(--border-focus);
-  outline: none;
+  outline: 2px solid var(--border-focus);
+  outline-offset: 1px;
 }
 
 .devices__settings-save-row {
@@ -892,6 +961,7 @@
   border-radius: var(--radius-lg);
   border: 1px solid var(--status-error-border);
   background: var(--bg-card);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 
 .devices__danger-title {
@@ -957,6 +1027,7 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-control);
   padding: 4px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 
 .devices__context-menu button {
@@ -967,10 +1038,16 @@
   padding: 4px 8px;
   font-size: 12px;
   border-radius: var(--radius-sm);
+  transition: background-color var(--motion-fast) var(--ease-out-expo);
 }
 
 .devices__context-menu button:hover {
   background: var(--surface-overlay);
+}
+
+.devices__context-menu button:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: -1px;
 }
 
 .devices__annotation-input {
@@ -982,6 +1059,7 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-control);
   padding: 4px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 
 .devices__annotation-input input {
@@ -991,6 +1069,11 @@
   color: var(--text-primary);
   font-size: 12px;
   padding: 4px 8px;
+}
+
+.devices__annotation-input input:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 1px;
 }
 
 .devices__annotation {
@@ -1027,11 +1110,22 @@
 .devices__annotation-delete {
   background: none;
   border: none;
+  border-radius: var(--radius-xs);
   color: var(--text-primary);
   cursor: pointer;
   font-size: 13px;
   line-height: 1;
   padding: 0;
+  transition: color var(--motion-fast) var(--ease-out-expo);
+}
+
+.devices__annotation-delete:hover {
+  color: var(--text-danger);
+}
+
+.devices__annotation-delete:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
 }
 
 .devices__annotation-input button {
@@ -1042,12 +1136,19 @@
   padding: 4px 8px;
   font-size: 12px;
   cursor: pointer;
+  transition: background-color var(--motion-fast) var(--ease-out-expo);
+}
+
+.devices__annotation-input button:hover {
+  background: var(--surface-overlay);
+}
+
+.devices__annotation-input button:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 1px;
 }
 
 @media (max-width: 640px) {
-  .devices__grid {
-    grid-template-columns: 1fr;
-  }
   .devices__chart-container {
     height: 220px;
   }
@@ -1097,4 +1198,26 @@
   outline: 2px solid var(--border-focus);
   outline-offset: 2px;
   border-radius: var(--radius-xs);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .devices__spin-icon {
+    animation: none;
+  }
+
+  .devices__card,
+  .devices__fullscreen-btn,
+  .devices__export-iconBtn,
+  .devices__control-btn,
+  .devices__export-option,
+  .devices__inline-link,
+  .devices__meta-link,
+  .devices__select,
+  .devices__table tbody tr td,
+  .devices__table-sort,
+  .devices__context-menu button,
+  .devices__annotation-delete,
+  .devices__annotation-input button {
+    transition: none;
+  }
 }

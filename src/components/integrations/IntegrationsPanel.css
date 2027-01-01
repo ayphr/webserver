@@ -19,6 +19,7 @@
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-card);
   background: var(--bg-card);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 
 .integrations-panel__sms-quota-row {
@@ -40,6 +41,7 @@
 
 .integrations-panel__sms-quota-meta {
   font-size: 12px;
+  font-variant-numeric: tabular-nums;
   color: var(--text-tertiary);
 }
 
@@ -72,6 +74,7 @@
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
   background: var(--bg-card);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
   color: var(--text-tertiary);
   font-size: 13px;
   text-align: center;
@@ -88,12 +91,17 @@
   border-radius: var(--radius-card);
   padding: 16px;
   background: var(--bg-card);
-  transition: border-color var(--motion-fast) var(--ease-out-expo), background-color var(--motion-fast) var(--ease-out-expo);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  transition:
+    border-color var(--motion-fast) var(--ease-out-expo),
+    background-color var(--motion-fast) var(--ease-out-expo),
+    box-shadow var(--motion-fast) var(--ease-out-expo);
 }
 
 .integrations-panel__card:hover {
   border-color: var(--border-strong);
   background: var(--bg-card-hover);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 
 .integrations-panel__card--selected {
@@ -167,6 +175,17 @@
   margin-right: 4px;
 }
 
+.integrations-panel__icon-btn {
+  transition:
+    background-color var(--motion-fast) var(--ease-out-expo),
+    color var(--motion-fast) var(--ease-out-expo),
+    transform var(--motion-press) var(--ease-spring-snappy);
+}
+
+.integrations-panel__icon-btn:active:not(:disabled) {
+  transform: scale(0.94);
+}
+
 .integrations-panel__icon-btn:focus-visible {
   outline: 2px solid var(--border-focus);
   outline-offset: 2px;
@@ -224,4 +243,12 @@
   color: var(--text-danger);
   font-size: 13px;
   margin: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .integrations-panel__sms-bar-fill,
+  .integrations-panel__card,
+  .integrations-panel__icon-btn {
+    transition: none;
+  }
 }
