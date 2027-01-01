@@ -13,13 +13,63 @@
   padding: 16px;
   display: flex;
   flex-direction: column;
-  overflow-y: auto;
-  overflow-x: hidden;
+  overflow: visible;
   background: var(--bg-sidebar);
   border-right: 1px solid var(--border-hairline);
   transition:
     width var(--sidebar-dur) var(--sidebar-ease),
     min-width var(--sidebar-dur) var(--sidebar-ease);
+}
+
+.n-sidebar__scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  overflow-x: hidden;
+  margin: 0 -4px;
+  padding: 0 4px 12px;
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+  transition: scrollbar-color var(--motion-fast) var(--ease-out-expo);
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 10px,
+    #000 calc(100% - 14px),
+    transparent 100%
+  );
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 10px,
+    #000 calc(100% - 14px),
+    transparent 100%
+  );
+}
+
+.n-sidebar__scroll:hover,
+.n-sidebar__scroll:focus-within {
+  scrollbar-color: rgba(237, 237, 237, 0.14) transparent;
+}
+
+.n-sidebar__scroll::-webkit-scrollbar {
+  width: 4px;
+}
+
+.n-sidebar__scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.n-sidebar__scroll::-webkit-scrollbar-thumb {
+  background: transparent;
+  border-radius: var(--radius-round);
+}
+
+.n-sidebar__scroll:hover::-webkit-scrollbar-thumb,
+.n-sidebar__scroll:focus-within::-webkit-scrollbar-thumb {
+  background: rgba(237, 237, 237, 0.14);
 }
 
 .n-sidebar--collapsed {
@@ -57,11 +107,17 @@
   padding: 0;
   justify-content: center;
   cursor: pointer;
-  transition: background-color var(--motion-fast) var(--sidebar-ease);
+  transition:
+    background-color var(--motion-fast) var(--sidebar-ease),
+    transform var(--motion-press) var(--ease-spring-snappy);
 }
 
 .n-sidebar__brand--expand:hover {
   background: var(--surface-hover-subtle);
+}
+
+.n-sidebar__brand--expand:active {
+  transform: scale(0.94);
 }
 
 .n-sidebar__logo-wrap {
@@ -80,7 +136,10 @@
   object-fit: contain;
   display: block;
   flex-shrink: 0;
-  transition: opacity var(--motion-fast) var(--sidebar-ease);
+  transform: scale(1);
+  transition:
+    opacity var(--motion-fast) var(--sidebar-ease),
+    transform var(--motion-fast) var(--ease-spring-snappy);
 }
 
 .n-sidebar__expand-icon {
@@ -91,19 +150,24 @@
   justify-content: center;
   color: var(--text-primary);
   opacity: 0;
-  transition: opacity var(--motion-fast) var(--sidebar-ease);
+  transform: scale(0.86);
+  transition:
+    opacity var(--motion-fast) var(--sidebar-ease),
+    transform var(--motion-fast) var(--ease-spring-snappy);
 }
 
 .n-sidebar--collapsed:hover .n-sidebar__logo,
 .n-sidebar__brand--expand:hover .n-sidebar__logo,
 .n-sidebar__brand--expand:focus-visible .n-sidebar__logo {
   opacity: 0;
+  transform: scale(0.86);
 }
 
 .n-sidebar--collapsed:hover .n-sidebar__expand-icon,
 .n-sidebar__brand--expand:hover .n-sidebar__expand-icon,
 .n-sidebar__brand--expand:focus-visible .n-sidebar__expand-icon {
   opacity: 1;
+  transform: scale(1);
 }
 
 .n-sidebar__title {
@@ -116,7 +180,7 @@
   max-width: 120px;
   opacity: 1;
   transition:
-    opacity 0.14s ease,
+    opacity var(--motion-press) var(--sidebar-ease),
     max-width var(--sidebar-dur) var(--sidebar-ease);
 }
 
@@ -134,14 +198,19 @@
   flex-shrink: 0;
   opacity: 1;
   transition:
-    background-color 150ms var(--sidebar-ease),
-    color 150ms var(--sidebar-ease),
-    opacity 0.14s ease;
+    background-color var(--motion-fast) var(--sidebar-ease),
+    color var(--motion-fast) var(--sidebar-ease),
+    transform var(--motion-press) var(--ease-spring-snappy),
+    opacity var(--motion-press) var(--sidebar-ease);
 }
 
 .n-sidebar__collapse-btn:hover {
   background: var(--surface-hover-subtle);
   color: var(--text-primary);
+}
+
+.n-sidebar__collapse-btn:active {
+  transform: scale(0.94);
 }
 
 /* Live inline search input — icon stays pinned at x=20px in the 40px collapsed slot */
@@ -160,7 +229,10 @@
   cursor: text;
   flex-shrink: 0;
   overflow: hidden;
-  transition: gap var(--sidebar-dur) var(--sidebar-ease);
+  transition:
+    gap var(--sidebar-dur) var(--sidebar-ease),
+    background-color var(--motion-fast) var(--sidebar-ease),
+    box-shadow var(--motion-fast) var(--sidebar-ease);
 }
 
 .n-sidebar__search:hover {
@@ -172,11 +244,17 @@
   --sq-bg: var(--bg-card-hover);
   --sq-border-color: rgba(237, 237, 237, 0.28);
   color: var(--text-primary);
+  box-shadow: 0 0 0 2px rgba(237, 237, 237, 0.08);
 }
 
 .n-sidebar__search-icon {
   flex-shrink: 0;
   color: var(--text-dim);
+  transition: color var(--motion-fast) var(--sidebar-ease);
+}
+
+.n-sidebar__search:focus-within .n-sidebar__search-icon {
+  color: var(--text-primary);
 }
 
 .n-sidebar__search-input {
@@ -190,7 +268,7 @@
   font-size: 0.875rem;
   outline: none;
   opacity: 1;
-  transition: opacity var(--motion-press) ease;
+  transition: opacity var(--motion-press) var(--sidebar-ease);
 }
 
 .n-sidebar__search-input::placeholder {
@@ -215,12 +293,20 @@
   cursor: pointer;
   flex-shrink: 0;
   opacity: 1;
-  transition: opacity var(--motion-press) ease, color var(--motion-fast) ease, background-color var(--motion-fast) ease;
+  transition:
+    opacity var(--motion-press) var(--sidebar-ease),
+    color var(--motion-fast) var(--sidebar-ease),
+    background-color var(--motion-fast) var(--sidebar-ease),
+    transform var(--motion-press) var(--ease-spring-snappy);
 }
 
 .n-sidebar__search-clear:hover {
   color: var(--text-primary);
   background: var(--surface-overlay);
+}
+
+.n-sidebar__search-clear:active {
+  transform: scale(0.9);
 }
 
 .n-sidebar__search-kbd {
@@ -229,7 +315,7 @@
   gap: 2px;
   flex-shrink: 0;
   opacity: 1;
-  transition: opacity var(--motion-press) ease;
+  transition: opacity var(--motion-press) var(--sidebar-ease);
 }
 
 .n-sidebar__search-kbd kbd {
@@ -258,7 +344,7 @@
   overflow-y: auto;
   overflow-x: hidden;
   opacity: 1;
-  transition: opacity var(--motion-press) ease;
+  transition: opacity var(--motion-press) var(--sidebar-ease);
 }
 
 .n-sidebar__search-empty {
@@ -283,7 +369,7 @@
   opacity: 1;
   flex-shrink: 0;
   transition:
-    opacity 0.14s ease,
+    opacity var(--motion-press) var(--sidebar-ease),
     height var(--sidebar-dur) var(--sidebar-ease),
     padding var(--sidebar-dur) var(--sidebar-ease);
 }
@@ -326,8 +412,8 @@
   border-radius: var(--radius-md);
   transition:
     margin-top var(--sidebar-dur) var(--sidebar-ease),
-    background-color 150ms var(--ease-out-expo),
-    outline-color 150ms var(--ease-out-expo);
+    background-color var(--motion-fast) var(--ease-out-expo),
+    outline-color var(--motion-fast) var(--ease-out-expo);
 }
 
 .n-sidebar__tabs.is-drop-target {
@@ -342,10 +428,19 @@
   border-radius: var(--radius-md);
   background: var(--bg-surface);
   cursor: default;
+  transition:
+    transform var(--motion-fast) var(--ease-spring-snappy),
+    box-shadow var(--motion-fast) var(--ease-out-expo),
+    border-color var(--motion-fast) var(--ease-out-expo);
 }
 
 .n-sidebar__tab--customising.is-dragging {
-  opacity: 0.45;
+  opacity: 0.92;
+  transform: scale(1.015);
+  border-color: var(--border-active);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+  position: relative;
+  z-index: 2;
 }
 
 .n-sidebar__dragHandle {
@@ -362,6 +457,7 @@
   cursor: grab;
   touch-action: none;
   flex-shrink: 0;
+  transition: color var(--motion-fast) var(--ease-out-expo);
 }
 
 .n-sidebar__dragHandle:hover {
@@ -387,13 +483,18 @@
   cursor: pointer;
   flex-shrink: 0;
   transition:
-    color 150ms var(--ease-out-expo),
-    background-color 150ms var(--ease-out-expo);
+    color var(--motion-fast) var(--ease-out-expo),
+    background-color var(--motion-fast) var(--ease-out-expo),
+    transform var(--motion-press) var(--ease-spring-snappy);
 }
 
 .n-sidebar__removeBtn:hover:not(:disabled) {
   color: var(--text-primary);
   background: var(--surface-overlay);
+}
+
+.n-sidebar__removeBtn:active:not(:disabled) {
+  transform: scale(0.9);
 }
 
 .n-sidebar__removeBtn:disabled {
@@ -432,10 +533,19 @@
   border: 1px solid var(--border-hairline);
   border-radius: var(--radius-md);
   background: rgba(255, 255, 255, 0.015);
+  transition:
+    transform var(--motion-fast) var(--ease-spring-snappy),
+    box-shadow var(--motion-fast) var(--ease-out-expo),
+    border-color var(--motion-fast) var(--ease-out-expo);
 }
 
 .n-sidebar__recent--customising.is-dragging {
-  opacity: 0.45;
+  opacity: 0.92;
+  transform: scale(1.015);
+  border-color: var(--border-active);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+  position: relative;
+  z-index: 2;
 }
 
 .n-sidebar__section-heading--customising {
@@ -475,14 +585,21 @@
   overflow: hidden;
   flex-shrink: 0;
   transition:
-    background-color 150ms var(--sidebar-ease),
-    color 150ms var(--sidebar-ease),
+    background-color var(--motion-fast) var(--sidebar-ease),
+    border-color var(--motion-fast) var(--sidebar-ease),
+    box-shadow var(--motion-fast) var(--sidebar-ease),
+    color var(--motion-fast) var(--sidebar-ease),
+    transform var(--motion-press) var(--ease-spring-snappy),
     gap var(--sidebar-dur) var(--sidebar-ease);
 }
 
 .n-sidebar__tab:hover {
   background: var(--surface-hover-subtle);
   color: var(--text-primary);
+}
+
+.n-sidebar__tab:active {
+  transform: scale(0.985);
 }
 
 .n-sidebar__tab.active {
@@ -521,7 +638,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   opacity: 1;
-  transition: opacity var(--motion-press) ease;
+  transition: opacity var(--motion-press) var(--sidebar-ease);
 }
 
 .n-sidebar__count {
@@ -533,7 +650,7 @@
   white-space: nowrap;
   opacity: 1;
   flex-shrink: 0;
-  transition: opacity var(--motion-press) ease;
+  transition: opacity var(--motion-press) var(--sidebar-ease);
 }
 
 .n-sidebar__spacer {
@@ -550,7 +667,7 @@
   overflow: hidden;
   opacity: 1;
   transition:
-    opacity 0.14s ease,
+    opacity var(--motion-press) var(--sidebar-ease),
     max-height var(--sidebar-dur) var(--sidebar-ease);
 }
 
@@ -669,6 +786,32 @@
   color: var(--text-primary);
 }
 
+.n-sidebar__unread-icon {
+  position: relative;
+}
+
+.n-sidebar__unread-dot {
+  position: absolute;
+  top: -1px;
+  right: -1px;
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-round);
+  background: var(--text-primary);
+  box-shadow: 0 0 0 1.5px var(--bg-surface);
+  opacity: 0;
+  transform: scale(0.5);
+  pointer-events: none;
+  transition:
+    opacity var(--motion-fast) var(--sidebar-ease),
+    transform var(--motion-fast) var(--ease-spring-snappy);
+}
+
+.n-sidebar--collapsed .n-sidebar__unread-slot.is-visible .n-sidebar__unread-dot {
+  opacity: 1;
+  transform: scale(1);
+}
+
 .n-sidebar__unread-text {
   flex: 1;
   min-width: 0;
@@ -678,8 +821,8 @@
   opacity: 1;
   max-width: 180px;
   transition:
-    color 150ms var(--sidebar-ease),
-    opacity 0.14s ease,
+    color var(--motion-fast) var(--sidebar-ease),
+    opacity var(--motion-press) var(--sidebar-ease),
     max-width var(--sidebar-dur) var(--sidebar-ease);
 }
 
@@ -708,7 +851,7 @@
   overflow: hidden;
   opacity: 1;
   transition:
-    opacity 0.14s ease,
+    opacity var(--motion-press) var(--sidebar-ease),
     max-width var(--sidebar-dur) var(--sidebar-ease),
     padding var(--sidebar-dur) var(--sidebar-ease);
 }
@@ -752,11 +895,16 @@
   overflow: hidden;
   transition:
     background-color 150ms var(--sidebar-ease),
+    transform var(--motion-press) var(--ease-spring-snappy),
     gap var(--sidebar-dur) var(--sidebar-ease);
 }
 
 .n-sidebar__accountButton:hover {
   background: var(--surface-hover-subtle);
+}
+
+.n-sidebar__accountButton:active {
+  transform: scale(0.985);
 }
 
 .n-sidebar__accountButton .username-display {
@@ -776,7 +924,7 @@
   overflow: hidden;
   max-width: 200px;
   transition:
-    opacity 0.14s ease,
+    opacity var(--motion-press) var(--sidebar-ease),
     max-width var(--sidebar-dur) var(--sidebar-ease);
 }
 
@@ -789,8 +937,8 @@
   overflow: hidden;
   max-width: 24px;
   transition:
-    transform 0.2s var(--sidebar-ease),
-    opacity 0.14s ease,
+    transform var(--motion-base) var(--ease-spring-snappy),
+    opacity var(--motion-press) var(--sidebar-ease),
     max-width var(--sidebar-dur) var(--sidebar-ease);
 }
 
@@ -798,28 +946,82 @@
   transform: rotate(180deg);
 }
 
+@keyframes ayphr-account-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes ayphr-account-menu-out {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(5px) scale(0.97);
+  }
+}
+
+@keyframes ayphr-submenu-in {
+  from {
+    opacity: 0;
+    transform: translateX(-6px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+@keyframes ayphr-submenu-out {
+  from {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateX(-4px) scale(0.97);
+  }
+}
+
 .n-sidebar__accountDisplay .n-sidebar__accountMenu {
   --sq-r: 12px;
-  --sq-bg: var(--bg-surface);
+  --sq-bg: color-mix(in srgb, var(--bg-surface) 84%, transparent);
   --sq-border-color: rgba(237, 237, 237, 0.12);
   position: absolute;
   bottom: calc(100% + 8px);
   left: 0;
   right: 0;
+  min-width: 232px;
   z-index: var(--z-dropdown);
   padding: 6px;
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  box-shadow: var(--modal-shadow);
-  animation: ayphr-menu-in var(--motion-fast) var(--sidebar-ease) both;
+  gap: 0;
+  backdrop-filter: blur(14px) saturate(1.15);
+  -webkit-backdrop-filter: blur(14px) saturate(1.15);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), var(--modal-shadow);
+  transform-origin: bottom center;
+  animation: ayphr-account-menu-in 210ms var(--ease-spring-snappy) both;
+}
+
+.n-sidebar__accountDisplay .n-sidebar__accountMenu.is-closing {
+  pointer-events: none;
+  animation: ayphr-account-menu-out 150ms var(--ease-out-expo) both;
 }
 
 .n-sidebar__accountMenuHeader {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 4px 6px 6px;
+  gap: 10px;
+  padding: 6px 8px 10px;
+  margin-bottom: 2px;
   border-bottom: 1px solid var(--border-hairline);
   min-width: 0;
 }
@@ -838,6 +1040,7 @@
 .n-sidebar__accountMenuIdentity {
   display: flex;
   flex-direction: column;
+  gap: 1px;
   min-width: 0;
   flex: 1;
 }
@@ -863,35 +1066,118 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
+  padding: 4px 0;
+}
+
+.n-sidebar__accountMenuSection + .n-sidebar__accountMenuSection {
+  border-top: 1px solid var(--border-hairline);
 }
 
 .n-sidebar__accountMenuSection--bottom {
-  border-top: 1px solid var(--border-hairline);
-  padding-top: 4px;
+  padding-bottom: 0;
 }
 
 .n-sidebar__accountMenuItem {
   --sq-r: 8px;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 9px;
   width: 100%;
-  padding: 5px 8px;
+  padding: 7px 9px;
   background: transparent;
   border: 0;
   color: var(--text-secondary);
   cursor: pointer;
   text-align: left;
   font-size: 0.8125rem;
-  transition: background-color var(--motion-fast) var(--sidebar-ease), color var(--motion-fast) var(--sidebar-ease);
+  line-height: 1.25;
+  animation: ayphr-rise-sm 180ms var(--ease-out-expo) both;
+  transition:
+    background-color var(--motion-fast) var(--ease-out-expo),
+    color var(--motion-fast) var(--ease-out-expo),
+    transform var(--motion-press) var(--ease-spring-snappy);
+}
+
+.n-sidebar__accountMenuItem > svg:first-child {
+  flex-shrink: 0;
+  color: var(--text-dim);
+  transition: color var(--motion-fast) var(--ease-out-expo);
 }
 
 .n-sidebar__accountMenuItem:hover {
-  background: var(--surface-hover-subtle);
+  background: var(--surface-overlay);
   color: var(--text-primary);
 }
 
+.n-sidebar__accountMenuItem:hover > svg:first-child {
+  color: var(--text-primary);
+}
+
+.n-sidebar__accountMenuItem:active {
+  transform: scale(0.98);
+}
+
+.n-sidebar__accountMenuLabel {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.n-sidebar__accountMenuMeta {
+  margin-left: auto;
+  font-family: var(--font-family-mono);
+  font-size: 0.72rem;
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.n-sidebar__accountMenuBadge {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: var(--radius-round);
+  background: var(--surface-overlay-strong);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  font-family: var(--font-family-mono);
+  font-size: 0.68rem;
+  font-weight: 500;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+.n-sidebar__accountMenuKbd {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: var(--radius-xs);
+  background: var(--surface-overlay-soft);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-dim);
+  font-family: var(--font-family-mono);
+  font-size: 0.65rem;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
 .n-sidebar__accountMenuItem--danger {
+  color: var(--status-error);
+}
+
+.n-sidebar__accountMenuItem--danger > svg:first-child {
   color: var(--status-error);
 }
 
@@ -900,28 +1186,47 @@
   color: var(--status-error);
 }
 
+.n-sidebar__accountMenuItem--danger:hover > svg:first-child {
+  color: var(--status-error);
+}
+
 .n-sidebar__submenuChevron {
   margin-left: auto;
-  transition: transform var(--motion-base) var(--sidebar-ease);
+  color: var(--text-dim);
+  transform: rotate(-90deg);
+  transition:
+    transform 190ms var(--ease-spring-snappy),
+    color var(--motion-fast) var(--ease-out-expo);
 }
 
 .n-sidebar__submenuChevron.is-open {
-  transform: rotate(180deg);
+  transform: rotate(-90deg) translateY(2px);
+  color: var(--text-primary);
 }
 
 .n-sidebar__accountMenu .n-sidebar__accountSubmenu--floating {
-  --sq-r: 10px;
-  --sq-bg: var(--bg-input);
+  --sq-r: 11px;
+  --sq-bg: color-mix(in srgb, var(--bg-input) 86%, transparent);
   --sq-border-color: rgba(237, 237, 237, 0.12);
   position: absolute;
-  left: 100%;
+  left: calc(100% + 8px);
   bottom: 0;
-  margin-left: 8px;
-  min-width: 190px;
+  min-width: 210px;
   padding: 6px;
-  box-shadow: var(--modal-shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  backdrop-filter: blur(14px) saturate(1.15);
+  -webkit-backdrop-filter: blur(14px) saturate(1.15);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), var(--modal-shadow);
   z-index: var(--z-dropdown);
-  animation: ayphr-menu-in var(--motion-fast) var(--sidebar-ease) both;
+  transform-origin: bottom left;
+  animation: ayphr-submenu-in 190ms var(--ease-spring-snappy) both;
+}
+
+.n-sidebar__accountMenu .n-sidebar__accountSubmenu--floating.is-closing {
+  pointer-events: none;
+  animation: ayphr-submenu-out 130ms var(--ease-out-expo) both;
 }
 
 .n-sidebar__accountSubmenuItem {
@@ -933,6 +1238,10 @@
 .n-sidebar__accountSubmenuSwitch {
   --sq-r: 7px;
   flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
   background: transparent;
   border: 0;
   color: var(--text-primary);
@@ -940,24 +1249,54 @@
   text-align: left;
   cursor: pointer;
   font-size: 0.8125rem;
+  transition:
+    background-color var(--motion-fast) var(--ease-out-expo),
+    color var(--motion-fast) var(--ease-out-expo),
+    transform var(--motion-press) var(--ease-spring-snappy);
+}
+
+.n-sidebar__accountSubmenuName {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .n-sidebar__accountSubmenuSwitch:hover {
-  background: var(--surface-hover-subtle);
+  background: var(--surface-overlay);
+}
+
+.n-sidebar__accountSubmenuSwitch:active {
+  transform: scale(0.98);
 }
 
 .n-sidebar__accountSubmenuLogout {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
   background: transparent;
   border: 0;
   color: var(--text-dim);
-  padding: 6px;
+  padding: 0;
   border-radius: var(--radius-sm);
   cursor: pointer;
+  flex-shrink: 0;
+  transition:
+    background-color var(--motion-fast) var(--ease-out-expo),
+    color var(--motion-fast) var(--ease-out-expo),
+    transform var(--motion-press) var(--ease-spring-snappy);
 }
 
 .n-sidebar__accountSubmenuLogout:hover {
-  color: var(--text-primary);
-  background: var(--surface-hover-subtle);
+  color: var(--status-error);
+  background: var(--status-error-soft);
+}
+
+.n-sidebar__accountSubmenuLogout:active {
+  transform: scale(0.94);
 }
 
 /* Collapsed state — smooth fade/clip without jumping icon coordinates */
@@ -1043,7 +1382,12 @@
 .n-sidebar__mobile-close:focus-visible,
 .n-sidebar__recent-item:focus-visible,
 .n-sidebar__accountButton:focus-visible,
-.n-sidebar__accountMenuItem:focus-visible {
+.n-sidebar__accountMenuItem:focus-visible,
+.n-sidebar__accountSubmenuSwitch:focus-visible,
+.n-sidebar__accountSubmenuLogout:focus-visible,
+.n-sidebar__dragHandle:focus-visible,
+.n-sidebar__removeBtn:focus-visible,
+.n-sidebar__search-clear:focus-visible {
   outline: 2px solid var(--border-focus);
   outline-offset: 2px;
 }
@@ -1133,14 +1477,33 @@
   .n-sidebar__accountButton .username-display__icons,
   .n-sidebar__accountButton .username-display__flag,
   .n-sidebar__accountChevron,
+  .n-sidebar__accountMenuItem,
+  .n-sidebar__accountMenuItem > svg:first-child,
+  .n-sidebar__submenuChevron,
+  .n-sidebar__accountSubmenuSwitch,
+  .n-sidebar__accountSubmenuLogout,
   .n-sidebar__unread-slot,
   .n-sidebar__unread-indicator,
   .n-sidebar__unread-text,
   .n-sidebar__unread-count,
-  .n-sidebar__unread-bell {
+  .n-sidebar__unread-bell,
+  .n-sidebar__unread-dot,
+  .n-sidebar__logo,
+  .n-sidebar__expand-icon,
+  .n-sidebar__icon,
+  .n-sidebar__recent-item,
+  .n-sidebar__removeBtn,
+  .n-sidebar__dragHandle,
+  .n-sidebar__search-clear,
+  .n-sidebar__widgetsZone,
+  .n-sidebar__mobile-close,
+  .n-sidebar__scroll {
     transition: none;
   }
 
+  .n-sidebar__accountMenu,
+  .n-sidebar__accountMenuItem,
+  .n-sidebar__accountSubmenu--floating,
   .n-sidebar__unread-dot,
   .n-sidebar__unread-count {
     animation: none;

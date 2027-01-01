@@ -23,7 +23,7 @@ import {
 import { useDroppable } from '@dnd-kit/core';
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { Tooltip, UsernameDisplay } from '../common';
+import { Avatar, Tooltip, UsernameDisplay } from '../common';
 import { ConfirmDialog } from '../common/Dialog';
 
 import { useQuery } from '@tanstack/react-query';
@@ -205,6 +205,7 @@ export const Sidebar: React.FC<Props> = ({
   activeTab,
   onChange,
   username = 'unknown',
+  email,
   badges = [],
   country,
   avatarUrl,
@@ -334,38 +335,176 @@ export const Sidebar: React.FC<Props> = ({
   const [searchQuery, setSearchQuery] = useState('');
   const [searchActiveIndex, setSearchActiveIndex] = useState(0);
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const searchResultsRef = useRef<HTMLDivElement>(null);
+  const searchResultsId = useId();
+  const isMac = useMemo(
+    () => typeof navigator !== 'undefined' && /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent),
+    [],
+  );
 
   const [isAccountMenuOpen, setIsAccountMenuOpen] = useState(false);
+  const [isAccountMenuMounted, setIsAccountMenuMounted] = useState(false);
+  const [isAccountMenuClosing, setIsAccountMenuClosing] = useState(false);
   const [accountToLogout, setAccountToLogout] = useState<StoredAccount | null>(null);
   const [isSwitchSubmenuOpen, setIsSwitchSubmenuOpen] = useState(false);
+  const [isSwitchSubmenuMounted, setIsSwitchSubmenuMounted] = useState(false);
+  const [isSwitchSubmenuClosing, setIsSwitchSubmenuClosing] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const accountButtonRef = useRef<HTMLButtonElement>(null);
-  const expandMenuTimerRef = useRef<number | null>(null);
+  const accountMenuRef = useRef<HTMLDivElement>(null);
+  const switchTriggerRef = useRef<HTMLButtonElement>(null);
+  const submenuRef = useRef<HTMLDivElement>(null);
+  const menuExitTimerRef = useRef<number | null>(null);
+  const submenuExitTimerRef = useRef<number | null>(null);
 
-  useEffect(() => () => {
-    if (expandMenuTimerRef.current !== null) {
-      window.clearTimeout(expandMenuTimerRef.current);
+  useEffect(() => {
+    if (isAccountMenuOpen) {
+      if (menuExitTimerRef.current !== null) {
+        window.clearTimeout(menuExitTimerRef.current);
+        menuExitTimerRef.current = null;
+      }
+      setIsAccountMenuMounted(true);
+      setIsAccountMenuClosing(false);
+      requestAnimationFrame(() => {
+        const firstItem = accountMenuRef.current?.querySelector<HTMLButtonElement>('[role="menuitem"]:not(:disabled)');
+        firstItem?.focus();
+      });
+    } else if (isAccountMenuMounted) {
+      setIsAccountMenuClosing(true);
+      setIsSwitchSubmenuOpen(false);
+      menuExitTimerRef.current = window.setTimeout(() => {
+        setIsAccountMenuMounted(false);
+        setIsAccountMenuClosing(false);
+        menuExitTimerRef.current = null;
+      }, 150);
     }
-  }, []);
+    return () => {
+      if (menuExitTimerRef.current !== null) {
+        window.clearTimeout(menuExitTimerRef.current);
+      }
+    };
+  }, [isAccountMenuOpen, isAccountMenuMounted]);
+
+  useEffect(() => {
+    if (isSwitchSubmenuOpen && isAccountMenuOpen) {
+      if (submenuExitTimerRef.current !== null) {
+        window.clearTimeout(submenuExitTimerRef.current);
+        submenuExitTimerRef.current = null;
+      }
+      setIsSwitchSubmenuMounted(true);
+      setIsSwitchSubmenuClosing(false);
+    } else if (isSwitchSubmenuMounted) {
+      setIsSwitchSubmenuClosing(true);
+      submenuExitTimerRef.current = window.setTimeout(() => {
+        setIsSwitchSubmenuMounted(false);
+        setIsSwitchSubmenuClosing(false);
+        submenuExitTimerRef.current = null;
+      }, 130);
+    }
+    return () => {
+      if (submenuExitTimerRef.current !== null) {
+        window.clearTimeout(submenuExitTimerRef.current);
+      }
+    };
+  }, [isSwitchSubmenuOpen, isAccountMenuOpen, isSwitchSubmenuMounted]);
+
   const accountMenuId = useId();
   const isCollapsed = !pinned && !mobileOpen;
   const withCollapsedTooltip = (content: string, node: React.ReactElement, key?: string) => (
     <Tooltip key={key} content={content} disabled={!isCollapsed}>{node}</Tooltip>
   );
   const accountTooltip = `Account menu for ${username}`;
-  const notificationsLabel = unreadNotifications > 0
-    ? `Notifications (${unreadNotifications})`
-    : 'Notifications';
   const hasUnread = unreadNotifications > 0;
   const switchableAccounts = useMemo(
     () => accounts.filter((account) => !isStoredAccountExpired(account) && account.user.uuid !== activeUserUuid),
     [accounts, activeUserUuid],
   );
 
-  useDismiss(containerRef, () => setIsAccountMenuOpen(false), {
+  const closeAccountMenu = () => {
+    setIsAccountMenuOpen(false);
+    setIsSwitchSubmenuOpen(false);
+  };
+
+  useDismiss(containerRef, closeAccountMenu, {
     enabled: isAccountMenuOpen,
     escape: false,
   });
+
+  const handleAccountMenuKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (!isAccountMenuOpen) return;
+
+    const target = event.target as HTMLElement;
+    const inSubmenu = Boolean(submenuRef.current?.contains(target));
+    const scope = inSubmenu ? submenuRef.current : accountMenuRef.current;
+
+    if (event.key === 'Escape') {
+      event.stopPropagation();
+      if (inSubmenu && isSwitchSubmenuOpen) {
+        setIsSwitchSubmenuOpen(false);
+        switchTriggerRef.current?.focus();
+        return;
+      }
+      closeAccountMenu();
+      accountButtonRef.current?.focus();
+      return;
+    }
+
+    if (event.key === 'ArrowRight' && target === switchTriggerRef.current && switchableAccounts.length > 0) {
+      event.preventDefault();
+      setIsSwitchSubmenuOpen(true);
+      requestAnimationFrame(() => {
+        submenuRef.current?.querySelector<HTMLButtonElement>('[role="menuitem"]:not(:disabled)')?.focus();
+      });
+      return;
+    }
+
+    if (event.key === 'ArrowLeft' && inSubmenu) {
+      event.preventDefault();
+      setIsSwitchSubmenuOpen(false);
+      switchTriggerRef.current?.focus();
+      return;
+    }
+
+    if (!scope) return;
+    const items = Array.from(
+      scope.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not(:disabled)'),
+    ).filter((el) => inSubmenu || !submenuRef.current?.contains(el));
+    if (items.length === 0) return;
+
+    const currentIndex = items.indexOf(target as HTMLButtonElement);
+
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      const next = currentIndex < 0 ? 0 : (currentIndex + 1) % items.length;
+      items[next]?.focus();
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      const prev = currentIndex < 0 ? items.length - 1 : (currentIndex - 1 + items.length) % items.length;
+      items[prev]?.focus();
+    } else if (event.key === 'Home') {
+      event.preventDefault();
+      items[0]?.focus();
+    } else if (event.key === 'End') {
+      event.preventDefault();
+      items[items.length - 1]?.focus();
+    } else if (
+      event.key.length === 1
+      && !event.ctrlKey
+      && !event.metaKey
+      && !event.altKey
+      && event.key.trim().length > 0
+    ) {
+      const char = event.key.toLowerCase();
+      const ordered = currentIndex >= 0
+        ? [...items.slice(currentIndex + 1), ...items.slice(0, currentIndex + 1)]
+        : items;
+      const match = ordered.find((el) => el.textContent?.trim().toLowerCase().startsWith(char));
+      if (match) {
+        event.preventDefault();
+        match.focus();
+      }
+    }
+  };
 
   useEffect(() => {
     if (searchFocusToken <= 0) return;
@@ -463,6 +602,15 @@ export const Sidebar: React.FC<Props> = ({
   const safeActiveIndex = searchResults.length > 0
     ? Math.min(searchActiveIndex, searchResults.length - 1)
     : -1;
+  const searchActiveOptionId = isSearching && safeActiveIndex >= 0
+    ? `${searchResultsId}-opt-${safeActiveIndex}`
+    : undefined;
+
+  useEffect(() => {
+    if (!isSearching || safeActiveIndex < 0) return;
+    const activeEl = searchResultsRef.current?.querySelector<HTMLElement>(`[id="${searchResultsId}-opt-${safeActiveIndex}"]`);
+    activeEl?.scrollIntoView({ block: 'nearest' });
+  }, [isSearching, safeActiveIndex, searchResultsId]);
 
   const handleSearchKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
     if (event.key === 'Escape') {
@@ -573,6 +721,9 @@ export const Sidebar: React.FC<Props> = ({
           }}
           onKeyDown={handleSearchKeyDown}
           aria-label="Search pages, devices, locations, and chats"
+          aria-expanded={isSearching}
+          aria-controls={searchResultsId}
+          aria-activedescendant={searchActiveOptionId}
         />
         {isSearching ? (
           <button
@@ -590,14 +741,30 @@ export const Sidebar: React.FC<Props> = ({
           </button>
         ) : (
           <span className="n-sidebar__search-kbd" aria-hidden="true">
-            <kbd>⌘</kbd>
-            <kbd>K</kbd>
+            {isMac ? (
+              <>
+                <kbd>⌘</kbd>
+                <kbd>K</kbd>
+              </>
+            ) : (
+              <>
+                <kbd>Ctrl</kbd>
+                <kbd>K</kbd>
+              </>
+            )}
           </span>
         )}
       </div>
 
+      <div className="n-sidebar__scroll">
       {isSearching ? (
-        <div className="n-sidebar__search-results" role="listbox" aria-label="Search results">
+        <div
+          ref={searchResultsRef}
+          id={searchResultsId}
+          className="n-sidebar__search-results"
+          role="listbox"
+          aria-label="Search results"
+        >
           {searchResults.length === 0 ? (
             <p className="n-sidebar__search-empty">No matches for “{searchQuery.trim()}”</p>
           ) : (
@@ -611,6 +778,7 @@ export const Sidebar: React.FC<Props> = ({
                     </div>
                   )}
                   <button
+                    id={`${searchResultsId}-opt-${idx}`}
                     type="button"
                     role="option"
                     aria-selected={idx === safeActiveIndex}
@@ -882,7 +1050,7 @@ export const Sidebar: React.FC<Props> = ({
         </>
       )}
 
-      <div className="n-sidebar__spacer" />
+      </div>
 
       <div
         className={`n-sidebar__unread-slot${hasUnread ? ' is-visible' : ''}`}
@@ -898,8 +1066,9 @@ export const Sidebar: React.FC<Props> = ({
               tabIndex={hasUnread ? 0 : -1}
               aria-label={`${unreadNotifications} unread notification${unreadNotifications === 1 ? '' : 's'}. Open notifications`}
             >
-              <span className="n-sidebar__icon" aria-hidden="true">
+              <span className="n-sidebar__icon n-sidebar__unread-icon" aria-hidden="true">
                 <IconBell size={16} strokeWidth={1.5} className="n-sidebar__unread-bell" />
+                <span className="n-sidebar__unread-dot" aria-hidden="true" />
               </span>
               <span className="n-sidebar__unread-text">Notifications</span>
               <span className="n-sidebar__unread-count" aria-hidden="true">
@@ -913,13 +1082,7 @@ export const Sidebar: React.FC<Props> = ({
       <div
         className="n-sidebar__accountDisplay n-sidebar__accountDisplay--clickable"
         ref={containerRef}
-        onKeyDown={(event) => {
-          if (event.key !== 'Escape' || !isAccountMenuOpen) return;
-          event.stopPropagation();
-          setIsAccountMenuOpen(false);
-          setIsSwitchSubmenuOpen(false);
-          accountButtonRef.current?.focus();
-        }}
+        onKeyDown={handleAccountMenuKeyDown}
       >
         {withCollapsedTooltip(
           accountTooltip,
@@ -930,18 +1093,15 @@ export const Sidebar: React.FC<Props> = ({
             onClick={() => {
               if (!pinned && onRequestExpand) {
                 onRequestExpand();
-                if (expandMenuTimerRef.current !== null) {
-                  window.clearTimeout(expandMenuTimerRef.current);
-                }
-                expandMenuTimerRef.current = window.setTimeout(() => {
-                  setIsAccountMenuOpen(true);
-                  expandMenuTimerRef.current = null;
-                }, 160);
+                setIsAccountMenuOpen(true);
                 return;
               }
-              setIsAccountMenuOpen((open) => !open);
-              if (isAccountMenuOpen) setIsSwitchSubmenuOpen(false);
+              setIsAccountMenuOpen((open) => {
+                if (open) setIsSwitchSubmenuOpen(false);
+                return !open;
+              });
             }}
+            aria-haspopup="menu"
             aria-expanded={isAccountMenuOpen}
             aria-controls={accountMenuId}
             aria-label={accountTooltip}
@@ -953,61 +1113,90 @@ export const Sidebar: React.FC<Props> = ({
           </button>,
         )}
 
-        {isAccountMenuOpen && (
+        {isAccountMenuMounted && (
           <div
-            className="n-sidebar__accountMenu sq-border"
+            ref={accountMenuRef}
+            className={`n-sidebar__accountMenu sq-border${isAccountMenuClosing ? ' is-closing' : ''}`}
             id={accountMenuId}
             role="menu"
             aria-label="Account menu"
           >
+            <div className="n-sidebar__accountMenuHeader">
+              <div className="n-sidebar__accountAvatar">
+                <Avatar username={username} avatarUrl={avatarUrl} size={30} />
+              </div>
+              <div className="n-sidebar__accountMenuIdentity">
+                <span className="n-sidebar__accountMenuName">{username}</span>
+                {email && <span className="n-sidebar__accountMenuEmail">{email}</span>}
+              </div>
+            </div>
+
             <div className="n-sidebar__accountMenuSection">
-              <button type="button" role="menuitem" className="n-sidebar__accountMenuItem sq-pill" onClick={() => { onChange('profile'); setIsAccountMenuOpen(false); }}>
+              <button type="button" role="menuitem" className="n-sidebar__accountMenuItem sq-pill" onClick={() => { onChange('profile'); closeAccountMenu(); }}>
                 <IconUser size={16} strokeWidth={1.5} />
-                <span>Profile</span>
+                <span className="n-sidebar__accountMenuLabel">Profile</span>
               </button>
-              <button type="button" role="menuitem" className="n-sidebar__accountMenuItem sq-pill" onClick={() => { onChange('settings'); setIsAccountMenuOpen(false); }}>
-                <IconSettings size={16} strokeWidth={1.5} />
-                <span>Settings</span>
-              </button>
-              <button type="button" role="menuitem" className="n-sidebar__accountMenuItem sq-pill" onClick={() => { onChange('notifications'); setIsAccountMenuOpen(false); }}>
-                <IconBell size={16} strokeWidth={1.5} />
-                <span>{notificationsLabel}</span>
-              </button>
-              <button type="button" role="menuitem" className="n-sidebar__accountMenuItem sq-pill" onClick={() => { onChange('credits'); setIsAccountMenuOpen(false); }}>
+              <button type="button" role="menuitem" className="n-sidebar__accountMenuItem sq-pill" onClick={() => { onChange('credits'); closeAccountMenu(); }}>
                 <IconCoin size={16} strokeWidth={1.5} />
-                <span>Credits{credits ? ` · ${formatCredits(credits.available)}` : ''}</span>
+                <span className="n-sidebar__accountMenuLabel">Credits</span>
+                {credits && (
+                  <span className="n-sidebar__accountMenuMeta">{formatCredits(credits.available)}</span>
+                )}
               </button>
-              <button type="button" role="menuitem" className="n-sidebar__accountMenuItem sq-pill" onClick={() => { onChange('support'); setIsAccountMenuOpen(false); }}>
-                <IconLifebuoy size={16} strokeWidth={1.5} />
-                <span>Support</span>
+              <button type="button" role="menuitem" className="n-sidebar__accountMenuItem sq-pill" onClick={() => { onChange('notifications'); closeAccountMenu(); }}>
+                <IconBell size={16} strokeWidth={1.5} />
+                <span className="n-sidebar__accountMenuLabel">Notifications</span>
+                {hasUnread && (
+                  <span className="n-sidebar__accountMenuBadge" aria-label={`${unreadNotifications} unread`}>
+                    {formatCompactCount(unreadNotifications)}
+                  </span>
+                )}
               </button>
-              <button type="button" role="menuitem" className="n-sidebar__accountMenuItem sq-pill" onClick={() => { onChange('team'); setIsAccountMenuOpen(false); }}>
+            </div>
+
+            <div className="n-sidebar__accountMenuSection">
+              <button type="button" role="menuitem" className="n-sidebar__accountMenuItem sq-pill" onClick={() => { onChange('settings'); closeAccountMenu(); }}>
+                <IconSettings size={16} strokeWidth={1.5} />
+                <span className="n-sidebar__accountMenuLabel">Settings</span>
+              </button>
+              <button type="button" role="menuitem" className="n-sidebar__accountMenuItem sq-pill" onClick={() => { onChange('team'); closeAccountMenu(); }}>
                 <IconUserPlus size={16} strokeWidth={1.5} />
-                <span>Team</span>
+                <span className="n-sidebar__accountMenuLabel">Team</span>
               </button>
-              {onOpenKeyboardShortcuts && (
-                <button
-                  type="button"
-                  role="menuitem"
-                  className="n-sidebar__accountMenuItem sq-pill"
-                  onClick={onOpenKeyboardShortcuts}
-                >
-                  <IconKeyboard size={16} strokeWidth={1.5} />
-                  <span>Keyboard shortcuts</span>
-                </button>
-              )}
               {onStartCustomising && (
                 <button
                   type="button"
                   role="menuitem"
                   className="n-sidebar__accountMenuItem sq-pill"
                   onClick={() => {
-                    setIsAccountMenuOpen(false);
+                    closeAccountMenu();
                     onStartCustomising();
                   }}
                 >
                   <IconLayoutSidebar size={16} strokeWidth={1.5} />
-                  <span>Customise sidebar</span>
+                  <span className="n-sidebar__accountMenuLabel">Customise sidebar</span>
+                </button>
+              )}
+            </div>
+
+            <div className="n-sidebar__accountMenuSection">
+              <button type="button" role="menuitem" className="n-sidebar__accountMenuItem sq-pill" onClick={() => { onChange('support'); closeAccountMenu(); }}>
+                <IconLifebuoy size={16} strokeWidth={1.5} />
+                <span className="n-sidebar__accountMenuLabel">Support</span>
+              </button>
+              {onOpenKeyboardShortcuts && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="n-sidebar__accountMenuItem sq-pill"
+                  onClick={() => {
+                    closeAccountMenu();
+                    onOpenKeyboardShortcuts();
+                  }}
+                >
+                  <IconKeyboard size={16} strokeWidth={1.5} />
+                  <span className="n-sidebar__accountMenuLabel">Keyboard shortcuts</span>
+                  <kbd className="n-sidebar__accountMenuKbd" aria-hidden="true">?</kbd>
                 </button>
               )}
             </div>
@@ -1015,41 +1204,50 @@ export const Sidebar: React.FC<Props> = ({
             {switchableAccounts.length > 0 && (
               <div className="n-sidebar__accountMenuSection">
                 <button
+                  ref={switchTriggerRef}
                   type="button"
+                  role="menuitem"
                   className="n-sidebar__accountMenuItem n-sidebar__accountMenuItem--submenu sq-pill"
                   onClick={() => setIsSwitchSubmenuOpen((open) => !open)}
+                  aria-haspopup="menu"
                   aria-expanded={isSwitchSubmenuOpen}
                 >
                   <IconArrowsExchange size={16} strokeWidth={1.5} />
-                  <span>Switch account</span>
+                  <span className="n-sidebar__accountMenuLabel">Switch account</span>
                   <IconChevronDown size={16} strokeWidth={1.5} className={`n-sidebar__submenuChevron ${isSwitchSubmenuOpen ? 'is-open' : ''}`} />
                 </button>
-                {isSwitchSubmenuOpen && (
-                  <div className="n-sidebar__accountSubmenu n-sidebar__accountSubmenu--floating sq-border">
+                {isSwitchSubmenuMounted && (
+                  <div
+                    ref={submenuRef}
+                    role="menu"
+                    aria-label="Switch account"
+                    className={`n-sidebar__accountSubmenu n-sidebar__accountSubmenu--floating sq-border${isSwitchSubmenuClosing ? ' is-closing' : ''}`}
+                  >
                     {switchableAccounts.map((account) => (
-                        <div key={account.user.uuid} className="n-sidebar__accountSubmenuItem">
-                          <button
-                            type="button"
-                            className="n-sidebar__accountSubmenuSwitch sq-pill"
-                            onClick={() => {
-                              onSwitchAccount?.(account.user.uuid);
-                              setIsAccountMenuOpen(false);
-                              setIsSwitchSubmenuOpen(false);
-                            }}
-                          >
-                            <span>{account.user.username}</span>
-                          </button>
-                          <button
-                            type="button"
-                            role="menuitem"
-                            className="n-sidebar__accountSubmenuLogout"
-                            aria-label={`Sign out ${account.user.username}`}
-                            onClick={() => setAccountToLogout(account)}
-                          >
-                            <IconLogout size={16} strokeWidth={1.5} />
-                          </button>
-                        </div>
-                      ))}
+                      <div key={account.user.uuid} className="n-sidebar__accountSubmenuItem">
+                        <button
+                          type="button"
+                          role="menuitem"
+                          className="n-sidebar__accountSubmenuSwitch sq-pill"
+                          onClick={() => {
+                            onSwitchAccount?.(account.user.uuid);
+                            closeAccountMenu();
+                          }}
+                        >
+                          <Avatar username={account.user.username} avatarUrl={account.user.avatarUrl} size={22} />
+                          <span className="n-sidebar__accountSubmenuName">{account.user.username}</span>
+                        </button>
+                        <button
+                          type="button"
+                          role="menuitem"
+                          className="n-sidebar__accountSubmenuLogout"
+                          aria-label={`Sign out ${account.user.username}`}
+                          onClick={() => setAccountToLogout(account)}
+                        >
+                          <IconLogout size={15} strokeWidth={1.5} />
+                        </button>
+                      </div>
+                    ))}
                   </div>
                 )}
               </div>
@@ -1062,11 +1260,11 @@ export const Sidebar: React.FC<Props> = ({
                 className="n-sidebar__accountMenuItem n-sidebar__accountMenuItem--danger sq-pill"
                 onClick={() => {
                   if (activeUserUuid) onLogoutAccount?.(activeUserUuid);
-                  setIsAccountMenuOpen(false);
+                  closeAccountMenu();
                 }}
               >
                 <IconLogout size={16} strokeWidth={1.5} />
-                <span>Log out</span>
+                <span className="n-sidebar__accountMenuLabel">Log out</span>
               </button>
             </div>
           </div>
