@@ -818,17 +818,49 @@ export function ModellingPanel({
   const axisWindow = useMemo(() => {
     const timestamps: number[] = [];
     for (const p of historyA) timestamps.push(toDate(p.timestamp).getTime());
-    if (outputA) for (const h of outputA.horizons) timestamps.push(h.targetTimestamp);
-    if (isCompare && outputB) for (const h of outputB.horizons) timestamps.push(h.targetTimestamp);
+    const forecastTimestamps: number[] = [];
+    if (outputA) {
+      for (const h of outputA.horizons) {
+        timestamps.push(h.targetTimestamp);
+        forecastTimestamps.push(h.targetTimestamp);
+      }
+    }
+    if (isCompare && outputB) {
+      for (const h of outputB.horizons) {
+        timestamps.push(h.targetTimestamp);
+        forecastTimestamps.push(h.targetTimestamp);
+      }
+    }
     if (timestamps.length === 0) return null;
+
     let min = timestamps[0]!;
     let max = timestamps[0]!;
     for (const t of timestamps) {
       if (t < min) min = t;
       if (t > max) max = t;
     }
-    const pad = Math.max(FORECAST_MAX_ZOOM_IN_MS, (max - min) * ZOOM_PAD_RATIO);
-    return { initialMin: min - pad, initialMax: max + pad, limitMin: min - pad, limitMax: max + pad };
+    const fullPad = Math.max(FORECAST_MAX_ZOOM_IN_MS, (max - min) * ZOOM_PAD_RATIO);
+    const limitMin = min - fullPad;
+    const limitMax = max + fullPad;
+
+    // Auto-zoom to the forecast area with recent history lead-in so "Now" sits ~30% from the left.
+    if (forecastTimestamps.length > 0 && outputA?.anchorTimestamp) {
+      let fMax = forecastTimestamps[0]!;
+      for (const t of forecastTimestamps) {
+        if (t > fMax) fMax = t;
+      }
+      const forecastSpan = Math.max(FORECAST_MAX_ZOOM_IN_MS, fMax - outputA.anchorTimestamp);
+      const leadIn = Math.max(2 * 60 * 60 * 1000, forecastSpan * 0.45);
+      const trailPad = Math.max(FORECAST_MAX_ZOOM_IN_MS, forecastSpan * 0.04);
+      return {
+        initialMin: Math.max(limitMin, outputA.anchorTimestamp - leadIn),
+        initialMax: Math.min(limitMax, fMax + trailPad),
+        limitMin,
+        limitMax,
+      };
+    }
+
+    return { initialMin: limitMin, initialMax: limitMax, limitMin, limitMax };
   }, [historyA, outputA, outputB, isCompare]);
 
   const chartConfig = useMemo<LineGraphConfig>(() => {
