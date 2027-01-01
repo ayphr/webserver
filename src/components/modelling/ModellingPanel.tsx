@@ -3,6 +3,7 @@ import {
   IconAdjustmentsHorizontal,
   IconAlertCircle,
   IconArrowsExchange,
+  IconChartLine,
   IconChevronDown,
   IconChevronUp,
   IconDownload,
@@ -268,6 +269,16 @@ export function ModellingPanel({
     }
   }, [devices, selectedSerial]);
 
+  // Close floating inspector on Escape
+  useEffect(() => {
+    if (!inspectorOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setInspectorOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [inspectorOpen]);
+
   // Abort in-flight work on unmount
   useEffect(() => {
     return () => {
@@ -330,15 +341,14 @@ export function ModellingPanel({
       config: ScenarioConfig,
       signal: AbortSignal,
       onPct: (pct: number) => void,
-    ): Promise<{ history: DataPoint[]; output: ForecastOutput } | null> => {
+    ): Promise<{ history: DataPoint[]; output: ForecastOutput | null; rawCount: number }> => {
       const rawHistory = await fetchWindowHistory(serial, config.historyDays);
       if (signal.aborted) throw new DOMException('Forecast cancelled', 'AbortError');
-      if (rawHistory.length === 0) return null;
+      if (rawHistory.length === 0) return { history: [], output: null, rawCount: 0 };
       const adjusted = applyOffsetsToHistory(rawHistory, config.offsets, config.offsetMode);
       const horizons = forecastHorizons(config.horizonMinutes * 60, FORECAST_STEP_SECONDS);
       const output = await runForecastAsync(adjusted, horizons, { onProgress: onPct, signal });
-      if (!output) return null;
-      return { history: adjusted, output };
+      return { history: adjusted, output, rawCount: rawHistory.length };
     },
     [fetchWindowHistory],
   );
@@ -356,16 +366,32 @@ export function ModellingPanel({
       setProgress(0);
       try {
         if (!runBoth) {
-          const res = await runScenario(selectedSerial, cfgA, controller.signal, (p) =>
+          let activeCfg = cfgA;
+          let res = await runScenario(selectedSerial, activeCfg, controller.signal, (p) =>
             setProgress(Math.round(p * 100)),
           );
-          if (!res) {
-            setError('Not enough history in this window to generate a forecast.');
+          if (!res.output && !overrideA && activeCfg.historyDays < safeMaxDays) {
+            const widened = { ...activeCfg, historyDays: safeMaxDays };
+            const retry = await runScenario(selectedSerial, widened, controller.signal, (p) =>
+              setProgress(Math.round(p * 100)),
+            );
+            activeCfg = widened;
+            res = retry;
+            if (retry.output) setScenarioA(widened);
+          }
+          if (!res.output) {
+            setHistoryA([]);
+            setOutputA(null);
+            setError(
+              res.rawCount === 0
+                ? `No readings found for ${deviceLabel} in the last ${activeCfg.historyDays} days.`
+                : `Found ${res.rawCount} readings in the last ${activeCfg.historyDays} days — not enough continuous data to forecast.`,
+            );
             return;
           }
           setHistoryA(res.history);
           setOutputA(res.output);
-          setRanSigA(`${selectedSerial}:${scenarioFingerprint(cfgA)}`);
+          setRanSigA(`${selectedSerial}:${scenarioFingerprint(activeCfg)}`);
           setProgress(100);
         } else {
           const resA = await runScenario(selectedSerial, cfgA, controller.signal, (p) =>
@@ -374,16 +400,18 @@ export function ModellingPanel({
           const resB = await runScenario(selectedSerial, scenarioB, controller.signal, (p) =>
             setProgress(50 + Math.round(p * 50)),
           );
-          if (!resA && !resB) {
-            setError('Not enough history in this window to generate forecasts.');
+          if (!resA.output && !resB.output) {
+            setOutputA(null);
+            setOutputB(null);
+            setError(`Not enough continuous data in the selected windows to forecast ${deviceLabel}.`);
             return;
           }
-          if (resA) {
+          if (resA.output) {
             setHistoryA(resA.history);
             setOutputA(resA.output);
             setRanSigA(`${selectedSerial}:${scenarioFingerprint(cfgA)}`);
           }
-          if (resB) {
+          if (resB.output) {
             setHistoryB(resB.history);
             setOutputB(resB.output);
             setRanSigB(`${selectedSerial}:${scenarioFingerprint(scenarioB)}`);
@@ -403,7 +431,7 @@ export function ModellingPanel({
         }
       }
     },
-    [locked, selectedSerial, scenarioA, scenarioB, runScenario],
+    [locked, selectedSerial, scenarioA, scenarioB, runScenario, safeMaxDays, deviceLabel],
   );
 
   // Auto-run 24h forecast on open or device switch
@@ -953,18 +981,25 @@ export function ModellingPanel({
 
   function renderInspector() {
     return (
-      <aside className="modelling__inspector" aria-label="Forecast inspector">
-        <div className="modelling__inspector-head">
-          <span className="modelling__inspector-title">Inspector</span>
-          <button
-            type="button"
-            className="modelling__icon-btn"
-            aria-label="Close inspector"
-            onClick={() => setInspectorOpen(false)}
-          >
-            <IconX size={15} />
-          </button>
-        </div>
+      <>
+        <div
+          className="modelling__backdrop"
+          aria-hidden="true"
+          onClick={() => setInspectorOpen(false)}
+        />
+        <aside className="modelling__inspector" aria-label="Forecast settings">
+          <div className="modelling__inspector-head">
+            <span className="modelling__inspector-title">Settings</span>
+            <button
+              type="button"
+              className="modelling__icon-btn"
+              aria-label="Close settings"
+              onClick={() => setInspectorOpen(false)}
+            >
+              <IconX size={15} />
+            </button>
+          </div>
+          <div className="modelling__inspector-scroll">
 
         {isCompare && (
           <div className="modelling__seg" role="tablist" aria-label="Edit scenario">
@@ -985,12 +1020,9 @@ export function ModellingPanel({
 
         {/* Custom Horizon */}
         <section className="modelling__section">
-          <div className="modelling__label-row">
-            <label className="modelling__label" htmlFor="modelling-custom-horizon">
-              Custom horizon
-            </label>
-            <span className="modelling__mono">{formatHorizon(activeCfg.horizonMinutes)}</span>
-          </div>
+          <label className="modelling__label" htmlFor="modelling-custom-horizon">
+            Custom horizon
+          </label>
           <div className="modelling__inline-row">
             <input
               id="modelling-custom-horizon"
@@ -1224,13 +1256,17 @@ export function ModellingPanel({
           )}
         </section>
 
+        </div>
         {(isStaleA || (isCompare && isStaleB)) && (
           <div className="modelling__inspector-footer">
             <Button
               variant="primary"
               fullWidth
               disabled={selectedSerial === null || loading}
-              onClick={() => void handleRun(isCompare)}
+              onClick={() => {
+                setInspectorOpen(false);
+                void handleRun(isCompare);
+              }}
             >
               <IconRefresh size={14} aria-hidden="true" />
               Apply &amp; re-run
@@ -1238,6 +1274,7 @@ export function ModellingPanel({
           </div>
         )}
       </aside>
+      </>
     );
   }
 
@@ -1382,11 +1419,16 @@ export function ModellingPanel({
               type="button"
               className={`modelling__inspector-toggle${inspectorOpen ? ' is-active' : ''}`}
               aria-expanded={inspectorOpen}
-              aria-label="Toggle inspector"
+              aria-label="Open settings"
               onClick={() => setInspectorOpen((v) => !v)}
-              title="Inspector"
             >
-              <IconAdjustmentsHorizontal size={16} />
+              <IconAdjustmentsHorizontal size={15} />
+              <span>Settings</span>
+              {(isStaleA || (isCompare && isStaleB)) ? (
+                <span className="modelling__dot modelling__dot--warn" aria-label="Changes pending" />
+              ) : (hasActiveOffsets(scenarioA) || (isCompare && hasActiveOffsets(scenarioB))) ? (
+                <span className="modelling__dot" aria-label="What-if shifts active" />
+              ) : null}
             </button>
           )}
         </div>
@@ -1394,130 +1436,85 @@ export function ModellingPanel({
 
       {/* Main Forecast / Compare workspace */}
       {view !== 'backtest' && (
-        <div className={`modelling__shell${inspectorOpen ? ' has-inspector' : ''}`}>
-          <div className="modelling__main">
-            {/* Compact inline readout strip (Forecast) or Scenario A/B strip (Compare) */}
-            {view === 'forecast' ? (
-              <div className="modelling__readout-strip">
-                <div className="modelling__readout">
-                  <span className="modelling__readout-label">{readout?.label ?? 'End'} at horizon</span>
-                  <span className="modelling__readout-value">
-                    {readout ? readout.endText : '—'}
-                    {readout && <span className="modelling__readout-muted"> {readout.rangeText}</span>}
-                  </span>
-                </div>
-                <span className="modelling__strip-sep" aria-hidden="true" />
-                <div className="modelling__readout">
-                  <span className="modelling__readout-label">Change</span>
-                  <span className="modelling__readout-value">{readout ? readout.deltaText : '—'}</span>
-                </div>
-                <span className="modelling__strip-sep" aria-hidden="true" />
-                <div className="modelling__readout">
-                  <span className="modelling__readout-label">History</span>
-                  <span
-                    className={`modelling__readout-value${quality.hasGapWarning || quality.hasHorizonRatioWarning ? ' is-warn' : ''}`}
-                  >
-                    {quality.count === 0
-                      ? 'Loading…'
-                      : quality.hasGapWarning
-                        ? `${quality.count} pts · ${quality.maxGapMinutes}m gap`
-                        : quality.hasHorizonRatioWarning
-                          ? `${quality.count} pts · long horizon`
-                          : `${quality.count} pts · continuous`}
-                  </span>
-                </div>
-                {(isStaleA || error) && (
-                  <span className="modelling__pill modelling__pill--warn modelling__strip-end">
-                    {error ? 'Error' : 'Settings changed — re-run'}
-                  </span>
-                )}
+        <div className="modelling__main">
+          {view === 'compare' && (
+            <div className="modelling__compare-strip">
+              <div className="modelling__compare-badges">
+                <button
+                  type="button"
+                  className={`modelling__scenario-chip${inspectorOpen && inspectorScenario === 'A' ? ' is-active' : ''}`}
+                  onClick={() => {
+                    setInspectorScenario('A');
+                    setInspectorOpen(true);
+                  }}
+                >
+                  <strong>A</strong> {formatHorizon(scenarioA.horizonMinutes)} · {scenarioA.historyDays}d
+                  {hasActiveOffsets(scenarioA) ? ' · shifted' : ''}
+                </button>
+                <button
+                  type="button"
+                  className="modelling__icon-btn"
+                  title="Swap A and B"
+                  aria-label="Swap scenarios A and B"
+                  onClick={handleSwapScenarios}
+                >
+                  <IconArrowsExchange size={15} />
+                </button>
+                <button
+                  type="button"
+                  className={`modelling__scenario-chip${inspectorOpen && inspectorScenario === 'B' ? ' is-active' : ''}`}
+                  onClick={() => {
+                    setInspectorScenario('B');
+                    setInspectorOpen(true);
+                  }}
+                >
+                  <strong>B</strong> {formatHorizon(scenarioB.horizonMinutes)} · {scenarioB.historyDays}d
+                  {hasActiveOffsets(scenarioB) ? ' · shifted' : ''}
+                </button>
               </div>
-            ) : (
-              <div className="modelling__compare-strip">
-                <div className="modelling__compare-badges">
-                  <button
-                    type="button"
-                    className={`modelling__scenario-chip${inspectorOpen && inspectorScenario === 'A' ? ' is-active' : ''}`}
-                    onClick={() => {
-                      setInspectorScenario('A');
-                      setInspectorOpen(true);
-                    }}
-                  >
-                    <strong>A</strong> {formatHorizon(scenarioA.horizonMinutes)} · {scenarioA.historyDays}d
-                    {hasActiveOffsets(scenarioA) ? ' · shifted' : ''}
-                  </button>
-                  <button
-                    type="button"
-                    className="modelling__icon-btn"
-                    title="Swap A and B"
-                    aria-label="Swap scenarios A and B"
-                    onClick={handleSwapScenarios}
-                  >
-                    <IconArrowsExchange size={15} />
-                  </button>
-                  <button
-                    type="button"
-                    className={`modelling__scenario-chip${inspectorOpen && inspectorScenario === 'B' ? ' is-active' : ''}`}
-                    onClick={() => {
-                      setInspectorScenario('B');
-                      setInspectorOpen(true);
-                    }}
-                  >
-                    <strong>B</strong> {formatHorizon(scenarioB.horizonMinutes)} · {scenarioB.historyDays}d
-                    {hasActiveOffsets(scenarioB) ? ' · shifted' : ''}
-                  </button>
-                </div>
 
-                <div className="modelling__compare-actions">
-                  {(isStaleA || isStaleB) && (
-                    <span className="modelling__pill modelling__pill--warn">Re-run to update</span>
-                  )}
-                  <button
-                    type="button"
-                    className={`modelling__chip${showDiffChart ? ' is-active' : ''}`}
-                    onClick={() => setShowDiffChart((v) => !v)}
-                  >
-                    B − A
-                  </button>
-                </div>
+              <div className="modelling__compare-actions">
+                <button
+                  type="button"
+                  className={`modelling__chip${showDiffChart ? ' is-active' : ''}`}
+                  onClick={() => setShowDiffChart((v) => !v)}
+                >
+                  B − A
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Full-width Hero Chart Card */}
+          <div className="modelling__card modelling__chart-card">
+            {loading && (
+              <div className="modelling__progress-rail">
+                <ProgressBar value={progress} />
               </div>
             )}
 
-            {/* Full-width Hero Chart Card */}
-            <div className="modelling__card modelling__chart-card">
-              {loading && (
-                <div className="modelling__progress-rail">
-                  <ProgressBar value={progress} />
-                </div>
-              )}
-
-              <div className="modelling__chart-head">
-                <div className="modelling__chips" role="group" aria-label="Core metrics">
-                  {CORE_METRICS.map((m) => (
-                    <button
-                      key={m.key}
-                      type="button"
-                      title={m.description}
-                      className={`modelling__chip modelling__chip--metric${selectedMetrics.includes(m.key) ? ' is-active' : ''}`}
-                      onClick={() => toggleMetric(m.key)}
-                    >
-                      <span className="modelling__swatch" style={{ backgroundColor: `var(${m.color})` }} />
-                      {m.shortLabel}
-                    </button>
-                  ))}
-                  {PSYCHROMETRIC_METRICS.filter((m) => selectedMetrics.includes(m.key)).map((m) => (
-                    <button
-                      key={m.key}
-                      type="button"
-                      title={m.description}
-                      className="modelling__chip modelling__chip--metric is-active"
-                      onClick={() => toggleMetric(m.key)}
-                    >
-                      <span className="modelling__swatch" style={{ backgroundColor: `var(${m.color})` }} />
-                      {m.shortLabel}
-                    </button>
-                  ))}
-                </div>
+            <div className="modelling__chart-header">
+              <div className="modelling__chart-top">
+                {view === 'forecast' && readout ? (
+                  <div className="modelling__hero-readout">
+                    <span className="modelling__hero-value">{readout.endText}</span>
+                    <span className="modelling__hero-range">{readout.rangeText}</span>
+                    <span className="modelling__hero-delta">
+                      {readout.deltaText} over {formatHorizon(scenarioA.horizonMinutes)}
+                    </span>
+                    {(quality.hasGapWarning || quality.hasHorizonRatioWarning) && (
+                      <span className="modelling__hero-warn">
+                        {quality.hasGapWarning ? `${quality.maxGapMinutes}m gap` : 'Long horizon'}
+                      </span>
+                    )}
+                  </div>
+                ) : (
+                  <span className="modelling__chart-title-quiet">
+                    {view === 'compare'
+                      ? showDiffChart ? 'Difference (B − A)' : 'Scenario A vs B'
+                      : deviceLabel}
+                  </span>
+                )}
 
                 <div className="modelling__chart-actions">
                   <button
@@ -1528,6 +1525,7 @@ export function ModellingPanel({
                   >
                     Bands
                   </button>
+                  <span className="modelling__action-divider" aria-hidden="true" />
                   <button
                     type="button"
                     className="modelling__icon-btn"
@@ -1577,57 +1575,120 @@ export function ModellingPanel({
                 </div>
               </div>
 
-              {error && (
-                <div className="modelling__error-inline">
-                  <IconAlertCircle size={15} />
-                  <span>{error}</span>
-                </div>
-              )}
-
-              {!outputA ? (
-                <div className="modelling__empty">
-                  <p>{loading ? `Running ${formatHorizon(scenarioA.horizonMinutes)} forecast…` : 'Select a device to run your forecast.'}</p>
-                </div>
-              ) : (
-                <div className={`modelling__chart-wrap${isChartDimmed ? ' is-dimmed' : ''}`}>
-                  <LineGraph data={chartData} config={chartConfig} />
-                </div>
-              )}
+              <div className="modelling__chips" role="group" aria-label="Metrics">
+                {CORE_METRICS.map((m) => (
+                  <button
+                    key={m.key}
+                    type="button"
+                    title={m.description}
+                    className={`modelling__chip${selectedMetrics.includes(m.key) ? ' is-active' : ''}`}
+                    onClick={() => toggleMetric(m.key)}
+                  >
+                    <span className="modelling__swatch" style={{ backgroundColor: `var(${m.color})` }} />
+                    {m.shortLabel}
+                  </button>
+                ))}
+                {PSYCHROMETRIC_METRICS.filter((m) => selectedMetrics.includes(m.key)).map((m) => (
+                  <button
+                    key={m.key}
+                    type="button"
+                    title={m.description}
+                    className="modelling__chip is-active"
+                    onClick={() => toggleMetric(m.key)}
+                  >
+                    <span className="modelling__swatch" style={{ backgroundColor: `var(${m.color})` }} />
+                    {m.shortLabel}
+                  </button>
+                ))}
+              </div>
             </div>
 
-            {/* Compare summary table sits BELOW the chart */}
-            {isCompare && compareRows.length > 0 && (
-              <div className="modelling__card modelling__table-wrap">
-                <table className="modelling__table">
-                  <thead>
-                    <tr>
-                      <th>Metric</th>
-                      <th>A (end)</th>
-                      <th>B (end)</th>
-                      <th>Δ (B − A)</th>
-                      <th>Mean A / B</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {compareRows.map((row) => (
-                      <tr key={row.key}>
-                        <td>{row.label}</td>
-                        <td className="is-mono">{row.endA.toFixed(row.decimals)} {row.unit}</td>
-                        <td className="is-mono">{row.endB.toFixed(row.decimals)} {row.unit}</td>
-                        <td className="is-mono">
-                          {row.deltaEnd >= 0 ? '+' : ''}
-                          {row.deltaEnd.toFixed(row.decimals)} {row.unit}
-                        </td>
-                        <td className="is-mono">
-                          {row.meanA.toFixed(row.decimals)} / {row.meanB.toFixed(row.decimals)}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+            {error && outputA && (
+              <div className="modelling__error-inline">
+                <IconAlertCircle size={15} />
+                <span>{error}</span>
+              </div>
+            )}
+
+            {!outputA ? (
+              <div className="modelling__empty">
+                <span className="modelling__empty-icon" aria-hidden="true">
+                  {error ? <IconAlertCircle size={18} /> : <IconChartLine size={18} />}
+                </span>
+                {loading ? (
+                  <p>Generating {formatHorizon(scenarioA.horizonMinutes)} forecast for {deviceLabel}…</p>
+                ) : error ? (
+                  <>
+                    <p className="modelling__empty-title">Couldn&apos;t generate a forecast</p>
+                    <p>{error}</p>
+                    <div className="modelling__empty-actions">
+                      {scenarioA.historyDays < safeMaxDays && (
+                        <Button
+                          variant="primary"
+                          onClick={() => {
+                            const widened = { ...scenarioA, historyDays: safeMaxDays };
+                            setScenarioA(widened);
+                            void handleRun(isCompare, widened);
+                          }}
+                        >
+                          Try {safeMaxDays}d history
+                        </Button>
+                      )}
+                      <Button
+                        variant={scenarioA.historyDays < safeMaxDays ? 'secondary' : 'primary'}
+                        disabled={selectedSerial === null}
+                        onClick={() => void handleRun(isCompare)}
+                      >
+                        <IconRefresh size={14} aria-hidden="true" />
+                        Retry
+                      </Button>
+                    </div>
+                  </>
+                ) : selectedSerial === null ? (
+                  <p>Select a device to run your forecast.</p>
+                ) : (
+                  <p>Preparing forecast for {deviceLabel}…</p>
+                )}
+              </div>
+            ) : (
+              <div className={`modelling__chart-wrap${isChartDimmed ? ' is-dimmed' : ''}`}>
+                <LineGraph data={chartData} config={chartConfig} />
               </div>
             )}
           </div>
+
+          {/* Compare summary table sits BELOW the chart */}
+          {isCompare && compareRows.length > 0 && (
+            <div className="modelling__card modelling__table-wrap">
+              <table className="modelling__table">
+                <thead>
+                  <tr>
+                    <th>Metric</th>
+                    <th className="is-num">A (end)</th>
+                    <th className="is-num">B (end)</th>
+                    <th className="is-num">Δ (B − A)</th>
+                    <th className="is-num">Mean A / B</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {compareRows.map((row) => (
+                    <tr key={row.key}>
+                      <td>{row.label}</td>
+                      <td className="is-mono is-num">{row.endA.toFixed(row.decimals)} {row.unit}</td>
+                      <td className="is-mono is-num">{row.endB.toFixed(row.decimals)} {row.unit}</td>
+                      <td className="is-mono is-num">
+                        {row.deltaEnd >= 0 ? '+' : ''}
+                        {row.deltaEnd.toFixed(row.decimals)} {row.unit}
+                      </td>
+                      <td className="is-mono is-num">
+                        {row.meanA.toFixed(row.decimals)} / {row.meanB.toFixed(row.decimals)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
 
           {inspectorOpen && renderInspector()}
         </div>
@@ -1651,18 +1712,14 @@ export function ModellingPanel({
 
           {!backtestResult ? (
             <div className="modelling__empty">
+              <span className="modelling__empty-icon" aria-hidden="true">
+                <IconChartLine size={18} />
+              </span>
+              <p className="modelling__empty-title">No backtest yet</p>
               <p>
-                Replay past time cutoffs against actual readings to measure how accurate forecasts
-                have been on <strong>{deviceLabel}</strong>.
+                Replay past cutoffs against actual readings to measure how accurate forecasts have
+                been on <strong>{deviceLabel}</strong>. Click Run above to start.
               </p>
-              <Button
-                variant="primary"
-                disabled={selectedSerial === null || backtestLoading}
-                onClick={() => void handleRunBacktest()}
-              >
-                <IconPlayerPlay size={14} aria-hidden="true" />
-                Run backtest
-              </Button>
             </div>
           ) : (() => {
             const unit = formatMetricUnit(backtestResult.metric, tempUnit);
@@ -1705,11 +1762,11 @@ export function ModellingPanel({
                     <thead>
                       <tr>
                         <th>Cutoff</th>
-                        <th>Samples</th>
-                        <th>MAE</th>
-                        <th>RMSE</th>
-                        <th>Bias</th>
-                        <th>68% / 95%</th>
+                        <th className="is-num">Samples</th>
+                        <th className="is-num">MAE</th>
+                        <th className="is-num">RMSE</th>
+                        <th className="is-num">Bias</th>
+                        <th className="is-num">68% / 95%</th>
                         <th>Top model</th>
                       </tr>
                     </thead>
@@ -1721,14 +1778,14 @@ export function ModellingPanel({
                         return (
                           <tr key={w.cutoffTimestamp}>
                             <td>{formatShortTime(w.cutoffTimestamp)}</td>
-                            <td className="is-mono">{w.matchedSamples}</td>
-                            <td className="is-mono">{wMae.toFixed(decimals)} {unit}</td>
-                            <td className="is-mono">{wRmse.toFixed(decimals)} {unit}</td>
-                            <td className="is-mono">
+                            <td className="is-mono is-num">{w.matchedSamples}</td>
+                            <td className="is-mono is-num">{wMae.toFixed(decimals)} {unit}</td>
+                            <td className="is-mono is-num">{wRmse.toFixed(decimals)} {unit}</td>
+                            <td className="is-mono is-num">
                               {wBias >= 0 ? '+' : ''}
                               {wBias.toFixed(decimals)} {unit}
                             </td>
-                            <td className="is-mono">
+                            <td className="is-mono is-num">
                               {w.withinOneSigmaPct.toFixed(0)}% / {w.withinTwoSigmaPct.toFixed(0)}%
                             </td>
                             <td className="is-mono">{w.topAlgorithm ?? '—'}</td>

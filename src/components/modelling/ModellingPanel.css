@@ -19,7 +19,7 @@
 .modelling__toolbar-left {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   flex-wrap: wrap;
   min-width: 0;
 }
@@ -33,7 +33,7 @@
 
 .modelling__device-select {
   width: 210px;
-  min-width: 170px;
+  min-width: 168px;
 }
 
 .modelling__tabs {
@@ -44,7 +44,8 @@
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  padding: 2px;
+  height: 34px;
+  padding: 3px;
   background: var(--bg-card);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-control);
@@ -52,9 +53,13 @@
 }
 
 .modelling__pill-btn {
-  padding: 4px 9px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  padding: 0 9px;
   border: none;
-  border-radius: calc(var(--radius-control) - 2px);
+  border-radius: calc(var(--radius-control) - 3px);
   background: transparent;
   color: var(--text-muted);
   font-family: var(--font-family-base);
@@ -79,7 +84,9 @@
 .modelling__pill-btn.is-active {
   background: var(--bg-elevated);
   color: var(--text-primary);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    0 1px 2px rgba(0, 0, 0, 0.28);
 }
 
 .modelling__pill-btn:focus-visible {
@@ -88,17 +95,21 @@
 }
 
 .modelling__inspector-toggle {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 34px;
+  gap: 6px;
   height: 34px;
-  padding: 0;
+  padding: 0 12px;
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-control);
   background: var(--bg-card);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
   color: var(--text-secondary);
+  font-family: var(--font-family-base);
+  font-size: 12.5px;
+  font-weight: 500;
   cursor: pointer;
   transition:
     color var(--motion-fast) var(--ease-out-expo),
@@ -114,7 +125,7 @@
 }
 
 .modelling__inspector-toggle:active {
-  transform: scale(0.94);
+  transform: scale(0.96);
 }
 
 .modelling__inspector-toggle.is-active {
@@ -128,6 +139,18 @@
   outline-offset: 2px;
 }
 
+.modelling__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--text-primary);
+  flex-shrink: 0;
+}
+
+.modelling__dot--warn {
+  background: var(--text-warning);
+}
+
 .modelling__backtest-controls {
   display: flex;
   align-items: center;
@@ -135,43 +158,29 @@
   flex-wrap: wrap;
 }
 
-/* Main workspace + collapsible right inspector ------------------------- */
-
-.modelling__shell {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 14px;
-  align-items: start;
-}
-
-.modelling__shell.has-inspector {
-  grid-template-columns: minmax(0, 1fr) 300px;
-}
+/* Main workspace (never shifts when settings drawer opens) ------------- */
 
 .modelling__main {
   display: flex;
   flex-direction: column;
   gap: 12px;
+  width: 100%;
   min-width: 0;
 }
 
-/* Compact readout / compare strip -------------------------------------- */
+/* Compare scenario strip ----------------------------------------------- */
 
-.modelling__readout-strip,
 .modelling__compare-strip {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   flex-wrap: wrap;
-  gap: 12px 18px;
+  gap: 10px 14px;
   padding: 10px 14px;
   background: var(--bg-card);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-card);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
-}
-
-.modelling__compare-strip {
-  justify-content: space-between;
 }
 
 .modelling__compare-badges,
@@ -186,7 +195,8 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 5px 10px;
+  height: 30px;
+  padding: 0 10px;
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-control);
   background: var(--bg-surface);
@@ -227,44 +237,6 @@
   outline-offset: 2px;
 }
 
-.modelling__readout {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-}
-
-.modelling__readout-label {
-  font-size: 12px;
-  color: var(--text-muted);
-}
-
-.modelling__readout-value {
-  font-size: 13.5px;
-  font-weight: 500;
-  color: var(--text-primary);
-  font-variant-numeric: tabular-nums;
-}
-
-.modelling__readout-value.is-warn {
-  color: var(--text-warning);
-}
-
-.modelling__readout-muted {
-  font-size: 12px;
-  font-weight: 400;
-  color: var(--text-muted);
-}
-
-.modelling__strip-sep {
-  width: 1px;
-  height: 14px;
-  background: var(--border-subtle);
-}
-
-.modelling__strip-end {
-  margin-left: auto;
-}
-
 /* Shared cards, chips, icon buttons ------------------------------------ */
 
 .modelling__card {
@@ -279,8 +251,8 @@
 .modelling__chart-card {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 14px 16px 16px;
+  gap: 14px;
+  padding: 18px 20px 20px;
 }
 
 .modelling__progress-rail {
@@ -291,12 +263,56 @@
   z-index: 2;
 }
 
-.modelling__chart-head {
+.modelling__chart-header {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.modelling__chart-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 12px;
   flex-wrap: wrap;
+}
+
+.modelling__hero-readout {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.modelling__hero-value {
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.1;
+  color: var(--text-primary);
+}
+
+.modelling__hero-range {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.modelling__hero-delta {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.modelling__hero-warn {
+  font-size: 12px;
+  color: var(--text-warning);
+}
+
+.modelling__chart-title-quiet {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-secondary);
 }
 
 .modelling__chart-actions {
@@ -305,15 +321,21 @@
   gap: 6px;
 }
 
+.modelling__action-divider {
+  width: 1px;
+  height: 16px;
+  margin: 0 2px;
+  background: var(--border-subtle);
+}
+
 .modelling__chart-wrap {
   width: 100%;
-  height: 440px;
-  min-height: 320px;
+  height: clamp(340px, 52vh, 520px);
   transition: opacity var(--motion-base) var(--ease-out-expo);
 }
 
 .modelling__chart-wrap.is-dimmed {
-  opacity: 0.55;
+  opacity: 0.48;
 }
 
 .modelling__chips {
@@ -326,12 +348,13 @@
 .modelling__chip {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 4px 10px;
+  gap: 6px;
+  height: 28px;
+  padding: 0 11px;
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-full);
-  background: var(--bg-surface);
-  color: var(--text-secondary);
+  background: transparent;
+  color: var(--text-muted);
   font-family: var(--font-family-base);
   font-size: 12px;
   font-weight: 500;
@@ -348,6 +371,7 @@
 .modelling__chip:hover {
   color: var(--text-primary);
   border-color: var(--border-hover);
+  background: var(--surface-hover-subtle);
 }
 
 .modelling__chip:active {
@@ -371,6 +395,12 @@
   height: 7px;
   border-radius: 999px;
   flex-shrink: 0;
+  opacity: 0.45;
+  transition: opacity var(--motion-fast) var(--ease-out-expo);
+}
+
+.modelling__chip.is-active .modelling__swatch {
+  opacity: 1;
 }
 
 .modelling__icon-btn {
@@ -399,11 +429,11 @@
 }
 
 .modelling__icon-btn:active:not(:disabled) {
-  transform: scale(0.93);
+  transform: scale(0.92);
 }
 
 .modelling__icon-btn:disabled {
-  opacity: 0.4;
+  opacity: 0.35;
   cursor: not-allowed;
 }
 
@@ -426,49 +456,88 @@
 
 .modelling__pill--warn {
   color: var(--text-warning);
-  border-color: rgba(245, 158, 11, 0.32);
+  border-color: rgba(245, 158, 11, 0.3);
   background: var(--status-warning-soft);
 }
 
-/* Right Inspector drawer ----------------------------------------------- */
+/* Floating slide-over Settings drawer (solid opaque, zero shift) ------- */
+
+.modelling__backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(0, 0, 0, 0.36);
+  animation: ayphr-fade-in var(--motion-fast) var(--ease-out-expo) both;
+}
 
 .modelling__inspector {
+  position: fixed;
+  top: 12px;
+  right: 12px;
+  bottom: 12px;
+  z-index: 61;
   display: flex;
   flex-direction: column;
+  width: min(332px, calc(100vw - 24px));
   background: var(--bg-card);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-card);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border-strong);
+  border-radius: 14px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 24px 60px rgba(0, 0, 0, 0.58);
   overflow: hidden;
-  animation: ayphr-fade-in var(--motion-fast) var(--ease-out-expo) both;
+  animation: modelling-drawer-in var(--motion-base) var(--ease-out-expo) both;
+}
+
+@keyframes modelling-drawer-in {
+  from {
+    opacity: 0;
+    transform: translateX(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
 }
 
 .modelling__inspector-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 12px 14px;
+  flex-shrink: 0;
+  padding: 14px 16px;
   border-bottom: 1px solid var(--border-subtle);
 }
 
 .modelling__inspector-title {
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 600;
+  letter-spacing: -0.01em;
   color: var(--text-primary);
+}
+
+.modelling__inspector-scroll {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .modelling__seg {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 4px;
-  padding: 10px 14px 0;
+  gap: 2px;
+  margin: 14px 16px 0;
+  padding: 3px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-control);
 }
 
 .modelling__seg-btn {
-  padding: 6px 8px;
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-control);
-  background: var(--bg-surface);
+  padding: 5px 8px;
+  border: none;
+  border-radius: calc(var(--radius-control) - 3px);
+  background: transparent;
   color: var(--text-muted);
   font-family: var(--font-family-base);
   font-size: 12px;
@@ -476,14 +545,13 @@
   cursor: pointer;
   transition:
     color var(--motion-fast) var(--ease-out-expo),
-    background-color var(--motion-fast) var(--ease-out-expo),
-    border-color var(--motion-fast) var(--ease-out-expo);
+    background-color var(--motion-fast) var(--ease-out-expo);
 }
 
 .modelling__seg-btn.is-active {
   color: var(--text-primary);
   background: var(--bg-elevated);
-  border-color: var(--border-strong);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 
 .modelling__seg-btn:focus-visible {
@@ -494,8 +562,8 @@
 .modelling__section {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 12px 14px;
+  gap: 10px;
+  padding: 16px;
   border-bottom: 1px solid var(--border-subtle);
 }
 
@@ -517,8 +585,8 @@
 }
 
 .modelling__sublabel {
-  font-size: 12px;
-  color: var(--text-muted);
+  font-size: 12.5px;
+  color: var(--text-secondary);
 }
 
 .modelling__mono {
@@ -528,14 +596,10 @@
   color: var(--text-muted);
 }
 
-.modelling__inline-row {
-  display: flex;
-  gap: 6px;
-}
-
 .modelling__input {
   width: 100%;
-  padding: 6px 10px;
+  height: 34px;
+  padding: 0 10px;
   border: 1px solid var(--border-control);
   border-radius: var(--radius-control);
   background: var(--bg-input);
@@ -559,21 +623,21 @@
 .modelling__shift-row {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 4px;
 }
 
 .modelling__toggle-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 12px;
   padding-top: 2px;
 }
 
 .modelling__hint {
   margin: 0;
   font-size: 11.5px;
-  line-height: 1.4;
+  line-height: 1.45;
   color: var(--text-muted);
 }
 
@@ -636,8 +700,8 @@
 .modelling__weights {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding-top: 4px;
+  gap: 10px;
+  padding-top: 6px;
 }
 
 .modelling__weight-row {
@@ -670,7 +734,8 @@
 }
 
 .modelling__inspector-footer {
-  padding: 12px 14px;
+  flex-shrink: 0;
+  padding: 12px 16px;
   border-top: 1px solid var(--border-subtle);
   background: var(--bg-surface);
 }
@@ -689,11 +754,17 @@
 
 .modelling__table th,
 .modelling__table td {
-  padding: 10px 14px;
+  padding: 11px 16px;
   text-align: left;
   border-bottom: 1px solid var(--border-subtle);
   white-space: nowrap;
   transition: background-color var(--motion-fast) var(--ease-out-expo);
+}
+
+.modelling__table th.is-num,
+.modelling__table td.is-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 
 .modelling__table th {
@@ -717,13 +788,13 @@
 }
 
 .modelling__backtest {
-  padding: 16px;
+  padding: 20px;
 }
 
 .modelling__backtest-body {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 18px;
 }
 
 .modelling__backtest-kpis {
@@ -736,7 +807,7 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding: 12px 14px;
+  padding: 14px 16px;
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-control);
   background: var(--bg-surface);
@@ -749,8 +820,9 @@
 }
 
 .modelling__kpi-value {
-  font-size: 18px;
+  font-size: 20px;
   font-weight: 600;
+  letter-spacing: -0.02em;
   color: var(--text-primary);
   font-variant-numeric: tabular-nums;
 }
@@ -766,7 +838,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 12px;
+  padding: 9px 12px;
   border: 1px solid var(--status-error-border);
   border-radius: var(--radius-control);
   background: var(--status-error-soft);
@@ -779,17 +851,46 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 12px;
-  min-height: 280px;
-  padding: 32px 16px;
+  gap: 10px;
+  min-height: 360px;
+  padding: 40px 20px;
   text-align: center;
   color: var(--text-muted);
   font-size: 13.5px;
 }
 
+.modelling__empty-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin-bottom: 4px;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-muted);
+}
+
+.modelling__empty-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--text-primary);
+}
+
 .modelling__empty p {
   margin: 0;
-  max-width: 420px;
+  max-width: 380px;
+  line-height: 1.5;
+}
+
+.modelling__empty-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
 }
 
 .modelling__locked {
@@ -809,6 +910,7 @@
   margin: 0;
   font-size: 18px;
   font-weight: 600;
+  letter-spacing: -0.015em;
   color: var(--text-primary);
 }
 
@@ -822,10 +924,6 @@
 /* Responsive ----------------------------------------------------------- */
 
 @media (max-width: 960px) {
-  .modelling__shell.has-inspector {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
   .modelling__backtest-kpis {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -840,8 +938,12 @@
     width: 100%;
   }
 
-  .modelling__strip-sep {
-    display: none;
+  .modelling__chart-card {
+    padding: 14px 14px 16px;
+  }
+
+  .modelling__hero-value {
+    font-size: 21px;
   }
 
   .modelling__backtest-kpis {
@@ -850,6 +952,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .modelling__backdrop,
   .modelling__inspector {
     animation: none;
   }
@@ -859,6 +962,7 @@
   .modelling__scenario-chip,
   .modelling__chart-wrap,
   .modelling__chip,
+  .modelling__swatch,
   .modelling__icon-btn,
   .modelling__seg-btn,
   .modelling__input,
